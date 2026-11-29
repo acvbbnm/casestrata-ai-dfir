@@ -1,0 +1,36 @@
+mapping: mappings/task_xml/_artifact.yaml
+artifact: task_xml
+cases:
+- name: a task
+  record:
+    kind: task
+    task: \Updater
+    registered: '2022-03-02T15:09:30'
+    author: CORP\bob
+    userid: S-1-5-18
+    hidden: 'true'
+    command: powershell.exe -enc AAAA
+    commands:
+    - powershell.exe -enc AAAA
+    triggers:
+    - LogonTrigger
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: process
+    event_type: task_registered
+    columns:
+      command_line: powershell.exe -enc AAAA
+      actor_account: s-1-5-18
+      event_type: task_registered
+    attrs:
+      task_name: \Updater
+      status: 'true'
+    summary: 예약 작업 \Updater 명령 powershell.exe -enc AAAA 계정 s-1-5-18
+    times:
+    - - registered
+      - created
+      - '2022-03-02T15:09:30'
+      - iso
+    issues: []

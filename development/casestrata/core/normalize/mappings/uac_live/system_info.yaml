@@ -1,0 +1,8 @@
+schema: 1
+source: 'UAC (tclahr/uac) live_response collectors: uname -a, uptime, hostname, id, date, timedatectl'
+match: {artifact: uac_live, event_code: ["system_info"]}
+event_type: system_info_listed
+evidence: collection_state
+attrs:
+  list_name: {from: item}
+summary: "수집 때 {list_name}: {message}"

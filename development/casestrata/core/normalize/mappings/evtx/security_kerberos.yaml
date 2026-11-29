@@ -1,0 +1,15 @@
+schema: 1
+source: 'Microsoft Learn, 4768(S, F) A Kerberos authentication ticket (TGT) was requested; 4769(S, F) A Kerberos service ticket was requested'
+match: {artifact: evtx, channel: 'Security', event_code: ['4768', '4769']}
+lane: auth
+event_type: kerberos_ticket
+evidence: logon
+fields:
+  target_account: {from: [Event.EventData.TargetDomainName, Event.EventData.TargetUserName], transform: account_join, empty: ["-"]}
+  src_ip: {from: Event.EventData.IpAddress, transform: ip, empty: ["-", "::1"]}
+attrs:
+  service_name: {from: Event.EventData.ServiceName}
+  status: {from: Event.EventData.Status}
+  target_sid: {from: Event.EventData.TargetSid}
+  reason_code: {from: Event.EventData.TicketEncryptionType}
+summary: 'Kerberos 티켓 {event_code} {target_account} 서비스 {service_name} 출발 {src_ip}'

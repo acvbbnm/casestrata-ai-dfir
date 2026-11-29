@@ -1,0 +1,10 @@
+schema: 1
+source: 'Public description of CLR UsageLogs: %LocalAppData%\Microsoft\CLR_v4.0\UsageLogs\<program>.log is written when a program first loads the .NET runtime; its lines are the assemblies'
+artifact: dotnet_usage
+lane: process
+catch_all: true
+event_code: {from: kind}
+untimed: 'UsageLogs 줄에는 시각이 없다. 파일이 생긴 시각은 파일 시스템 기록에 있다'
+attrs:
+  message: {from: assembly}
+summary: ".NET 사용 {event_code} {message}"

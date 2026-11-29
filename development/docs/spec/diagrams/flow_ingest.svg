@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 170" role="img" aria-label="적재 파이프라인">
+<style>
+  .t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11.5px; font-weight: 600; fill: #14181f; }
+  .c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; fill: #334155; }
+  .k { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; font-weight: 700; fill: #14181f; }
+  .y { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #526074; }
+  .f { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #1d4ed8; }
+  .n { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.4px; fill: #526074; }
+  .h { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #14181f; }
+  .a { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #1d4ed8; }
+  .r { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #8b1d1d; }
+</style>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker><marker id="arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#8b1d1d"/></marker></defs>
+<rect x="12" y="16" width="146" height="64" rx="6" fill="#ffffff" stroke="#8b1d1d"/><text x="22" y="33" class="r">1. 루트 등록</text><text x="22" y="48" class="n">사람만, 승인 체인 기록</text><text x="22" y="61" class="n">경로 겹침 검사</text>
+<rect x="170" y="16" width="146" height="64" rx="6" fill="#ffffff" stroke="#c5cedc"/><text x="180" y="33" class="h">2. 발견</text><text x="180" y="48" class="n">전 스트림을 pending으로</text><text x="180" y="61" class="n">분류와 호스트 추정</text>
+<path d="M158 48 H170" fill="none" stroke="#526074" stroke-width="1.1" marker-end="url(#arr)"/>
+<rect x="328" y="16" width="146" height="64" rx="6" fill="#ffffff" stroke="#c5cedc"/><text x="338" y="33" class="h">3. 스풀</text><text x="338" y="48" class="n">읽으면서 SHA-256</text><text x="338" y="61" class="n">파서는 스풀만 읽는다</text>
+<path d="M316 48 H328" fill="none" stroke="#526074" stroke-width="1.1" marker-end="url(#arr)"/>
+<rect x="486" y="16" width="146" height="64" rx="6" fill="#ffffff" stroke="#c5cedc"/><text x="496" y="33" class="h">4. 워커</text><text x="496" y="48" class="n">파서, 정규화, 시각 해석</text><text x="496" y="61" class="n">규칙 평가, 자원 한도</text>
+<path d="M474 48 H486" fill="none" stroke="#526074" stroke-width="1.1" marker-end="url(#arr)"/>
+<rect x="644" y="16" width="146" height="64" rx="6" fill="#ffffff" stroke="#c5cedc"/><text x="654" y="33" class="h">5. writer</text><text x="654" y="48" class="n">5,000건 배치 커밋</text><text x="654" y="61" class="n">봉인 전에는 안 보인다</text>
+<path d="M632 48 H644" fill="none" stroke="#526074" stroke-width="1.1" marker-end="url(#arr)"/>
+<rect x="802" y="16" width="146" height="64" rx="6" fill="#ffffff" stroke="#c5cedc"/><text x="812" y="33" class="h">6. 봉인</text><text x="812" y="48" class="n">상태 확정, 로그 단위와 공백</text><text x="812" y="61" class="n">generation 증가</text>
+<path d="M790 48 H802" fill="none" stroke="#526074" stroke-width="1.1" marker-end="url(#arr)"/>
+<rect x="12" y="106" width="462" height="50" rx="6" fill="#f1f4f8" stroke="#c5cedc"/><text x="22" y="123" class="h">실패해도 원장에 남는다</text><text x="22" y="138" class="n">failed, blocked, unsupported, parser_missing, cancelled: 행은 없고 상태와 사유가 남는다</text>
+<rect x="486" y="106" width="462" height="50" rx="6" fill="#f1f4f8" stroke="#c5cedc"/><text x="496" y="123" class="h">죽으면 그 스트림만 정리한다</text><text x="496" y="138" class="n">워커가 죽으면 1회 재시도 뒤 failed(poison). 엔진이 죽으면 재기동 때 봉인 안 된 행을 지운다</text>
+</svg>

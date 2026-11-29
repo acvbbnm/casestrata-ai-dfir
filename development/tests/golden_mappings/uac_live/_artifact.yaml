@@ -1,0 +1,28 @@
+mapping: mappings/uac_live/_artifact.yaml
+artifact: uac_live
+cases:
+- name: a line before the header
+  record:
+    kind: line
+    command: netstat
+    text: Active Internet connections (servers and established)
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: netstat
+    event_code: line
+    lane: system
+    event_type: null
+    columns:
+      event_code: line
+    attrs:
+      message: Active Internet connections (servers and established)
+    summary: netstat Active Internet connections (servers and established)
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues:
+    - no_mapping:line

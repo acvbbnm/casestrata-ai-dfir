@@ -1,0 +1,12 @@
+schema: 1
+source: 'Google Workspace Admin SDK Reports API activities, login application: login_success, login_failure'
+match: {artifact: gworkspace, event_code: ["login_success", "login_failure"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: cs_user}
+  outcome: {from: cs_event, map: {login_success: success, login_failure: failure}}
+attrs:
+  logon_kind: {from: cs_param_login_type}
+summary: "Workspace 로그인 {outcome} {target_account} 출발 {src_ip}"

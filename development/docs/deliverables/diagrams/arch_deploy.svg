@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" role="img" aria-label="배치 구성">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="20.0" y="20.0" width="640.0" height="340.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="34.0" y="42.0" class="t" text-anchor="start">분석가 워크스테이션 (Windows 11 x64, Python 3.11~3.13)</text>
+<rect x="40.0" y="60.0" width="190.0" height="60.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="50.0" y="78.0" class="ta" text-anchor="start">브라우저 / 데스크톱 앱</text>
+<text x="50.0" y="92.4" class="s" text-anchor="start">http://127.0.0.1:&lt;포트&gt;</text>
+<rect x="250.0" y="60.0" width="190.0" height="60.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="260.0" y="78.0" class="t" text-anchor="start">casestrata viewer</text>
+<text x="260.0" y="92.4" class="s" text-anchor="start">127.0.0.1에만 묶임</text>
+<rect x="460.0" y="60.0" width="180.0" height="60.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="470.0" y="78.0" class="t" text-anchor="start">AI 클라이언트</text>
+<text x="470.0" y="92.4" class="s" text-anchor="start">Claude Code 등</text>
+<rect x="460.0" y="150.0" width="180.0" height="60.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="470.0" y="168.0" class="t" text-anchor="start">casestrata mcp</text>
+<text x="470.0" y="182.4" class="s" text-anchor="start">작업은 제어 DB로 요청</text>
+<rect x="250.0" y="150.0" width="190.0" height="60.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="260.0" y="168.0" class="t" text-anchor="start">casestrata engine</text>
+<text x="260.0" y="182.4" class="s" text-anchor="start">사건마다 하나</text>
+<rect x="40.0" y="250.0" width="280.0" height="90.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="50.0" y="268.0" class="t" text-anchor="start">사건 폴더 (로컬 디스크)</text>
+<text x="50.0" y="282.4" class="s" text-anchor="start">evidence · analysis · control .sqlite</text>
+<text x="50.0" y="296.8" class="s" text-anchor="start">viewer.json, engine.lock</text>
+<text x="50.0" y="311.2" class="s" text-anchor="start">동기화 폴더·네트워크 경로 거부</text>
+<rect x="340.0" y="250.0" width="300.0" height="90.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="350.0" y="268.0" class="t" text-anchor="start">증거 폴더 (원본, 읽기 전용)</text>
+<text x="350.0" y="282.4" class="s" text-anchor="start">사건 폴더와 겹치면 E_OUTPUT_UNDER_INPUT</text>
+<text x="350.0" y="296.8" class="s" text-anchor="start">AI 제안은 로컬 절대 경로만</text>
+<path d="M230.0 90.0 L250.0 90.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M550.0 120.0 L550.0 150.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M345.0 210.0 L345.0 250.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M480.0 250.0 L480.0 210.0 L440.0 196.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="700.0" y="40.0" width="240.0" height="110.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="710.0" y="58.0" class="t" text-anchor="start">AI 모델 API (외부)</text>
+<text x="710.0" y="72.4" class="s" text-anchor="start">AI 클라이언트가 직접 연결한다</text>
+<text x="710.0" y="86.8" class="s" text-anchor="start">MCP 응답(증거 일부)이 모델로 간다</text>
+<text x="710.0" y="101.2" class="s" text-anchor="start">CaseStrata는 외부에 연결하지 않는다</text>
+<path d="M640.0 90.0 L700.0 90.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<text x="694.0" y="112.0" class="m" text-anchor="end">클라이언트의 통신</text>
+<rect x="700.0" y="200.0" width="240.0" height="140.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="710.0" y="218.0" class="t" text-anchor="start">설치와 반출</text>
+<text x="710.0" y="232.4" class="s" text-anchor="start">requirements.lock(해시 고정)</text>
+<text x="710.0" y="246.8" class="s" text-anchor="start">wheelhouse로 오프라인 설치</text>
+<text x="710.0" y="261.2" class="s" text-anchor="start">사건 패키지 ZIP: 다른 PC에서</text>
+<text x="710.0" y="275.6" class="s" text-anchor="start">verify-export로 검증</text>
+</svg>

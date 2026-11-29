@@ -1,0 +1,14 @@
+# Microsoft Defender XDR advanced hunting, DeviceNetworkEvents, exported as CSV. The source of a
+# connection is the side that opened it: the remote one for an accepted inbound connection.
+schema: 1
+name: mde_network
+source: "Microsoft Learn, DeviceNetworkEvents table in the advanced hunting schema (ActionType InboundConnectionAccepted, LocalIP, LocalPort, RemoteIP, RemotePort)"
+detect: {format: csv, keys: [Timestamp, DeviceName, ActionType, RemoteIP, RemotePort, LocalIP], without: [LogonType, RegistryKey]}
+artifact: mde
+keep: true
+record:
+  _table: {const: DeviceNetworkEvents}
+  _src_ip: [{from: RemoteIP, when: {ActionType: [InboundConnectionAccepted]}}, {from: LocalIP}]
+  _src_port: [{from: RemotePort, when: {ActionType: [InboundConnectionAccepted]}}, {from: LocalPort}]
+  _dst_ip: [{from: LocalIP, when: {ActionType: [InboundConnectionAccepted]}}, {from: RemoteIP}]
+  _dst_port: [{from: LocalPort, when: {ActionType: [InboundConnectionAccepted]}}, {from: RemotePort}]

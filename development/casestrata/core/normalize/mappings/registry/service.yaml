@@ -1,0 +1,18 @@
+schema: 1
+source: 'Microsoft Learn, HKLM\SYSTEM\CurrentControlSet\Services Registry Tree (ImagePath, Start, Type, ObjectName, Parameters\ServiceDll)'
+match: {artifact: registry, event_code: ["service"]}
+lane: system
+event_type: service_configured
+evidence: configuration
+attack: [T1543.003]
+fields:
+  process_path: {from: image_path}
+  actor_account: {from: account, transform: account}
+attrs:
+  service_name: {from: service}
+  service_path: {from: image_path}
+  service_type: {from: service_type}
+  start_type: {from: start}
+  display_name: {from: display_name}
+  description: {from: description}
+summary: "서비스 {service_name} 실행 파일 {service_path} 시작 {start_type}"

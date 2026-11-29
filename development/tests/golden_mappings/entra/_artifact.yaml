@@ -1,0 +1,24 @@
+mapping: mappings/entra/_artifact.yaml
+artifact: entra
+cases:
+- name: a record of neither kind it reads
+  record:
+    cs_kind: other
+    cs_time: '2022-10-22T10:11:12Z'
+  expect:
+    host: null
+    channel: other
+    event_code: other
+    lane: cloud
+    event_type: null
+    columns:
+      event_code: other
+    attrs: {}
+    summary: Entra other
+    times:
+    - - cs_time
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues:
+    - no_mapping:other

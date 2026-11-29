@@ -1,0 +1,39 @@
+mapping: mappings/mde/alert_evidence.yaml
+artifact: mde
+cases:
+- name: alert evidence
+  record:
+    Timestamp: '2022-10-22T10:11:12Z'
+    AlertId: da1
+    Title: Suspicious PowerShell
+    EntityType: File
+    EvidenceRole: Impacted
+    FileName: evil.ps1
+    FolderPath: C:\x\evil.ps1
+    SHA256: ''
+    AccountName: bob
+    RemoteIP: ''
+    DeviceName: ws01
+    _table: AlertEvidence
+  expect:
+    host: ws01
+    channel: AlertEvidence
+    event_code: null
+    lane: other
+    event_type: alert_evidence
+    columns:
+      file_path: C:\x\evil.ps1
+      target_account: bob
+      event_type: alert_evidence
+    attrs:
+      task_id: da1
+      item_type: file
+      rule_name: Suspicious PowerShell
+      status: impacted
+    summary: XDR 경보 근거 file impacted C:\x\evil.ps1 bob -
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

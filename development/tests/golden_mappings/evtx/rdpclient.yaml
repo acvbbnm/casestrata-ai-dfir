@@ -1,0 +1,37 @@
+mapping: mappings/evtx/rdpclient.yaml
+artifact: evtx
+cases:
+- name: event 1024
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 1024
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-TerminalServices-RDPClient/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Value: fs01.corp.example
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-TerminalServices-RDPClient/Operational
+    event_code: '1024'
+    lane: network
+    event_type: rdp_client_connect
+    columns:
+      domain: fs01.corp.example
+      event_code: '1024'
+      event_type: rdp_client_connect
+    attrs:
+      record_id: 17
+      provider: p
+    summary: 나가는 RDP 1024 대상 fs01.corp.example
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

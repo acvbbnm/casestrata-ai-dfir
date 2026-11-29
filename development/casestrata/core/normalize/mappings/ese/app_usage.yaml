@@ -1,0 +1,14 @@
+schema: 1
+source: "ESE database tables as documented for SRUM (SruDbIdMapTable; network data usage {973F5D5C-1D90-4944-BE8E-24B94231A174}: TimeStamp, AppId, UserId, BytesSent, BytesRecvd; application resource usage {D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}; network connectivity {DD6636C4-8929-4683-974E-22C046A43763}), the UAL (CLIENTS: RoleGuid, Address, AuthenticatedUserName, InsertDate, LastAccess, TotalAccesses; DNS: LastSeen, Address, HostName) and Windows Search (SystemIndex_PropertyStore System_ItemPathDisplay, System_Date*)"
+match: {artifact: ese, event_code: ["app_usage"]}
+lane: process
+event_type: app_resource_usage
+evidence: execution
+time:
+  - {field: time, kind: executed, format: utc}
+fields:
+  process_path: {from: app}
+  process_name: {from: app, transform: basename}
+attrs:
+  actor_sid: {from: user}
+summary: "SRUM 앱 자원 사용 {process_name}(그 시간에 실행됨, 한 시간 합계)"

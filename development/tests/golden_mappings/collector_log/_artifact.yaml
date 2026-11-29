@@ -1,0 +1,57 @@
+mapping: mappings/collector_log/_artifact.yaml
+artifact: collector_log
+cases:
+- name: a console line
+  record:
+    kind: console
+    message: 'KAPE version 1.3.0.2, Author: Eric Zimmerman'
+    tool: kape
+    collected_at: '2026-11-22T10:10:10'
+    tool_version: 1.3.0.2
+  expect:
+    host: null
+    channel: kape
+    event_code: console
+    lane: system
+    event_type: null
+    columns:
+      event_code: console
+    attrs:
+      program: kape
+      message: 'KAPE version 1.3.0.2, Author: Eric Zimmerman'
+      tool_version: 1.3.0.2
+    summary: 'kape console KAPE version 1.3.0.2, Author: Eric Zimmerman'
+    times: []
+    issues:
+    - no_mapping:console
+- name: a UAC setting
+  record:
+    kind: setting
+    ts: '2022-10-22T10:11:12+09:00'
+    level: INFO
+    message: 'Profile: ir_triage'
+    tool: uac
+    host: web01
+    collected_at: '2022-10-22T10:11:12'
+    key: Profile
+    value: ir_triage
+  expect:
+    host: web01
+    channel: uac
+    event_code: setting
+    lane: system
+    event_type: null
+    columns:
+      event_code: setting
+    attrs:
+      program: uac
+      message: 'Profile: ir_triage'
+      severity: info
+    summary: 'uac setting Profile: ir_triage'
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12+09:00'
+      - auto
+    issues:
+    - no_mapping:setting

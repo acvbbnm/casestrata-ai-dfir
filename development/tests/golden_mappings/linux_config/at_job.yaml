@@ -1,0 +1,49 @@
+mapping: mappings/linux_config/at_job.yaml
+artifact: linux_config
+cases:
+- name: an at job
+  record:
+    kind: at_job
+    name: a0001401a2b3c4
+    script: '#!/bin/sh
+
+      # atrun uid=0 gid=0
+
+      # mail root 0
+
+      umask 22
+
+      cd /root
+
+      /tmp/.x/payload
+
+      '
+    command: /tmp/.x/payload
+    user: root
+  expect:
+    host: null
+    channel: ''
+    event_code: at_job
+    lane: process
+    event_type: task_registered
+    columns:
+      command_line: /tmp/.x/payload
+      actor_account: root
+      event_code: at_job
+      event_type: task_registered
+    attrs:
+      task_name: a0001401a2b3c4
+      task_content: '#!/bin/sh
+
+        # atrun uid=0 gid=0
+
+        # mail root 0
+
+        umask 22
+
+        cd /root
+
+        /tmp/.x/payload'
+    summary: 'at 작업 a0001401a2b3c4: /tmp/.x/payload'
+    times: []
+    issues: []

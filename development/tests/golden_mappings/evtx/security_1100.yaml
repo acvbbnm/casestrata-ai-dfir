@@ -1,0 +1,36 @@
+mapping: mappings/evtx/security_1100.yaml
+artifact: evtx
+cases:
+- name: event logging service shut down
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 1100
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 10
+        Channel: Security
+        Computer: WS01.corp.example
+      UserData:
+        ServiceShutdown: null
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '1100'
+    lane: system
+    event_type: logging_stopped
+    columns:
+      event_code: '1100'
+      event_type: logging_stopped
+    attrs:
+      record_id: 10
+      provider: p
+    summary: 이벤트 로그 서비스 종료
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

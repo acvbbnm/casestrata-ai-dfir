@@ -1,0 +1,31 @@
+mapping: mappings/registry/defender_setting.yaml
+artifact: registry
+cases:
+- name: a defender setting
+  record:
+    hive: software
+    key: \Policies\Microsoft\Windows Defender
+    kind: defender_setting
+    last_write: 133137663984140288
+    setting: DisableAntiSpyware
+    value: '1'
+  expect:
+    host: null
+    channel: software
+    event_code: defender_setting
+    lane: system
+    event_type: antivirus_changed
+    columns:
+      registry_key: \Policies\Microsoft\Windows Defender
+      event_code: defender_setting
+      event_type: antivirus_changed
+    attrs:
+      registry_value: DisableAntiSpyware
+      status: '1'
+    summary: Defender 설정 DisableAntiSpyware = 1
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

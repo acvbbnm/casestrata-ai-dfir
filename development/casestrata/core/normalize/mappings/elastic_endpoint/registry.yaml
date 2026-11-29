@@ -1,0 +1,9 @@
+schema: 1
+source: 'Elastic Defend exported fields (ECS: event.action, process.*, user.name, host.hostname, source.*, destination.*, file.path, registry.path, dns.question.name): endpoint.events.registry modification'
+match: {artifact: elastic_endpoint, channel: endpoint.events.registry, event_code: ["modification"]}
+lane: registry
+event_type: registry_set
+evidence: change
+fields:
+  registry_key: {from: registry.path}
+summary: "레지스트리(Elastic) {registry_key} {process_name}"

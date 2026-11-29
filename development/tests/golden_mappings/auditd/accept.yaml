@@ -1,0 +1,46 @@
+mapping: mappings/auditd/accept.yaml
+artifact: auditd
+cases:
+- name: syscall_accept
+  record:
+    node: null
+    type: SYSCALL
+    code: SYSCALL_ACCEPT
+    ts: '1666430400.123'
+    serial: 201
+    event: 1666430400.123:201
+    data:
+      arch: c000003e
+      syscall: '43'
+      success: 'yes'
+      exit: '5'
+      pid: '900'
+      comm: nc
+      exe: /usr/bin/nc
+    command: null
+    exe: /usr/bin/nc
+    account: null
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: SYSCALL_ACCEPT
+    lane: network
+    event_type: network_accept
+    columns:
+      process_path: /usr/bin/nc
+      pid: 900
+      outcome: success
+      event_code: SYSCALL_ACCEPT
+      event_type: network_accept
+    attrs:
+      audit_event: 1666430400.123:201
+    summary: 연결 수락 시스템 콜 /usr/bin/nc pid 900 결과 success
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

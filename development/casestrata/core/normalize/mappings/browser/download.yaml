@@ -1,0 +1,20 @@
+schema: 1
+source: 'Chromium History downloads (target_path, start_time, end_time, received_bytes, danger_type) and downloads_url_chains; Mozilla moz_annos downloads/destinationFileURI (dateAdded, PRTime)'
+match: {artifact: browser, event_code: ["download"]}
+event_type: file_downloaded
+evidence: network
+attack: [T1105]
+time:
+  - {field: start_time, kind: event, format: webkit}
+  - {field: end_time, kind: modified, format: webkit}
+  - {field: date_added, kind: event, format: epoch_us}
+fields:
+  actor_account: {from: user, transform: account}
+  file_path: {from: [target_path, current_path]}
+  domain: {from: url, pattern: '^[a-zA-Z][a-zA-Z0-9+.-]*://([^/:?#]+)'}
+attrs:
+  url: {from: url}
+  file_size: {from: received_bytes}
+  program: {from: browser}
+  status: {from: danger_type, transform: str}
+summary: "다운로드 {file_path} 출처 {url} 브라우저 {program}"

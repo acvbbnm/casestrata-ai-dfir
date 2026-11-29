@@ -1,0 +1,64 @@
+mapping: mappings/elastic_endpoint/network.yaml
+artifact: elastic_endpoint
+cases:
+- name: endpoint.events.network connection_attempted
+  record:
+    '@timestamp': '2022-10-22T10:11:12.345Z'
+    event:
+      action: connection_attempted
+      outcome: success
+    host:
+      hostname: ws01
+    data_stream:
+      dataset: endpoint.events.network
+    process:
+      name: rundll32.exe
+      executable: C:\Windows\System32\rundll32.exe
+      pid: 4242
+      command_line: rundll32 x.dll,Run
+      parent:
+        name: winword.exe
+        pid: 100
+    user:
+      name: bob
+    source:
+      ip: 10.0.0.5
+      port: 51514
+    destination:
+      ip: 203.0.113.9
+      port: 443
+    dns:
+      question:
+        name: evil.example
+    file:
+      path: C:\x\evil.exe
+    registry:
+      path: HKLM\SOFTWARE\Run\evil
+    dll:
+      path: C:\x\evil.dll
+    _table: endpoint.events.network
+  expect:
+    host: ws01
+    channel: endpoint.events.network
+    event_code: connection_attempted
+    lane: network
+    event_type: network_connect
+    columns:
+      process_name: rundll32.exe
+      process_path: C:\Windows\System32\rundll32.exe
+      pid: 4242
+      actor_account: bob
+      src_ip: 10.0.0.5
+      dst_ip: 203.0.113.9
+      src_port: 51514
+      dst_port: 443
+      event_code: connection_attempted
+      event_type: network_connect
+    attrs: {}
+    summary: 연결(Elastic) rundll32.exe 10.0.0.5:51514 -> 203.0.113.9:443
+    times:
+    - - '@timestamp'
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

@@ -1,0 +1,46 @@
+mapping: mappings/evtx/security_kerberos.yaml
+artifact: evtx
+cases:
+- name: event 4768
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4768
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        TargetUserName: bob
+        TargetDomainName: CORP
+        ServiceName: krbtgt
+        IpAddress: ::ffff:10.0.0.7
+        Status: '0x0'
+        TicketEncryptionType: '0x17'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4768'
+    lane: auth
+    event_type: kerberos_ticket
+    columns:
+      target_account: corp\bob
+      src_ip: 10.0.0.7
+      event_code: '4768'
+      event_type: kerberos_ticket
+    attrs:
+      record_id: 17
+      provider: p
+      service_name: krbtgt
+      status: '0x0'
+      reason_code: '0x17'
+    summary: Kerberos 티켓 4768 corp\bob 서비스 krbtgt 출발 10.0.0.7
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

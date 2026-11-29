@@ -1,0 +1,116 @@
+mapping: mappings/auditd/_artifact.yaml
+artifact: auditd
+cases:
+- name: a CWD record
+  record:
+    node: null
+    type: CWD
+    code: CWD
+    ts: '1795251602.000'
+    serial: 457
+    event: 1795251602.000:457
+    data:
+      cwd: /root
+    command: null
+    exe: null
+    account: null
+    outcome: null
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: CWD
+    lane: system
+    event_type: null
+    columns:
+      event_code: CWD
+    attrs:
+      audit_event: 1795251602.000:457
+    summary: auditd CWD
+    times:
+    - - ts
+      - event
+      - '1795251602.000'
+      - epoch
+    issues:
+    - no_mapping:CWD
+- name: a system call that starts no program
+  record:
+    node: null
+    type: SYSCALL
+    code: SYSCALL
+    ts: '1795251603.000'
+    serial: 458
+    event: 1795251603.000:458
+    data:
+      arch: c000003e
+      syscall: '42'
+      success: 'yes'
+      exit: '0'
+      ppid: '100'
+      pid: '201'
+      auid: '1000'
+      uid: '0'
+      comm: nc
+      exe: /usr/bin/nc
+      key: (null)
+    command: null
+    exe: /usr/bin/nc
+    account: null
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: SYSCALL
+    lane: system
+    event_type: null
+    columns:
+      event_code: SYSCALL
+    attrs:
+      audit_event: 1795251603.000:458
+    summary: auditd SYSCALL
+    times:
+    - - ts
+      - event
+      - '1795251603.000'
+      - epoch
+    issues:
+    - no_mapping:SYSCALL
+- name: proctitle in hex
+  record:
+    node: null
+    type: PROCTITLE
+    code: PROCTITLE
+    ts: '1795251602.000'
+    serial: 457
+    event: 1795251602.000:457
+    data:
+      proctitle: 2F62696E2F62617368002D63006964
+      proctitle_text: /bin/bash -c id
+    command: /bin/bash -c id
+    exe: null
+    account: null
+    outcome: null
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: PROCTITLE
+    lane: system
+    event_type: null
+    columns:
+      event_code: PROCTITLE
+    attrs:
+      audit_event: 1795251602.000:457
+    summary: auditd PROCTITLE
+    times:
+    - - ts
+      - event
+      - '1795251602.000'
+      - epoch
+    issues:
+    - no_mapping:PROCTITLE

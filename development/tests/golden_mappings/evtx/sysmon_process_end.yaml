@@ -1,0 +1,44 @@
+mapping: mappings/evtx/sysmon_process_end.yaml
+artifact: evtx
+cases:
+- name: event 5
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 5
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Image: C:\x\evil.exe
+        ProcessId: '4242'
+        ProcessGuid: '{1}'
+        User: CORP\bob
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '5'
+    lane: process
+    event_type: process_end
+    columns:
+      process_path: C:\x\evil.exe
+      process_name: evil.exe
+      pid: 4242
+      actor_account: corp\bob
+      event_code: '5'
+      event_type: process_end
+    attrs:
+      record_id: 17
+      provider: p
+      process_guid: '{1}'
+    summary: 프로세스 종료 evil.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,10 @@
+schema: 1
+source: 'AWS API Reference, as logged by CloudTrail: PutObject, CopyObject, CompleteMultipartUpload'
+match: {artifact: cloudtrail, event_code: ["PutObject", "CopyObject", "CompleteMultipartUpload"]}
+lane: cloud
+event_type: cloud_object_written
+evidence: change
+attrs:
+  object_name: {from: [requestParameters.roleArn, requestParameters.roleName, requestParameters.policyArn, requestParameters.bucketName, requestParameters.keyName, requestParameters.instanceId, requestParameters.groupId, requestParameters.secretId, requestParameters.keyId, requestParameters.functionName, requestParameters.documentName, requestParameters.target, requestParameters.detectorId, requestParameters.name]}
+  entry: {from: requestParameters.key}
+summary: "객체 쓰기 {cloud_action} {object_name}/{entry} 수행 {actor_account} 출발 {src_ip}"

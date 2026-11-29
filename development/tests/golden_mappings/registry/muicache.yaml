@@ -1,0 +1,32 @@
+mapping: mappings/registry/muicache.yaml
+artifact: registry
+cases:
+- name: a muicache
+  record:
+    hive: usrclass
+    key: \Local Settings\Software\Microsoft\Windows\Shell\MuiCache
+    kind: muicache
+    last_write: 133137663984140288
+    path: C:\x\evil.exe
+    description: Evil Tool
+  expect:
+    host: null
+    channel: usrclass
+    event_code: muicache
+    lane: process
+    event_type: process_executed
+    columns:
+      registry_key: \Local Settings\Software\Microsoft\Windows\Shell\MuiCache
+      process_path: C:\x\evil.exe
+      process_name: evil.exe
+      event_code: muicache
+      event_type: process_executed
+    attrs:
+      description: Evil Tool
+    summary: MUICache C:\x\evil.exe Evil Tool
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

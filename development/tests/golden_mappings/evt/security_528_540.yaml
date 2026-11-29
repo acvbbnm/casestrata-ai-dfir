@@ -1,0 +1,54 @@
+mapping: mappings/evt/security_528_540.yaml
+artifact: evt
+cases:
+- name: a logon
+  record:
+    kind: record
+    record: 1
+    generated: 1666430000
+    written: 1666430000
+    event_id: 528
+    event_type: 8
+    category: 0
+    source: Security
+    computer: WS01
+    channel: Security
+    s0: eve
+    s1: CORP
+    s2: (0x0,0x3E7)
+    s3: '10'
+    s4: User32
+    s5: Negotiate
+    s6: WS01
+    s7: '-'
+    s8: '-'
+    s9: '-'
+    s10: '-'
+    s11: '-'
+    s12: '-'
+    s13: 203.0.113.9
+    s14: '51514'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '528'
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: corp\eve
+      logon_type: 10
+      src_ip: 203.0.113.9
+      outcome: success
+      event_code: '528'
+      event_type: logon
+    attrs:
+      record_id: 1
+      source_name: Security
+      workstation: ws01
+    summary: 로그온 성공(XP) corp\eve 유형 10 출발 203.0.113.9
+    times:
+    - - generated
+      - event
+      - 1666430000
+      - epoch
+    issues: []

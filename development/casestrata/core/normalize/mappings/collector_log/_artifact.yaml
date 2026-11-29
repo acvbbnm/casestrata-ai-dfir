@@ -1,0 +1,21 @@
+# What the collection tools wrote about the collection (core/parsers/collector_logs.py): KAPE, Velociraptor,
+# UAC. The tool is the channel. The host is the one the tool wrote, when it wrote one.
+schema: 1
+source: 'KAPE CopyLog, SkipLog and ConsoleLog; Velociraptor offline collection client_info.json, collection_context.json, uploads.json, log.json, requests.json; UAC uac.log and hash_executables'
+artifact: collector_log
+lane: system
+catch_all: true
+host: {from: host}
+channel: {from: tool}
+event_code: {from: kind}
+time:
+  - {field: ts, kind: event, format: auto}
+  - {field: time_us, kind: event, format: epoch_us}
+fields:
+  file_path: {from: [source, path]}
+attrs:
+  program: {from: tool}
+  message: {from: [message, value]}
+  severity: {from: level}
+  tool_version: {from: tool_version}
+summary: "{program} {event_code} {message}"

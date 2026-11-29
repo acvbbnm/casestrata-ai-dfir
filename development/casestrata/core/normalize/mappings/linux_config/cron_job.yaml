@@ -1,0 +1,13 @@
+schema: 1
+source: "crontab(5): five time fields (or @reboot, @daily ...), the user in /etc/crontab and /etc/cron.d, then the command; anacrontab(5): period, delay, job-identifier, command"
+match: {artifact: linux_config, event_code: ["cron_job"]}
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.003]
+fields:
+  command_line: {from: command}
+  actor_account: {from: user, transform: account}
+attrs:
+  schedule: {from: schedule}
+summary: "cron {schedule} 계정 {actor_account}: {command_line}"

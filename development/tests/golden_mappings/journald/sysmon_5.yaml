@@ -1,0 +1,66 @@
+mapping: mappings/journald/sysmon_5.yaml
+artifact: journald
+cases:
+- name: sysmon 5
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: sysmon
+    _PID: '4242'
+    MESSAGE: <Event><System><Provider Name="Linux-Sysmon" Guid="{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"/><EventID>5</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated
+      SystemTime="2022-10-22T10:11:12.345678000Z"/><EventRecordID>12</EventRecordID><Correlation/><Execution
+      ProcessID="1234" ThreadID="1234"/><Channel>Linux-Sysmon/Operational</Channel><Computer>web01</Computer><Security
+      UserId="0"/></System><EventData><Data Name="Image">/usr/bin/curl</Data><Data
+      Name="ProcessId">4242</Data></EventData></Event>
+    cs_event: sysmon_5
+    cs_Event:
+      System:
+        Provider:
+          Name: Linux-Sysmon
+        EventID: '5'
+        Version: '5'
+        Level: '4'
+        Task: '1'
+        Opcode: '0'
+        Keywords: '0x8000000000000000'
+        TimeCreated:
+          SystemTime: '2022-10-22T10:11:12.345678000Z'
+        EventRecordID: '12'
+        Correlation: ''
+        Execution:
+          ProcessID: '1234'
+          ThreadID: '1234'
+        Channel: Linux-Sysmon/Operational
+        Computer: web01
+        Security:
+          UserId: '0'
+      EventData:
+        Image: /usr/bin/curl
+        ProcessId: '4242'
+  expect:
+    host: web01
+    channel: syslog
+    event_code: sysmon_5
+    lane: process
+    event_type: process_end
+    columns:
+      pid: 4242
+      process_path: /usr/bin/curl
+      process_name: curl
+      event_code: sysmon_5
+      event_type: process_end
+    attrs:
+      program: sysmon
+      message: <Event><System><Provider Name="Linux-Sysmon" Guid="{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"/><EventID>5</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated
+        SystemTime="2022-10-22T10:11:12.345678000Z"/><EventRecordID>12</EventRecordID><Correlation/><Execution
+        ProcessID="1234" ThreadID="1234"/><Channel>Linux-Sysmon/Operational</Channel><Computer>web01</Computer><Security
+        UserId="0"/></System><EventData><Data Name="Image">/usr/bin/curl</Data><Data
+        Name="ProcessId">4242</Data></EventData></Event>
+    summary: 프로세스 종료 curl
+    times:
+    - - cs_Event.System.TimeCreated.SystemTime
+      - event
+      - '2022-10-22T10:11:12.345678000Z'
+      - utc
+    issues: []

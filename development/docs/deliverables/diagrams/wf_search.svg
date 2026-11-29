@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-label="원본 검색 · 탐지 와이어프레임">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="0.0" y="0.0" width="960.0" height="600.0" rx="0" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="0.0" y="0.0" width="150.0" height="600.0" rx="0" fill="#f1f4f8" stroke="#e2e7ef" stroke-width="1.0"/>
+<text x="14.0" y="24.0" class="wft" text-anchor="start">CaseStrata</text>
+<text x="14.0" y="40.0" class="wfm" text-anchor="start">generation · 이벤트 수</text>
+<text x="14.0" y="64.0" class="wfm" text-anchor="start">수사</text>
+<text x="18.0" y="81.0" class="wf" text-anchor="start">수사 지도</text>
+<text x="18.0" y="100.0" class="wf" text-anchor="start">공격 흐름</text>
+<text x="18.0" y="119.0" class="wf" text-anchor="start">보고서</text>
+<text x="14.0" y="143.0" class="wfm" text-anchor="start">검토</text>
+<text x="18.0" y="160.0" class="wf" text-anchor="start">추론 검증</text>
+<text x="18.0" y="179.0" class="wf" text-anchor="start">남은 후보</text>
+<text x="18.0" y="198.0" class="wf" text-anchor="start">수사 보드</text>
+<text x="14.0" y="222.0" class="wfm" text-anchor="start">수사관 작업</text>
+<text x="18.0" y="239.0" class="wf" text-anchor="start">타임라인</text>
+<rect x="8.0" y="245.0" width="134.0" height="18.0" rx="4" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="18.0" y="258.0" class="wf" text-anchor="start">원본 검색 · 탐지</text>
+<text x="18.0" y="277.0" class="wf" text-anchor="start">파일시스템</text>
+<text x="18.0" y="296.0" class="wf" text-anchor="start">브리프 · 커버리지</text>
+<text x="14.0" y="320.0" class="wfm" text-anchor="start">관리</text>
+<text x="18.0" y="337.0" class="wf" text-anchor="start">AI 관제</text>
+<text x="18.0" y="356.0" class="wf" text-anchor="start">도구 · 실행 이력</text>
+<rect x="10.0" y="568.0" width="90.0" height="20.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="55.0" y="582.0" class="wfm" text-anchor="middle">밝게 / 어둡게</text>
+<path d="M150.0 56.0 L960.0 56.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<text x="170.0" y="26.0" class="wft" text-anchor="start">원본 검색 · 탐지</text>
+<text x="170.0" y="44.0" class="wfm" text-anchor="start">원문에 그 흔적이 있는가?</text>
+<rect x="760.0" y="18.0" width="88.5" height="18.0" rx="9" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="804.3" y="30.5" class="wfm" text-anchor="middle">증거 범위 상태</text>
+<rect x="866.0" y="15.0" width="78.0" height="22.0" rx="4" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="905.0" y="30.0" class="b" text-anchor="middle">잠금 해제</text>
+<text x="220.9" y="84.0" class="t" text-anchor="middle">원본 전문 검색</text>
+<path d="M170.0 92.0 L271.8 92.0" stroke="#14181f" stroke-width="2" fill="none"/>
+<text x="343.7" y="84.0" class="wf" text-anchor="middle">Sigma · 사본 대조</text>
+<path d="M170.0 93.0 L944.0 93.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<text x="170.0" y="112.0" class="wfm" text-anchor="start">검색어</text>
+<rect x="170.0" y="117.0" width="380.0" height="20.0" rx="3" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="560.0" y="112.0" class="wfm" text-anchor="start">방식</text>
+<rect x="560.0" y="117.0" width="130.0" height="20.0" rx="3" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="566.0" y="131.0" class="wf" text-anchor="start">낱말(접두)</text>
+<text x="680.0" y="131.0" class="wfm" text-anchor="middle">v</text>
+<rect x="700.0" y="117.0" width="60.0" height="22.0" rx="4" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="730.0" y="132.0" class="b" text-anchor="middle">검색</text>
+<rect x="766.0" y="117.0" width="80.0" height="22.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="806.0" y="132.0" class="wf" text-anchor="middle">검색 저장</text>
+<rect x="170.0" y="150.0" width="774.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="180.0" y="167.0" class="wfm" text-anchor="start">완결성 안내: 적재 중이거나 공백이 있으면 0건은 &quot;없음&quot;이 아니다</text>
+<rect x="170.0" y="186.0" width="774.0" height="260.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="180.0" y="204.0" class="t" text-anchor="start">결과</text>
+<rect x="180.0" y="208.0" width="754.0" height="18.0" rx="0" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="186.0" y="221.0" class="wfm" text-anchor="start">시각</text>
+<text x="336.8" y="221.0" class="wfm" text-anchor="start">호스트</text>
+<text x="487.6" y="221.0" class="wfm" text-anchor="start">아티팩트</text>
+<text x="638.4" y="221.0" class="wfm" text-anchor="start">요약</text>
+<text x="789.2" y="221.0" class="wfm" text-anchor="start">인용</text>
+<path d="M180.0 242.0 L934.0 242.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="232.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="232.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="232.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="232.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="232.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 258.0 L934.0 258.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="248.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="248.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="248.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="248.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="248.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 274.0 L934.0 274.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="264.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="264.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="264.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="264.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="264.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 290.0 L934.0 290.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="280.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="280.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="280.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="280.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="280.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 306.0 L934.0 306.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="296.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="296.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="296.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="296.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="296.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 322.0 L934.0 322.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="312.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="312.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="312.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="312.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="312.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 338.0 L934.0 338.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="328.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="328.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="328.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="328.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="328.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 354.0 L934.0 354.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="344.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="344.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="344.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="344.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="344.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 370.0 L934.0 370.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="360.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="360.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="360.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="360.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="360.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 386.0 L934.0 386.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="376.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="376.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="376.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="376.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="376.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 402.0 L934.0 402.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="392.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="392.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="392.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="392.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="392.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<path d="M180.0 418.0 L934.0 418.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<rect x="186.0" y="408.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="336.8" y="408.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="487.6" y="408.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="638.4" y="408.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="789.2" y="408.0" width="93.5" height="5.0" rx="2" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="170.0" y="456.0" width="70.0" height="22.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="205.0" y="471.0" class="wf" text-anchor="middle">다음 쪽</text>
+<rect x="170.0" y="488.0" width="774.0" height="88.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="180.0" y="506.0" class="t" text-anchor="start">Sigma · 사본 대조 탭: 활성 n개 · 건너뜀 m개, 탐지 표, 원본과 사본·내보내기 대조</text>
+<circle cx="162.0" cy="78.0" r="8" fill="#14181f"/>
+<text x="162.0" y="81.4" class="b" text-anchor="middle">1</text>
+<circle cx="162.0" cy="120.0" r="8" fill="#14181f"/>
+<text x="162.0" y="123.4" class="b" text-anchor="middle">2</text>
+<circle cx="552.0" cy="120.0" r="8" fill="#14181f"/>
+<text x="552.0" y="123.4" class="b" text-anchor="middle">3</text>
+<circle cx="692.0" cy="124.0" r="8" fill="#14181f"/>
+<text x="692.0" y="127.4" class="b" text-anchor="middle">4</text>
+<circle cx="162.0" cy="160.0" r="8" fill="#14181f"/>
+<text x="162.0" y="163.4" class="b" text-anchor="middle">5</text>
+<circle cx="162.0" cy="194.0" r="8" fill="#14181f"/>
+<text x="162.0" y="197.4" class="b" text-anchor="middle">6</text>
+<circle cx="162.0" cy="496.0" r="8" fill="#14181f"/>
+<text x="162.0" y="499.4" class="b" text-anchor="middle">7</text>
+</svg>

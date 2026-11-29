@@ -1,0 +1,13 @@
+schema: 1
+source: "Microsoft Graph signIn resource (createdDateTime, userPrincipalName, ipAddress, appDisplayName, clientAppUsed, status.errorCode, status.failureReason) and directoryAudit resource (activityDateTime, activityDisplayName, category, initiatedBy, targetResources, result)"
+match: {artifact: entra, event_code: ["audit"]}
+lane: auth
+event_type: directory_changed
+evidence: account
+fields:
+  actor_account: {from: cs_user, transform: account}
+attrs:
+  cloud_action: {from: cs_activity}
+  category: {from: cs_category}
+  object_name: {from: cs_target}
+summary: "Entra 디렉터리 {cloud_action} 대상 {object_name} 계정 {actor_account}"

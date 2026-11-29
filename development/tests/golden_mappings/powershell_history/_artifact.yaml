@@ -1,0 +1,22 @@
+mapping: mappings/powershell_history/_artifact.yaml
+artifact: powershell_history
+cases:
+- name: a command
+  record:
+    kind: ps_command
+    command: whoami /all
+    user: bob
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: process
+    event_type: shell_command
+    columns:
+      command_line: whoami /all
+      actor_account: bob
+      event_type: shell_command
+    attrs: {}
+    summary: PowerShell 명령 whoami /all 사용자 bob(시각 없음)
+    times: []
+    issues: []

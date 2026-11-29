@@ -1,0 +1,12 @@
+schema: 1
+source: "sudoers(5): a user specification (who, where = (as whom) what), NOPASSWD tag"
+match: {artifact: linux_config, event_code: ["sudo_rule"]}
+lane: auth
+event_type: privilege_rule
+evidence: configuration
+attack: [T1548.003]
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  nopasswd: {from: nopasswd}
+summary: "sudo 규칙 {message} (NOPASSWD {nopasswd})"

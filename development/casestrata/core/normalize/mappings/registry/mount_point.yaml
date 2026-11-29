@@ -1,0 +1,11 @@
+schema: 1
+source: 'Public description of Explorer\MountPoints2 (a subkey per volume or share the user''s shell mounted)'
+match: {artifact: registry, event_code: ["mount_point"]}
+lane: system
+event_type: volume_mounted
+evidence: device
+time:
+  - {field: when, kind: last_seen, format: filetime}
+attrs:
+  mount_point: {from: mount}
+summary: "사용자가 연 볼륨 {mount_point}"

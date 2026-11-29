@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 322" role="img" aria-label="작업(job) 상태 전이">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="20.0" y="40.0" width="170.0" height="46.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="105.0" y="59.8" class="ta" text-anchor="middle">awaiting_human</text>
+<text x="105.0" y="74.2" class="m" text-anchor="middle">AI 요청, 사람 승인 대기</text>
+<rect x="20.0" y="190.0" width="170.0" height="46.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="105.0" y="209.8" class="t" text-anchor="middle">queued</text>
+<text x="105.0" y="224.2" class="m" text-anchor="middle">사람 요청, 또는 승인됨</text>
+<rect x="300.0" y="190.0" width="150.0" height="46.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="375.0" y="209.8" class="t" text-anchor="middle">running</text>
+<text x="375.0" y="224.2" class="m" text-anchor="middle">엔진이 처리 중</text>
+<rect x="560.0" y="110.0" width="150.0" height="46.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="635.0" y="129.8" class="t" text-anchor="middle">finished</text>
+<text x="635.0" y="144.2" class="m" text-anchor="middle">결과 요약 저장</text>
+<rect x="560.0" y="190.0" width="150.0" height="46.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="635.0" y="209.8" class="t" text-anchor="middle">failed</text>
+<text x="635.0" y="224.2" class="m" text-anchor="middle">에러 코드 저장</text>
+<rect x="560.0" y="260.0" width="150.0" height="46.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="635.0" y="279.8" class="t" text-anchor="middle">cancelled</text>
+<text x="635.0" y="294.2" class="m" text-anchor="middle">취소·거절</text>
+<path d="M105.0 86.0 L105.0 190.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<rect x="110.0" y="130.0" width="97.9" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="158.9" y="140.5" class="la" text-anchor="middle">authorize(서명)</text>
+<path d="M190.0 63.0 L800.0 63.0 L800.0 283.0 L710.0 283.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="746.4" y="46.0" width="107.2" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="800.0" y="56.5" class="l" text-anchor="middle">reject(이유·서명)</text>
+<path d="M190.0 213.0 L300.0 213.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="205.3" y="195.0" width="79.3" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="245.0" y="205.5" class="l" text-anchor="middle">엔진이 집어감</text>
+<path d="M450.0 205.0 L520.0 205.0 L520.0 133.0 L560.0 133.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="505.1" y="150.0" width="29.7" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="520.0" y="160.5" class="l" text-anchor="middle">성공</text>
+<path d="M450.0 213.0 L560.0 213.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="490.1" y="197.0" width="29.7" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="505.0" y="207.5" class="l" text-anchor="middle">오류</text>
+<path d="M450.0 222.0 L520.0 222.0 L520.0 283.0 L560.0 283.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="491.2" y="248.0" width="57.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="520.0" y="258.5" class="l" text-anchor="middle">취소 요청</text>
+<text x="840.0" y="110.0" class="t" text-anchor="start">끝 상태 셋</text>
+<text x="840.0" y="128.0" class="m" text-anchor="start">finished · failed ·</text>
+<text x="840.0" y="142.0" class="m" text-anchor="start">cancelled</text>
+<text x="840.0" y="166.0" class="m" text-anchor="start">AI 요청은 승인 ID 없이</text>
+<text x="840.0" y="180.0" class="m" text-anchor="start">awaiting_human을</text>
+<text x="840.0" y="194.0" class="m" text-anchor="start">벗어나지 못한다(CHECK)</text>
+</svg>

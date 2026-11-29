@@ -1,0 +1,17 @@
+schema: 1
+source: 'Public analyses of the macOS TCC database (access: service, client, client_type, auth_value 0 denied 2 allowed 3 limited, auth_reason, last_modified in seconds since 1970; allowed before macOS 11)'
+artifact: tcc
+lane: system
+event_type: privacy_permission_set
+evidence: configuration
+time:
+  - {field: last_modified, kind: modified, format: epoch}
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  tcc_service: {from: service}
+  program: {from: client}
+  status: {from: auth}
+  reason: {from: reason, transform: str}
+  object_name: {from: object}
+summary: "개인정보 권한 {tcc_service} {program} {status} 계정 {actor_account}"

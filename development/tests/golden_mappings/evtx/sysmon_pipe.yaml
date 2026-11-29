@@ -1,0 +1,42 @@
+mapping: mappings/evtx/sysmon_pipe.yaml
+artifact: evtx
+cases:
+- name: event 17
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 17
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Image: C:\x\beacon.exe
+        PipeName: \msagent_12
+        User: CORP\bob
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '17'
+    lane: process
+    event_type: named_pipe
+    columns:
+      process_path: C:\x\beacon.exe
+      process_name: beacon.exe
+      actor_account: corp\bob
+      event_code: '17'
+      event_type: named_pipe
+    attrs:
+      record_id: 17
+      provider: p
+      object_name: \msagent_12
+    summary: 이름 있는 파이프 17 \msagent_12 프로세스 beacon.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

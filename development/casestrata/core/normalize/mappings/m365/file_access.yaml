@@ -1,0 +1,8 @@
+schema: 1
+source: "Microsoft Learn, Office 365 Management Activity API schema (CreationTime UTC, Id, Operation, OrganizationId, RecordType, UserId, Workload, ClientIP, ObjectId); Purview audit log search export (CreationDate, UserIds, Operations, AuditData); SharePoint and OneDrive FileAccessed, FilePreviewed, FileAccessedExtended"
+match: {artifact: m365, event_code: ["FileAccessed", "FilePreviewed", "FileAccessedExtended"]}
+event_type: cloud_file_accessed
+evidence: access
+fields:
+  file_path: {from: ObjectId}
+summary: "클라우드 파일 접근 {file_path} 계정 {actor_account}"

@@ -1,0 +1,38 @@
+mapping: mappings/zeek/smb_mapping.yaml
+artifact: zeek
+cases:
+- name: smb_mapping
+  record:
+    ts: 1666430400.5
+    uid: C1
+    id.orig_h: 10.0.0.5
+    id.orig_p: 51514
+    id.resp_h: 10.0.0.7
+    id.resp_p: 445
+    _path: smb_mapping
+    path: \\10.0.0.7\ADMIN$
+    share_type: DISK
+  expect:
+    host: null
+    channel: smb_mapping
+    event_code: smb_mapping
+    lane: network
+    event_type: share_accessed
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 445
+      event_code: smb_mapping
+      event_type: share_accessed
+    attrs:
+      flow_uid: C1
+      share_name: \\10.0.0.7\admin$
+      service_type: disk
+    summary: SMB 공유 연결 \\10.0.0.7\admin$ 10.0.0.5 -> 10.0.0.7
+    times:
+    - - ts
+      - event
+      - 1666430400.5
+      - epoch
+    issues: []

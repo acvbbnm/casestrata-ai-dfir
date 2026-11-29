@@ -1,0 +1,9 @@
+schema: 1
+source: 'Microsoft Learn: about_Execution_Policies (ShellIds\Microsoft.PowerShell ExecutionPolicy)'
+match: {artifact: registry, event_code: ["powershell_policy"]}
+lane: process
+event_type: script_policy_configured
+evidence: configuration
+attrs:
+  status: {from: policy}
+summary: "PowerShell 실행 정책 {status}"

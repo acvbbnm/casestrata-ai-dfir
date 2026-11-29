@@ -1,0 +1,6 @@
+schema: 1
+source: "Microsoft Learn, Office 365 Management Activity API schema (CreationTime UTC, Id, Operation, OrganizationId, RecordType, UserId, Workload, ClientIP, ObjectId); Purview audit log search export (CreationDate, UserIds, Operations, AuditData); sharing auditing SharingSet, AnonymousLinkCreated, CompanyLinkCreated, AddedToSecureLink, SharingInvitationCreated"
+match: {artifact: m365, event_code: ["SharingSet", "AnonymousLinkCreated", "CompanyLinkCreated", "AddedToSecureLink", "SharingInvitationCreated"]}
+event_type: sharing_changed
+evidence: configuration
+summary: "공유 {cloud_action} {object_name} 계정 {actor_account}"

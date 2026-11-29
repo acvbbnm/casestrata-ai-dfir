@@ -1,0 +1,11 @@
+schema: 1
+source: 'AWS API Reference, as logged by CloudTrail: GetObject'
+match: {artifact: cloudtrail, event_code: ["GetObject"]}
+lane: cloud
+event_type: cloud_object_read
+evidence: access
+attack: [T1530]
+attrs:
+  object_name: {from: [requestParameters.roleArn, requestParameters.roleName, requestParameters.policyArn, requestParameters.bucketName, requestParameters.keyName, requestParameters.instanceId, requestParameters.groupId, requestParameters.secretId, requestParameters.keyId, requestParameters.functionName, requestParameters.documentName, requestParameters.target, requestParameters.detectorId, requestParameters.name]}
+  entry: {from: requestParameters.key}
+summary: "객체 읽기 {object_name}/{entry} 수행 {actor_account} 출발 {src_ip}"

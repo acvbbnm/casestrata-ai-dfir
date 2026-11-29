@@ -1,0 +1,5 @@
+schema: 1
+source: 'Microsoft Learn, Structure of the Registry: a key and the time it was last written'
+match: {artifact: registry, event_code: ["key"]}
+event_type: registry_key_written
+evidence: change

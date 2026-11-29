@@ -1,0 +1,11 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: USER_ACCT (an account checked by PAM: expired, allowed)'
+match: {artifact: auditd, event_code: ["USER_ACCT"]}
+lane: auth
+event_type: account_validated
+evidence: logon
+fields:
+  target_account: {from: account, empty: ["(unknown)", "?"]}
+  src_ip: {from: addr}
+  outcome: {from: outcome}
+summary: "계정 확인 {target_account} 출발 {src_ip} 결과 {outcome}"

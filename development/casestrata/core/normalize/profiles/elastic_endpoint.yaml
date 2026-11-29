@@ -1,0 +1,10 @@
+# Elastic Defend (Elastic Endpoint) events, ECS documents as JSON lines (F15): the data stream's dataset is
+# the table (endpoint.events.process, .network, .file, .registry, .security).
+schema: 1
+name: elastic_endpoint
+source: "Elastic Defend exported fields and the Elastic Common Schema (event.action, process.*, user.name, host.hostname, data_stream.dataset)"
+detect: {format: jsonl, keys: ["@timestamp", event.action, host.hostname, data_stream.dataset]}
+artifact: elastic_endpoint
+keep: true
+record:
+  _table: {from: data_stream.dataset}

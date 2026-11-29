@@ -1,0 +1,10 @@
+schema: 1
+source: 'Microsoft Learn, about_Eventlogs: Windows PowerShell log events 400 (engine started), 403 (stopped), 600 (provider started); HostApplication in the event data'
+match: {artifact: evtx, channel: 'Windows PowerShell', event_code: ['400', '403', '600']}
+lane: process
+event_type: powershell_engine
+evidence: execution
+attack: [T1059.001]
+fields:
+  command_line: {from: Event.EventData.Data_2, pattern: 'HostApplication=([^\r\n]+)'}
+summary: 'PowerShell {event_code} 명령 {command_line}'

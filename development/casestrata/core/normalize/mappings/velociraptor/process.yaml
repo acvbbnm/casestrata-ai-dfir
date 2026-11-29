@@ -1,0 +1,16 @@
+schema: 1
+source: "Velociraptor artifact reference: Windows.System.Pslist, Windows.Network.Netstat, Windows.System.Services, Windows.Sys.Users, Windows.System.TaskScheduler, Windows.Sys.StartupItems and their Linux and macOS kin (row columns as the artifacts define them)"
+match: {artifact: velociraptor, event_code: ["process"]}
+lane: process
+event_type: process_listed
+evidence: collection_state
+time:
+  - {field: cs_created, kind: created, format: auto}
+fields:
+  pid: {from: cs_pid}
+  parent_pid: {from: cs_ppid}
+  process_name: {from: cs_name}
+  process_path: {from: cs_path}
+  command_line: {from: cs_command}
+  actor_account: {from: cs_user, transform: account}
+summary: "수집 때 실행 중(Velociraptor) {process_name} pid {pid} 계정 {actor_account}: {command_line}"

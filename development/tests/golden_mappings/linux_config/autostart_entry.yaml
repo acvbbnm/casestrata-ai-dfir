@@ -1,0 +1,27 @@
+mapping: mappings/linux_config/autostart_entry.yaml
+artifact: linux_config
+cases:
+- name: a user's autostart entry
+  record:
+    kind: autostart_entry
+    name: Updater
+    command: /home/bob/.u/run
+    user: bob
+    file: '[root]/home/bob/.config/autostart/updater.desktop'
+  expect:
+    host: null
+    channel: ''
+    event_code: autostart_entry
+    lane: process
+    event_type: autorun_configured
+    columns:
+      command_line: /home/bob/.u/run
+      actor_account: bob
+      event_code: autostart_entry
+      event_type: autorun_configured
+    attrs:
+      autorun_location: '[root]/home/bob/.config/autostart/updater.desktop'
+      autorun_name: Updater
+    summary: '데스크톱 자동 시작 Updater 계정 bob: /home/bob/.u/run'
+    times: []
+    issues: []

@@ -1,0 +1,35 @@
+mapping: mappings/db_server_log/connect.yaml
+artifact: db_server_log
+cases:
+- name: a MySQL connection
+  record:
+    kind: connect
+    program: mysql
+    ts: '2022-10-22T10:11:13.000000Z'
+    thread: 9
+    message: "Connect\tapp@10.0.0.7 on shop using TCP/IP"
+    user: app
+    src_ip: 10.0.0.7
+    database: shop
+  expect:
+    host: null
+    channel: ''
+    event_code: connect
+    lane: auth
+    event_type: db_connect
+    columns:
+      target_account: app
+      src_ip: 10.0.0.7
+      event_code: connect
+      event_type: db_connect
+    attrs:
+      program: mysql
+      message: "Connect\tapp@10.0.0.7 on shop using TCP/IP"
+      object_name: shop
+    summary: mysql 연결 시도 app 출발 10.0.0.7 - DB shop
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:13.000000Z'
+      - auto
+    issues: []

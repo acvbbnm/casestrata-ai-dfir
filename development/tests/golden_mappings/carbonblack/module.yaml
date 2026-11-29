@@ -1,0 +1,40 @@
+mapping: mappings/carbonblack/module.yaml
+artifact: carbonblack
+cases:
+- name: ingress.event.moduleload
+  record:
+    type: ingress.event.moduleload
+    computer_name: WS01
+    timestamp: 1666433472.5
+    sensor_id: 7
+    path: c:\x\evil.exe
+    command_line: evil.exe -run
+    pid: 4242
+    username: CORP\bob
+    parent_path: c:\windows\explorer.exe
+    local_ip: 10.0.0.5
+    local_port: 51514
+    remote_ip: 203.0.113.9
+    remote_port: 443
+    direction: outbound
+    action: 1
+    _table: edr
+  expect:
+    host: ws01
+    channel: edr
+    event_code: ingress.event.moduleload
+    lane: process
+    event_type: image_loaded
+    columns:
+      actor_account: corp\bob
+      event_code: ingress.event.moduleload
+      event_type: image_loaded
+    attrs:
+      image_loaded: c:\x\evil.exe
+    summary: DLL 적재(CB) c:\x\evil.exe
+    times:
+    - - timestamp
+      - event
+      - 1666433472.5
+      - epoch
+    issues: []

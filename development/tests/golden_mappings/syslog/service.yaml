@@ -1,0 +1,65 @@
+mapping: mappings/syslog/service.yaml
+artifact: syslog
+cases:
+- name: service_started
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: systemd
+    pid: 1
+    message: Started Evil Updater.
+    log: auth.log
+    event: service_started
+    service: Evil Updater
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: service_started
+    lane: system
+    event_type: service_state_changed
+    columns:
+      pid: 1
+      event_code: service_started
+      event_type: service_state_changed
+    attrs:
+      program: systemd
+      message: Started Evil Updater.
+      service_name: Evil Updater
+    summary: 서비스 service_started Evil Updater
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []
+- name: service_failed
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: systemd
+    pid: 1
+    message: 'evil.service: Failed with result ''exit-code''.'
+    log: auth.log
+    event: service_failed
+    service: evil.service
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: service_failed
+    lane: system
+    event_type: service_state_changed
+    columns:
+      pid: 1
+      event_code: service_failed
+      event_type: service_state_changed
+    attrs:
+      program: systemd
+      message: 'evil.service: Failed with result ''exit-code''.'
+      service_name: evil.service
+    summary: 서비스 service_failed evil.service
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

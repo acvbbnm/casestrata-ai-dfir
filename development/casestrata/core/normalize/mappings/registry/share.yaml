@@ -1,0 +1,10 @@
+schema: 1
+source: 'Microsoft Learn: Services\LanmanServer\Shares (one value per share: its path and permissions)'
+match: {artifact: registry, event_code: ["share"]}
+lane: system
+event_type: share_configured
+evidence: configuration
+attrs:
+  share_name: {from: share}
+  message: {from: definition}
+summary: "공유 폴더 {share_name}: {message}"

@@ -1,0 +1,13 @@
+schema: 1
+source: 'As the journal keeps it in MESSAGE: su(1) and pam_unix messages: Successful su for <to> by <by>, (to <to>) <by> on <tty>, FAILED SU'
+match: {artifact: journald, event_code: ["su_success", "su_failed"]}
+lane: auth
+event_type: user_switched
+evidence: logon
+fields:
+  actor_account: {from: cs_user}
+  target_account: {from: cs_run_as}
+  outcome: {from: cs_event, map: {su_success: success, su_failed: failure}}
+attrs:
+  tty: {from: cs_tty}
+summary: "su {actor_account} -> {target_account} 결과 {outcome} {tty}"

@@ -1,0 +1,12 @@
+schema: 1
+source: 'PAN-OS GlobalProtect log (event id, stage, source user, machine name, public IP, status)'
+match: {artifact: panos, event_code: ["globalprotect"]}
+lane: auth
+event_type: vpn_session
+evidence: logon
+fields:
+  target_account: {from: srcuser}
+attrs:
+  workstation: {from: machinename}
+  operation_type: {from: eventid}
+summary: "GlobalProtect {operation_type} {target_account} {workstation} 출발 {src_ip} {status}"

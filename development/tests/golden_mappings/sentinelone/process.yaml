@@ -1,0 +1,45 @@
+mapping: mappings/sentinelone/process.yaml
+artifact: sentinelone
+cases:
+- name: Process Creation
+  record:
+    event.type: Process Creation
+    event.time: '2022-10-22T10:11:12.345Z'
+    endpoint.name: WS01
+    src.process.name: explorer.exe
+    src.process.user: CORP\bob
+    tgt.process.name: powershell.exe
+    tgt.process.cmdline: powershell -enc AA==
+    tgt.process.pid: 4242
+    src.ip.address: 10.0.0.5
+    dst.ip.address: 203.0.113.9
+    dst.port.number: 443
+    event.dns.request: evil.example
+    tgt.file.path: C:\x\evil.exe
+    registry.keyPath: HKLM\SOFTWARE\Run
+    event.login.userName: bob
+    event.login.loginIsSuccessful: true
+    task.name: \Updater
+    _table: deep_visibility
+  expect:
+    host: ws01
+    channel: deep_visibility
+    event_code: Process Creation
+    lane: process
+    event_type: process_start
+    columns:
+      process_name: powershell.exe
+      actor_account: corp\bob
+      command_line: powershell -enc AA==
+      pid: 4242
+      parent_name: explorer.exe
+      event_code: Process Creation
+      event_type: process_start
+    attrs: {}
+    summary: 프로세스 생성(S1) powershell.exe 부모 explorer.exe powershell -enc AA==
+    times:
+    - - event.time
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

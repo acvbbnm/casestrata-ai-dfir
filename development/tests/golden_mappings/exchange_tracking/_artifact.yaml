@@ -1,0 +1,33 @@
+mapping: mappings/exchange_tracking/_artifact.yaml
+artifact: exchange_tracking
+cases:
+- name: a message sent
+  record:
+    date-time: '2022-10-22T10:11:12.345Z'
+    client-ip: 10.0.0.5
+    event-id: SEND
+    recipient-address: eve@evil.example
+    message-subject: Invoice
+    sender-address: bob@corp.example
+    kind: message
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: network
+    event_type: mail_tracked
+    columns:
+      src_ip: 10.0.0.5
+      event_type: mail_tracked
+    attrs:
+      sender: bob@corp.example
+      recipient: eve@evil.example
+      subject: Invoice
+      status: send
+    summary: 메일 추적 send bob@corp.example -> eve@evil.example Invoice
+    times:
+    - - date-time
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

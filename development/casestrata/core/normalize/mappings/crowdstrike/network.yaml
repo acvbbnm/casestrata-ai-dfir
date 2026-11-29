@@ -1,0 +1,14 @@
+schema: 1
+source: 'Falcon Events Data Dictionary: NetworkConnectIP4, NetworkConnectIP6'
+match: {artifact: crowdstrike, event_code: ["NetworkConnectIP4", "NetworkConnectIP6"]}
+lane: network
+event_type: network_connect
+evidence: network
+fields:
+  src_ip: {from: [LocalAddressIP4, LocalAddressIP6], transform: ip}
+  dst_ip: {from: [RemoteAddressIP4, RemoteAddressIP6], transform: ip}
+  src_port: {from: LocalPort}
+  dst_port: {from: RemotePort}
+attrs:
+  protocol: {from: Protocol, transform: str}
+summary: "연결(Falcon) {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

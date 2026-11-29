@@ -1,0 +1,12 @@
+schema: 1
+source: 'As the journal keeps it in MESSAGE: pam_unix(8): pam_unix(<service>:session): session opened for user <user> by <by>'
+match: {artifact: journald, event_code: ["session_opened"]}
+lane: auth
+event_type: session_started
+evidence: logon
+fields:
+  target_account: {from: cs_user}
+  actor_account: {from: cs_by}
+attrs:
+  service_name: {from: cs_service}
+summary: "세션 시작 {target_account} ({service_name}) 연 사람 {actor_account}"

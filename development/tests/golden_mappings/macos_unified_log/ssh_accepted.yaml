@@ -1,0 +1,45 @@
+mapping: mappings/macos_unified_log/ssh_accepted.yaml
+artifact: macos_unified_log
+cases:
+- name: sshd accepted
+  record:
+    kind: entry
+    process: /usr/sbin/sshd
+    program: sshd
+    message: Accepted publickey for bob from 203.0.113.9 port 51514 ssh2
+    pid: 4242
+    level: Default
+    entry_type: logEvent
+    ts: '2022-10-22T10:11:12.345678+09:00'
+    event: ssh_accepted
+    user: bob
+    src_ip: 203.0.113.9
+    src_port: '51514'
+    auth_method: publickey
+  expect:
+    host: null
+    channel: ''
+    event_code: ssh_accepted
+    lane: auth
+    event_type: logon
+    columns:
+      process_path: /usr/sbin/sshd
+      process_name: sshd
+      pid: 4242
+      target_account: bob
+      src_ip: 203.0.113.9
+      src_port: 51514
+      outcome: success
+      event_code: ssh_accepted
+      event_type: logon
+    attrs:
+      severity: default
+      message: Accepted publickey for bob from 203.0.113.9 port 51514 ssh2
+      auth_package: publickey
+    summary: SSH 로그온 성공 bob 출발 203.0.113.9
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12.345678+09:00'
+      - auto
+    issues: []

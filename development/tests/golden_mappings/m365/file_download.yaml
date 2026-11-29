@@ -1,0 +1,37 @@
+mapping: mappings/m365/file_download.yaml
+artifact: m365
+cases:
+- name: a file downloaded
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: FileDownloaded
+    OrganizationId: org1
+    UserId: bob@contoso.com
+    Workload: SharePoint
+    ClientIP: 203.0.113.9:51514
+    ObjectId: https://x/sites/a/b.docx
+    cs_ip: 203.0.113.9
+    cs_operation: FileDownloaded
+  expect:
+    host: org1
+    channel: SharePoint
+    event_code: FileDownloaded
+    lane: cloud
+    event_type: file_downloaded
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      file_path: https://x/sites/a/b.docx
+      event_code: FileDownloaded
+      event_type: file_downloaded
+    attrs:
+      cloud_action: filedownloaded
+      object_name: https://x/sites/a/b.docx
+    summary: 클라우드 파일 내려받기 https://x/sites/a/b.docx 계정 bob@contoso.com 출발 203.0.113.9
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues: []

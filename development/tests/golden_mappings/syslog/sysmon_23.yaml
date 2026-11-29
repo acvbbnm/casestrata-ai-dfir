@@ -1,0 +1,70 @@
+mapping: mappings/syslog/sysmon_23.yaml
+artifact: syslog
+cases:
+- name: a file deleted
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: sysmon
+    pid: null
+    message: <Event><System><Provider Name="Linux-Sysmon" Guid="{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"/><EventID>1</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated
+      SystemTime="2022-10-22T10:11:12.345678000Z"/><EventRecordID>12</EventRecordID><Correlation/><Execution
+      ProcessID="1234" ThreadID="1234"/><Channel>Linux-Sysmon/Operational</Channel><Computer>web01</Computer><Security
+      UserId="0"/></System><EventData><Data Name="RuleName">-</Data><Data Name="ProcessId">4242</Data><Data
+      Name="Image">/usr/bin/curl</Data><Data Name="CommandLine">curl http://203.0.113.9/x</Data><Data
+      Name="User">root</Data><Data Name="ParentProcessId">4000</Data><Data Name="ParentImage">/bin/bash</Data></EventData></Event>
+    log: syslog
+    event: sysmon_23
+    Event:
+      System:
+        Provider:
+          Name: Linux-Sysmon
+        EventID: '23'
+        Version: '5'
+        Level: '4'
+        Task: '1'
+        Opcode: '0'
+        Keywords: '0x8000000000000000'
+        TimeCreated:
+          SystemTime: '2022-10-22T10:11:12.345678000Z'
+        EventRecordID: '12'
+        Correlation: ''
+        Execution:
+          ProcessID: '1234'
+          ThreadID: '1234'
+        Channel: Linux-Sysmon/Operational
+        Computer: web01
+        Security:
+          UserId: '0'
+      EventData:
+        Image: /bin/rm
+        User: root
+        TargetFilename: /var/log/auth.log
+  expect:
+    host: web01
+    channel: syslog
+    event_code: sysmon_23
+    lane: file
+    event_type: file_deleted
+    columns:
+      process_path: /bin/rm
+      process_name: rm
+      file_path: /var/log/auth.log
+      actor_account: root
+      event_code: sysmon_23
+      event_type: file_deleted
+    attrs:
+      program: sysmon
+      message: <Event><System><Provider Name="Linux-Sysmon" Guid="{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"/><EventID>1</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated
+        SystemTime="2022-10-22T10:11:12.345678000Z"/><EventRecordID>12</EventRecordID><Correlation/><Execution
+        ProcessID="1234" ThreadID="1234"/><Channel>Linux-Sysmon/Operational</Channel><Computer>web01</Computer><Security
+        UserId="0"/></System><EventData><Data Name="RuleName">-</Data><Data Name="ProcessId">4242</Data><Data
+        Name="Image">/usr/bin/curl</Data><Data Name="CommandLine">curl http://203.0.113.9/x</Data><Data
+        Name="User">root</Data><Data Name="ParentProcessId">4000</Data><Data Name="ParentImage">/bin/bash</Data></EventData></Event>
+    summary: 파일 삭제 /var/log/auth.log 프로세스 rm
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2022-10-22T10:11:12.345678000Z'
+      - utc
+    issues: []

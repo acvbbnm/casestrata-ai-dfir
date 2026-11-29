@@ -1,0 +1,44 @@
+mapping: mappings/browser/download.yaml
+artifact: browser
+cases:
+- name: a chromium download
+  record:
+    kind: download
+    user: bob
+    browser: chrome
+    id: 1
+    target_path: C:\Users\bob\Downloads\tool.exe
+    start_time: 13290000000000000
+    end_time: 13290000005000000
+    received_bytes: 4096
+    danger_type: 0
+    url: http://203.0.113.9/tool.exe
+  expect:
+    host: null
+    channel: ''
+    event_code: download
+    lane: web
+    event_type: file_downloaded
+    columns:
+      actor_account: bob
+      file_path: C:\Users\bob\Downloads\tool.exe
+      domain: 203.0.113.9
+      event_code: download
+      event_type: file_downloaded
+    attrs:
+      program: chrome
+      url: http://203.0.113.9/tool.exe
+      file_size: 4096
+      status: '0'
+    summary: 다운로드 C:\Users\bob\Downloads\tool.exe 출처 http://203.0.113.9/tool.exe 브라우저
+      chrome
+    times:
+    - - start_time
+      - event
+      - 13290000000000000
+      - webkit
+    - - end_time
+      - modified
+      - 13290000005000000
+      - webkit
+    issues: []

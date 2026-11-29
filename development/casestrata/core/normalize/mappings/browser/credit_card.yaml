@@ -1,0 +1,14 @@
+schema: 1
+source: 'Chromium and Firefox profile databases (Cookies, Login Data, Web Data, cookies.sqlite, formhistory.sqlite, logins.json): a saved payment card: the name on it and its expiry; the number is kept encrypted as written'
+match: {artifact: browser, event_code: ["credit_card"]}
+event_type: payment_card_saved
+evidence: other
+time:
+  - {field: date_modified, kind: changed, format: epoch}
+  - {field: use_date, kind: last_seen, format: epoch}
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  display_name: {from: name_on_card}
+  comment: {from: expiration_year}
+summary: "저장된 결제 카드 {display_name} 만료 {comment}"

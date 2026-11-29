@@ -1,0 +1,17 @@
+# nginx and Apache error logs (core/parsers/linux_logs.py), in the server's local time. A line with no
+# client is the server's own (start, configuration) and stays untyped.
+schema: 1
+source: 'nginx documentation, error_log (time [level] pid#tid: *cid message, client:, server:, request:, host:); Apache HTTP Server, Log Files: Error Log ([time] [module:level] [pid] [client ip:port] message)'
+artifact: web_error
+lane: web
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: ts, kind: event, format: auto}
+fields:
+  pid: {from: pid}
+attrs:
+  program: {from: server_program}
+  severity: {from: level}
+  message: {from: message}
+summary: "{program} {severity} {message}"

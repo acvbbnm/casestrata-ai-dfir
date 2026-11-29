@@ -1,0 +1,14 @@
+schema: 1
+source: 'UAC (tclahr/uac) live_response collectors: docker ps (CONTAINER ID, IMAGE, COMMAND, CREATED, STATUS, PORTS, NAMES)'
+match: {artifact: uac_live, event_code: ["container"]}
+event_type: container_listed
+evidence: collection_state
+fields:
+  command_line: {from: container_command}
+attrs:
+  container_id: {from: container_id}
+  container_image: {from: image}
+  container_name: {from: names}
+  container_ports: {from: ports}
+  status: {from: status}
+summary: "수집 때 컨테이너 {container_name} {container_image} {status}"

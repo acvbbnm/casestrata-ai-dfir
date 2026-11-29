@@ -1,0 +1,12 @@
+schema: 1
+source: "Volatility 3 plugin columns (windows.pslist, pstree, psscan, cmdline, netscan, malfind, svcscan, dlllist; linux.pslist, linux.bash), Volatility 2 plugin columns, MemProcFS forensic CSV (process.csv, net.csv, timeline_*.csv)"
+match: {artifact: memory, event_code: ["bash"]}
+event_type: shell_command
+evidence: execution
+time:
+  - {field: cs_created, kind: executed, format: auto}
+fields:
+  pid: {from: cs_pid}
+  process_name: {from: cs_name}
+  command_line: {from: cs_command}
+summary: "메모리의 bash 기록 pid {pid}: {command_line}"

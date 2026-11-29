@@ -1,0 +1,6 @@
+schema: 1
+source: 'Okta Event Types: user.session.start, user.authentication.sso, user.authentication.auth_via_mfa, user.authentication.verify, user.authentication.authenticate'
+match: {artifact: okta, event_code: ["user.session.start", "user.authentication.sso", "user.authentication.auth_via_mfa", "user.authentication.verify", "user.authentication.authenticate"]}
+event_type: logon
+evidence: logon
+summary: "Okta 로그인 {event_code} {actor_account} 출발 {src_ip} {outcome}"

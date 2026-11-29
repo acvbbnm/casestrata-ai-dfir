@@ -1,0 +1,13 @@
+schema: 1
+source: 'Zeek documentation, ssh.log (auth_success, auth_attempts, direction, client, server)'
+match: {artifact: zeek, event_code: ["ssh"]}
+lane: auth
+event_type: network_ssh_session
+evidence: logon
+fields:
+  outcome: {from: auth_success, map: {"true": success, "false": failure, t: success, f: failure}}
+attrs:
+  user_agent: {from: client}
+  product: {from: server}
+  logon_count: {from: auth_attempts}
+summary: "SSH {src_ip} -> {dst_ip} 인증 {outcome} 클라이언트 {user_agent}"

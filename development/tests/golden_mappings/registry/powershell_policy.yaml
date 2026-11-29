@@ -1,0 +1,29 @@
+mapping: mappings/registry/powershell_policy.yaml
+artifact: registry
+cases:
+- name: an execution policy
+  record:
+    hive: software
+    key: \Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell
+    kind: powershell_policy
+    last_write: 133000000000000000
+    policy: Bypass
+  expect:
+    host: null
+    channel: software
+    event_code: powershell_policy
+    lane: process
+    event_type: script_policy_configured
+    columns:
+      registry_key: \Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell
+      event_code: powershell_policy
+      event_type: script_policy_configured
+    attrs:
+      status: bypass
+    summary: PowerShell 실행 정책 bypass
+    times:
+    - - last_write
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []

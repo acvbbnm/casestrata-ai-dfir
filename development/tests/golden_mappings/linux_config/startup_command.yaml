@@ -1,0 +1,25 @@
+mapping: mappings/linux_config/startup_command.yaml
+artifact: linux_config
+cases:
+- name: a line of rc.local
+  record:
+    kind: startup_command
+    text: nohup /tmp/.x/payload &
+    user: null
+    file: '[root]/etc/rc.local'
+  expect:
+    host: null
+    channel: ''
+    event_code: startup_command
+    lane: system
+    event_type: autorun_configured
+    columns:
+      command_line: nohup /tmp/.x/payload &
+      event_code: startup_command
+      event_type: autorun_configured
+    attrs:
+      message: nohup /tmp/.x/payload &
+      autorun_location: '[root]/etc/rc.local'
+    summary: '시작 명령 [root]/etc/rc.local: nohup /tmp/.x/payload &'
+    times: []
+    issues: []

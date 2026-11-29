@@ -1,0 +1,13 @@
+schema: 1
+source: 'Microsoft Learn, advanced hunting schema, DeviceRegistryEvents RegistryValueDeleted, RegistryKeyDeleted'
+match: {artifact: mde, channel: DeviceRegistryEvents, event_code: ["RegistryValueDeleted", "RegistryKeyDeleted"]}
+lane: registry
+event_type: registry_deleted
+evidence: change
+fields:
+  process_name: {from: InitiatingProcessFileName}
+  actor_account: {from: [InitiatingProcessAccountDomain, InitiatingProcessAccountName], transform: account_join}
+  registry_key: {from: RegistryKey}
+attrs:
+  registry_value: {from: RegistryValueName}
+summary: "레지스트리 삭제(MDE) {registry_key} {registry_value}"

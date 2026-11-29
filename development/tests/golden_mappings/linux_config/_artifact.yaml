@@ -1,0 +1,43 @@
+mapping: mappings/linux_config/_artifact.yaml
+artifact: linux_config
+cases:
+- name: a cron variable
+  record:
+    kind: cron_env
+    text: SHELL=/bin/sh
+    file: '[root]/etc/crontab'
+  expect:
+    host: null
+    channel: ''
+    event_code: cron_env
+    lane: system
+    event_type: null
+    columns:
+      event_code: cron_env
+    attrs:
+      message: SHELL=/bin/sh
+      autorun_location: '[root]/etc/crontab'
+    summary: 'cron_env [root]/etc/crontab: SHELL=/bin/sh'
+    times: []
+    issues:
+    - no_mapping:cron_env
+- name: a sudo default
+  record:
+    kind: sudo_default
+    text: Defaults env_reset
+    file: '[root]/etc/sudoers'
+  expect:
+    host: null
+    channel: ''
+    event_code: sudo_default
+    lane: system
+    event_type: null
+    columns:
+      event_code: sudo_default
+    attrs:
+      message: Defaults env_reset
+      autorun_location: '[root]/etc/sudoers'
+    summary: 'sudo_default [root]/etc/sudoers: Defaults env_reset'
+    times: []
+    issues:
+    - no_mapping:sudo_default

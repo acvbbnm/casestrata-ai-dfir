@@ -1,0 +1,81 @@
+mapping: mappings/auditd/kernel_module.yaml
+artifact: auditd
+cases:
+- name: kern_module
+  record:
+    node: null
+    type: KERN_MODULE
+    code: KERN_MODULE
+    ts: '1666430400.123'
+    serial: 104
+    event: 1666430400.123:104
+    data:
+      name: diamorphine
+    command: null
+    exe: null
+    account: null
+    outcome: null
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: KERN_MODULE
+    lane: system
+    event_type: kernel_module_loaded
+    columns:
+      event_code: KERN_MODULE
+      event_type: kernel_module_loaded
+    attrs:
+      audit_event: 1666430400.123:104
+      module_name: diamorphine
+    summary: 커널 모듈 적재 diamorphine 프로세스 -
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []
+- name: finit_module
+  record:
+    node: null
+    type: SYSCALL
+    code: SYSCALL_MODULE
+    ts: '1666430400.123'
+    serial: 203
+    event: 1666430400.123:203
+    data:
+      arch: c000003e
+      syscall: '313'
+      success: 'yes'
+      exit: '0'
+      pid: '901'
+      comm: insmod
+      exe: /usr/bin/kmod
+    command: null
+    exe: /usr/bin/kmod
+    account: null
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: SYSCALL_MODULE
+    lane: system
+    event_type: kernel_module_loaded
+    columns:
+      process_path: /usr/bin/kmod
+      pid: 901
+      outcome: success
+      event_code: SYSCALL_MODULE
+      event_type: kernel_module_loaded
+    attrs:
+      audit_event: 1666430400.123:203
+    summary: 커널 모듈 적재 - 프로세스 /usr/bin/kmod
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

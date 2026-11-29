@@ -1,0 +1,9 @@
+schema: 1
+source: 'Elastic Defend exported fields (ECS: event.action, process.*, user.name, host.hostname, source.*, destination.*, file.path, registry.path, dns.question.name): endpoint.events.network lookup_requested, lookup_result'
+match: {artifact: elastic_endpoint, channel: endpoint.events.network, event_code: ["lookup_requested", "lookup_result"]}
+lane: network
+event_type: dns_query
+evidence: network
+fields:
+  domain: {from: dns.question.name}
+summary: "DNS(Elastic) {process_name} {domain}"

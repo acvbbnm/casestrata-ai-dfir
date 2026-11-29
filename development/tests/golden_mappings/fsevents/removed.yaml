@@ -1,0 +1,30 @@
+mapping: mappings/fsevents/removed.yaml
+artifact: fsevents
+cases:
+- name: a file removed
+  record:
+    kind: removed
+    path: /Users/bob/Downloads/Update.dmg
+    event_id: 101
+    flags: 33587200
+    flag_names: FileEvent;Removed
+    folder: 'false'
+    version: 2SLD
+    node_id: 7
+  expect:
+    host: null
+    channel: ''
+    event_code: removed
+    lane: file
+    event_type: file_deleted
+    columns:
+      file_path: /Users/bob/Downloads/Update.dmg
+      event_code: removed
+      event_type: file_deleted
+    attrs:
+      fs_flags: FileEvent;Removed
+      fs_event_id: 101
+      inode: 7
+    summary: FSEvents 삭제 /Users/bob/Downloads/Update.dmg (FileEvent;Removed)
+    times: []
+    issues: []

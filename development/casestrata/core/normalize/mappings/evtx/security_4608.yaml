@@ -1,0 +1,7 @@
+schema: 1
+source: "Microsoft Learn, 4608(S): Windows is starting up"
+match: {artifact: evtx, channel: Security, event_code: ["4608"]}
+lane: system
+event_type: system_startup
+evidence: other
+summary: "Windows 시작"

@@ -1,0 +1,44 @@
+mapping: mappings/auditd/cred_disp.yaml
+artifact: auditd
+cases:
+- name: cred_disp
+  record:
+    node: null
+    type: CRED_DISP
+    code: CRED_DISP
+    ts: '1666430500.0'
+    serial: 111
+    event: 1666430500.0:111
+    data:
+      pid: '4242'
+      uid: '0'
+      op: PAM:setcred
+      acct: bob
+      addr: 203.0.113.9
+      res: success
+    command: null
+    exe: null
+    account: bob
+    outcome: success
+    addr: 203.0.113.9
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: CRED_DISP
+    lane: auth
+    event_type: credential_released
+    columns:
+      target_account: bob
+      src_ip: 203.0.113.9
+      event_code: CRED_DISP
+      event_type: credential_released
+    attrs:
+      audit_event: 1666430500.0:111
+    summary: 자격 증명 해제 bob 출발 203.0.113.9
+    times:
+    - - ts
+      - event
+      - '1666430500.0'
+      - epoch
+    issues: []

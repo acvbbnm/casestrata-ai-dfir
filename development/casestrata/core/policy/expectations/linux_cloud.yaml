@@ -1,0 +1,30 @@
+# Linux and cloud expectation templates (docs/spec/05_DESIGN_SPEC.md 9.2). See windows.yaml for the form.
+# A syslog unit's channel is the file (auth.log, secure ...), which differs between distributions,
+# so these templates take any channel of the artifact.
+schema: 1
+templates:
+  - id: linux_ssh_login
+    title: "SSH 로그온 성공"
+    source: "OpenSSH sshd(8): Accepted <method> for <user> from <address>, logged at INFO to the AUTH facility by default"
+    unit: {artifact: syslog}
+    predicate: {event_code: ["ssh_accepted"], target_account: "$account", src_ip: "$ip"}
+    params: {host: host, window: time_range, account: "account?", ip: "ip?"}
+    logged_by_default: true
+
+  - id: auditd_execve
+    title: "auditd 프로그램 실행"
+    source: "Linux Audit, auditctl(8) and audit.rules(7): execve is recorded only under a rule for it"
+    unit: {artifact: auditd}
+    predicate: {event_code: ["SYSCALL_EXECVE"]}
+    params: {host: host, window: time_range}
+    logged_by_default: false
+    logging_evidence:
+      - {same_unit_event_code: "SYSCALL_EXECVE", min_count: 1}
+
+  - id: cloudtrail_console_login
+    title: "AWS 콘솔 로그인"
+    source: "AWS CloudTrail User Guide, AWS Management Console sign-in events; management events are logged by a trail by default"
+    unit: {artifact: cloudtrail}
+    predicate: {event_code: ["ConsoleLogin"], target_account: "$account"}
+    params: {host: host, window: time_range, account: "account?"}
+    logged_by_default: true

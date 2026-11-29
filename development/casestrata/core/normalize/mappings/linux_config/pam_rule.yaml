@@ -1,0 +1,13 @@
+schema: 1
+source: 'pam.conf(5) and pam.d(5): [service] type control module-path module-arguments; a type prefixed by - is skipped when its module is missing'
+match: {artifact: linux_config, event_code: ["pam_rule"]}
+lane: auth
+event_type: pam_module
+evidence: configuration
+attrs:
+  service_name: {from: service}
+  pam_type: {from: pam_type}
+  pam_control: {from: pam_control}
+  module_name: {from: module}
+  module_args: {from: arguments}
+summary: "PAM {service_name} {pam_type} {pam_control} {module_name} {module_args}"

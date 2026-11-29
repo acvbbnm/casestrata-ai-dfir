@@ -1,0 +1,51 @@
+mapping: mappings/fortigate/traffic.yaml
+artifact: fortigate
+cases:
+- name: traffic
+  record:
+    date: '2022-10-22'
+    time: '10:11:12'
+    devname: FG100E
+    devid: FG
+    logid: '0000000013'
+    srcip: 10.0.0.5
+    srcport: '51514'
+    dstip: 203.0.113.9
+    dstport: '443'
+    user: bob
+    type: traffic
+    subtype: forward
+    policyid: '1'
+    action: accept
+    service: HTTPS
+    kind: traffic
+    ts: '2022-10-22T10:11:12'
+    cs_src: 10.0.0.5
+    cs_dst: 203.0.113.9
+    cs_outcome: success
+  expect:
+    host: fg100e
+    channel: traffic
+    event_code: traffic
+    lane: network
+    event_type: network_connect
+    columns:
+      src_ip: 10.0.0.5
+      dst_ip: 203.0.113.9
+      src_port: 51514
+      dst_port: 443
+      actor_account: bob
+      outcome: success
+      event_code: traffic
+      event_type: network_connect
+    attrs:
+      service_name: HTTPS
+      rule_name: '1'
+      status: accept
+    summary: FortiGate 통신 accept 10.0.0.5:51514 -> 203.0.113.9:443 HTTPS
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

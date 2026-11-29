@@ -1,0 +1,37 @@
+mapping: mappings/m365/directory.yaml
+artifact: m365
+cases:
+- name: a member added to a role
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: Add member to role.
+    OrganizationId: org1
+    UserId: bob@contoso.com
+    Workload: AzureActiveDirectory
+    ClientIP: 203.0.113.9:51514
+    ObjectId: eve@contoso.com
+    cs_ip: 203.0.113.9
+    cs_operation: Add member to role.
+  expect:
+    host: org1
+    channel: AzureActiveDirectory
+    event_code: Add member to role.
+    lane: auth
+    event_type: account_changed
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      target_account: eve@contoso.com
+      event_code: Add member to role.
+      event_type: account_changed
+    attrs:
+      cloud_action: add member to role.
+      object_name: eve@contoso.com
+    summary: 디렉터리 변경 add member to role. 대상 eve@contoso.com 계정 bob@contoso.com
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues: []

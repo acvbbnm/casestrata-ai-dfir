@@ -1,0 +1,8 @@
+schema: 1
+source: 'Google Cloud, Cloud Audit Logs (AuditLog in protoPayload): google.iam.admin.v1.CreateServiceAccountKey, google.iam.admin.v1.UploadServiceAccountKey'
+match: {artifact: gcp_audit, event_code: ["google.iam.admin.v1.CreateServiceAccountKey", "google.iam.admin.v1.UploadServiceAccountKey"]}
+lane: auth
+event_type: cloud_credential_created
+evidence: account
+attack: [T1098.001]
+summary: "GCP 서비스 계정 키 {cloud_action} {object_name} 수행 {actor_account}"

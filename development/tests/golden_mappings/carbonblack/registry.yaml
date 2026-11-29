@@ -1,0 +1,41 @@
+mapping: mappings/carbonblack/registry.yaml
+artifact: carbonblack
+cases:
+- name: ingress.event.regmod
+  record:
+    type: ingress.event.regmod
+    computer_name: WS01
+    timestamp: 1666433472.5
+    sensor_id: 7
+    path: c:\x\evil.exe
+    command_line: evil.exe -run
+    pid: 4242
+    username: CORP\bob
+    parent_path: c:\windows\explorer.exe
+    local_ip: 10.0.0.5
+    local_port: 51514
+    remote_ip: 203.0.113.9
+    remote_port: 443
+    direction: outbound
+    action: 1
+    _table: edr
+  expect:
+    host: ws01
+    channel: edr
+    event_code: ingress.event.regmod
+    lane: registry
+    event_type: registry_set
+    columns:
+      actor_account: corp\bob
+      registry_key: c:\x\evil.exe
+      event_code: ingress.event.regmod
+      event_type: registry_set
+    attrs:
+      operation_type: '1'
+    summary: 레지스트리(CB) c:\x\evil.exe
+    times:
+    - - timestamp
+      - event
+      - 1666433472.5
+      - epoch
+    issues: []

@@ -1,0 +1,7 @@
+schema: 1
+source: 'Okta Event Types: user.account.privilege.grant, group.privilege.grant'
+match: {artifact: okta, event_code: ["user.account.privilege.grant", "group.privilege.grant"]}
+event_type: iam_policy_changed
+evidence: account
+attack: [T1098.003]
+summary: "Okta 관리자 권한 {target_account} 수행 {actor_account}"

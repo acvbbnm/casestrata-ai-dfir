@@ -1,0 +1,13 @@
+schema: 1
+source: 'SentinelOne Deep Visibility event types: Login'
+match: {artifact: sentinelone, event_code: ["Login"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: event.login.userName}
+  outcome: {from: event.login.loginIsSuccessful, map: {"true": success, "false": failure}}
+  src_ip: {from: src.endpoint.ip.address, transform: ip}
+attrs:
+  logon_kind: {from: event.login.type}
+summary: "로그온(S1) {target_account} {outcome} 출발 {src_ip}"

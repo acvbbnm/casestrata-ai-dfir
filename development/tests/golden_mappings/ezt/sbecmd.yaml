@@ -1,0 +1,52 @@
+mapping: mappings/ezt/sbecmd.yaml
+artifact: ezt
+cases:
+- name: a ShellBags row
+  record:
+    BagPath: BagMRU\0
+    Slot: '0'
+    NodeSlot: '1'
+    MRUPosition: '0'
+    AbsolutePath: E:\loot
+    ShellType: Directory
+    CreatedOn: '2022-10-20 00:00:00'
+    ModifiedOn: '2022-10-21 00:00:00'
+    AccessedOn: '2022-10-22 00:00:00'
+    LastWriteTime: '2022-10-22 10:11:12'
+    FirstInteracted: '2022-10-22 10:00:00'
+    LastInteracted: '2022-10-22 10:11:12'
+    tool: SBECmd
+  expect:
+    host: null
+    channel: SBECmd
+    event_code: null
+    lane: file
+    event_type: folder_opened
+    columns:
+      file_path: E:\loot
+      event_type: folder_opened
+    attrs:
+      item_type: directory
+    summary: ShellBags(SBECmd) E:\loot
+    times:
+    - - LastWriteTime
+      - modified
+      - '2022-10-22 10:11:12'
+      - utc
+    - - FirstInteracted
+      - first_seen
+      - '2022-10-22 10:00:00'
+      - utc
+    - - LastInteracted
+      - last_seen
+      - '2022-10-22 10:11:12'
+      - utc
+    - - CreatedOn
+      - created
+      - '2022-10-20 00:00:00'
+      - utc
+    - - AccessedOn
+      - accessed
+      - '2022-10-22 00:00:00'
+      - utc
+    issues: []

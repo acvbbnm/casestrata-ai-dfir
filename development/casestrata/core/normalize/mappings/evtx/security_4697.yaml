@@ -1,0 +1,17 @@
+schema: 1
+source: "Microsoft Learn, 4697(S): A service was installed in the system"
+match: {artifact: evtx, channel: 'Security', event_code: ['4697']}
+lane: system
+event_type: service_installed
+evidence: configuration
+attack: [T1543.003]
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  service_name: {from: Event.EventData.ServiceName}
+  service_path: {from: Event.EventData.ServiceFileName}
+  service_type: {from: Event.EventData.ServiceType}
+  start_type: {from: Event.EventData.ServiceStartType}
+summary: "서비스 설치(보안 로그) {service_name} {service_path} 계정 {actor_account}"

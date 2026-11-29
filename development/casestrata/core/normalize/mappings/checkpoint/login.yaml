@@ -1,0 +1,9 @@
+schema: 1
+source: 'Check Point logs of logins (Log In actions)'
+match: {artifact: checkpoint, event_code: ["login"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: [src_user_name, user]}
+summary: "Check Point 로그인 {status} {target_account} 출발 {src_ip}"

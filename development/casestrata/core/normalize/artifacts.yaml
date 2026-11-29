@@ -1,0 +1,469 @@
+# The baseline artifact table (docs/spec/05_DESIGN_SPEC.md 6.1.2): what a collection holds, and what
+# CaseStrata makes of each. The coverage screen, the overview, MCP and the absence checks read it.
+#
+#   id          a name the absence templates (needs:) and the collection requests use
+#   paths       lower-case patterns over a stream's path (its lineage with \ and ! as /, %XX decoded);
+#               * matches across folders
+#   parsers     or: the streams these parsers took, whatever their path (formats told by content)
+#   status      interpreted  read into typed events by `reader` (parser, from version `since` on)
+#               raw_only     kept as text lines or a file: searchable, not typed
+#               unsupported  not read; `reason` says why
+#   collectors  the collection tools that usually gather it (a record for the reader: the collection
+#               requests come from each collector's `expects` above, not from this field)
+#
+# Sources: KAPE target files !SANS_Triage, KapeTriage, !BasicCollection and the !EZParser module
+# (EricZimmerman/KapeFiles, MIT); UAC artifact profiles ir_triage and full (tclahr/uac, Apache-2.0);
+# the Velociraptor documentation of offline collections (results/, uploads/, collection_context.json);
+# the CyLR README's default collection list; Microsoft Learn and the man pages each entry names.
+schema: 1
+
+collectors:
+  kape:
+    title: KAPE
+    marks: ["*_copylog.csv", "*_skiplog.csv", "*_consolelog.txt"]
+    expects: [evtx, registry_system, registry_software, registry_sam, registry_ntuser, registry_usrclass,
+              amcache, prefetch, mft, usn_journal, lnk, jumplist_automatic, scheduled_tasks, srum,
+              recycle_bin_info, powershell_history, wmi_repository, setupapi]
+  velociraptor:
+    title: Velociraptor
+    marks: ["*/collection_context.json", "*/uploads.json", "*/uploads/auto/*", "*/uploads/ntfs/*"]
+    expects: [evtx, registry_system, registry_software, registry_ntuser, amcache, prefetch, mft, lnk,
+              scheduled_tasks, srum]
+  uac:
+    title: UAC
+    marks: ["*/uac.log", "*/[root]/*"]
+    expects: [syslog, wtmp, shell_history, cron, passwd, live_response, bodyfile]
+  cylr:
+    title: CyLR
+    marks: ["*cylr*"]
+    expects: [evtx, registry_system, registry_software, registry_ntuser, prefetch, mft]
+
+artifacts:
+  # ---- Windows: event logs, registry ----
+  - {id: evtx, title: "Windows 이벤트 로그(EVTX)", os: windows, paths: ["*.evtx"],
+     status: interpreted, reader: {parser: evtx, since: 1}, collectors: [kape, velociraptor, cylr]}
+  - {id: evt_legacy, title: "Windows XP·2003 이벤트 로그(EVT)", os: windows, paths: ["*.evt"],
+     status: interpreted, reader: {parser: evt, since: 1}}
+  - {id: registry_system, title: "SYSTEM 하이브(키, 호스트 이름, 시간대)", os: windows,
+     paths: ["*/windows/system32/config/system", "*/windows/system32/config/regback/system"],
+     status: interpreted, reader: {parser: registry, since: 1}, collectors: [kape, velociraptor, cylr]}
+  - {id: registry_software, title: "SOFTWARE 하이브(키)", os: windows,
+     paths: ["*/windows/system32/config/software", "*/windows/system32/config/regback/software"],
+     status: interpreted, reader: {parser: registry, since: 1}, collectors: [kape, velociraptor, cylr]}
+  - {id: registry_sam, title: "SAM 하이브(키)", os: windows,
+     paths: ["*/windows/system32/config/sam", "*/windows/system32/config/regback/sam"],
+     status: interpreted, reader: {parser: registry, since: 1}, collectors: [kape]}
+  - {id: registry_security, title: "SECURITY 하이브(키)", os: windows,
+     paths: ["*/windows/system32/config/security", "*/windows/system32/config/regback/security"],
+     status: interpreted, reader: {parser: registry, since: 1}, collectors: [kape]}
+  - {id: registry_default, title: "DEFAULT·COMPONENTS·BCD·Syscache 하이브(키)", os: windows,
+     paths: ["*/windows/system32/config/default", "*/windows/system32/config/components",
+             "*/boot/bcd", "*/system volume information/syscache.hve"],
+     status: interpreted, reader: {parser: registry, since: 1}}
+  - {id: registry_ntuser, title: "NTUSER.DAT(키)", os: windows, paths: ["*/ntuser.dat"],
+     status: interpreted, reader: {parser: registry, since: 1}, collectors: [kape, velociraptor, cylr]}
+  - {id: registry_usrclass, title: "UsrClass.dat(키)", os: windows, paths: ["*/usrclass.dat"],
+     status: interpreted, reader: {parser: registry, since: 1}, collectors: [kape, velociraptor]}
+  - {id: registry_logs, title: "하이브 트랜잭션 로그(LOG1·LOG2)", os: windows,
+     paths: ["*/ntuser.dat.log*", "*/usrclass.dat.log*", "*/windows/system32/config/*.log*", "*/amcache.hve.log*"],
+     status: interpreted, reader: {parser: registry, since: 1}, collectors: [kape]}
+  - {id: shimcache, title: "ShimCache(AppCompatCache, 파일 수정 시각)", os: windows,
+     paths: ["*/windows/system32/config/system"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: bam, title: "BAM·DAM(마지막 실행 시각)", os: windows, paths: ["*/windows/system32/config/system"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: services, title: "서비스 설정(ImagePath, Start, ServiceDll)", os: windows,
+     paths: ["*/windows/system32/config/system"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: usb_devices, title: "USB·외부 저장장치(USBSTOR, Enum\\USB, MountedDevices)", os: windows,
+     paths: ["*/windows/system32/config/system"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: shutdown_time, title: "마지막 종료 시각(ShutdownTime)", os: windows,
+     paths: ["*/windows/system32/config/system"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: autoruns_machine, title: "시스템 자동 실행(Run·RunOnce·Winlogon·IFEO·AppInit)", os: windows,
+     paths: ["*/windows/system32/config/software"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: task_cache, title: "예약 작업 등록(TaskCache)", os: windows, paths: ["*/windows/system32/config/software"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: network_profiles, title: "네트워크 프로필(NetworkList)", os: windows,
+     paths: ["*/windows/system32/config/software"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: installed_programs, title: "설치된 프로그램(Uninstall)", os: windows,
+     paths: ["*/windows/system32/config/software"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: sam_users, title: "로컬 계정(SAM 사용자 F 값)", os: windows, paths: ["*/windows/system32/config/sam"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: userassist, title: "UserAssist(실행 횟수, 마지막 실행)", os: windows, paths: ["*/ntuser.dat"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: autoruns_user, title: "사용자 자동 실행(Run·RunOnce)", os: windows, paths: ["*/ntuser.dat"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: mru_lists, title: "최근 사용 목록(RecentDocs, RunMRU, TypedPaths, WordWheelQuery, OpenSave·LastVisited)",
+     os: windows, paths: ["*/ntuser.dat"], status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: shellbags, title: "ShellBags(폴더 열람 흔적)", os: windows, paths: ["*/usrclass.dat", "*/ntuser.dat"],
+     status: interpreted, reader: {parser: registry, since: 2}}
+  - {id: amcache, title: "Amcache(파일 존재, SHA-1)", os: windows, paths: ["*/amcache.hve"],
+     status: interpreted, reader: {parser: registry, since: 2}, collectors: [kape, velociraptor]}
+  - {id: host_identity, title: "호스트 정체(ComputerName, 인터페이스 IP·DHCP, Windows 판·설치일, 마지막 로그온 사용자)", os: windows,
+     paths: ["*/windows/system32/config/system", "*/windows/system32/config/software"],
+     status: interpreted, reader: {parser: registry, since: 3}}
+  - {id: remote_access_config, title: "원격 접근·자격 증명 설정(RDP 허용, WDigest, LSA 패키지, AppCertDlls, 인쇄 모니터, 공유, 방화벽 규칙)",
+     os: windows, paths: ["*/windows/system32/config/system"], status: interpreted, reader: {parser: registry, since: 3}}
+  - {id: defender_config, title: "Defender 예외와 보호 끔 설정", os: windows, paths: ["*/windows/system32/config/software"],
+     status: interpreted, reader: {parser: registry, since: 3}}
+  - {id: autoruns_more, title: "그 밖의 자동 실행(Active Setup, netsh 도우미, StartupApproved, PowerShell 실행 정책)", os: windows,
+     paths: ["*/windows/system32/config/software", "*/ntuser.dat"], status: interpreted, reader: {parser: registry, since: 3}}
+  - {id: execution_more, title: "그 밖의 실행 흔적(MUICache, Compatibility Assistant Store, RecentApps, Sysinternals EULA)", os: windows,
+     paths: ["*/ntuser.dat", "*/usrclass.dat"], status: interpreted, reader: {parser: registry, since: 3}}
+  - {id: user_activity_more, title: "그 밖의 사용자 활동(나간 RDP 대상, 네트워크 드라이브, MountPoints2, Office MRU·신뢰 문서, 사용자 COM 서버, CIDSizeMRU)",
+     os: windows, paths: ["*/ntuser.dat", "*/usrclass.dat"], status: interpreted, reader: {parser: registry, since: 3}}
+  - {id: pca, title: "Program Compatibility Assistant(Windows 11, PcaAppLaunchDic·PcaGeneralDb)", os: windows,
+     paths: ["*/windows/appcompat/pca/pcaapplaunchdic.txt", "*/windows/appcompat/pca/pcageneraldb?.txt"],
+     status: interpreted, reader: {parser: pca, since: 1}, collectors: [kape]}
+  - {id: windows_firewall_log, title: "Windows 방화벽 로그(pfirewall.log)", os: windows, paths: ["*/logfiles/firewall/pfirewall.log*"],
+     status: interpreted, reader: {parser: windows_firewall, since: 1}}
+  - {id: dhcp_server_log, title: "DHCP 서버 로그(DhcpSrvLog)", os: windows, paths: ["*/system32/dhcp/dhcpsrvlog-*.log", "*/system32/dhcp/dhcpv6srvlog-*.log"],
+     status: interpreted, reader: {parser: dhcp_server, since: 1}}
+  - {id: dns_server_log, title: "DNS 서버 디버그 로그", os: windows, paths: ["*/system32/dns/dns.log", "*/system32/dns/*.log"],
+     status: interpreted, reader: {parser: dns_server, since: 1}}
+  - {id: mssql_errorlog, title: "SQL Server ERRORLOG", os: windows, paths: ["*/mssql/log/errorlog*"],
+     status: interpreted, reader: {parser: mssql_errorlog, since: 1}}
+  - {id: dotnet_usage, title: ".NET UsageLogs(처음 .NET을 적재한 프로그램)", os: windows, paths: ["*/clr_v*/usagelogs/*.log"],
+     status: interpreted, reader: {parser: dotnet_usage, since: 1}}
+  - {id: exchange_tracking, title: "Exchange 메시지 추적 로그", os: windows, paths: ["*/transportroles/logs/messagetracking/*.log"],
+     status: interpreted, reader: {parser: exchange_tracking, since: 1}}
+  - {id: anydesk, title: "AnyDesk 기록(ad.trace, ad_svc.trace, connection_trace.txt)", os: windows,
+     paths: ["*/anydesk/ad.trace", "*/anydesk/ad_svc.trace", "*/anydesk/connection_trace.txt"],
+     status: interpreted, reader: {parser: anydesk, since: 1}, collectors: [kape]}
+  - {id: teamviewer, title: "TeamViewer 기록(Connections_incoming.txt, 로그)", os: windows,
+     paths: ["*/teamviewer/connections*.txt", "*/teamviewer*_logfile*.log"],
+     status: interpreted, reader: {parser: teamviewer, since: 1}, collectors: [kape]}
+  - {id: remote_tools_other, title: "그 밖의 원격 제어 도구 기록(ScreenConnect, Splashtop, RustDesk, Atera)", os: windows, plan: F19,
+     paths: ["*/screenconnect*/*", "*/splashtop*/*.txt", "*/splashtop*/*.log", "*/rustdesk/*", "*/atera*/*.log"],
+     status: unsupported, reason: "제품마다 형식이 달라 표본으로 확인한 뒤 읽는다(F19)"}
+  - {id: windows_notifications, title: "Windows 알림(wpndatabase.db)", os: windows, paths: ["*/notifications/wpndatabase.db"],
+     status: interpreted, reader: {parser: windows_notifications, since: 1}}
+  - {id: sync_client_logs, title: "OneDrive·Teams 클라이언트 로그", os: windows, plan: F19,
+     paths: ["*/microsoft/onedrive/logs/*", "*/microsoft/teams/logs.txt", "*/packages/msteams_*/localcache/microsoft/msteams/logs/*"],
+     status: unsupported, reason: "OneDrive .odl은 난독화된 이진 형식이고 Teams 로그는 판마다 다르다. 공개 형식을 확인한 뒤 읽는다(F19)"}
+  - {id: recentfilecache, title: "RecentFileCache.bcf(Windows 7)", os: windows, paths: ["*/recentfilecache.bcf"],
+     status: interpreted, reader: {parser: recentfilecache, since: 1}}
+
+  # ---- Windows: file system ----
+  - {id: mft, title: "$MFT", os: windows, paths: ["*/$mft"],
+     status: interpreted, reader: {parser: mft, since: 1}, collectors: [kape, velociraptor, cylr]}
+  - {id: usn_journal, title: "$UsnJrnl:$J", os: windows, paths: ["*/$j", "*/$usnjrnl*$j", "*/$extend/$usnjrnl*"],
+     status: interpreted, reader: {parser: usn, since: 1}, collectors: [kape]}
+  - {id: ntfs_logfile, plan: F19, title: "$LogFile", os: windows, paths: ["*/$logfile"], status: unsupported,
+     reason: "NTFS 트랜잭션 기록이다. 해석기가 없다. $MFT와 $J로 파일 변경을 본다"}
+  - {id: ntfs_other, title: "$Boot·$Secure·$Bitmap 등 NTFS 메타 파일", os: windows,
+     paths: ["*/$bitmap", "*/$attrdef", "*/$upcase", "*/$extend/$quota*", "*/$mftmirr"], kept: true,
+     status: unsupported, reason: "수사에 쓰는 시각·이름이 없는 파일 시스템 메타데이터다"}
+  - {id: ntfs_boot, title: "$Boot(볼륨 일련번호)", os: windows, paths: ["*/$boot"],
+     status: interpreted, reader: {parser: ntfs_boot, since: 1}}
+  - {id: ntfs_meta, title: "$Volume·$Secure·$ObjId·$Reparse", os: windows, plan: F19,
+     paths: ["*/$volume", "*/$secure*", "*/$extend/$objid*", "*/$extend/$reparse*"], status: unsupported,
+     reason: "볼륨 이름, 파일 소유자 SID, 링크 추적 ID, 재분석 지점이 있다. 색인(INDX) 구조를 풀어야 해서 F19로 미뤘다"}
+
+  # ---- Windows: execution, user activity ----
+  - {id: prefetch, title: "Prefetch", os: windows, paths: ["*/windows/prefetch/*.pf"],
+     status: interpreted, reader: {parser: prefetch, since: 1}, collectors: [kape, velociraptor, cylr]}
+  - {id: lnk, title: "바로 가기(LNK)", os: windows, paths: ["*.lnk"],
+     status: interpreted, reader: {parser: lnk, since: 1}, collectors: [kape, velociraptor]}
+  - {id: jumplist_automatic, title: "Jump List(AutomaticDestinations)", os: windows,
+     paths: ["*.automaticdestinations-ms"], status: interpreted, reader: {parser: jumplist, since: 1},
+     collectors: [kape]}
+  - {id: jumplist_custom, title: "Jump List(CustomDestinations)", os: windows, paths: ["*.customdestinations-ms"],
+     status: interpreted, reader: {parser: jumplist, since: 1}}
+  - {id: recycle_bin_info, title: "휴지통 $I(삭제 시각, 원래 경로)", os: windows, paths: ["*/$recycle.bin/*/$i*"],
+     status: interpreted, reader: {parser: recycle_bin, since: 2}, collectors: [kape]}
+  - {id: recycle_bin_data, plan: F17, title: "휴지통 $R(삭제된 파일 자체)", os: windows, paths: ["*/$recycle.bin/*/$r*"],
+     status: raw_only, reason: "삭제된 파일 그대로다. 내용에 맞는 파서가 읽고, 원래 경로와 시각은 짝인 $I에 있다"}
+  - {id: scheduled_tasks, title: "예약 작업 XML(System32\\Tasks)", os: windows,
+     paths: ["*/windows/system32/tasks/*", "*/windows/syswow64/tasks/*"],
+     status: interpreted, reader: {parser: task_xml, since: 1}, collectors: [kape, velociraptor]}
+  - {id: scheduled_tasks_job, title: "예약 작업 .job(Windows XP·2003)", os: windows,
+     paths: ["*/windows/tasks/*.job"], status: interpreted, reader: {parser: job, since: 1}, collectors: [kape]}
+  - {id: wmi_repository, title: "WMI 저장소(이벤트 구독)", os: windows, paths: ["*/wbem/repository/objects.data"],
+     status: interpreted, reader: {parser: wmi_repository, since: 1}, collectors: [kape]}
+  - {id: wmi_repository_index, plan: F19, title: "WMI 저장소 색인(INDEX.BTR, MAPPING*.MAP)", os: windows,
+     paths: ["*/wbem/repository/index.btr", "*/wbem/repository/mapping*.map"], status: unsupported,
+     reason: "구독은 OBJECTS.DATA에서 문자열로 찾는다. 색인 구조는 읽지 않는다"}
+  - {id: powershell_history, title: "PowerShell 명령 기록(ConsoleHost_history.txt)", os: windows,
+     paths: ["*/consolehost_history.txt"], status: interpreted, reader: {parser: powershell_history, since: 1},
+     collectors: [kape]}
+  - {id: setupapi, title: "장치 설치 기록(setupapi.dev.log)", os: windows, paths: ["*/windows/inf/setupapi*.log"],
+     status: interpreted, reader: {parser: setupapi, since: 1}, collectors: [kape]}
+  - {id: wer, title: "Windows 오류 보고(.wer)", os: windows, paths: ["*.wer"],
+     status: interpreted, reader: {parser: wer, since: 1}}
+  - {id: iis_logs, title: "IIS 접근 로그(W3C)", os: windows, paths: ["*/inetpub/logs/logfiles/*.log"],
+     status: interpreted, reader: {parser: w3c, since: 1}}
+  - {id: defender_mplog, title: "Defender MPLog", os: windows, paths: ["*/windows defender/support/mplog*.log"],
+     status: interpreted, reader: {parser: mplog, since: 2}}
+  - {id: defender_detection_history, title: "Defender 탐지 기록(DetectionHistory)", os: windows,
+     paths: ["*/windows defender/scans/history/*"], status: interpreted, reader: {parser: defender_history, since: 1},
+     reason: "공개 명세가 없어 위협 이름·대상·SID를 글자에서 찾는다(부분 해석). 시각은 Defender EVTX(1116·1117)에 있다"}
+  - {id: defender_quarantine, title: "Defender 격리 파일(Quarantine)", os: windows, plan: F19,
+     paths: ["*/windows defender/quarantine/*"], status: unsupported,
+     reason: "격리 정보는 RC4로 암호화돼 있다. 공개된 키를 확인한 뒤 읽는다(F19)"}
+  - {id: srum, title: "SRUM(SRUDB.dat, 앱별 네트워크·자원 사용)", os: windows, paths: ["*/windows/system32/sru/srudb.dat"],
+     status: interpreted, reader: {parser: ese, since: 1}, collectors: [kape, velociraptor]}
+  - {id: ual, title: "UAL(서버 사용 기록, SUM)", os: windows, paths: ["*/windows/system32/logfiles/sum/*.mdb"],
+     status: interpreted, reader: {parser: ese, since: 1}}
+  - {id: windows_search, title: "Windows 검색 색인(Windows.edb)", os: windows, paths: ["*/windows.edb"],
+     status: interpreted, reader: {parser: ese, since: 1}}
+  - {id: ese_logs, kept: true, title: "ESE 트랜잭션 로그(.jrs, edb*.log, sru*.log)", os: windows,
+     paths: ["*/windows/system32/sru/*.log", "*/windows/system32/sru/*.jrs", "*/windows/system32/logfiles/sum/*.log",
+             "*/edb*.log", "*/*.jrs"], status: unsupported,
+     reason: "ESE 로그는 데이터베이스에 반영되기 전의 변경이다. 반영되지 않은 변경은 읽지 않는다"}
+  - {id: timeline, title: "Windows Timeline(ActivitiesCache.db)", os: windows,
+     paths: ["*/connecteddevicesplatform/*/activitiescache.db"], status: interpreted,
+     reader: {parser: activities_cache, since: 1}}
+  - {id: rdp_bitmap_cache, kept: true, title: "RDP 비트맵 캐시", os: windows, paths: ["*/terminal server client/cache/*"],
+     status: unsupported, reason: "화면 조각 그림이다. 텍스트나 시각이 없어 사람이 이미지로 봐야 한다"}
+  - {id: thumbcache, plan: F19, title: "썸네일 캐시(thumbcache_*.db)", os: windows, paths: ["*/thumbcache_*.db", "*/iconcache_*.db"],
+     status: unsupported, reason: "그림 캐시다. 원래 파일 경로가 없다"}
+  - {id: etl, kept: true, title: "ETW 추적(.etl)", os: windows, paths: ["*.etl"], status: unsupported,
+     reason: "ETW 이진 추적이다. 이벤트 정의(매니페스트) 없이는 필드를 풀 수 없다"}
+  - {id: hosts_file, title: "hosts 파일", os: any, paths: ["*/windows/system32/drivers/etc/hosts", "*/etc/hosts"],
+     status: interpreted, reader: {parser: hosts_file, since: 1}}
+
+  # ---- Windows: browsers ----
+  - {id: chromium_history, title: "Chromium 계열 방문·다운로드(Chrome, Edge, Brave, Opera)", os: any,
+     paths: ["*/user data/*/history", "*/opera stable/history", "*/opera software/*/history",
+             "*/google/chrome/*/history", "*/chromium/*/history", "*/microsoft edge/*/history",
+             "*/bravesoftware/*/history", "*/brave-browser/*/history"],
+     status: interpreted, reader: {parser: chromium_history, since: 1}, collectors: [kape, velociraptor]}
+  - {id: firefox_places, title: "Firefox 방문·다운로드(places.sqlite)", os: any, paths: ["*/places.sqlite"],
+     status: interpreted, reader: {parser: firefox_places, since: 1}, collectors: [kape, velociraptor]}
+  - {id: sqlite_companions, title: "SQLite 동반 파일(-wal, -journal)", os: any,
+     paths: ["*/history-wal", "*/history-journal", "*/places.sqlite-wal", "*/places.sqlite-journal",
+             "*/activitiescache.db-wal", "*/activitiescache.db-journal"],
+     status: interpreted, reader: {parser: [chromium_history, firefox_places, activities_cache], since: 1}}
+  - {id: browser_credentials, title: "브라우저 쿠키·저장된 로그인·자동 완성(Cookies, Login Data, Web Data, cookies.sqlite, formhistory.sqlite, logins.json)",
+     os: any, paths: ["*/cookies", "*/login data", "*/web data", "*/cookies.sqlite", "*/formhistory.sqlite", "*/logins.json"],
+     status: interpreted, reader: {parser: [chromium_cookies, chromium_logins, chromium_webdata, firefox_cookies, firefox_forms, firefox_logins], since: 1},
+     decision: 25, reason: "다른 증거와 똑같이 읽는다. 암호화된 값은 바이트 그대로 둔다(결정 25)"}
+  - {id: browser_cache, title: "브라우저 캐시(cache, cache2)", os: any,
+     paths: ["*/user data/*/cache/*", "*/user data/*/code cache/*", "*/firefox/profiles/*/cache2/*",
+             "*/library/caches/google/chrome/*", "*/library/caches/firefox/profiles/*/cache2/*"], plan: F19,
+     status: unsupported, reason: "캐시 색인 구조를 풀어야 한다(F19). 내려받은 내용의 URL과 시각이 있다"}
+  - {id: safari_history, title: "Safari 방문 기록(History.db)", os: macos, paths: ["*/library/safari/history.db"],
+     status: interpreted, reader: {parser: safari_history, since: 1}}
+
+  # ---- Linux ----
+  - {id: syslog, title: "syslog·auth.log·secure·messages·ufw.log(Sysmon for Linux 포함)", os: linux,
+     paths: ["*/var/log/syslog*", "*/var/log/messages*", "*/var/log/auth.log*", "*/var/log/secure*",
+             "*/var/log/kern.log*", "*/var/log/cron*", "*/var/log/daemon.log*", "*/var/log/maillog*",
+             "*/var/log/system.log*", "*/var/log/ufw.log*"],
+     status: interpreted, reader: {parser: syslog, since: 4}, collectors: [uac]}
+  - {id: auditd, title: "auditd", os: linux, paths: ["*/var/log/audit/audit.log*"],
+     status: interpreted, reader: {parser: auditd, since: 2}, collectors: [uac]}
+  - {id: journal_file, title: "systemd journal(이진)", os: linux, paths: ["*/journal/*.journal", "*/journal/*.journal~"],
+     status: interpreted, reader: {parser: journal_file, since: 2}, collectors: [uac]}
+  - {id: journal_export, title: "journalctl -o json 내보내기", os: linux, parsers: [journald],
+     status: interpreted, reader: {parser: journald, since: 2}}
+  - {id: wtmp, title: "로그온 기록(wtmp·btmp·utmp)", os: linux,
+     paths: ["*/var/log/wtmp*", "*/var/log/btmp*", "*/var/run/utmp", "*/run/utmp"],
+     status: interpreted, reader: {parser: utmp, since: 1}, collectors: [uac]}
+  - {id: lastlog, title: "lastlog", os: linux, paths: ["*/var/log/lastlog"],
+     status: interpreted, reader: {parser: lastlog, since: 1}}
+  - {id: bodyfile, title: "UAC bodyfile(파일 시스템 시각)", os: linux, paths: ["*/bodyfile/bodyfile.txt", "*.body"],
+     status: interpreted, reader: {parser: bodyfile, since: 1}, collectors: [uac]}
+  - {id: live_response, title: "UAC 라이브 응답(명령 결과 전체)", os: linux, paths: ["*/live_response/*"],
+     status: interpreted, reader: {parser: uac_live, since: 2}, collectors: [uac]}
+  - {id: uac_log, title: "UAC 수집 기록(uac.log)", os: linux, paths: ["*/uac.log"],
+     status: interpreted, reader: {parser: uac_log, since: 1}, collectors: [uac]}
+  - {id: hash_executables, title: "UAC 실행 파일 해시 목록(hash_executables)", os: linux,
+     paths: ["*/hash_executables/*.md5", "*/hash_executables/*.sha1", "*/hash_executables/*.sha256"],
+     status: interpreted, reader: {parser: hash_list, since: 1}, collectors: [uac]}
+  - {id: shell_history, title: "셸 명령 기록(bash, zsh, sh)", os: linux,
+     paths: ["*/.bash_history", "*/.zsh_history", "*/.sh_history", "*/.history", "*/.ash_history"],
+     status: interpreted, reader: {parser: shell_history, since: 1}, collectors: [uac]}
+  - {id: cron, title: "cron 작업", os: linux,
+     paths: ["*/etc/crontab", "*/etc/cron.d/*", "*/var/spool/cron/*", "*/etc/anacrontab"],
+     status: interpreted, reader: {parser: linux_config, since: 1}, collectors: [uac]}
+  - {id: systemd_units, title: "systemd 유닛", os: linux,
+     paths: ["*/etc/systemd/system/*.service", "*/etc/systemd/system/*.timer", "*/lib/systemd/system/*.service",
+             "*/usr/lib/systemd/system/*.service", "*/etc/systemd/system/*/*.service",
+             "*/.config/systemd/user/*.service"],
+     status: interpreted, reader: {parser: linux_config, since: 1}}
+  - {id: linux_persistence, title: "시작·적재 설정(rc.local, ld.so.preload, profile)", os: linux,
+     paths: ["*/etc/rc.local", "*/etc/ld.so.preload", "*/etc/profile", "*/etc/bash.bashrc", "*/.bashrc", "*/.profile"],
+     status: interpreted, reader: {parser: linux_config, since: 1}}
+  - {id: ssh_keys, title: "SSH 허가 키(authorized_keys)", os: linux, paths: ["*/.ssh/authorized_keys*"],
+     status: interpreted, reader: {parser: linux_config, since: 1}}
+  - {id: sudoers, title: "sudoers", os: linux, paths: ["*/etc/sudoers", "*/etc/sudoers.d/*"],
+     status: interpreted, reader: {parser: linux_config, since: 1}}
+  - {id: passwd, title: "계정(passwd, group, shadow)", os: linux,
+     paths: ["*/etc/passwd", "*/etc/group", "*/etc/shadow"],
+     status: interpreted, reader: {parser: linux_config, since: 1}, collectors: [uac]}
+  - {id: package_logs, title: "패키지 설치 기록(dpkg, apt, yum, dnf)", os: linux,
+     paths: ["*/var/log/dpkg.log*", "*/var/log/apt/history.log*", "*/var/log/yum.log*", "*/var/log/dnf.log*"],
+     status: interpreted, reader: {parser: package_log, since: 1}}
+  - {id: docker_logs, title: "Docker 컨테이너 로그(json-file)", os: linux,
+     paths: ["*/var/lib/docker/containers/*/*-json.log*"],
+     status: interpreted, reader: {parser: docker_json, since: 1}}
+  - {id: web_access, title: "웹 서버 접근 로그(combined)", os: linux,
+     paths: ["*/var/log/nginx/access.log*", "*/var/log/apache2/access.log*", "*/var/log/httpd/access_log*",
+             "*/var/log/httpd/access.log*"],
+     status: interpreted, reader: {parser: web_access, since: 1}}
+  - {id: web_error, title: "웹 서버 오류 로그(nginx, Apache)", os: linux,
+     paths: ["*/var/log/nginx/error.log*", "*/var/log/apache2/error.log*", "*/var/log/httpd/error_log*",
+             "*/var/log/apache2/*error*.log*", "*/var/log/httpd/*error_log*"],
+     status: interpreted, reader: {parser: web_error, since: 1}, collectors: [uac]}
+  - {id: linux_tz, title: "시간대(/etc/timezone, /etc/localtime)", os: linux,
+     paths: ["*/etc/timezone", "*/etc/localtime"],
+     status: interpreted, reader: {parser: [etc_timezone, tzif], since: 1}}
+  - {id: linux_identity, title: "호스트 이름·OS 정보(hostname, os-release)", os: linux,
+     paths: ["*/etc/hostname", "*/etc/os-release", "*/usr/lib/os-release"],
+     status: interpreted, reader: {parser: linux_config, since: 2}, collectors: [uac]}
+  - {id: ssh_client_files, title: "SSH 클라이언트 기록·설정(known_hosts, ssh_config)", os: linux,
+     paths: ["*/.ssh/known_hosts*", "*/etc/ssh/ssh_known_hosts", "*/.ssh/config", "*/etc/ssh/ssh_config",
+             "*/etc/ssh/ssh_config.d/*"],
+     status: interpreted, reader: {parser: linux_config, since: 2}, collectors: [uac]}
+  - {id: sshd_config, title: "SSH 서버 설정(sshd_config)", os: linux,
+     paths: ["*/etc/ssh/sshd_config", "*/etc/ssh/sshd_config.d/*"],
+     status: interpreted, reader: {parser: linux_config, since: 2}, collectors: [uac]}
+  - {id: pam_config, title: "PAM 설정(/etc/pam.d)", os: linux, paths: ["*/etc/pam.d/*", "*/etc/pam.conf"],
+     status: interpreted, reader: {parser: linux_config, since: 2}, collectors: [uac]}
+  - {id: linux_autostart_more, title: "그 밖의 자동 실행(init.d, rc*.d, XDG autostart, update-motd.d, modules-load.d, profile.d)",
+     os: linux, paths: ["*/etc/init.d/*", "*/etc/rc?.d/*", "*/etc/rc.d/rc?.d/*", "*/etc/rc.d/init.d/*",
+                        "*/etc/rc.d/rc.local", "*/etc/xdg/autostart/*.desktop", "*/.config/autostart/*.desktop",
+                        "*/etc/update-motd.d/*", "*/etc/modules-load.d/*.conf", "*/etc/modules", "*/etc/profile.d/*"],
+     status: interpreted, reader: {parser: linux_config, since: 2}, collectors: [uac]}
+  - {id: db_shell_history, title: "다른 대화형 셸 기록(python, mysql, psql, sqlite3)", os: linux,
+     paths: ["*/.python_history", "*/.mysql_history", "*/.psql_history", "*/.sqlite_history"],
+     status: interpreted, reader: {parser: shell_history, since: 2}, collectors: [uac]}
+  - {id: editor_history, title: "편집기·페이저 기록(.viminfo, .lesshst)", os: linux,
+     paths: ["*/.viminfo", "*/.lesshst"],
+     status: interpreted, reader: {parser: editor_history, since: 1}, collectors: [uac]}
+  - {id: faillog, title: "로그인 실패 횟수(/var/log/faillog)", os: linux, paths: ["*/var/log/faillog"],
+     status: interpreted, reader: {parser: faillog, since: 1}, collectors: [uac]}
+  - {id: db_server_logs, title: "MySQL·MariaDB·PostgreSQL 서버 로그", os: linux,
+     paths: ["*/var/log/mysql/*", "*/var/log/mariadb/*", "*/var/log/mysqld.log*", "*/var/log/postgresql/*",
+             "*/var/lib/pgsql/*/log/*", "*/var/lib/postgresql/*/log/*", "*/pg_log/*"],
+     status: interpreted, reader: {parser: db_server_log, since: 1}, collectors: [uac]}
+  - {id: container_logs, title: "Kubernetes 컨테이너 로그(/var/log/pods, /var/log/containers)", os: linux,
+     paths: ["*/var/log/pods/*", "*/var/log/containers/*"],
+     status: interpreted, reader: {parser: cri_log, since: 1}, collectors: [uac]}
+  - {id: k8s_audit, title: "Kubernetes API 서버 감사 로그", os: linux,
+     paths: ["*/kube-apiserver/audit*.log*", "*/kubernetes/audit*.log*", "*/kube-apiserver-audit*.log*"],
+     status: interpreted, reader: {parser: k8s_audit, since: 1}}
+
+  # ---- macOS ----
+  - {id: macos_unified_log, plan: F19, title: "macOS 통합 로그 원본(tracev3, uuidtext, dsc)", os: macos,
+     paths: ["*.tracev3", "*/var/db/diagnostics/*", "*/var/db/uuidtext/*"], status: unsupported,
+     reason: "문장의 서식 문자열이 uuidtext·dsc 파일에 있어 한 파일로는 문장을 만들 수 없다. `log show --archive <logarchive> --style ndjson` 결과를 넣으면 읽는다(F19)"}
+  - {id: macos_unified_log_export, title: "macOS 통합 로그 내보내기(log show ndjson·json, unifiedlog_iterator)", os: macos,
+     paths: ["*log_show*", "*unified_log*", "*unifiedlog*"],
+     status: interpreted, reader: {parser: macos_unified_log_json, since: 1}}
+  - {id: macos_launchd, title: "macOS 자동 실행(LaunchAgents, LaunchDaemons)", os: macos,
+     paths: ["*/library/launchagents/*.plist", "*/library/launchdaemons/*.plist"],
+     status: interpreted, reader: {parser: launchd_plist, since: 1}}
+  - {id: macos_fsevents, title: "macOS FSEvents(.fseventsd)", os: macos, paths: ["*/.fseventsd/*"],
+     status: interpreted, reader: {parser: macos_fsevents, since: 1}, collectors: [uac]}
+  - {id: macos_plist_other, title: "macOS 설정 plist(로그인 항목·최근 항목 포함)", os: macos,
+     paths: ["*/library/preferences/*.plist"],
+     status: interpreted, reader: {parser: macos_plist, since: 1}, collectors: [uac]}
+  - {id: macos_btm, title: "macOS 백그라운드 항목(backgrounditems.btm, BackgroundItems-v*.btm)", os: macos,
+     paths: ["*/backgrounditems.btm", "*/com.apple.backgroundtaskmanagement/backgrounditems-v*.btm"],
+     status: interpreted, reader: {parser: macos_plist, since: 1}, collectors: [uac]}
+  - {id: macos_knowledgec, title: "macOS KnowledgeC.db(앱 사용)", os: macos, paths: ["*/knowledgec.db"],
+     status: interpreted, reader: {parser: macos_knowledgec, since: 1}, collectors: [uac]}
+  - {id: macos_quarantine, title: "macOS 내려받은 파일 기록(QuarantineEventsV2)", os: macos,
+     paths: ["*/com.apple.launchservices.quarantineeventsv2"],
+     status: interpreted, reader: {parser: macos_quarantine, since: 1}, collectors: [uac]}
+  - {id: macos_tcc, title: "macOS 개인정보 권한(TCC.db)", os: macos, paths: ["*/com.apple.tcc/tcc.db"],
+     status: interpreted, reader: {parser: macos_tcc, since: 1}, collectors: [uac]}
+  - {id: macos_install_history, title: "macOS 설치 기록(InstallHistory.plist)", os: macos,
+     paths: ["*/library/receipts/installhistory.plist"],
+     status: interpreted, reader: {parser: macos_install_history, since: 1}, collectors: [uac]}
+  - {id: macos_install_log, title: "macOS 설치 로그(install.log)", os: macos, paths: ["*/var/log/install.log*"],
+     status: interpreted, reader: {parser: macos_install_log, since: 1}, collectors: [uac]}
+
+  # ---- network, cloud, other tools ----
+  - {id: pcap, title: "패킷 캡처(pcap, pcapng)", os: network, parsers: [pcap],
+     status: interpreted, reader: {parser: pcap, since: 2}}
+  - {id: zeek, title: "Zeek 로그", os: network, parsers: [zeek], status: interpreted, reader: {parser: zeek, since: 1}}
+  - {id: suricata, title: "Suricata EVE", os: network, parsers: [suricata],
+     status: interpreted, reader: {parser: suricata, since: 1}}
+  - {id: cloudtrail, title: "AWS CloudTrail", os: cloud, parsers: [cloudtrail],
+     status: interpreted, reader: {parser: cloudtrail, since: 1}}
+  - {id: m365_ual, title: "M365 통합 감사 로그", os: cloud, parsers: [m365_ual, m365_ual_csv],
+     status: interpreted, reader: {parser: [m365_ual, m365_ual_csv], since: 1}}
+  - {id: entra_logs, title: "Entra 로그인·감사 로그", os: cloud, parsers: [entra],
+     status: interpreted, reader: {parser: entra, since: 1}}
+  - {id: azure_activity, title: "Azure 활동 로그", os: cloud, parsers: [azure_activity],
+     status: interpreted, reader: {parser: azure_activity, since: 1}}
+  - {id: pe_files, title: "실행 파일(PE)", os: windows, parsers: [pe], status: interpreted, reader: {parser: pe, since: 1}}
+  - {id: velociraptor_results, title: "Velociraptor 결과(results/*.json)", os: any,
+     paths: ["*/results/*.json"], status: interpreted, reader: {parser: velociraptor, since: 1}}
+  - {id: velociraptor_meta, title: "Velociraptor 수집 정보(client_info, collection_context, uploads, log, requests)", os: any,
+     paths: ["*/collection_context.json", "*/uploads.json", "*/client_info.json"], parsers: [velociraptor_meta],
+     status: interpreted, reader: {parser: velociraptor_meta, since: 1}, collectors: [velociraptor]}
+  - {id: kape_logs, title: "KAPE 수집 기록(CopyLog, SkipLog, ConsoleLog)", os: any,
+     paths: ["*_copylog.csv", "*_skiplog.csv", "*_consolelog.txt"],
+     status: interpreted, reader: {parser: kape_log, since: 1}, collectors: [kape]}
+  - {id: tool_output, title: "도구 산출물(Hayabusa, Plaso, EZ Tools, Volatility, MemProcFS)", os: any,
+     parsers: [hayabusa_csv, hayabusa_json, plaso_csv, plaso_json, ezt_csv, volatility, memprocfs],
+     status: interpreted, reader: {parser: [hayabusa_csv, hayabusa_json, plaso_csv, plaso_json, ezt_csv, volatility, memprocfs], since: 1}}
+  - {id: edr_exports, title: "EDR·SIEM 내보내기(ECS, NXLog, Defender XDR, CrowdStrike, SentinelOne, Carbon Black, Elastic Defend)", os: any,
+     parsers: ["export:ecs_winlog", "export:nxlog_winlog", "export:mde_logon", "export:mde_network", "export:mde_process", "export:mde_file", "export:mde_registry", "export:mde_imageload", "export:mde_events", "export:mde_alert_info", "export:mde_alert_evidence", "export:crowdstrike_fdr", "export:sentinelone_dv", "export:sentinelone_dv_csv", "export:carbonblack_edr", "export:elastic_endpoint"],
+     status: interpreted, reader: {parser: ["export:ecs_winlog", "export:nxlog_winlog", "export:mde_logon", "export:mde_network", "export:mde_process", "export:mde_file", "export:mde_registry", "export:mde_imageload", "export:mde_events", "export:mde_alert_info", "export:mde_alert_evidence", "export:crowdstrike_fdr", "export:sentinelone_dv", "export:sentinelone_dv_csv", "export:carbonblack_edr", "export:elastic_endpoint"], since: 1}}
+  # ---- F15: sources the table did not have ----
+  - {id: gcp_audit, title: "GCP Cloud Audit Logs", os: any, parsers: [gcp_audit],
+     status: interpreted, reader: {parser: [gcp_audit], since: 1}}
+  - {id: gworkspace, title: "Google Workspace 감사(Admin SDK Reports)", os: any, parsers: [gworkspace],
+     status: interpreted, reader: {parser: [gworkspace], since: 1}}
+  - {id: okta, title: "Okta System Log", os: any, parsers: [okta],
+     status: interpreted, reader: {parser: [okta], since: 1}}
+  - {id: guardduty, title: "AWS GuardDuty 결과", os: any, parsers: [guardduty],
+     status: interpreted, reader: {parser: [guardduty], since: 1}}
+  - {id: azure_nsg_flow, title: "Azure NSG 흐름 로그", os: any, parsers: [azure_nsg_flow],
+     status: interpreted, reader: {parser: [azure_nsg_flow], since: 1}}
+  - {id: vpc_flow, title: "AWS VPC Flow Logs", os: any, parsers: [vpc_flow],
+     status: interpreted, reader: {parser: [vpc_flow], since: 1}}
+  - {id: s3_access, title: "S3 서버 접근 로그", os: any, parsers: [s3_access],
+     status: interpreted, reader: {parser: [s3_access], since: 1}}
+  - {id: elb_access, title: "ELB·ALB 접근 로그", os: any, parsers: [elb_access],
+     status: interpreted, reader: {parser: [elb_access], since: 1}}
+  - {id: fortigate, title: "FortiGate 로그", os: any, parsers: [fortigate],
+     status: interpreted, reader: {parser: [fortigate], since: 1}}
+  - {id: panos, title: "Palo Alto PAN-OS 로그(GlobalProtect 포함)", os: any, parsers: [panos],
+     status: interpreted, reader: {parser: [panos], since: 1}}
+  - {id: cisco_asa, title: "Cisco ASA 로그", os: any, parsers: [cisco_asa],
+     status: interpreted, reader: {parser: [cisco_asa], since: 1}}
+  - {id: checkpoint, title: "Check Point 로그(Log Exporter)", os: any, parsers: [checkpoint],
+     status: interpreted, reader: {parser: [checkpoint], since: 1}}
+  - {id: squid, title: "Squid 접근 로그", os: any, parsers: [squid],
+     status: interpreted, reader: {parser: [squid], since: 1}}
+  - {id: netflow, title: "NetFlow·IPFIX(nfdump CSV)", os: any, parsers: [nfdump_csv],
+     status: interpreted, reader: {parser: [nfdump_csv], since: 1}}
+  - {id: mail_files, title: "메일 파일(EML, mbox)", os: any, parsers: [mail_eml, mail_mbox],
+     status: interpreted, reader: {parser: [mail_eml, mail_mbox], since: 1}}
+  - {id: cloudfront_logs, title: "CloudFront 접근 로그(W3C)", os: any, paths: ["*/cloudfront/*"],
+     status: interpreted, reader: {parser: w3c, since: 1}}
+  - {id: mail_pst, plan: F19, title: "Outlook PST·OST", os: any, paths: ["*.pst", "*.ost"], status: unsupported,
+     reason: "[MS-PST]의 NDB·LTP·메시지 층을 모두 읽어야 한다. 표본으로 확인하며 만든다(F19). 그 전에는 사람이 EML·mbox로 내보내 넣는다"}
+  - {id: zscaler_nss, plan: F19, title: "Zscaler NSS 로그", os: any, paths: ["*zscaler*", "*nss*feed*"], status: unsupported,
+     reason: "NSS 피드의 열 구성을 고객이 정한다. 피드 형식을 받아 프로필로 만든다(F19)"}
+  - {id: netflow_binary, plan: F19, title: "NetFlow·IPFIX 이진 수집 파일(nfcapd)", os: any, paths: ["*nfcapd.*"], status: unsupported,
+     reason: "nfdump 고유 형식이다. nfdump -o csv로 내보내 넣으면 읽는다(F19)"}
+  - {id: disk_images, title: "디스크 이미지 중 열리지 않은 것과 분할 조각", os: any,
+     paths: ["*.e01", "*.ex01", "*.vhd", "*.vhdx", "*.avhdx", "*.vmdk", "*.dd", "*.img", "*.aff4", "*.e0?", "*.e1?", "*.e2?", "*.e3?", "*.e4?", "*.e5?", "*.e6?", "*.e7?", "*.e8?", "*.e9?", "*.00?", "*.01?", "*.02?", "*.03?", "*.04?", "*.05?", "*.06?", "*.07?", "*.08?", "*.09?"],
+     status: unsupported, decision: 22,
+     reason: "열린 이미지(E01, VHD, VHDX, VMDK, raw)는 여기 남지 않는다. 안의 NTFS·ext 파일이 각 항목의 스트림이 된다(F18). 여기 남는 것은 열리지 않은 이미지(차분 디스크는 부모가, VMDK 설명 파일은 익스텐트가, 분할 E01은 나머지 조각이 필요하다. 손상), 첫 조각과 함께 읽힌 분할 조각(.E02…, .002…), 읽지 않는 형식(Ex01, AFF4)이다"}
+  - {id: disk_image_partitions, title: "디스크 이미지의 읽지 않은 파티션", os: any,
+     paths: ["*.e01/p?", "*.e01/p??", "*.vhd/p?", "*.vhd/p??", "*.vhdx/p?", "*.vhdx/p??", "*.avhdx/p?", "*.avhdx/p??", "*.vmdk/p?", "*.vmdk/p??", "*.dd/p?", "*.dd/p??", "*.img/p?", "*.img/p??", "*.raw/p?", "*.raw/p??", "*.001/p?", "*.001/p??"],
+     status: unsupported, decision: 22,
+     reason: "암호화된 볼륨(BitLocker, LUKS, ext4 암호화)과 읽는 기능이 없는 파일 시스템(APFS, HFS+, XFS, Btrfs, FAT, exFAT)이다. 암호화는 사람이 풀어 이미지를 다시 만들거나 그 안의 파일을 수집해 넣는다. 빈 파티션도 여기 남는다"}
+  - {id: locked_archives, title: "7z·RAR 아카이브", os: any, paths: ["*.7z", "*.7z.001", "*.rar"], decision: 23,
+     status: unsupported, reason: "풀지 않는다. 사람이 풀어서 다시 넣는다(결정 23, ADR 004). 암호 걸린 ZIP의 멤버도 같다"}
+  - {id: crash_dumps, kept: true, title: "크래시 덤프(미니덤프, WER 덤프)", os: windows,
+     paths: ["*/minidump/*.dmp", "*.mdmp", "*.hdmp", "*/livekernelreports/*.dmp"], status: unsupported,
+     reason: "프로그램이나 커널이 멈출 때 남긴 덤프다. 메모리 일부만 담아 Volatility로 볼 수 없고 WinDbg로 사람이 연다. 같은 충돌은 Application 1000·1001(WER)에 이벤트로 남는다"}
+  - {id: memory_images, title: "메모리 이미지와 페이지 파일", os: any,
+     paths: ["*.mem", "*.vmem", "*.raw", "*/memory.dmp", "*/pagefile.sys", "*/hiberfil.sys", "*/swapfile.sys"],
+     status: unsupported, plan: F7, decision: 24,
+     reason: "직접 풀지 않는다. Volatility·MemProcFS를 돌려 결과를 넣는다(결정 24). 결과는 도구 산출물로 읽는다"}

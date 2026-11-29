@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline';">
+  <title>CaseStrata 시작 중</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8f9fb;
+      --text: #14181f;
+      --muted: #526074;
+      --accent: #1d4ed8;
+      --line: #e2e7ef;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard Variable", "Pretendard", "Segoe UI", system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      user-select: none;
+    }
+    .box {
+      width: 380px;
+      padding: 32px 28px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .kicker {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    p {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.55;
+      word-break: keep-all;
+    }
+    .bar {
+      height: 3px;
+      width: 100%;
+      background: var(--line);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 38%;
+      background: var(--accent);
+      border-radius: 99px;
+      animation: slide 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    @keyframes slide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(300%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="kicker">CASESTRATA · DESKTOP</div>
+    <h1>CaseStrata</h1>
+    <p>포렌식 분석 엔진과 로컬 증거 DB를 초기화하고 있습니다…</p>
+    <div class="bar"><div class="bar-fill"></div></div>
+  </div>
+</body>
+</html>

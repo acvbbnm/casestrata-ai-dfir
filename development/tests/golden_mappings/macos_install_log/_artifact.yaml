@@ -1,0 +1,31 @@
+mapping: mappings/macos_install_log/_artifact.yaml
+artifact: macos_install_log
+cases:
+- name: a line
+  record:
+    kind: line
+    ts: '2022-10-22T10:11:13+09:00'
+    host: MacBook
+    program: installd
+    pid: 456
+    message: 'PackageKit: Extracting'
+  expect:
+    host: macbook
+    channel: ''
+    event_code: line
+    lane: system
+    event_type: null
+    columns:
+      pid: 456
+      event_code: line
+    attrs:
+      program: installd
+      message: 'PackageKit: Extracting'
+    summary: 'installd PackageKit: Extracting'
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:13+09:00'
+      - auto
+    issues:
+    - no_mapping:line

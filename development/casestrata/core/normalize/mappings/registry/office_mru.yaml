@@ -1,0 +1,14 @@
+schema: 1
+source: 'Public description of Office File MRU values ([F...][T<FILETIME hex>][O...]*<path>)'
+match: {artifact: registry, event_code: ["office_mru"]}
+lane: file
+event_type: recently_used
+evidence: access
+time:
+  - {field: opened, kind: last_seen, format: filetime}
+fields:
+  file_path: {from: entry}
+attrs:
+  list_name: {from: app}
+  entry: {from: entry}
+summary: "Office 최근 파일 {list_name}: {file_path}"

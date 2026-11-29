@@ -1,0 +1,51 @@
+mapping: mappings/mde/task.yaml
+artifact: mde
+cases:
+- name: task
+  record:
+    Timestamp: '2022-10-22T10:11:12.1234567Z'
+    DeviceId: d1
+    DeviceName: ws01
+    ActionType: ScheduledTaskCreated
+    FileName: evil.exe
+    FolderPath: C:\x\evil.exe
+    SHA1: ''
+    SHA256: ''
+    MD5: ''
+    AccountDomain: ''
+    AccountName: ''
+    RemoteDeviceName: ''
+    ProcessId: ''
+    ProcessCommandLine: ''
+    RegistryKey: ''
+    RegistryValueName: ''
+    RemoteIP: ''
+    RemotePort: ''
+    LocalIP: ''
+    LocalPort: ''
+    InitiatingProcessFileName: explorer.exe
+    InitiatingProcessAccountDomain: corp
+    InitiatingProcessAccountName: bob
+    AdditionalFields: '{"TaskName":"\\Updater"}'
+    ReportId: '1'
+    _table: DeviceEvents
+  expect:
+    host: ws01
+    channel: DeviceEvents
+    event_code: ScheduledTaskCreated
+    lane: process
+    event_type: task_registered
+    columns:
+      process_name: explorer.exe
+      actor_account: corp\bob
+      event_code: ScheduledTaskCreated
+      event_type: task_registered
+    attrs:
+      task_name: \\Updater
+    summary: 예약 작업 ScheduledTaskCreated(MDE) \\Updater
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:12.1234567Z'
+      - auto
+    issues: []

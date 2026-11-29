@@ -1,0 +1,14 @@
+schema: 1
+source: "Microsoft Learn, 4767(S): A user account was unlocked; 4781(S): The name of an account was changed; 4794(S, F): An attempt was made to set the Directory Services Restore Mode administrator password"
+match: {artifact: evtx, channel: 'Security', event_code: ['4767', '4781', '4794']}
+lane: auth
+event_type: account_changed
+evidence: account
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+  target_account: {from: [Event.EventData.TargetDomainName, Event.EventData.TargetUserName], transform: account_join, empty: ["-"]}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  comment: {from: Event.EventData.NewTargetUserName}
+summary: "계정 변경 {event_code} {target_account} 계정 {actor_account}"

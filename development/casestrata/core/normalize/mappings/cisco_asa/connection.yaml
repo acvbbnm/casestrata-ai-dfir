@@ -1,0 +1,6 @@
+schema: 1
+source: 'Cisco ASA syslog messages 302013, 302015'
+match: {artifact: cisco_asa, event_code: ["302013", "302015"]}
+event_type: network_connect
+evidence: network
+summary: "ASA 연결 {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

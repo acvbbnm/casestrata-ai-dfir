@@ -1,0 +1,13 @@
+schema: 1
+source: 'Microsoft Learn, 4722 enabled, 4723 password change attempt, 4724 password reset attempt, 4725 disabled, 4726 deleted, 4738 changed (user accounts)'
+match: {artifact: evtx, channel: 'Security', event_code: ['4722', '4723', '4724', '4725', '4726', '4738']}
+lane: auth
+event_type: account_changed
+evidence: account
+fields:
+  target_account: {from: [Event.EventData.TargetDomainName, Event.EventData.TargetUserName], transform: account_join, empty: ["-"]}
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+attrs:
+  target_sid: {from: Event.EventData.TargetSid}
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+summary: '계정 변경 {event_code} 대상 {target_account} 변경자 {actor_account}'

@@ -1,0 +1,39 @@
+mapping: mappings/suricata/anomaly.yaml
+artifact: suricata
+cases:
+- name: anomaly
+  record:
+    timestamp: 2022-10-22T10:11:12.000000+0000
+    event_type: anomaly
+    src_ip: 10.0.0.5
+    src_port: 51514
+    dest_ip: 10.0.0.7
+    dest_port: 88
+    proto: TCP
+    anomaly:
+      type: decode
+      event: ipv4.trunc_pkt
+  expect:
+    host: null
+    channel: anomaly
+    event_code: anomaly
+    lane: network
+    event_type: network_anomaly
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 88
+      event_code: anomaly
+      event_type: network_anomaly
+    attrs:
+      protocol: tcp
+      rule_name: ipv4.trunc_pkt
+      category: decode
+    summary: 프로토콜 이상 ipv4.trunc_pkt 10.0.0.5 -> 10.0.0.7
+    times:
+    - - timestamp
+      - event
+      - 2022-10-22T10:11:12.000000+0000
+      - auto
+    issues: []

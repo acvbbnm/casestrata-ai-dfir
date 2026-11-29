@@ -1,0 +1,82 @@
+mapping: mappings/evtx/taskscheduler_run.yaml
+artifact: evtx
+cases:
+- name: event 200, an action started
+  record:
+    Event:
+      System:
+        Provider:
+          Name: Microsoft-Windows-TaskScheduler
+        EventID: 200
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 19
+        Channel: Microsoft-Windows-TaskScheduler/Operational
+        Computer: WS01.corp.example
+      EventData:
+        TaskName: \Updater
+        ActionName: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+        TaskInstanceId: '{1111}'
+        EnginePID: 4242
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-TaskScheduler/Operational
+    event_code: '200'
+    lane: process
+    event_type: scheduled_task_run
+    columns:
+      process_path: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      process_name: powershell.exe
+      event_code: '200'
+      event_type: scheduled_task_run
+    attrs:
+      record_id: 19
+      provider: Microsoft-Windows-TaskScheduler
+      task_name: \Updater
+    summary: 예약 작업 실행 200 \Updater 동작 C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []
+- name: event 201, an action completed
+  record:
+    Event:
+      System:
+        Provider:
+          Name: Microsoft-Windows-TaskScheduler
+        EventID: 201
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 20
+        Channel: Microsoft-Windows-TaskScheduler/Operational
+        Computer: WS01.corp.example
+      EventData:
+        TaskName: \Updater
+        ActionName: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+        TaskInstanceId: '{1111}'
+        ResultCode: 0
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-TaskScheduler/Operational
+    event_code: '201'
+    lane: process
+    event_type: scheduled_task_run
+    columns:
+      process_path: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      process_name: powershell.exe
+      event_code: '201'
+      event_type: scheduled_task_run
+    attrs:
+      record_id: 20
+      provider: Microsoft-Windows-TaskScheduler
+      task_name: \Updater
+      reason_code: '0'
+    summary: 예약 작업 실행 201 \Updater 동작 C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,100 @@
+mapping: mappings/auditd/user_login.yaml
+artifact: auditd
+cases:
+- name: sshd logon
+  record:
+    node: null
+    type: USER_LOGIN
+    code: USER_LOGIN
+    ts: '1795251601.123'
+    serial: 456
+    event: 1795251601.123:456
+    data:
+      pid: '101'
+      uid: '0'
+      auid: '1000'
+      ses: '3'
+      op: login
+      acct: alice
+      exe: /usr/sbin/sshd
+      hostname: '?'
+      addr: 203.0.113.7
+      terminal: ssh
+      res: success
+    command: null
+    exe: /usr/sbin/sshd
+    account: alice
+    outcome: success
+    addr: 203.0.113.7
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: USER_LOGIN
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: alice
+      src_ip: 203.0.113.7
+      outcome: success
+      pid: 101
+      event_code: USER_LOGIN
+      event_type: logon
+    attrs:
+      audit_event: 1795251601.123:456
+    summary: 로그온 alice 결과 success 출발 203.0.113.7
+    times:
+    - - ts
+      - event
+      - '1795251601.123'
+      - epoch
+    issues: []
+- name: failed authentication
+  record:
+    node: null
+    type: USER_AUTH
+    code: USER_AUTH
+    ts: '1795251600.500'
+    serial: 455
+    event: 1795251600.500:455
+    data:
+      pid: '100'
+      uid: '0'
+      auid: '4294967295'
+      ses: '4294967295'
+      op: PAM:authentication
+      grantors: '?'
+      acct: admin
+      exe: /usr/sbin/sshd
+      hostname: 203.0.113.7
+      addr: 203.0.113.7
+      terminal: ssh
+      res: failed
+    command: null
+    exe: /usr/sbin/sshd
+    account: admin
+    outcome: failure
+    addr: 203.0.113.7
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: USER_AUTH
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: admin
+      src_ip: 203.0.113.7
+      outcome: failure
+      pid: 100
+      event_code: USER_AUTH
+      event_type: logon
+    attrs:
+      audit_event: 1795251600.500:455
+    summary: 로그온 admin 결과 failure 출발 203.0.113.7
+    times:
+    - - ts
+      - event
+      - '1795251600.500'
+      - epoch
+    issues: []

@@ -1,0 +1,15 @@
+schema: 1
+source: 'Public description of wpndatabase.db (Notification: HandlerId, Type, Payload XML, ArrivalTime and ExpiryTime as FILETIMEs; NotificationHandler: PrimaryId)'
+artifact: windows_notifications
+lane: other
+event_type: notification_received
+evidence: other
+time:
+  - {field: arrival, kind: event, format: filetime}
+  - {field: expiry, kind: other, format: filetime}
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  program: {from: app}
+  message: {from: payload}
+summary: "알림 {program}"

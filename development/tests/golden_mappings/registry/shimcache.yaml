@@ -1,0 +1,34 @@
+mapping: mappings/registry/shimcache.yaml
+artifact: registry
+cases:
+- name: a ShimCache entry
+  record:
+    hive: system
+    key: \ControlSet001\X
+    kind: shimcache
+    last_write: 133000000000000000
+    path: C:\Users\bob\evil.exe
+    position: 3
+    modified: 133000000000000000
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: shimcache
+    lane: process
+    event_type: file_listed_in_shimcache
+    columns:
+      registry_key: \ControlSet001\X
+      file_path: C:\Users\bob\evil.exe
+      process_name: evil.exe
+      event_code: shimcache
+      event_type: file_listed_in_shimcache
+    attrs:
+      position: 3
+    summary: ShimCache 목록 C:\Users\bob\evil.exe(파일 수정 시각, 실행 증거 아님)
+    times:
+    - - modified
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []

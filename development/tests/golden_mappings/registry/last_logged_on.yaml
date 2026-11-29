@@ -1,0 +1,30 @@
+mapping: mappings/registry/last_logged_on.yaml
+artifact: registry
+cases:
+- name: a last logged on
+  record:
+    hive: software
+    key: \Microsoft\Windows\CurrentVersion\Authentication\LogonUI
+    kind: last_logged_on
+    last_write: 133137663984140288
+    user: CORP\bob
+    display: null
+  expect:
+    host: null
+    channel: software
+    event_code: last_logged_on
+    lane: auth
+    event_type: last_logged_on
+    columns:
+      registry_key: \Microsoft\Windows\CurrentVersion\Authentication\LogonUI
+      target_account: corp\bob
+      event_code: last_logged_on
+      event_type: last_logged_on
+    attrs: {}
+    summary: 로그온 화면의 마지막 사용자 corp\bob -
+    times:
+    - - last_write
+      - last_seen
+      - 133137663984140288
+      - filetime
+    issues: []

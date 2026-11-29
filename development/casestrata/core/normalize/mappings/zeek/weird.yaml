@@ -1,0 +1,9 @@
+schema: 1
+source: 'Zeek documentation, weird.log (name, addl, notice, peer)'
+match: {artifact: zeek, event_code: ["weird"]}
+event_type: network_anomaly
+evidence: detection
+attrs:
+  rule_name: {from: name}
+  message: {from: addl}
+summary: "프로토콜 이상 {rule_name} {src_ip} -> {dst_ip}"

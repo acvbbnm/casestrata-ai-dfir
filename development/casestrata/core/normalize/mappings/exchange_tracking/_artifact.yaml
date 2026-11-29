@@ -1,0 +1,16 @@
+schema: 1
+source: 'Microsoft Learn, Message tracking (#Fields date-time,client-ip,client-hostname,server-ip,...,event-id,...,recipient-address,...,message-subject,sender-address; UTC)'
+artifact: exchange_tracking
+lane: network
+event_type: mail_tracked
+evidence: network
+time:
+  - {field: date-time, kind: event, format: auto}
+fields:
+  src_ip: {from: client-ip, transform: ip}
+attrs:
+  sender: {from: sender-address}
+  recipient: {from: recipient-address}
+  subject: {from: message-subject}
+  status: {from: event-id}
+summary: "메일 추적 {status} {sender} -> {recipient} {subject}"

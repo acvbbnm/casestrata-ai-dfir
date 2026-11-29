@@ -1,0 +1,26 @@
+mapping: mappings/linux_config/os_release.yaml
+artifact: linux_config
+cases:
+- name: the OS
+  record:
+    kind: os_release
+    os_name: Ubuntu 22.04.3 LTS
+    os_id: ubuntu
+    os_version: '22.04'
+    file: '[root]/etc/os-release'
+  expect:
+    host: null
+    channel: ''
+    event_code: os_release
+    lane: system
+    event_type: host_identity
+    columns:
+      event_code: os_release
+      event_type: host_identity
+    attrs:
+      autorun_location: '[root]/etc/os-release'
+      product: Ubuntu 22.04.3 LTS
+      os_build: '22.04'
+    summary: OS Ubuntu 22.04.3 LTS 판 22.04
+    times: []
+    issues: []

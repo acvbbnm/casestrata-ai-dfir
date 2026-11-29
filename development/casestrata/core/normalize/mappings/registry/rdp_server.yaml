@@ -1,0 +1,14 @@
+schema: 1
+source: 'Microsoft Learn: Terminal Server Client\Default (MRU0..MRU9) and \Servers\<host> (UsernameHint)'
+match: {artifact: registry, event_code: ["rdp_server"]}
+lane: network
+event_type: rdp_client_connect
+evidence: network
+time:
+  - {field: when, kind: last_seen, format: filetime}
+fields:
+  domain: {from: server}
+  target_account: {from: user, transform: account}
+attrs:
+  position: {from: position}
+summary: "나가는 RDP 대상 {domain} 계정 {target_account}"

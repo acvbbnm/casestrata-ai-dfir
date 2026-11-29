@@ -1,0 +1,61 @@
+mapping: mappings/plaso/_artifact.yaml
+artifact: plaso
+cases:
+- name: dynamic CSV
+  record:
+    datetime: '2026-11-21T09:00:01.123456+00:00'
+    timestamp_desc: Last Time Executed
+    source: PE
+    source_long: WinPrefetch
+    message: Prefetch [CMD.EXE] was executed - run count 7
+    parser: prefetch
+    display_name: OS:/C/Windows/Prefetch/CMD.EXE-0BD30981.pf
+    tag: '-'
+  expect:
+    host: null
+    channel: prefetch
+    event_code: null
+    lane: other
+    event_type: tool_timeline
+    columns:
+      event_type: tool_timeline
+    attrs:
+      source_type: winprefetch
+      time_desc: Last Time Executed
+      message: Prefetch [CMD.EXE] was executed - run count 7
+    summary: Plaso Last Time Executed Prefetch [CMD.EXE] was executed - run count 7
+    times:
+    - - datetime
+      - other
+      - '2026-11-21T09:00:01.123456+00:00'
+      - auto
+    issues: []
+- name: json_line
+  record:
+    __container_type__: event
+    timestamp: 1795251601123456
+    timestamp_desc: Creation Time
+    data_type: fs:stat
+    parser: filestat
+    message: 'OS:/Users/a/x.docx Type: file'
+    hostname: WS01
+    display_name: OS:/Users/a/x.docx
+  expect:
+    host: ws01
+    channel: filestat
+    event_code: null
+    lane: other
+    event_type: tool_timeline
+    columns:
+      event_type: tool_timeline
+    attrs:
+      source_type: fs:stat
+      time_desc: Creation Time
+      message: 'OS:/Users/a/x.docx Type: file'
+    summary: 'Plaso Creation Time OS:/Users/a/x.docx Type: file'
+    times:
+    - - timestamp
+      - other
+      - 1795251601123456
+      - epoch_us
+    issues: []

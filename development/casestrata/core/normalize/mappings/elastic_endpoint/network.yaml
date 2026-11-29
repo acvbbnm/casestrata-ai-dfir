@@ -1,0 +1,12 @@
+schema: 1
+source: 'Elastic Defend exported fields (ECS: event.action, process.*, user.name, host.hostname, source.*, destination.*, file.path, registry.path, dns.question.name): endpoint.events.network connection_attempted'
+match: {artifact: elastic_endpoint, channel: endpoint.events.network, event_code: ["connection_attempted"]}
+lane: network
+event_type: network_connect
+evidence: network
+fields:
+  src_ip: {from: source.ip, transform: ip}
+  dst_ip: {from: destination.ip, transform: ip}
+  src_port: {from: source.port}
+  dst_port: {from: destination.port}
+summary: "연결(Elastic) {process_name} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

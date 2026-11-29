@@ -1,0 +1,13 @@
+schema: 1
+source: 'MySQL general query log Connect (user@host on db using ...); PostgreSQL connection received: host= port= (whether the login succeeded is another line)'
+match: {artifact: db_server_log, event_code: ["connect"]}
+event_type: db_connect
+evidence: logon
+fields:
+  target_account: {from: user, transform: account}
+  src_ip: {from: src_ip, transform: ip}
+  src_port: {from: src_port}
+attrs:
+  object_name: {from: database}
+  workstation: {from: host}
+summary: "{program} 연결 시도 {target_account} 출발 {src_ip} {workstation} DB {object_name}"

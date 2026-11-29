@@ -1,0 +1,16 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): AmcacheParser file entries (ProgramId, FileKeyLastWriteTimestamp, SHA1, FullPath, Name, ProductName, Version, LinkDate)"
+match: {artifact: ezt, channel: AmcacheParser}
+lane: file
+event_type: file_seen
+evidence: presence
+time:
+  - {field: FileKeyLastWriteTimestamp, kind: first_seen, format: utc}
+fields:
+  file_path: {from: FullPath}
+attrs:
+  sha1: {from: SHA1}
+  product: {from: ProductName}
+  file_version: {from: Version}
+  link_date: {from: LinkDate}
+summary: "Amcache 파일(AmcacheParser) {file_path} SHA-1 {sha1}(실행 증거 아님)"

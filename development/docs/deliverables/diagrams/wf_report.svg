@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-label="보고서 와이어프레임">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="0.0" y="0.0" width="960.0" height="600.0" rx="0" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="0.0" y="0.0" width="150.0" height="600.0" rx="0" fill="#f1f4f8" stroke="#e2e7ef" stroke-width="1.0"/>
+<text x="14.0" y="24.0" class="wft" text-anchor="start">CaseStrata</text>
+<text x="14.0" y="40.0" class="wfm" text-anchor="start">generation · 이벤트 수</text>
+<text x="14.0" y="64.0" class="wfm" text-anchor="start">수사</text>
+<text x="18.0" y="81.0" class="wf" text-anchor="start">수사 지도</text>
+<text x="18.0" y="100.0" class="wf" text-anchor="start">공격 흐름</text>
+<rect x="8.0" y="106.0" width="134.0" height="18.0" rx="4" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="18.0" y="119.0" class="wf" text-anchor="start">보고서</text>
+<text x="14.0" y="143.0" class="wfm" text-anchor="start">검토</text>
+<text x="18.0" y="160.0" class="wf" text-anchor="start">추론 검증</text>
+<text x="18.0" y="179.0" class="wf" text-anchor="start">남은 후보</text>
+<text x="18.0" y="198.0" class="wf" text-anchor="start">수사 보드</text>
+<text x="14.0" y="222.0" class="wfm" text-anchor="start">수사관 작업</text>
+<text x="18.0" y="239.0" class="wf" text-anchor="start">타임라인</text>
+<text x="18.0" y="258.0" class="wf" text-anchor="start">원본 검색 · 탐지</text>
+<text x="18.0" y="277.0" class="wf" text-anchor="start">파일시스템</text>
+<text x="18.0" y="296.0" class="wf" text-anchor="start">브리프 · 커버리지</text>
+<text x="14.0" y="320.0" class="wfm" text-anchor="start">관리</text>
+<text x="18.0" y="337.0" class="wf" text-anchor="start">AI 관제</text>
+<text x="18.0" y="356.0" class="wf" text-anchor="start">도구 · 실행 이력</text>
+<rect x="10.0" y="568.0" width="90.0" height="20.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="55.0" y="582.0" class="wfm" text-anchor="middle">밝게 / 어둡게</text>
+<path d="M150.0 56.0 L960.0 56.0" stroke="#e2e7ef" stroke-width="1.0" fill="none"/>
+<text x="170.0" y="26.0" class="wft" text-anchor="start">보고서</text>
+<text x="170.0" y="44.0" class="wfm" text-anchor="start">확정한 수사를 어떤 뼈대로 내보내는가?</text>
+<rect x="760.0" y="18.0" width="88.5" height="18.0" rx="9" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="804.3" y="30.5" class="wfm" text-anchor="middle">증거 범위 상태</text>
+<rect x="866.0" y="15.0" width="78.0" height="22.0" rx="4" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="905.0" y="30.0" class="b" text-anchor="middle">잠금 해제</text>
+<rect x="170.0" y="74.0" width="774.0" height="170.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="180.0" y="92.0" class="t" text-anchor="start">AI 교차 검토 의견 열린 수 / 전체</text>
+<text x="180.0" y="110.0" class="wfm" text-anchor="start">분석가의 결론을 AI가 검토한 의견입니다. 타당하면 반영하고, 완결됐다면 나머지는 무시합니다.</text>
+<rect x="180.0" y="124.0" width="10.0" height="10.0" rx="2" fill="#ffffff" stroke="#14181f" stroke-width="1.0"/>
+<rect x="198.0" y="120.0" width="59.5" height="18.0" rx="9" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="227.7" y="132.5" class="wfm" text-anchor="middle">빠진 후보</text>
+<rect x="290.0" y="126.0" width="494.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="180.0" y="144.0" width="10.0" height="10.0" rx="2" fill="#ffffff" stroke="#14181f" stroke-width="1.0"/>
+<rect x="198.0" y="140.0" width="59.5" height="18.0" rx="9" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="227.7" y="152.5" class="wfm" text-anchor="middle">약한 연결</text>
+<rect x="290.0" y="146.0" width="494.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="198.0" y="160.0" width="81.9" height="18.0" rx="9" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="239.0" y="172.5" class="wfm" text-anchor="middle">어긋나는 증거</text>
+<rect x="290.0" y="166.0" width="399.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="730.0" y="160.0" width="90.5" height="18.0" rx="9" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="775.2" y="172.5" class="wfm" text-anchor="middle">무시(2건 함께)</text>
+<rect x="830.0" y="159.0" width="120.0" height="22.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="890.0" y="174.0" class="wf" text-anchor="middle">처리 철회(2건)</text>
+<rect x="198.0" y="180.0" width="30.4" height="18.0" rx="9" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="213.2" y="192.5" class="wfm" text-anchor="middle">기타</text>
+<rect x="290.0" y="186.0" width="399.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="730.0" y="180.0" width="90.5" height="18.0" rx="9" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="775.2" y="192.5" class="wfm" text-anchor="middle">무시(2건 함께)</text>
+<rect x="830.0" y="179.0" width="120.0" height="22.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="890.0" y="194.0" class="wf" text-anchor="middle">처리 철회(2건)</text>
+<rect x="180.0" y="210.0" width="110.0" height="22.0" rx="4" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="235.0" y="225.0" class="b" text-anchor="middle">고른 의견 반영</text>
+<rect x="298.0" y="210.0" width="230.0" height="22.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="413.0" y="225.0" class="wf" text-anchor="middle">고른 의견 무시(고르지 않으면 남은 전부)</text>
+<rect x="170.0" y="256.0" width="90.0" height="22.0" rx="4" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="215.0" y="271.0" class="b" text-anchor="middle">보고서 봉인</text>
+<rect x="268.0" y="256.0" width="120.0" height="22.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="328.0" y="271.0" class="wf" text-anchor="middle">영향 범위 목록 CSV</text>
+<rect x="396.0" y="256.0" width="50.0" height="22.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="421.0" y="271.0" class="wf" text-anchor="middle">JSON</text>
+<rect x="170.0" y="290.0" width="774.0" height="110.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="180.0" y="308.0" class="t" text-anchor="start">표지 · KrCERT 신고 정보</text>
+<rect x="370.0" y="296.0" width="59.5" height="18.0" rx="9" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="399.7" y="308.5" class="wfm" text-anchor="middle">비어 있음</text>
+<rect x="180.0" y="320.0" width="754.0" height="46.0" rx="3" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="180.0" y="372.0" width="80.0" height="22.0" rx="4" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="220.0" y="387.0" class="b" text-anchor="middle">저장(새 버전)</text>
+<rect x="170.0" y="410.0" width="774.0" height="110.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="180.0" y="428.0" class="t" text-anchor="start">1. 개요</text>
+<rect x="370.0" y="416.0" width="59.5" height="18.0" rx="9" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="399.7" y="428.5" class="wfm" text-anchor="middle">비어 있음</text>
+<rect x="180.0" y="440.0" width="754.0" height="46.0" rx="3" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="180.0" y="492.0" width="80.0" height="22.0" rx="4" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="220.0" y="507.0" class="b" text-anchor="middle">저장(새 버전)</text>
+<text x="170.0" y="540.0" class="wfm" text-anchor="start">… KISA 절 9개, 자동 고정 절(확인 불가 · 미처리 후보), 봉인 이력과 DOCX · CSV · HTML 링크</text>
+<circle cx="162.0" cy="82.0" r="8" fill="#14181f"/>
+<text x="162.0" y="85.4" class="b" text-anchor="middle">1</text>
+<circle cx="162.0" cy="130.0" r="8" fill="#14181f"/>
+<text x="162.0" y="133.4" class="b" text-anchor="middle">2</text>
+<circle cx="162.0" cy="218.0" r="8" fill="#14181f"/>
+<text x="162.0" y="221.4" class="b" text-anchor="middle">3</text>
+<circle cx="162.0" cy="264.0" r="8" fill="#14181f"/>
+<text x="162.0" y="267.4" class="b" text-anchor="middle">4</text>
+<circle cx="162.0" cy="298.0" r="8" fill="#14181f"/>
+<text x="162.0" y="301.4" class="b" text-anchor="middle">5</text>
+<circle cx="162.0" cy="540.0" r="8" fill="#14181f"/>
+<text x="162.0" y="543.4" class="b" text-anchor="middle">6</text>
+<circle cx="822.0" cy="166.0" r="8" fill="#14181f"/>
+<text x="822.0" y="169.4" class="b" text-anchor="middle">7</text>
+</svg>

@@ -1,0 +1,20 @@
+mapping: mappings/ezt/_artifact.yaml
+artifact: ezt
+cases:
+- name: a tool without a mapping of its own
+  record:
+    tool: SQLECmd
+    Computer: null
+    Key: x
+  expect:
+    host: null
+    channel: SQLECmd
+    event_code: null
+    lane: other
+    event_type: tool_row
+    columns:
+      event_type: tool_row
+    attrs: {}
+    summary: SQLECmd 행
+    times: []
+    issues: []

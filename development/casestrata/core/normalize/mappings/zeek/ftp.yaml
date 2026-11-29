@@ -1,0 +1,12 @@
+schema: 1
+source: 'Zeek documentation, ftp.log (user, command, arg, reply_code)'
+match: {artifact: zeek, event_code: ["ftp"]}
+event_type: ftp_command
+evidence: network
+fields:
+  target_account: {from: user}
+attrs:
+  operation_type: {from: command}
+  object_name: {from: arg}
+  status: {from: reply_code, transform: str}
+summary: "FTP {target_account} {operation_type} {object_name} {src_ip} -> {dst_ip}"

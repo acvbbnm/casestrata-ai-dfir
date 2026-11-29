@@ -1,0 +1,43 @@
+mapping: mappings/evt/security_601.yaml
+artifact: evt
+cases:
+- name: a service installed
+  record:
+    kind: record
+    record: 4
+    generated: 1666430000
+    written: 1666430000
+    event_id: 601
+    event_type: 8
+    category: 0
+    source: Security
+    computer: WS01
+    channel: Security
+    s0: C:\x\evil.exe
+    s1: EvilSvc
+    s2: '0x10'
+    s3: '2'
+    s4: LocalSystem
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '601'
+    lane: system
+    event_type: service_installed
+    columns:
+      event_code: '601'
+      event_type: service_installed
+    attrs:
+      record_id: 4
+      source_name: Security
+      service_path: C:\x\evil.exe
+      service_name: EvilSvc
+      service_type: '0x10'
+      start_type: '2'
+    summary: 서비스 설치(XP) EvilSvc C:\x\evil.exe
+    times:
+    - - generated
+      - event
+      - 1666430000
+      - epoch
+    issues: []

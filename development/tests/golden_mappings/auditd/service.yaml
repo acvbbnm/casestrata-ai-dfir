@@ -1,0 +1,43 @@
+mapping: mappings/auditd/service.yaml
+artifact: auditd
+cases:
+- name: service_start
+  record:
+    node: null
+    type: SERVICE_START
+    code: SERVICE_START
+    ts: '1666430400.123'
+    serial: 108
+    event: 1666430400.123:108
+    data:
+      pid: '1'
+      uid: '0'
+      unit: evil
+      comm: systemd
+      res: success
+    command: null
+    exe: null
+    account: null
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: SERVICE_START
+    lane: system
+    event_type: service_state_changed
+    columns:
+      outcome: success
+      event_code: SERVICE_START
+      event_type: service_state_changed
+    attrs:
+      audit_event: 1666430400.123:108
+      service_name: evil
+    summary: 서비스 SERVICE_START evil 결과 success
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

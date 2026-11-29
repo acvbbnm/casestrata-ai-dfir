@@ -1,0 +1,12 @@
+schema: 1
+source: 'pam_unix(8): pam_unix(<service>:session): session opened for user <user> by <by>'
+match: {artifact: syslog, event_code: ["session_opened"]}
+lane: auth
+event_type: session_started
+evidence: logon
+fields:
+  target_account: {from: user}
+  actor_account: {from: by}
+attrs:
+  service_name: {from: service}
+summary: "세션 시작 {target_account} ({service_name}) 연 사람 {actor_account}"

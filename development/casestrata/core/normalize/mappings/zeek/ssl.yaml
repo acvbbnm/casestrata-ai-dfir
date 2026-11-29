@@ -1,0 +1,8 @@
+schema: 1
+source: "Zeek documentation, ssl.log (version, server_name, established)"
+match: {artifact: zeek, event_code: ["ssl"]}
+event_type: tls_handshake
+evidence: network
+fields:
+  domain: {from: server_name}
+summary: "TLS {domain} 출발 {src_ip}"

@@ -1,0 +1,35 @@
+mapping: mappings/registry/usb_first_install.yaml
+artifact: registry
+cases:
+- name: first install
+  record:
+    hive: system
+    key: \ControlSet001\X
+    kind: usb_first_install
+    last_write: 133000000000000000
+    bus: usbstor
+    device: Disk&Ven_SanDisk
+    serial: 4C53
+    time: 133000000000000000
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: usb_first_install
+    lane: system
+    event_type: device_first_installed
+    columns:
+      registry_key: \ControlSet001\X
+      event_code: usb_first_install
+      event_type: device_first_installed
+    attrs:
+      device_bus: usbstor
+      device_id: Disk&Ven_SanDisk
+      device_serial: 4c53
+    summary: 외부 장치 처음 설치 Disk&Ven_SanDisk 일련번호 4c53
+    times:
+    - - time
+      - first_seen
+      - 133000000000000000
+      - filetime
+    issues: []

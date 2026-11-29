@@ -1,0 +1,29 @@
+mapping: mappings/anydesk/_artifact.yaml
+artifact: anydesk
+cases:
+- name: a trace line
+  record:
+    kind: trace
+    ts: '2022-10-22T10:11:13.000'
+    level: info
+    module: app.session
+    pid: '4242'
+    message: Session started.
+  expect:
+    host: null
+    channel: ''
+    event_code: trace
+    lane: auth
+    event_type: null
+    columns:
+      event_code: trace
+    attrs:
+      message: Session started.
+    summary: AnyDesk Session started.
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:13.000'
+      - auto
+    issues:
+    - no_mapping:trace

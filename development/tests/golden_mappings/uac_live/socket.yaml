@@ -1,0 +1,83 @@
+mapping: mappings/uac_live/socket.yaml
+artifact: uac_live
+cases:
+- name: a connection of ss
+  record:
+    kind: socket
+    protocol: tcp
+    state: ESTAB
+    local_ip: 10.0.0.5
+    local_port: 22
+    peer_ip: 203.0.113.9
+    peer_port: 51514
+    process: sshd
+    pid: '1234'
+    command: ss
+    text: tcp   ESTAB  0      0      10.0.0.5:22        203.0.113.9:51514 users:(("sshd",pid=1234,fd=3))
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: ss
+    event_code: socket
+    lane: network
+    event_type: connection_listed
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 22
+      dst_ip: 203.0.113.9
+      dst_port: 51514
+      pid: 1234
+      process_name: sshd
+      event_code: socket
+      event_type: connection_listed
+    attrs:
+      message: tcp   ESTAB  0      0      10.0.0.5:22        203.0.113.9:51514 users:(("sshd",pid=1234,fd=3))
+      protocol: tcp
+      conn_state: estab
+    summary: 수집 때 연결 tcp 10.0.0.5:22 -> 203.0.113.9:51514 estab sshd
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []
+- name: a UDP socket of netstat
+  record:
+    kind: socket
+    protocol: udp
+    state: null
+    local_ip: 0.0.0.0
+    local_port: 68
+    peer_ip: 0.0.0.0
+    peer_port: null
+    process: dhclient
+    pid: '640'
+    command: netstat
+    text: udp        0      0 0.0.0.0:68              0.0.0.0:*                           640/dhclient
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: netstat
+    event_code: socket
+    lane: network
+    event_type: connection_listed
+    columns:
+      src_ip: 0.0.0.0
+      src_port: 68
+      dst_ip: 0.0.0.0
+      pid: 640
+      process_name: dhclient
+      event_code: socket
+      event_type: connection_listed
+    attrs:
+      message: udp        0      0 0.0.0.0:68              0.0.0.0:*                           640/dhclient
+      protocol: udp
+    summary: 수집 때 연결 udp 0.0.0.0:68 -> 0.0.0.0:- - dhclient
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []

@@ -1,0 +1,32 @@
+mapping: mappings/tcc/_artifact.yaml
+artifact: tcc
+cases:
+- name: full disk access
+  record:
+    kind: permission
+    service: kTCCServiceSystemPolicyAllFiles
+    client: /tmp/.x/agent
+    client_type: path
+    auth: allowed
+    reason: 4
+    last_modified: 1666430400
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: system
+    event_type: privacy_permission_set
+    columns:
+      event_type: privacy_permission_set
+    attrs:
+      tcc_service: ktccservicesystempolicyallfiles
+      program: /tmp/.x/agent
+      status: allowed
+      reason: '4'
+    summary: 개인정보 권한 ktccservicesystempolicyallfiles /tmp/.x/agent allowed 계정 -
+    times:
+    - - last_modified
+      - modified
+      - 1666430400
+      - epoch
+    issues: []

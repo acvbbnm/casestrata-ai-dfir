@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-label="원본 보기 와이어프레임">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="0.0" y="0.0" width="960.0" height="520.0" rx="0" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="20.0" y="20.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="35.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="50.0" width="621.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="65.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="80.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="95.0" width="621.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="110.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="125.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="140.0" width="621.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="155.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="170.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="185.0" width="621.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="200.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="215.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="230.0" width="621.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="245.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="260.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="275.0" width="621.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="290.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="305.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="320.0" width="621.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="335.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="350.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="365.0" width="621.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="380.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="395.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="410.0" width="621.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="425.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="440.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="455.0" width="621.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="470.0" width="855.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="20.0" y="485.0" width="738.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="0" y="0" width="960" height="520" fill="#14181f" opacity="0.28"/>
+<rect x="220.0" y="24.0" width="520.0" height="472.0" rx="8" fill="#ffffff" stroke="#14181f" stroke-width="1.4"/>
+<text x="236.0" y="50.0" class="wft" text-anchor="start">원본 보기</text>
+<text x="236.0" y="70.0" class="wfm" text-anchor="start">시각</text>
+<rect x="330.0" y="64.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="87.0" class="wfm" text-anchor="start">호스트</text>
+<rect x="330.0" y="81.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="104.0" class="wfm" text-anchor="start">아티팩트</text>
+<rect x="330.0" y="98.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="121.0" class="wfm" text-anchor="start">출처</text>
+<rect x="330.0" y="115.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="138.0" class="wfm" text-anchor="start">원본</text>
+<rect x="330.0" y="132.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="155.0" class="wfm" text-anchor="start">요약</text>
+<rect x="330.0" y="149.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="172.0" class="wfm" text-anchor="start">계정</text>
+<rect x="330.0" y="166.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="189.0" class="wfm" text-anchor="start">주소</text>
+<rect x="330.0" y="183.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="206.0" class="wfm" text-anchor="start">프로세스</text>
+<rect x="330.0" y="200.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="223.0" class="wfm" text-anchor="start">명령줄</text>
+<rect x="330.0" y="217.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="240.0" class="wfm" text-anchor="start">규칙</text>
+<rect x="330.0" y="234.0" width="240.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<text x="236.0" y="270.0" class="t" text-anchor="start">원문 (offset부터, 더 있으면 다음)</text>
+<rect x="236.0" y="280.0" width="488.0" height="120.0" rx="3" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="246.0" y="292.0" width="437.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="246.0" y="305.0" width="377.2" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="246.0" y="318.0" width="317.4" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="246.0" y="331.0" width="437.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="246.0" y="344.0" width="377.2" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="246.0" y="357.0" width="317.4" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="246.0" y="370.0" width="437.0" height="6.0" rx="3" fill="#d5dbe4" stroke="#d5dbe4" stroke-width="1.0"/>
+<rect x="236.0" y="440.0" width="140.0" height="22.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="306.0" y="455.0" class="wf" text-anchor="middle">지도에 사실로 올리기(핀)</text>
+<rect x="384.0" y="440.0" width="80.0" height="22.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="424.0" y="455.0" class="wf" text-anchor="middle">메모 · IOC</text>
+<rect x="646.0" y="440.0" width="78.0" height="22.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="685.0" y="455.0" class="wf" text-anchor="middle">닫기</text>
+<circle cx="228.0" cy="66.0" r="8" fill="#14181f"/>
+<text x="228.0" y="69.4" class="b" text-anchor="middle">1</text>
+<circle cx="228.0" cy="276.0" r="8" fill="#14181f"/>
+<text x="228.0" y="279.4" class="b" text-anchor="middle">2</text>
+<circle cx="228.0" cy="448.0" r="8" fill="#14181f"/>
+<text x="228.0" y="451.4" class="b" text-anchor="middle">3</text>
+<circle cx="376.0" cy="448.0" r="8" fill="#14181f"/>
+<text x="376.0" y="451.4" class="b" text-anchor="middle">4</text>
+</svg>

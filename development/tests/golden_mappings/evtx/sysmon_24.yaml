@@ -1,0 +1,38 @@
+mapping: mappings/evtx/sysmon_24.yaml
+artifact: evtx
+cases:
+- name: event 24
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 24
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Image: C:\x\evil.exe
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '24'
+    lane: process
+    event_type: clipboard_changed
+    columns:
+      process_path: C:\x\evil.exe
+      process_name: evil.exe
+      event_code: '24'
+      event_type: clipboard_changed
+    attrs:
+      record_id: 17
+      provider: p
+    summary: 클립보드 변경 evil.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

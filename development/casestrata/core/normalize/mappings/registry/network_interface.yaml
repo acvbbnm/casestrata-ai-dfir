@@ -1,0 +1,14 @@
+schema: 1
+source: 'Microsoft Learn: Tcpip\Parameters\Interfaces\{GUID} (IPAddress, DhcpIPAddress, DhcpServer, LeaseObtainedTime, DhcpDomain)'
+match: {artifact: registry, event_code: ["network_interface"]}
+lane: network
+event_type: network_interface
+evidence: configuration
+time:
+  - {field: lease_obtained, kind: first_seen, format: epoch}
+attrs:
+  interface_ip: {from: ip, transform: ip}
+  message: {from: ips}
+  dhcp_server: {from: dhcp_server, transform: ip}
+  dns_suffix: {from: domain}
+summary: "네트워크 인터페이스 {interface_ip} DHCP {dhcp_server}"

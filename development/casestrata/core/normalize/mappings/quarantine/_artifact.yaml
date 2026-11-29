@@ -1,0 +1,19 @@
+schema: 1
+source: 'Public analyses of LaunchServices QuarantineEventsV2 (LSQuarantineEvent: LSQuarantineTimeStamp in seconds since 2001, LSQuarantineAgentName, LSQuarantineDataURLString, LSQuarantineOriginURLString, LSQuarantineSenderName)'
+artifact: quarantine
+lane: web
+event_type: file_downloaded
+evidence: network
+attack: [T1105]
+time:
+  - {field: time, kind: event, format: epoch_us}
+fields:
+  actor_account: {from: user, transform: account}
+  domain: {from: [url, origin_url], pattern: '^[a-zA-Z][a-zA-Z0-9+.-]*://([^/:?#]+)'}
+attrs:
+  url: {from: url}
+  origin_url: {from: origin_url}
+  program: {from: [agent, agent_bundle]}
+  sender: {from: sender}
+  description: {from: origin_title}
+summary: "내려받기 {url} 출처 {origin_url} 앱 {program} 계정 {actor_account}"

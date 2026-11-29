@@ -1,0 +1,10 @@
+# Microsoft Defender XDR advanced hunting, DeviceRegistryEvents, exported as CSV (F14). The table is told by its
+# columns and set as the channel.
+schema: 1
+name: mde_registry
+source: "Microsoft Learn, DeviceRegistryEvents table in the advanced hunting schema"
+detect: {format: csv, keys: [Timestamp, DeviceName, ActionType, RegistryKey, RegistryValueName], without: [ProcessCommandLine, RemoteIP]}
+artifact: mde
+keep: true
+record:
+  _table: {const: DeviceRegistryEvents}

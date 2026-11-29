@@ -1,0 +1,57 @@
+mapping: mappings/editor_history/_artifact.yaml
+artifact: editor_history
+cases:
+- name: a vim search
+  record:
+    kind: search
+    text: /password
+    ts: 1666430300
+    program: vim
+    user: root
+  expect:
+    host: null
+    channel: ''
+    event_code: search
+    lane: process
+    event_type: null
+    columns:
+      actor_account: root
+      event_code: search
+    attrs:
+      program: vim
+      message: /password
+    summary: vim search /password
+    times:
+    - - ts
+      - event
+      - 1666430300
+      - epoch
+    issues:
+    - no_mapping:search
+- name: a vim command
+  record:
+    kind: editor_command
+    command: wq
+    ts: 1666430400
+    program: vim
+    user: root
+  expect:
+    host: null
+    channel: ''
+    event_code: editor_command
+    lane: process
+    event_type: null
+    columns:
+      actor_account: root
+      event_code: editor_command
+    attrs:
+      program: vim
+      message: wq
+    summary: vim editor_command wq
+    times:
+    - - ts
+      - event
+      - 1666430400
+      - epoch
+    issues:
+    - no_mapping:editor_command

@@ -1,0 +1,24 @@
+# A Sleuth Kit bodyfile as UAC writes it with stat(1) (core/parsers/linux_more.py): one file a line,
+# its four times in seconds since the epoch, UTC (0 when the file system keeps none).
+schema: 1
+source: "The Sleuth Kit, Body file format 3.x (MD5|name|inode|mode_as_string|UID|GID|size|atime|mtime|ctime|crtime); UAC bodyfile collector (stat %X %Y %Z %W)"
+artifact: bodyfile
+lane: file
+event_type: file_times
+evidence: presence
+time:
+  - {field: created, kind: created, format: epoch_us}
+  - {field: modified, kind: modified, format: epoch_us}
+  - {field: changed, kind: changed, format: epoch_us}
+  - {field: accessed, kind: accessed, format: epoch_us}
+fields:
+  file_path: {from: path}
+attrs:
+  md5: {from: md5}
+  file_size: {from: size}
+  inode: {from: inode}
+  file_mode: {from: mode}
+  uid: {from: uid}
+  gid: {from: gid}
+  target_path: {from: link_target}
+summary: "파일 {file_path} 모드 {file_mode} uid {uid}"

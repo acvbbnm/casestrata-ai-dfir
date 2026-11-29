@@ -1,0 +1,54 @@
+mapping: mappings/evtx/security_5140_5145.yaml
+artifact: evtx
+cases:
+- name: event 5140
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 5140
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        IpPort: '51514'
+        SubjectDomainName: CORP
+        ShareName: sharename-value
+        AccessMask: accessmask-value
+        ShareLocalPath: sharelocalpath-value
+        SubjectUserSid: S-1-5-21-1-2-3-1001
+        IpAddress: 203.0.113.9
+        SubjectUserName: bob
+        SubjectLogonId: '0x3e7'
+        RelativeTargetName: relativetargetname-value
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '5140'
+    lane: file
+    event_type: share_accessed
+    columns:
+      actor_account: corp\bob
+      session_id: '0x3e7'
+      src_ip: 203.0.113.9
+      src_port: 51514
+      file_path: relativetargetname-value
+      event_code: '5140'
+      event_type: share_accessed
+    attrs:
+      record_id: 17
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-1001
+      share_name: sharename-value
+      object_name: sharelocalpath-value
+      access_mask: accessmask-value
+    summary: 공유 접근 sharename-value relativetargetname-value 계정 corp\bob 출발 203.0.113.9
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

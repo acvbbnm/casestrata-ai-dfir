@@ -1,0 +1,24 @@
+schema: 1
+source: "Microsoft Learn, 4625(F): An account failed to log on"
+match: {artifact: evtx, channel: Security, event_code: ["4625"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: [Event.EventData.TargetDomainName, Event.EventData.TargetUserName], transform: account_join, empty: ["-"]}
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  logon_type: {from: Event.EventData.LogonType}
+  src_ip: {from: Event.EventData.IpAddress, empty: ["-"]}
+  src_port: {from: Event.EventData.IpPort, empty: ["-", "0"]}
+  process_path: {from: Event.EventData.ProcessName, empty: ["-"]}
+  process_name: {from: Event.EventData.ProcessName, transform: basename, empty: ["-"]}
+  outcome: {const: failure}
+attrs:
+  target_sid: {from: Event.EventData.TargetUserSid}
+  status: {from: Event.EventData.Status}
+  sub_status: {from: Event.EventData.SubStatus}
+  failure_reason: {from: Event.EventData.FailureReason}
+  auth_package: {from: Event.EventData.AuthenticationPackageName, empty: ["-"]}
+  logon_process: {from: Event.EventData.LogonProcessName, empty: ["-"]}
+  workstation: {from: Event.EventData.WorkstationName, empty: ["-"]}
+summary: "로그온 실패 {target_account} 유형 {logon_type} 출발 {src_ip} 상태 {sub_status}"

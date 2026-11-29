@@ -1,0 +1,50 @@
+mapping: mappings/evtx/security_directory.yaml
+artifact: evtx
+cases:
+- name: event 5136
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 5136
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        OperationType: operationtype-value
+        AttributeValue: attributevalue-value
+        SubjectDomainName: CORP
+        AttributeLDAPDisplayName: attributeldapdisplayname-value
+        ObjectDN: objectdn-value
+        SubjectUserSid: S-1-5-21-1-2-3-1001
+        SubjectUserName: bob
+        SubjectLogonId: '0x3e7'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '5136'
+    lane: auth
+    event_type: directory_changed
+    columns:
+      actor_account: corp\bob
+      session_id: '0x3e7'
+      event_code: '5136'
+      event_type: directory_changed
+    attrs:
+      record_id: 17
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-1001
+      object_name: objectdn-value
+      cloud_action: attributeldapdisplayname-value
+      message: attributevalue-value
+      operation_type: operationtype-value
+    summary: 디렉터리 객체 5136 objectdn-value attributeldapdisplayname-value 계정 corp\bob
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

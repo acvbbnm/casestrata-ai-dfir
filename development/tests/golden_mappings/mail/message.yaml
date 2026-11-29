@@ -1,0 +1,40 @@
+mapping: mappings/mail/message.yaml
+artifact: mail
+cases:
+- name: a message
+  record:
+    kind: message
+    message_id: <abc@evil.example>
+    subject: Invoice 2022-10
+    sender: Billing <billing@evil.example>
+    to: bob@corp.example
+    date: '2022-10-22T10:11:12+09:00'
+    first_hop_ip: 203.0.113.9
+    last_hop_ip: 10.0.0.25
+    hops: 2
+    attachments: invoice.xlsm
+  expect:
+    host: null
+    channel: ''
+    event_code: message
+    lane: other
+    event_type: mail_message
+    columns:
+      src_ip: 203.0.113.9
+      event_code: message
+      event_type: mail_message
+    attrs:
+      sender: Billing <billing@evil.example>
+      subject: Invoice 2022-10
+      recipient: bob@corp.example
+      object_name: <abc@evil.example>
+      description: invoice.xlsm
+      workstation: 10.0.0.25
+    summary: 메일 Billing <billing@evil.example> -> bob@corp.example Invoice 2022-10
+      첨부 invoice.xlsm 출발 203.0.113.9
+    times:
+    - - date
+      - event
+      - '2022-10-22T10:11:12+09:00'
+      - auto
+    issues: []

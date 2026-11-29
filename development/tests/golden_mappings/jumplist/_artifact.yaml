@@ -1,0 +1,47 @@
+mapping: mappings/jumplist/_artifact.yaml
+artifact: jumplist
+cases:
+- name: an entry
+  record:
+    kind: jumplist_entry
+    app_id: 5f7b5f1e01b83767
+    entry: 1
+    last_used: 133000000000000000
+    uses: 4
+    pinned: false
+    target_path: C:\Users\bob\secret.docx
+    target_created: 133000000000000000
+    target_modified: 133000000000000000
+    target_accessed: 133000000000000000
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: file
+    event_type: recently_used
+    columns:
+      file_path: C:\Users\bob\secret.docx
+      event_type: recently_used
+    attrs:
+      program_id: 5f7b5f1e01b83767
+      run_count: 4
+      entry: '1'
+    summary: Jump List 5f7b5f1e01b83767 대상 C:\Users\bob\secret.docx
+    times:
+    - - last_used
+      - last_seen
+      - 133000000000000000
+      - filetime
+    - - target_created
+      - created
+      - 133000000000000000
+      - filetime
+    - - target_modified
+      - modified
+      - 133000000000000000
+      - filetime
+    - - target_accessed
+      - accessed
+      - 133000000000000000
+      - filetime
+    issues: []

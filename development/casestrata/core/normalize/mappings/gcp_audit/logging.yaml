@@ -1,0 +1,8 @@
+schema: 1
+source: 'Google Cloud, Cloud Audit Logs (AuditLog in protoPayload): google.logging.v2.ConfigServiceV2.DeleteSink, google.logging.v2.ConfigServiceV2.UpdateSink, google.logging.v2.ConfigServiceV2.UpdateCmekSettings'
+match: {artifact: gcp_audit, event_code: ["google.logging.v2.ConfigServiceV2.DeleteSink", "google.logging.v2.ConfigServiceV2.UpdateSink", "google.logging.v2.ConfigServiceV2.UpdateCmekSettings"]}
+lane: cloud
+event_type: logging_stopped
+evidence: log_integrity
+attack: [T1562.008]
+summary: "GCP 로그 내보내기 변경 {cloud_action} {object_name} 수행 {actor_account}"

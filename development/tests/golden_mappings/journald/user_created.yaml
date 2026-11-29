@@ -1,0 +1,34 @@
+mapping: mappings/journald/user_created.yaml
+artifact: journald
+cases:
+- name: useradd
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: useradd
+    _PID: '4242'
+    MESSAGE: 'new user: name=toor, UID=0, GID=0, home=/root, shell=/bin/bash'
+    cs_event: user_created
+    cs_user: toor
+  expect:
+    host: web01
+    channel: syslog
+    event_code: user_created
+    lane: auth
+    event_type: account_created
+    columns:
+      pid: 4242
+      target_account: toor
+      event_code: user_created
+      event_type: account_created
+    attrs:
+      program: useradd
+      message: 'new user: name=toor, UID=0, GID=0, home=/root, shell=/bin/bash'
+    summary: 계정 생성 toor
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []

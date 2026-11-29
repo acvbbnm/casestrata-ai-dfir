@@ -1,0 +1,6 @@
+schema: 1
+source: 'FSEvents flags Created, FolderCreated, Modified, Renamed, InodeMetaMod, PermissionChange, ExtendedAttrModified (the record kind is the first of Removed, Renamed, Created, Modified that is set)'
+match: {artifact: fsevents, event_code: ["created", "modified", "renamed", "changed"]}
+event_type: fs_event_recorded
+evidence: change
+summary: "FSEvents {event_code} {file_path} ({fs_flags})"

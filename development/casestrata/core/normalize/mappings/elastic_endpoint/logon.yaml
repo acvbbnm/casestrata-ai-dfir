@@ -1,0 +1,11 @@
+schema: 1
+source: 'Elastic Defend exported fields (ECS: event.action, process.*, user.name, host.hostname, source.*, destination.*, file.path, registry.path, dns.question.name): endpoint.events.security log_on'
+match: {artifact: elastic_endpoint, channel: endpoint.events.security, event_code: ["log_on"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: user.name}
+  outcome: {from: event.outcome}
+  src_ip: {from: source.ip, transform: ip}
+summary: "로그온(Elastic) {target_account} {outcome} 출발 {src_ip}"

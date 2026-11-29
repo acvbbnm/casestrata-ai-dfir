@@ -1,0 +1,13 @@
+schema: 1
+source: "Microsoft Learn, 1102(S): The audit log was cleared"
+match: {artifact: evtx, channel: Security, event_code: ["1102"]}
+lane: system
+event_type: log_cleared
+evidence: log_integrity
+attack: [T1070.001]
+fields:
+  actor_account: {from: [Event.UserData.LogFileCleared.SubjectDomainName, Event.UserData.LogFileCleared.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.UserData.LogFileCleared.SubjectLogonId}
+attrs:
+  actor_sid: {from: Event.UserData.LogFileCleared.SubjectUserSid}
+summary: "보안 로그 삭제 {actor_account}"

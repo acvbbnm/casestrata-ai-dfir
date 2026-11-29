@@ -1,0 +1,7 @@
+schema: 1
+source: 'Okta Event Types: group.user_membership.add'
+match: {artifact: okta, event_code: ["group.user_membership.add"]}
+event_type: group_member_added
+evidence: account
+attack: [T1098]
+summary: "Okta 그룹 추가 {target_account} 수행 {actor_account}"

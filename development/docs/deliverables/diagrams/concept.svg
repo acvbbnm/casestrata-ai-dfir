@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-label="서비스 개념도">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="20.0" y="20.0" width="250.0" height="92.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="30.0" y="38.0" class="ta" text-anchor="start">분석가</text>
+<text x="30.0" y="52.4" class="s" text-anchor="start">증거 폴더를 넘기고 AI에게 지시한다</text>
+<text x="30.0" y="66.8" class="s" text-anchor="start">결론을 채택하고 봉인한다</text>
+<rect x="355.0" y="20.0" width="250.0" height="92.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="365.0" y="38.0" class="t" text-anchor="start">AI 에이전트 (Claude 등)</text>
+<text x="365.0" y="52.4" class="s" text-anchor="start">MCP로 CaseStrata를 부른다</text>
+<text x="365.0" y="66.8" class="s" text-anchor="start">조회·가설·킬체인 초안을 만든다</text>
+<rect x="690.0" y="20.0" width="250.0" height="92.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="700.0" y="38.0" class="t" text-anchor="start">증거 폴더 (원본)</text>
+<text x="700.0" y="52.4" class="s" text-anchor="start">수집본, 로그, PCAP, 클라우드 감사 로그</text>
+<text x="700.0" y="66.8" class="s" text-anchor="start">읽기만 한다. 바꾸지 않는다</text>
+<rect x="20.0" y="200.0" width="250.0" height="112.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="30.0" y="218.0" class="ta" text-anchor="start">같이 보는 화면 (뷰어)</text>
+<text x="30.0" y="232.4" class="s" text-anchor="start">수사 지도와 공격 흐름</text>
+<text x="30.0" y="246.8" class="s" text-anchor="start">AI가 지나간 길과 근거 원문</text>
+<text x="30.0" y="261.2" class="s" text-anchor="start">채택·판정·봉인 버튼</text>
+<rect x="355.0" y="190.0" width="250.0" height="132.0" rx="6" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="365.0" y="208.0" class="tw" text-anchor="start">CaseStrata (분석가 PC 한 대)</text>
+<text x="365.0" y="222.4" class="sw" text-anchor="start">엔진: 적재·정규화·탐지·그래프</text>
+<text x="365.0" y="236.8" class="sw" text-anchor="start">MCP 서버: AI 도구 50개</text>
+<text x="365.0" y="251.2" class="sw" text-anchor="start">뷰어: 사람 화면(127.0.0.1)</text>
+<text x="365.0" y="265.6" class="sw" text-anchor="start">사건 폴더: 증거·분석·제어 DB 3개</text>
+<rect x="690.0" y="200.0" width="250.0" height="112.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="700.0" y="218.0" class="t" text-anchor="start">결과물</text>
+<text x="700.0" y="232.4" class="s" text-anchor="start">보고서 뼈대 DOCX, CSV 3종</text>
+<text x="700.0" y="246.8" class="s" text-anchor="start">봉인 번호와 해시가 찍힌 스냅숏</text>
+<text x="700.0" y="261.2" class="s" text-anchor="start">사건 패키지 ZIP, 영향 범위 목록</text>
+<path d="M270.0 52.0 L355.0 52.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<rect x="287.9" y="34.0" width="48.3" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="312.0" y="44.5" class="la" text-anchor="middle">1. 지시</text>
+<path d="M480.0 112.0 L480.0 190.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="441.9" y="142.0" width="76.2" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="480.0" y="152.5" class="l" text-anchor="middle">2. 도구 호출</text>
+<path d="M815.0 112.0 L815.0 150.0 L560.0 150.0 L560.0 190.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="647.2" y="134.0" width="85.5" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="690.0" y="144.5" class="l" text-anchor="middle">읽기 전용 적재</text>
+<path d="M355.0 256.0 L270.0 256.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="268.5" y="238.0" width="87.0" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="312.0" y="248.5" class="l" text-anchor="middle">3. 실시간 표시</text>
+<path d="M145.0 112.0 L145.0 200.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-start="url(#fa)" marker-end="url(#fa)"/>
+<rect x="92.9" y="142.0" width="104.1" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="145.0" y="152.5" class="la" text-anchor="middle">4. 확인·채택·봉인</text>
+<path d="M605.0 256.0 L690.0 256.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="612.0" y="238.0" width="70.0" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="647.0" y="248.5" class="l" text-anchor="middle">5. 내보내기</text>
+<rect x="20.0" y="344.0" width="920.0" height="40.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="30.0" y="362.0" class="s" text-anchor="start">증거 지정(폴더 확인)과 최종 확정(채택·봉인)은 사람이 암호구로 서명한다. AI는 제안과 초안만 쓰고, 모든 주장에 근거 로그를 붙인다.</text>
+</svg>

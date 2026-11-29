@@ -1,0 +1,12 @@
+schema: 1
+source: 'update-motd(5): the executable scripts in /etc/update-motd.d are run as root by pam_motd at every login'
+match: {artifact: linux_config, event_code: ["motd_script"]}
+lane: process
+event_type: autorun_configured
+evidence: configuration
+attack: [T1037]
+fields:
+  command_line: {from: command}
+attrs:
+  autorun_name: {from: name}
+summary: "로그인 때 root로 도는 motd 스크립트 {autorun_name}: {command_line}"

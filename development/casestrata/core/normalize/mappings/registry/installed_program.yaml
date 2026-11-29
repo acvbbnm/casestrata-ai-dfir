@@ -1,0 +1,14 @@
+schema: 1
+source: 'Microsoft Learn, Uninstall Registry Key (DisplayName, DisplayVersion, Publisher, InstallDate, InstallLocation)'
+match: {artifact: registry, event_code: ["installed_program"]}
+lane: system
+event_type: program_installed
+evidence: presence
+attrs:
+  program: {from: program}
+  file_version: {from: version}
+  publisher: {from: publisher}
+  install_date: {from: install_date}
+  install_location: {from: location}
+  uninstall_command: {from: uninstall}
+summary: "설치된 프로그램 {program} {file_version}"

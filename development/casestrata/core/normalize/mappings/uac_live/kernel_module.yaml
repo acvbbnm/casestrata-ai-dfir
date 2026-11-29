@@ -1,0 +1,10 @@
+schema: 1
+source: 'UAC (tclahr/uac) live_response collectors: lsmod (Module Size Used by)'
+match: {artifact: uac_live, event_code: ["kernel_module"]}
+event_type: module_listed
+evidence: collection_state
+attrs:
+  module_name: {from: module}
+  file_size: {from: size}
+  used_by: {from: used_by}
+summary: "수집 때 적재된 커널 모듈 {module_name} 쓰는 것 {used_by}"

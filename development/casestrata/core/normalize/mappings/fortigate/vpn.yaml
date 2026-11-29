@@ -1,0 +1,9 @@
+schema: 1
+source: 'FortiOS VPN event logs (subtype=vpn: ssl-login-success, ssl-login-fail, tunnel-up, tunnel-down)'
+match: {artifact: fortigate, event_code: ["vpn"]}
+lane: auth
+event_type: vpn_session
+evidence: logon
+fields:
+  target_account: {from: user}
+summary: "FortiGate VPN {status} {target_account} 출발 {src_ip}"

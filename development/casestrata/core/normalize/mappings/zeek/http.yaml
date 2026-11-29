@@ -1,0 +1,14 @@
+schema: 1
+source: "Zeek documentation, http.log (method, host, uri, user_agent, status_code)"
+match: {artifact: zeek, event_code: ["http"]}
+lane: web
+event_type: http_request
+evidence: network
+fields:
+  domain: {from: host}
+attrs:
+  http_method: {from: method}
+  url: {from: uri}
+  user_agent: {from: user_agent}
+  status: {from: status_code}
+summary: "HTTP {http_method} {domain}{url} 출발 {src_ip}"

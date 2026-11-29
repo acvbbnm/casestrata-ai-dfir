@@ -1,0 +1,20 @@
+schema: 1
+source: "Microsoft Learn, 4648(S): A logon was attempted using explicit credentials"
+match: {artifact: evtx, channel: Security, event_code: ["4648"]}
+lane: auth
+event_type: explicit_credentials
+evidence: logon
+attack: [T1078]
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  target_account: {from: [Event.EventData.TargetDomainName, Event.EventData.TargetUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+  domain: {from: Event.EventData.TargetServerName, empty: ["-", "localhost"]}
+  dst_ip: {from: Event.EventData.IpAddress, empty: ["-"]}
+  dst_port: {from: Event.EventData.IpPort, empty: ["-", "0"]}
+  process_path: {from: Event.EventData.ProcessName, empty: ["-"]}
+  process_name: {from: Event.EventData.ProcessName, transform: basename, empty: ["-"]}
+  pid: {from: Event.EventData.ProcessId}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+summary: "명시적 자격 증명 {actor_account} -> {target_account} 대상 {domain} {dst_ip}"

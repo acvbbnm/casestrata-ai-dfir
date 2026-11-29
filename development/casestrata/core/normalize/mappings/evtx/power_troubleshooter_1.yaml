@@ -1,0 +1,11 @@
+schema: 1
+source: "Microsoft-Windows-Power-Troubleshooter event 1: the system returned from a low power state (SleepTime, WakeTime, WakeSourceText)"
+match: {artifact: evtx, channel: System, event_code: ["1"], provider: Microsoft-Windows-Power-Troubleshooter}
+lane: system
+event_type: system_woke
+evidence: other
+attrs:
+  sleep_time: {from: Event.EventData.SleepTime}
+  wake_time: {from: Event.EventData.WakeTime}
+  reason: {from: Event.EventData.WakeSourceText, empty: [""]}
+summary: "절전 해제 잠든 시각 {sleep_time} 깬 시각 {wake_time} 원인 {reason}"

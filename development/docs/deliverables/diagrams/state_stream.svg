@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-label="스트림 상태 전이">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="20.0" y="140.0" width="150.0" height="46.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="95.0" y="159.8" class="ta" text-anchor="middle">pending</text>
+<text x="95.0" y="174.2" class="m" text-anchor="middle">발견됨, 처리 전</text>
+<rect x="240.0" y="140.0" width="150.0" height="46.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="315.0" y="159.8" class="t" text-anchor="middle">running</text>
+<text x="315.0" y="174.2" class="m" text-anchor="middle">워커가 파싱 중</text>
+<rect x="480.0" y="30.0" width="150.0" height="46.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="555.0" y="49.8" class="t" text-anchor="middle">completed</text>
+<text x="555.0" y="64.2" class="m" text-anchor="middle">끝까지 읽음 (보임)</text>
+<rect x="480.0" y="95.0" width="150.0" height="46.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="555.0" y="114.8" class="t" text-anchor="middle">partial</text>
+<text x="555.0" y="129.2" class="m" text-anchor="middle">일부 잃음 (보임)</text>
+<rect x="480.0" y="160.0" width="150.0" height="46.0" rx="6" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="555.0" y="179.8" class="tw" text-anchor="middle">failed</text>
+<text x="555.0" y="194.2" class="sw" text-anchor="middle">포이즌 격리 (행 삭제)</text>
+<rect x="480.0" y="225.0" width="150.0" height="46.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="555.0" y="244.8" class="t" text-anchor="middle">cancelled</text>
+<text x="555.0" y="259.2" class="m" text-anchor="middle">작업 취소</text>
+<rect x="240.0" y="260.0" width="220.0" height="46.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="350.0" y="279.8" class="t" text-anchor="middle">unsupported · parser_missing</text>
+<text x="350.0" y="294.2" class="m" text-anchor="middle">파서 없음 (해시만)</text>
+<rect x="720.0" y="225.0" width="150.0" height="46.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="795.0" y="244.8" class="t" text-anchor="middle">blocked</text>
+<text x="795.0" y="259.2" class="m" text-anchor="middle">권한·한도로 못 읽음</text>
+<rect x="720.0" y="30.0" width="150.0" height="46.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="795.0" y="49.8" class="t" text-anchor="middle">rebuilding</text>
+<text x="795.0" y="64.2" class="m" text-anchor="middle">재파싱 중</text>
+<path d="M170.0 163.0 L240.0 163.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M390.0 163.0 L430.0 163.0 L430.0 53.0 L480.0 53.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M390.0 163.0 L430.0 163.0 L430.0 118.0 L480.0 118.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M390.0 163.0 L430.0 163.0 L430.0 183.0 L480.0 183.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M390.0 163.0 L430.0 163.0 L430.0 248.0 L480.0 248.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M95.0 186.0 L95.0 283.0 L240.0 283.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M95.0 186.0 L95.0 318.0 L795.0 318.0 L795.0 271.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M630.0 248.0 L720.0 248.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="637.7" y="232.0" width="74.7" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="675.0" y="242.5" class="l" text-anchor="middle">다시 못 읽음</text>
+<path d="M480.0 262.0 L455.0 262.0 L455.0 206.0 L330.0 206.0 L330.0 186.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="343.8" y="190.0" width="96.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="392.0" y="200.5" class="l" text-anchor="middle">같은 루트 재요청</text>
+<path d="M630.0 53.0 L720.0 53.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="649.3" y="37.0" width="51.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="675.0" y="47.5" class="l" text-anchor="middle">reparse</text>
+<path d="M630.0 118.0 L690.0 118.0 L690.0 70.0 L720.0 70.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<text x="720.0" y="120.0" class="m" text-anchor="start">같은 내용이 이미 봉인돼 있으면</text>
+<text x="720.0" y="134.0" class="m" text-anchor="start">파싱 없이 바로 completed·partial</text>
+<text x="720.0" y="160.0" class="m" text-anchor="start">failed는 다시 열지 않는다</text>
+</svg>

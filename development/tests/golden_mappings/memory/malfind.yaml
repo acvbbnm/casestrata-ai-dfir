@@ -1,0 +1,39 @@
+mapping: mappings/memory/malfind.yaml
+artifact: memory
+cases:
+- name: an injected region
+  record:
+    PID: '4242'
+    Process: evil.exe
+    Start VPN: '0x1c0000'
+    End VPN: '0x1cffff'
+    Tag: VadS
+    Protection: PAGE_EXECUTE_READWRITE
+    CommitCharge: '16'
+    PrivateMemory: '1'
+    File output: Disabled
+    Hexdump: 4d 5a
+    Disasm: dec ebp
+    plugin: malfind
+    cs_pid: 4242
+    cs_name: evil.exe
+    cs_protection: PAGE_EXECUTE_READWRITE
+    cs_start: '0x1c0000'
+    tool: volatility
+  expect:
+    host: null
+    channel: volatility
+    event_code: malfind
+    lane: process
+    event_type: injected_code_suspected
+    columns:
+      pid: 4242
+      process_name: evil.exe
+      event_code: malfind
+      event_type: injected_code_suspected
+    attrs:
+      memory_protection: page_execute_readwrite
+      start_address: '0x1c0000'
+    summary: 코드 주입 의심 evil.exe pid 4242 page_execute_readwrite 0x1c0000
+    times: []
+    issues: []

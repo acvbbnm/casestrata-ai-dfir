@@ -1,0 +1,15 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): AmcacheParser driver binaries (KeyName, KeyLastWriteTimestamp, DriverName, DriverTimeStamp, DriverSigned, DriverCompany)"
+match: {artifact: ezt, channel: AmcacheParserDrivers}
+lane: system
+event_type: driver_seen
+evidence: presence
+time:
+  - {field: KeyLastWriteTimestamp, kind: first_seen, format: utc}
+fields:
+  file_path: {from: KeyName}
+attrs:
+  product: {from: DriverName}
+  signed_driver: {from: DriverSigned}
+  maker: {from: DriverCompany}
+summary: "Amcache 드라이버(AmcacheParser) {product} 서명 {signed_driver}"

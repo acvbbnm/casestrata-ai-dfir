@@ -1,0 +1,53 @@
+mapping: mappings/evtx/security_4657.yaml
+artifact: evtx
+cases:
+- name: event 4657
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4657
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        NewValue: newvalue-value
+        OperationType: operationtype-value
+        ObjectName: objectname-value
+        SubjectDomainName: CORP
+        ProcessName: C:\Windows\System32\cmd.exe
+        ObjectValueName: objectvaluename-value
+        SubjectUserSid: S-1-5-21-1-2-3-1001
+        SubjectUserName: bob
+        SubjectLogonId: '0x3e7'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4657'
+    lane: registry
+    event_type: registry_set
+    columns:
+      actor_account: corp\bob
+      session_id: '0x3e7'
+      process_path: C:\Windows\System32\cmd.exe
+      process_name: cmd.exe
+      registry_key: objectname-value
+      event_code: '4657'
+      event_type: registry_set
+    attrs:
+      record_id: 17
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-1001
+      registry_value: objectvaluename-value
+      operation_type: operationtype-value
+      message: newvalue-value
+    summary: 레지스트리 값 변경 objectname-value objectvaluename-value 계정 corp\bob
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

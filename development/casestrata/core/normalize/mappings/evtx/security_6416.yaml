@@ -1,0 +1,15 @@
+schema: 1
+source: "Microsoft Learn, 6416(S): A new external device was recognized by the System"
+match: {artifact: evtx, channel: 'Security', event_code: ['6416']}
+lane: system
+event_type: device_connected
+evidence: device
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  device_id: {from: Event.EventData.DeviceId}
+  description: {from: Event.EventData.DeviceDescription}
+  item_type: {from: Event.EventData.ClassName}
+summary: "외부 장치 인식 {device_id} {description}"

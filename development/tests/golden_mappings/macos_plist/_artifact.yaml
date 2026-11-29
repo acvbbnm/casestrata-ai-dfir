@@ -1,0 +1,25 @@
+mapping: mappings/macos_plist/_artifact.yaml
+artifact: macos_plist
+cases:
+- name: a preference
+  record:
+    kind: preference
+    key: autoLoginUser
+    value: bob
+    domain: com.apple.loginwindow
+  expect:
+    host: null
+    channel: ''
+    event_code: preference
+    lane: system
+    event_type: null
+    columns:
+      event_code: preference
+    attrs:
+      plist_domain: com.apple.loginwindow
+      object_name: autoLoginUser
+      message: bob
+    summary: 'plist com.apple.loginwindow autoLoginUser: bob'
+    times: []
+    issues:
+    - no_mapping:preference

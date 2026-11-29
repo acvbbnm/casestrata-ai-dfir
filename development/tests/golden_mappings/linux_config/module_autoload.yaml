@@ -1,0 +1,26 @@
+mapping: mappings/linux_config/module_autoload.yaml
+artifact: linux_config
+cases:
+- name: a module loaded at boot
+  record:
+    kind: module_autoload
+    module: diamorphine
+    text: diamorphine
+    file: '[root]/etc/modules-load.d/x.conf'
+  expect:
+    host: null
+    channel: ''
+    event_code: module_autoload
+    lane: system
+    event_type: autorun_configured
+    columns:
+      event_code: module_autoload
+      event_type: autorun_configured
+    attrs:
+      message: diamorphine
+      autorun_location: '[root]/etc/modules-load.d/x.conf'
+      autorun_name: diamorphine
+      module_name: diamorphine
+    summary: 부팅 때 적재할 커널 모듈 diamorphine ([root]/etc/modules-load.d/x.conf)
+    times: []
+    issues: []

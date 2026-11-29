@@ -1,0 +1,38 @@
+mapping: mappings/evtx/sysmon_4_16.yaml
+artifact: evtx
+cases:
+- name: event 4
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        State: state-value
+        Configuration: configuration-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '4'
+    lane: system
+    event_type: audit_policy_changed
+    columns:
+      event_code: '4'
+      event_type: audit_policy_changed
+    attrs:
+      record_id: 17
+      provider: p
+      status: state-value
+    summary: Sysmon 상태·설정 변경 4 state-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

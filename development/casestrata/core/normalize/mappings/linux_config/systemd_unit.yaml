@@ -1,0 +1,15 @@
+schema: 1
+source: "systemd.unit(5) [Unit] Description, [Install] WantedBy; systemd.service(5) [Service] ExecStart, User, Type"
+match: {artifact: linux_config, event_code: ["systemd_unit"]}
+event_type: service_configured
+evidence: configuration
+attack: [T1543.002]
+fields:
+  command_line: {from: exec_start}
+  actor_account: {from: user, transform: account}
+attrs:
+  service_name: {from: unit}
+  description: {from: description}
+  service_type: {from: type}
+  wanted_by: {from: wanted_by}
+summary: "systemd 유닛 {service_name} 계정 {actor_account}: {command_line}"

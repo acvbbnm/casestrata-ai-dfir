@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1150" role="img" aria-label="주 흐름: 맡기기부터 봉인까지">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="110.0" y="30.0" width="380" height="34" rx="17.0" fill="#14181f" stroke="#14181f"/>
+<text x="300.0" y="51.0" class="tw" text-anchor="middle">시작: 분석가가 증거를 수집했다</text>
+<rect x="110.0" y="94.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="115.0" class="s" text-anchor="middle">Claude 창에서 지시: &quot;CaseStrata로 이 폴더 수사해&quot;</text>
+<rect x="110.0" y="158.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="179.0" class="s" text-anchor="middle">AI: propose_evidence_root (경로는 글자로만 검사)</text>
+<path d="M300 222.0 L415.0 254.0 L300 286.0 L185.0 254.0 Z" fill="#e8eefc" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="300.0" y="250.7" class="l" text-anchor="middle">로컬 절대 경로이고</text>
+<text x="300.0" y="264.3" class="l" text-anchor="middle">사건 폴더와 겹치지 않나?</text>
+<rect x="110.0" y="316.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="337.0" class="s" text-anchor="middle">화면이 뜨고 AI 증거 폴더 확인 창(POP-05)</text>
+<path d="M300 380.0 L415.0 412.0 L300 444.0 L185.0 412.0 Z" fill="#e8eefc" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="300.0" y="408.7" class="l" text-anchor="middle">분석가: 이 폴더를</text>
+<text x="300.0" y="422.3" class="l" text-anchor="middle">증거로 쓰나?</text>
+<rect x="110.0" y="474.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="495.0" class="s" text-anchor="middle">암호구 서명 → 엔진이 등록하고 읽기 전용으로 적재</text>
+<rect x="110.0" y="538.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="559.0" class="s" text-anchor="middle">AI 수사: 조회·가설·사슬 초안 (호출마다 from·because)</text>
+<rect x="110.0" y="602.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="623.0" class="s" text-anchor="middle">수사 지도와 공격 흐름이 2초마다 갱신된다(SCR-01, SCR-12)</text>
+<rect x="110.0" y="666.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="687.0" class="s" text-anchor="middle">분석가 검토: 지도를 거슬러 원문 확인, Claude 창에서 질의응답</text>
+<path d="M300 730.0 L415.0 762.0 L300 794.0 L185.0 762.0 Z" fill="#e8eefc" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="300.0" y="758.7" class="l" text-anchor="middle">킬체인이</text>
+<text x="300.0" y="772.3" class="l" text-anchor="middle">완결됐나?</text>
+<rect x="110.0" y="824.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="845.0" class="s" text-anchor="middle">점·선·공격자 채택 (POP-02, 서명)</text>
+<rect x="110.0" y="888.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="909.0" class="s" text-anchor="middle">AI 교차 검토 의견 (review_note)</text>
+<rect x="110.0" y="952.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="973.0" class="s" text-anchor="middle">의견 처리: 반영, 또는 여러 건을 한 번에 무시 (SCR-02)</text>
+<rect x="110.0" y="1016.0" width="380.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="1037.0" class="s" text-anchor="middle">보고서 봉인(암호구 재입력) → DOCX·CSV 내보내기</text>
+<rect x="110.0" y="1080.0" width="380" height="34" rx="17.0" fill="#14181f" stroke="#14181f"/>
+<text x="300.0" y="1101.0" class="tw" text-anchor="middle">종료: 봉인 번호와 해시가 찍힌 보고서 뼈대</text>
+<path d="M300.0 64.0 L300.0 94.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 128.0 L300.0 158.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 192.0 L300.0 222.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 286.0 L300.0 316.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="314.0" y="292.0" width="18.9" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="323.4" y="302.5" class="l" text-anchor="middle">예</text>
+<path d="M300.0 350.0 L300.0 380.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 444.0 L300.0 474.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="314.0" y="450.0" width="18.9" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="323.4" y="460.5" class="l" text-anchor="middle">예</text>
+<path d="M300.0 508.0 L300.0 538.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 572.0 L300.0 602.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 636.0 L300.0 666.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 700.0 L300.0 730.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 794.0 L300.0 824.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="314.0" y="800.0" width="18.9" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="323.4" y="810.5" class="l" text-anchor="middle">예</text>
+<path d="M300.0 858.0 L300.0 888.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 922.0 L300.0 952.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 986.0 L300.0 1016.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M300.0 1050.0 L300.0 1080.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="590.0" y="224.0" width="300.0" height="60.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="600.0" y="242.0" class="t" text-anchor="start">AI가 오류 본문을 받는다</text>
+<text x="600.0" y="256.4" class="s" text-anchor="start">E_INVALID_PARAMS · E_OUTPUT_UNDER_INPUT</text>
+<text x="600.0" y="270.8" class="s" text-anchor="start">아무것도 서명되지 않는다</text>
+<path d="M415.0 254.0 L590.0 254.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="439.7" y="238.0" width="40.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="460.0" y="248.5" class="l" text-anchor="middle">아니오</text>
+<path d="M890.0 254.0 L908.0 254.0 L908.0 102.0 L490.0 102.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="645.4" y="86.0" width="107.2" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="699.0" y="96.5" class="l" text-anchor="middle">다른 경로를 묻는다</text>
+<rect x="590.0" y="382.0" width="300.0" height="60.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="600.0" y="400.0" class="t" text-anchor="start">거절: 이유를 적고 서명</text>
+<text x="600.0" y="414.4" class="s" text-anchor="start">작업은 cancelled, 루트는 등록 안 됨</text>
+<text x="600.0" y="428.8" class="s" text-anchor="start">거절 기록이 승인 체인에 남는다</text>
+<path d="M415.0 412.0 L590.0 412.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="439.7" y="396.0" width="40.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="460.0" y="406.5" class="l" text-anchor="middle">아니오</text>
+<path d="M890.0 412.0 L944.0 412.0 L944.0 120.0 L490.0 120.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="688.2" y="104.0" width="57.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="717.0" y="114.5" class="l" text-anchor="middle">다시 지시</text>
+<rect x="590.0" y="732.0" width="300.0" height="60.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="600.0" y="750.0" class="t" text-anchor="start">추가 수집</text>
+<text x="600.0" y="764.4" class="s" text-anchor="start">어디서 더 수집했는지 맥락과 함께</text>
+<text x="600.0" y="778.8" class="s" text-anchor="start">새 폴더를 Claude 창에서 넘긴다</text>
+<path d="M415.0 762.0 L590.0 762.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="439.7" y="746.0" width="40.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="460.0" y="756.5" class="l" text-anchor="middle">아니오</text>
+<path d="M890.0 762.0 L926.0 762.0 L926.0 175.0 L490.0 175.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="654.4" y="159.0" width="107.2" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="708.0" y="169.5" class="l" text-anchor="middle">빈칸부터 다시 탐색</text>
+</svg>

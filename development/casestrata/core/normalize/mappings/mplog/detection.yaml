@@ -1,0 +1,6 @@
+schema: 1
+source: 'MPLog detection lines (DETECTION, Threat Name)'
+match: {artifact: mplog, event_code: ["detection"]}
+event_type: malware_detected
+evidence: detection
+summary: "Defender 탐지 {rule_name} {file_path}"

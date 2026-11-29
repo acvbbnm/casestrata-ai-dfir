@@ -1,0 +1,11 @@
+schema: 1
+source: 'UAC (tclahr/uac) live_response collectors: ip route (destination, via gateway, dev interface)'
+match: {artifact: uac_live, event_code: ["route"]}
+lane: network
+event_type: route_listed
+evidence: collection_state
+attrs:
+  route_destination: {from: destination}
+  route_gateway: {from: gateway}
+  interface_name: {from: interface}
+summary: "수집 때 경로 {route_destination} via {route_gateway} {interface_name}"

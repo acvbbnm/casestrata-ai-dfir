@@ -1,0 +1,43 @@
+mapping: mappings/evtx/sysmon_wmi.yaml
+artifact: evtx
+cases:
+- name: event 19
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 19
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Operation: Created
+        User: CORP\bob
+        Name: '"EvilConsumer"'
+        Destination: '"powershell.exe -nop -c iex"'
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '19'
+    lane: system
+    event_type: wmi_subscription
+    columns:
+      actor_account: corp\bob
+      command_line: '"powershell.exe -nop -c iex"'
+      event_code: '19'
+      event_type: wmi_subscription
+    attrs:
+      record_id: 17
+      provider: p
+      object_name: '"EvilConsumer"'
+      operation_type: created
+    summary: WMI 구독 19 "EvilConsumer" "powershell.exe -nop -c iex"
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

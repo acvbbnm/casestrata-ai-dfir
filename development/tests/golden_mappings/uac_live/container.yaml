@@ -1,0 +1,40 @@
+mapping: mappings/uac_live/container.yaml
+artifact: uac_live
+cases:
+- name: container
+  record:
+    kind: container
+    container_id: 0a1b2c3d4e5f
+    image: alpine:3.18
+    container_command: /bin/sh -c 'nc -l'
+    status: Up 2 hours
+    names: miner
+    command: docker
+    text: 0a1b2c3d4e5f   alpine:3.18    "/bin/sh -c 'nc -l'"     2 hours ago   Up
+      2 hours             miner
+    collected_at: '2022-10-22T10:11:12'
+    host: web01
+  expect:
+    host: web01
+    channel: docker
+    event_code: container
+    lane: system
+    event_type: container_listed
+    columns:
+      command_line: /bin/sh -c 'nc -l'
+      event_code: container
+      event_type: container_listed
+    attrs:
+      message: 0a1b2c3d4e5f   alpine:3.18    "/bin/sh -c 'nc -l'"     2 hours ago   Up
+        2 hours             miner
+      container_id: 0a1b2c3d4e5f
+      container_image: alpine:3.18
+      container_name: miner
+      status: up 2 hours
+    summary: 수집 때 컨테이너 miner alpine:3.18 up 2 hours
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

@@ -1,0 +1,77 @@
+mapping: mappings/browser/cookie.yaml
+artifact: browser
+cases:
+- name: a Chromium cookie
+  record:
+    kind: cookie
+    user: bob
+    browser: chrome
+    host_key: .evil.example
+    name: session
+    path: /
+    creation_utc: 13290000000000000
+    last_access_utc: 13290000009000000
+    encrypted_value: '763130'
+  expect:
+    host: null
+    channel: ''
+    event_code: cookie
+    lane: web
+    event_type: cookie_stored
+    columns:
+      actor_account: bob
+      domain: .evil.example
+      event_code: cookie
+      event_type: cookie_stored
+    attrs:
+      program: chrome
+      object_name: session
+    summary: 쿠키 .evil.example session
+    times:
+    - - creation_utc
+      - created
+      - 13290000000000000
+      - webkit
+    - - last_access_utc
+      - last_seen
+      - 13290000009000000
+      - webkit
+    issues: []
+- name: a Firefox cookie
+  record:
+    kind: cookie
+    user: bob
+    browser: firefox
+    id: 1
+    host: .evil.example
+    name: sid
+    path: /
+    value: abc
+    creationTime: 1666430000000000
+    lastAccessed: 1666430600000000
+    expiry: 1700000000
+  expect:
+    host: null
+    channel: ''
+    event_code: cookie
+    lane: web
+    event_type: cookie_stored
+    columns:
+      actor_account: bob
+      domain: .evil.example
+      event_code: cookie
+      event_type: cookie_stored
+    attrs:
+      program: firefox
+      object_name: sid
+    summary: 쿠키 .evil.example sid
+    times:
+    - - creationTime
+      - created
+      - 1666430000000000
+      - epoch_us
+    - - lastAccessed
+      - last_seen
+      - 1666430600000000
+      - epoch_us
+    issues: []

@@ -1,0 +1,10 @@
+schema: 1
+source: "Microsoft Learn, Microsoft-Windows-UserPnp 20001 and 20003: a device driver was installed or updated"
+match: {artifact: evtx, channel: 'System', event_code: ['20001', '20003']}
+lane: system
+event_type: device_installed
+evidence: device
+attrs:
+  device_id: {from: [Event.EventData.DeviceInstanceID, Event.EventData.DeviceInstanceId]}
+  service_name: {from: Event.EventData.DriverName}
+summary: "장치 드라이버 설치 {device_id}"

@@ -1,0 +1,43 @@
+mapping: mappings/evt/security_592.yaml
+artifact: evt
+cases:
+- name: a process created
+  record:
+    kind: record
+    record: 3
+    generated: 1666430000
+    written: 1666430000
+    event_id: 592
+    event_type: 8
+    category: 0
+    source: Security
+    computer: WS01
+    channel: Security
+    s0: '4242'
+    s1: C:\x\evil.exe
+    s2: '1000'
+    s3: eve
+    s4: CORP
+    s5: (0x0,0x3E7)
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '592'
+    lane: process
+    event_type: process_start
+    columns:
+      process_path: C:\x\evil.exe
+      process_name: evil.exe
+      actor_account: corp\eve
+      event_code: '592'
+      event_type: process_start
+    attrs:
+      record_id: 3
+      source_name: Security
+    summary: 프로세스 생성(XP) C:\x\evil.exe 계정 corp\eve
+    times:
+    - - generated
+      - event
+      - 1666430000
+      - epoch
+    issues: []

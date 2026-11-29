@@ -1,0 +1,41 @@
+mapping: mappings/evt/security_517.yaml
+artifact: evt
+cases:
+- name: the log cleared
+  record:
+    kind: record
+    record: 5
+    generated: 1666430000
+    written: 1666430000
+    event_id: 517
+    event_type: 8
+    category: 0
+    source: Security
+    computer: WS01
+    channel: Security
+    s0: '-'
+    s1: '-'
+    s2: '-'
+    s3: eve
+    s4: CORP
+    s5: (0x0,0x3E7)
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '517'
+    lane: system
+    event_type: log_cleared
+    columns:
+      actor_account: corp\eve
+      event_code: '517'
+      event_type: log_cleared
+    attrs:
+      record_id: 5
+      source_name: Security
+    summary: 보안 로그 삭제(XP) 계정 corp\eve
+    times:
+    - - generated
+      - event
+      - 1666430000
+      - epoch
+    issues: []

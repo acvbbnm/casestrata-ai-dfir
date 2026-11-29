@@ -1,0 +1,25 @@
+# A Prefetch file (core/parsers/prefetch.py): one record per program, one event per last run time
+# it keeps (one up to Windows 7, up to eight from Windows 8). FILETIME, so UTC by its format. A
+# Prefetch file names no host, so its events have none (the stream's folder is not read for one).
+schema: 1
+source: "Microsoft Learn, Prefetch (SuperFetch) and FILETIME; public descriptions of the SCCA Prefetch format (versions 17, 23, 26, 30)"
+artifact: prefetch
+lane: process
+event_type: process_executed
+evidence: execution
+time:
+  - {field: last_runs.0, kind: executed, format: filetime}
+  - {field: last_runs.1, kind: executed, format: filetime}
+  - {field: last_runs.2, kind: executed, format: filetime}
+  - {field: last_runs.3, kind: executed, format: filetime}
+  - {field: last_runs.4, kind: executed, format: filetime}
+  - {field: last_runs.5, kind: executed, format: filetime}
+  - {field: last_runs.6, kind: executed, format: filetime}
+  - {field: last_runs.7, kind: executed, format: filetime}
+fields:
+  process_name: {from: executable}
+  process_path: {from: executable_path}
+attrs:
+  run_count: {from: run_count}
+  prefetch_hash: {from: prefetch_hash}
+summary: "프로그램 실행 {process_name} 실행 횟수 {run_count}"

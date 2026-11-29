@@ -1,0 +1,11 @@
+# The TimeZoneInformation key of the current control set of a SYSTEM hive. Its TimeZoneKeyName is
+# the Windows name of the host's zone; the writer gives it to the host as host_config (6.4 row 4).
+schema: 1
+source: 'Microsoft Learn, TIME_ZONE_INFORMATION / DYNAMIC_TIME_ZONE_INFORMATION (TimeZoneKeyName) and the TimeZoneInformation registry key'
+match: {artifact: registry, event_code: ["time_zone"]}
+lane: system
+event_type: host_time_zone
+evidence: configuration
+attrs:
+  time_zone: {from: time_zone}
+summary: "호스트 시간대 {time_zone}"

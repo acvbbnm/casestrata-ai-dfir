@@ -1,0 +1,9 @@
+schema: 1
+source: 'FortiOS user and system event logs of logins and authentication'
+match: {artifact: fortigate, event_code: ["login"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: user}
+summary: "FortiGate 로그인 {status} {target_account} 출발 {src_ip}"

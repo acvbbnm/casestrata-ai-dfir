@@ -1,0 +1,29 @@
+mapping: mappings/linux_config/ssh_option.yaml
+artifact: linux_config
+cases:
+- name: a ProxyCommand of a Host block
+  record:
+    kind: ssh_option
+    option: ProxyCommand
+    value: ssh -W %h:%p evil
+    block: Host jump
+    user: bob
+    file: '[root]/home/bob/.ssh/config'
+  expect:
+    host: null
+    channel: ''
+    event_code: ssh_option
+    lane: network
+    event_type: ssh_client_option
+    columns:
+      actor_account: bob
+      event_code: ssh_option
+      event_type: ssh_client_option
+    attrs:
+      autorun_location: '[root]/home/bob/.ssh/config'
+      option_name: proxycommand
+      option_value: ssh -W %h:%p evil
+      option_block: Host jump
+    summary: SSH 클라이언트 설정 Host jump proxycommand ssh -W %h:%p evil
+    times: []
+    issues: []

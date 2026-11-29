@@ -1,0 +1,11 @@
+schema: 1
+source: 'As the journal keeps it in MESSAGE: pam_unix(8): session closed for user <user>'
+match: {artifact: journald, event_code: ["session_closed"]}
+lane: auth
+event_type: logoff
+evidence: logon
+fields:
+  target_account: {from: cs_user}
+attrs:
+  service_name: {from: cs_service}
+summary: "세션 끝 {target_account} ({service_name})"

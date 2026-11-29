@@ -1,0 +1,16 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): RECmd batch output (HivePath, HiveType, Description, Category, KeyPath, ValueName, ValueData, LastWriteTimestamp)"
+match: {artifact: ezt, channel: RECmd}
+lane: registry
+event_type: registry_key_written
+evidence: change
+time:
+  - {field: LastWriteTimestamp, kind: modified, format: utc}
+fields:
+  registry_key: {from: KeyPath}
+attrs:
+  registry_value: {from: ValueName}
+  description: {from: Description}
+  category: {from: Category}
+  message: {from: ValueData}
+summary: "레지스트리(RECmd) {category} {description}: {registry_key} {registry_value}"

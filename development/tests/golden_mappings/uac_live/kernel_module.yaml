@@ -1,0 +1,32 @@
+mapping: mappings/uac_live/kernel_module.yaml
+artifact: uac_live
+cases:
+- name: kernel module
+  record:
+    kind: kernel_module
+    module: diamorphine
+    size: 16384
+    command: lsmod
+    text: diamorphine            16384  0
+    collected_at: '2022-10-22T10:11:12'
+    host: web01
+  expect:
+    host: web01
+    channel: lsmod
+    event_code: kernel_module
+    lane: system
+    event_type: module_listed
+    columns:
+      event_code: kernel_module
+      event_type: module_listed
+    attrs:
+      message: diamorphine            16384  0
+      module_name: diamorphine
+      file_size: 16384
+    summary: 수집 때 적재된 커널 모듈 diamorphine 쓰는 것 -
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

@@ -1,0 +1,21 @@
+# A shortcut file (core/parsers/windows_lnk.py). Its times are those of the target when the link was
+# saved, not of the link itself: one event each, FILETIME, UTC by its format ([MS-SHLLINK] 2.1).
+schema: 1
+source: "Microsoft Open Specifications, [MS-SHLLINK] Shell Link (.LNK) Binary File Format: ShellLinkHeader, LinkInfo, StringData, TrackerDataBlock"
+artifact: lnk
+lane: file
+event_type: shortcut_target
+evidence: access
+time:
+  - {field: target_created, kind: created, format: filetime}
+  - {field: target_modified, kind: modified, format: filetime}
+  - {field: target_accessed, kind: accessed, format: filetime}
+fields:
+  file_path: {from: target_path}
+attrs:
+  link_arguments: {from: arguments}
+  working_dir: {from: working_dir}
+  volume_serial: {from: drive_serial}
+  machine_id: {from: machine_id}
+  file_size: {from: file_size}
+summary: "바로가기 대상 {file_path}"

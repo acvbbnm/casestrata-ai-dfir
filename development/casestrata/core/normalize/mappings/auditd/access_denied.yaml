@@ -1,0 +1,14 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: AVC, USER_AVC, SELINUX_ERR (SELinux and AppArmor denials)'
+match: {artifact: auditd, event_code: ["AVC", "USER_AVC", "SELINUX_ERR"]}
+lane: file
+event_type: access_denied
+evidence: access
+fields:
+  process_path: {from: exe}
+  process_name: {from: data.comm}
+  pid: {from: data.pid}
+attrs:
+  object_name: {from: [data.name, data.path]}
+  message: {from: data.apparmor}
+summary: "접근 거부 {event_code} {process_name} -> {object_name}"

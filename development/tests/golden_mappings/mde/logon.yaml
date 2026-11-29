@@ -1,0 +1,44 @@
+mapping: mappings/mde/logon.yaml
+artifact: mde
+cases:
+- name: a failed network logon
+  record:
+    Timestamp: '2026-11-21T09:00:01Z'
+    DeviceId: d1
+    DeviceName: ws01.corp.example
+    ActionType: LogonFailed
+    LogonType: Network
+    AccountDomain: corp
+    AccountName: admin
+    AccountSid: ''
+    Protocol: NTLM
+    FailureReason: InvalidUserNameOrPassword
+    RemoteIP: 203.0.113.7
+    RemotePort: '51022'
+    RemoteDeviceName: ws99
+    ReportId: '12'
+    _table: DeviceLogonEvents
+  expect:
+    host: ws01
+    channel: DeviceLogonEvents
+    event_code: LogonFailed
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: corp\admin
+      src_ip: 203.0.113.7
+      src_port: 51022
+      outcome: failure
+      event_code: LogonFailed
+      event_type: logon
+    attrs:
+      logon_kind: network
+      failure_reason: InvalidUserNameOrPassword
+      auth_package: ntlm
+    summary: 로그온(MDE) failure corp\admin 출발 203.0.113.7
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21T09:00:01Z'
+      - auto
+    issues: []

@@ -1,0 +1,32 @@
+mapping: mappings/registry/pca_store.yaml
+artifact: registry
+cases:
+- name: a pca store
+  record:
+    hive: ntuser
+    key: \Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility
+      Assistant\Store
+    kind: pca_store
+    last_write: 133137663984140288
+    path: C:\Users\bob\x\evil.exe
+  expect:
+    host: null
+    channel: ntuser
+    event_code: pca_store
+    lane: process
+    event_type: process_executed
+    columns:
+      registry_key: \Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility
+        Assistant\Store
+      process_path: C:\Users\bob\x\evil.exe
+      process_name: evil.exe
+      event_code: pca_store
+      event_type: process_executed
+    attrs: {}
+    summary: Compatibility Assistant C:\Users\bob\x\evil.exe
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

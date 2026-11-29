@@ -1,0 +1,14 @@
+schema: 1
+source: "OpenSSH sshd(8) and its auth log messages: Accepted <method> for <user> from <address> port <port>"
+match: {artifact: syslog, event_code: ["ssh_accepted"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: user}
+  src_ip: {from: src_ip}
+  src_port: {from: src_port}
+  outcome: {const: success}
+attrs:
+  auth_package: {from: auth_method}
+summary: "SSH 로그온 성공 {target_account} 출발 {src_ip}"

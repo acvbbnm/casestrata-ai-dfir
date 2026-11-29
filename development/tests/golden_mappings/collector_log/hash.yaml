@@ -1,0 +1,33 @@
+mapping: mappings/collector_log/hash.yaml
+artifact: collector_log
+cases:
+- name: an executable's md5
+  record:
+    kind: hash
+    algorithm: md5
+    md5: d41d8cd98f00b204e9800998ecf8427e
+    path: /usr/bin/.x/miner
+    tool: uac
+    host: web01
+    collected_at: '2022-10-22T10:11:12'
+  expect:
+    host: web01
+    channel: uac
+    event_code: hash
+    lane: file
+    event_type: file_hashed
+    columns:
+      file_path: /usr/bin/.x/miner
+      event_code: hash
+      event_type: file_hashed
+    attrs:
+      program: uac
+      md5: d41d8cd98f00b204e9800998ecf8427e
+    summary: 수집 때 있던 실행 파일 /usr/bin/.x/miner md5 d41d8cd98f00b204e9800998ecf8427e
+      sha1 -
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

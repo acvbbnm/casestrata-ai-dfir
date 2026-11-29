@@ -1,0 +1,45 @@
+mapping: mappings/ezt/lecmd.yaml
+artifact: ezt
+cases:
+- name: a shortcut
+  record:
+    SourceFile: C:\Users\a\Recent\x.lnk
+    SourceCreated: '2026-11-21 09:00:00'
+    SourceModified: '2026-11-21 09:00:00'
+    SourceAccessed: '2026-11-21 09:00:00'
+    TargetCreated: '2026-11-20 10:00:00.0000000'
+    TargetModified: '2026-11-20 11:00:00.0000000'
+    TargetAccessed: '2026-11-21 09:00:00.0000000'
+    FileSize: '1024'
+    LocalPath: C:\Users\a\x.docx
+    Arguments: ''
+    WorkingDirectory: C:\Users\a
+    MachineID: ws01
+    tool: LECmd
+  expect:
+    host: null
+    channel: LECmd
+    event_code: null
+    lane: file
+    event_type: shortcut_target
+    columns:
+      file_path: C:\Users\a\x.docx
+      event_type: shortcut_target
+    attrs:
+      working_dir: C:\Users\a
+      machine_id: ws01
+    summary: 바로가기 대상(LECmd) C:\Users\a\x.docx
+    times:
+    - - TargetCreated
+      - created
+      - '2026-11-20 10:00:00.0000000'
+      - utc
+    - - TargetModified
+      - modified
+      - '2026-11-20 11:00:00.0000000'
+      - utc
+    - - TargetAccessed
+      - accessed
+      - '2026-11-21 09:00:00.0000000'
+      - utc
+    issues: []

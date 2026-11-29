@@ -1,0 +1,8 @@
+schema: 1
+source: 'Microsoft Learn, SetupAPI Device Installation Log Entries: a section header names the device instance; its first install on the machine is the section start time'
+match: {artifact: setupapi, event_code: ["device_install"]}
+event_type: device_installed
+evidence: device
+attrs:
+  device_id: {from: device}
+summary: "장치 설치 {device_id}"

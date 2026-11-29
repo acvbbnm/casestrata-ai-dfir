@@ -1,0 +1,19 @@
+schema: 1
+source: "Velociraptor artifact reference: Windows.System.Pslist, Windows.Network.Netstat, Windows.System.Services, Windows.Sys.Users, Windows.System.TaskScheduler, Windows.Sys.StartupItems and their Linux and macOS kin (row columns as the artifacts define them)"
+match: {artifact: velociraptor, event_code: ["connection"]}
+lane: network
+event_type: connection_listed
+evidence: collection_state
+time:
+  - {field: cs_created, kind: created, format: auto}
+fields:
+  src_ip: {from: cs_local_ip, transform: ip}
+  src_port: {from: cs_local_port}
+  dst_ip: {from: cs_remote_ip, transform: ip}
+  dst_port: {from: cs_remote_port}
+  pid: {from: cs_pid}
+  process_name: {from: cs_name}
+attrs:
+  protocol: {from: cs_proto}
+  conn_state: {from: cs_state}
+summary: "수집 때 연결(Velociraptor) {src_ip}:{src_port} -> {dst_ip}:{dst_port} {conn_state} {process_name}"

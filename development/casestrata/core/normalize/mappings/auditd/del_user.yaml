@@ -1,0 +1,10 @@
+schema: 1
+source: "Red Hat, Audit Record Types: DEL_USER (acct, id)"
+match: {artifact: auditd, event_code: ["DEL_USER"]}
+lane: auth
+event_type: account_deleted
+evidence: account
+fields:
+  target_account: {from: account, empty: ["(unknown)", "?"]}
+  outcome: {from: outcome}
+summary: "계정 삭제 {target_account}"

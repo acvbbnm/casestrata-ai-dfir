@@ -1,0 +1,11 @@
+schema: 1
+source: 'Carbon Black EDR raw event types: ingress.event.regmod'
+match: {artifact: carbonblack, event_code: ["ingress.event.regmod"]}
+lane: registry
+event_type: registry_set
+evidence: change
+fields:
+  registry_key: {from: path}
+attrs:
+  operation_type: {from: action, transform: str}
+summary: "레지스트리(CB) {registry_key}"

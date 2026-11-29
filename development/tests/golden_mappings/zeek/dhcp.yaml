@@ -1,0 +1,40 @@
+mapping: mappings/zeek/dhcp.yaml
+artifact: zeek
+cases:
+- name: dhcp
+  record:
+    ts: 1666430400.5
+    uid: C1
+    id.orig_h: 10.0.0.5
+    id.orig_p: 51514
+    id.resp_h: 10.0.0.7
+    id.resp_p: 445
+    _path: dhcp
+    assigned_addr: 10.0.0.50
+    mac: 00:11:22:33:44:55
+    host_name: evil
+  expect:
+    host: null
+    channel: dhcp
+    event_code: dhcp
+    lane: network
+    event_type: dhcp_lease
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 445
+      event_code: dhcp
+      event_type: dhcp_lease
+    attrs:
+      flow_uid: C1
+      interface_ip: 10.0.0.50
+      mac_address: 00:11:22:33:44:55
+      workstation: evil
+    summary: DHCP 임대 10.0.0.50 evil 00:11:22:33:44:55
+    times:
+    - - ts
+      - event
+      - 1666430400.5
+      - epoch
+    issues: []

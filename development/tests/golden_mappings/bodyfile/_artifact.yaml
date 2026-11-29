@@ -1,0 +1,96 @@
+mapping: mappings/bodyfile/_artifact.yaml
+artifact: bodyfile
+cases:
+- name: a link without a birth time
+  record:
+    kind: file
+    path: /tmp/x
+    mode: lrwxrwxrwx
+    inode: 123
+    uid: 0
+    gid: 0
+    size: 11
+    link_target: /etc/passwd
+    accessed: 1667000000000000
+    modified: 1667000001000000
+    changed: 1667000002000000
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: file
+    event_type: file_times
+    columns:
+      file_path: /tmp/x
+      event_type: file_times
+    attrs:
+      file_size: 11
+      inode: 123
+      file_mode: lrwxrwxrwx
+      uid: 0
+      gid: 0
+      target_path: /etc/passwd
+    summary: 파일 /tmp/x 모드 lrwxrwxrwx uid 0
+    times:
+    - - modified
+      - modified
+      - 1667000001000000
+      - epoch_us
+    - - changed
+      - changed
+      - 1667000002000000
+      - epoch_us
+    - - accessed
+      - accessed
+      - 1667000000000000
+      - epoch_us
+    issues: []
+- name: a file with four times
+  record:
+    kind: file
+    path: /tmp/.x/payload
+    mode: -rwxr-xr-x
+    md5: d41d8cd98f00b204e9800998ecf8427e
+    inode: 124
+    uid: 1000
+    gid: 1000
+    size: 5120
+    accessed: 1667000000500000
+    modified: 1667000001000000
+    changed: 1667000002000000
+    created: 1667000003000000
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: file
+    event_type: file_times
+    columns:
+      file_path: /tmp/.x/payload
+      event_type: file_times
+    attrs:
+      md5: d41d8cd98f00b204e9800998ecf8427e
+      file_size: 5120
+      inode: 124
+      file_mode: -rwxr-xr-x
+      uid: 1000
+      gid: 1000
+    summary: 파일 /tmp/.x/payload 모드 -rwxr-xr-x uid 1000
+    times:
+    - - created
+      - created
+      - 1667000003000000
+      - epoch_us
+    - - modified
+      - modified
+      - 1667000001000000
+      - epoch_us
+    - - changed
+      - changed
+      - 1667000002000000
+      - epoch_us
+    - - accessed
+      - accessed
+      - 1667000000500000
+      - epoch_us
+    issues: []

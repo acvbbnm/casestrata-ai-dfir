@@ -1,0 +1,14 @@
+# Browser history (core/parsers/browsers.py): Chromium's History and Firefox's places.sqlite, a
+# record per visit or download. Chromium writes WebKit times (microseconds since 1601), Firefox PRTime
+# (microseconds since 1970); both are UTC by their format.
+schema: 1
+source: 'Chromium source documentation of the History database (urls, visits, downloads, downloads_url_chains; base::Time as microseconds since 1601); Mozilla Places database documentation (moz_places, moz_historyvisits, moz_annos; PRTime)'
+artifact: browser
+lane: web
+catch_all: true
+event_code: {from: kind}
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  program: {from: browser}
+summary: "브라우저 {event_code} {program}"

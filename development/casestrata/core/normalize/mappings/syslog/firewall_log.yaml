@@ -1,0 +1,17 @@
+schema: 1
+source: 'ufw(8) logging ([UFW BLOCK], [UFW ALLOW]) and the iptables LOG target (IN= OUT= SRC= DST= PROTO= SPT= DPT=)'
+match: {artifact: syslog, event_code: ["firewall_log"]}
+lane: network
+event_type: network_connect
+evidence: network
+fields:
+  src_ip: {from: src_ip, transform: ip}
+  dst_ip: {from: dst_ip, transform: ip}
+  src_port: {from: src_port}
+  dst_port: {from: dst_port}
+  outcome: {from: outcome}
+attrs:
+  protocol: {from: protocol}
+  rule_name: {from: prefix}
+  interface_name: {from: in}
+summary: "방화벽 {rule_name} {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

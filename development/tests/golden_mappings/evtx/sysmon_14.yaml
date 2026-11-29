@@ -1,0 +1,42 @@
+mapping: mappings/evtx/sysmon_14.yaml
+artifact: evtx
+cases:
+- name: event 14
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 14
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        TargetObject: targetobject-value
+        Image: C:\x\evil.exe
+        NewName: newname-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '14'
+    lane: registry
+    event_type: registry_key_change
+    columns:
+      registry_key: targetobject-value
+      process_path: C:\x\evil.exe
+      process_name: evil.exe
+      event_code: '14'
+      event_type: registry_key_change
+    attrs:
+      record_id: 17
+      provider: p
+      message: newname-value
+    summary: 레지스트리 이름 바꿈 targetobject-value -> newname-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

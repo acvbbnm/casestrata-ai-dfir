@@ -1,0 +1,34 @@
+mapping: mappings/registry/office_mru.yaml
+artifact: registry
+cases:
+- name: a office mru
+  record:
+    hive: ntuser
+    key: \Software\Microsoft\Office\16.0\Word\File MRU
+    kind: office_mru
+    last_write: 133137663984140288
+    app: word
+    entry: C:\Users\bob\Documents\invoice.docm
+    opened: 133108822517723136
+    item: Item 1
+  expect:
+    host: null
+    channel: ntuser
+    event_code: office_mru
+    lane: file
+    event_type: recently_used
+    columns:
+      registry_key: \Software\Microsoft\Office\16.0\Word\File MRU
+      file_path: C:\Users\bob\Documents\invoice.docm
+      event_code: office_mru
+      event_type: recently_used
+    attrs:
+      list_name: word
+      entry: C:\Users\bob\Documents\invoice.docm
+    summary: 'Office 최근 파일 word: C:\Users\bob\Documents\invoice.docm'
+    times:
+    - - opened
+      - last_seen
+      - 133108822517723136
+      - filetime
+    issues: []

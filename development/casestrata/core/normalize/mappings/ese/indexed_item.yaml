@@ -1,0 +1,17 @@
+schema: 1
+source: "ESE database tables as documented for SRUM (SruDbIdMapTable; network data usage {973F5D5C-1D90-4944-BE8E-24B94231A174}: TimeStamp, AppId, UserId, BytesSent, BytesRecvd; application resource usage {D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}; network connectivity {DD6636C4-8929-4683-974E-22C046A43763}), the UAL (CLIENTS: RoleGuid, Address, AuthenticatedUserName, InsertDate, LastAccess, TotalAccesses; DNS: LastSeen, Address, HostName) and Windows Search (SystemIndex_PropertyStore System_ItemPathDisplay, System_Date*)"
+match: {artifact: ese, event_code: ["indexed_item"]}
+lane: file
+event_type: file_indexed
+evidence: presence
+time:
+  - {field: created, kind: created, format: utc}
+  - {field: modified, kind: modified, format: utc}
+  - {field: accessed, kind: accessed, format: utc}
+  - {field: gathered, kind: first_seen, format: utc}
+fields:
+  file_path: {from: path}
+  actor_account: {from: owner, transform: account}
+attrs:
+  file_size: {from: size}
+summary: "검색 색인 항목 {file_path}"

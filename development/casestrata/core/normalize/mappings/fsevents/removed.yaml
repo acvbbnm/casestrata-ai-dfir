@@ -1,0 +1,7 @@
+schema: 1
+source: 'FSEvents flag Removed (0x02000000)'
+match: {artifact: fsevents, event_code: ["removed"]}
+event_type: file_deleted
+evidence: deletion
+attack: [T1070.004]
+summary: "FSEvents 삭제 {file_path} ({fs_flags})"

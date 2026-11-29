@@ -1,0 +1,31 @@
+mapping: mappings/registry/defender_exclusion.yaml
+artifact: registry
+cases:
+- name: a defender exclusion
+  record:
+    hive: software
+    key: \Microsoft\Windows Defender\Exclusions\Paths
+    kind: defender_exclusion
+    last_write: 133137663984140288
+    list: paths
+    exclusion: C:\x
+  expect:
+    host: null
+    channel: software
+    event_code: defender_exclusion
+    lane: system
+    event_type: antivirus_changed
+    columns:
+      registry_key: \Microsoft\Windows Defender\Exclusions\Paths
+      event_code: defender_exclusion
+      event_type: antivirus_changed
+    attrs:
+      item_type: paths
+      object_name: C:\x
+    summary: Defender 예외 paths C:\x
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

@@ -1,0 +1,19 @@
+schema: 1
+source: "Microsoft, Application Error event 1000 (the crash Windows Error Reporting records): Data 0 faulting application, 1 its version, 3 faulting module, 4 module version, 6 exception code, 7 fault offset, 8 process ID (hex), 10 application path, 11 module path, 12 report ID"
+match: {artifact: evtx, channel: Application, event_code: ["1000"], provider: Application Error}
+lane: process
+event_type: application_crashed
+evidence: execution
+attack: [T1203]
+fields:
+  process_name: {from: Event.EventData.Data_0, empty: [""]}
+  process_path: {from: Event.EventData.Data_10, empty: [""]}
+  pid: {from: Event.EventData.Data_8, transform: int, empty: [""]}
+attrs:
+  file_version: {from: Event.EventData.Data_1, empty: [""]}
+  module_name: {from: Event.EventData.Data_3, empty: [""]}
+  module_path: {from: Event.EventData.Data_11, empty: [""]}
+  exception_code: {from: Event.EventData.Data_6, empty: [""]}
+  fault_offset: {from: Event.EventData.Data_7, empty: [""]}
+  report_id: {from: Event.EventData.Data_12, empty: [""]}
+summary: "프로그램 충돌 {process_name} 모듈 {module_name} 예외 {exception_code} 경로 {process_path}"

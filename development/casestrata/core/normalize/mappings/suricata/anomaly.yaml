@@ -1,0 +1,9 @@
+schema: 1
+source: 'Suricata documentation, EVE JSON Format: anomaly (type, event, layer)'
+match: {artifact: suricata, event_code: ["anomaly"]}
+event_type: network_anomaly
+evidence: detection
+attrs:
+  rule_name: {from: anomaly.event}
+  category: {from: anomaly.type}
+summary: "프로토콜 이상 {rule_name} {src_ip} -> {dst_ip}"

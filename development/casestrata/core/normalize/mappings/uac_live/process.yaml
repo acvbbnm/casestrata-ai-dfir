@@ -1,0 +1,13 @@
+schema: 1
+source: "ps(1): UID PID PPID ... CMD (ps -ef), USER PID ... COMMAND (ps aux)"
+match: {artifact: uac_live, event_code: ["process"]}
+lane: process
+event_type: process_listed
+evidence: collection_state
+fields:
+  pid: {from: pid}
+  parent_pid: {from: ppid}
+  actor_account: {from: user, transform: account}
+  command_line: {from: command_line}
+  process_name: {from: process}
+summary: "수집 때 실행 중 {process_name} pid {pid} 계정 {actor_account}: {command_line}"

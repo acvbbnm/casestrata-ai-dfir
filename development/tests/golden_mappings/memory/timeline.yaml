@@ -1,0 +1,36 @@
+mapping: mappings/memory/timeline.yaml
+artifact: memory
+cases:
+- name: a MemProcFS timeline row
+  record:
+    Time: 2022-10-22 10:11:12 UTC
+    Type: PROC
+    Action: CRE
+    PID: '4242'
+    Value32: '0'
+    Value64: '0'
+    Text: evil.exe
+    plugin: timeline
+    cs_pid: 4242
+    cs_created: '2022-10-22T10:11:12+00:00'
+    cs_text: evil.exe
+    tool: memprocfs
+  expect:
+    host: null
+    channel: memprocfs
+    event_code: timeline
+    lane: other
+    event_type: memory_timeline
+    columns:
+      pid: 4242
+      event_code: timeline
+      event_type: memory_timeline
+    attrs:
+      message: evil.exe
+    summary: MemProcFS 타임라인 evil.exe
+    times:
+    - - cs_created
+      - event
+      - '2022-10-22T10:11:12+00:00'
+      - auto
+    issues: []

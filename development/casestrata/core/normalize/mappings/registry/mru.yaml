@@ -1,0 +1,16 @@
+schema: 1
+source: 'Public descriptions of the Explorer MRU keys (RecentDocs, RunMRU, TypedPaths, WordWheelQuery, ComDlg32 OpenSave and LastVisited MRU) and MRUListEx; the key''s last write belongs to its first entry'
+match: {artifact: registry, event_code: ["mru"]}
+lane: file
+event_type: recently_used
+evidence: access
+time:
+  - {field: when, kind: last_seen, format: filetime}
+fields:
+  file_path: {from: entry}
+attrs:
+  list_name: {from: list}
+  position: {from: position}
+  entry: {from: entry}
+  extension: {from: extension}
+summary: "최근 사용 {list_name} {position}번 {entry}"

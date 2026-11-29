@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 742 276" role="img" aria-label="제어 DB: 작업 큐와 엔진 상태">
+<style>
+  .t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11.5px; font-weight: 600; fill: #14181f; }
+  .c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; fill: #334155; }
+  .k { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; font-weight: 700; fill: #14181f; }
+  .y { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #526074; }
+  .f { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #1d4ed8; }
+  .n { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.4px; fill: #526074; }
+  .h { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #14181f; }
+  .a { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #1d4ed8; }
+  .r { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #8b1d1d; }
+</style>
+<path d="M260 48 H254 V48 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="48" r="2.1" fill="#526074"/>
+<path d="M260 173 H254 V48 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="48" r="2.1" fill="#526074"/>
+<rect x="506" y="14" width="222" height="122" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 38 H728" stroke="#e2e7ef"/>
+<text x="516" y="30" class="t">engine_state</text>
+<text x="516" y="51" class="y">PK</text>
+<text x="536" y="51" class="k">id</text>
+<text x="720" y="51" text-anchor="end" class="y">integer</text>
+<text x="536" y="66" class="c">pid</text>
+<text x="720" y="66" text-anchor="end" class="y">integer</text>
+<text x="536" y="81" class="c">boot_token</text>
+<text x="720" y="81" text-anchor="end" class="y">text</text>
+<text x="536" y="96" class="c">engine_version</text>
+<text x="720" y="96" text-anchor="end" class="y">text</text>
+<text x="536" y="111" class="c">started_at</text>
+<text x="720" y="111" text-anchor="end" class="y">text</text>
+<text x="536" y="126" class="c">heartbeat_at</text>
+<text x="720" y="126" text-anchor="end" class="y">text</text>
+<rect x="14" y="14" width="222" height="242" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M14 38 H236" stroke="#e2e7ef"/>
+<text x="24" y="30" class="t">jobs</text>
+<text x="24" y="51" class="y">PK</text>
+<text x="44" y="51" class="k">job_id</text>
+<text x="228" y="51" text-anchor="end" class="y">integer</text>
+<text x="44" y="66" class="c">job_uid</text>
+<text x="228" y="66" text-anchor="end" class="y">text</text>
+<text x="44" y="81" class="c">approval_uid</text>
+<text x="228" y="81" text-anchor="end" class="y">text</text>
+<text x="44" y="96" class="c">type</text>
+<text x="228" y="96" text-anchor="end" class="y">text</text>
+<text x="44" y="111" class="c">params_json</text>
+<text x="228" y="111" text-anchor="end" class="y">text</text>
+<text x="44" y="126" class="c">requested_by</text>
+<text x="228" y="126" text-anchor="end" class="y">text</text>
+<text x="44" y="141" class="c">state</text>
+<text x="228" y="141" text-anchor="end" class="y">text</text>
+<text x="44" y="156" class="c">stage</text>
+<text x="228" y="156" text-anchor="end" class="y">text</text>
+<text x="44" y="171" class="c">cancel_requested</text>
+<text x="228" y="171" text-anchor="end" class="y">integer</text>
+<text x="44" y="186" class="c">attempts</text>
+<text x="228" y="186" text-anchor="end" class="y">integer</text>
+<text x="44" y="201" class="c">result_json</text>
+<text x="228" y="201" text-anchor="end" class="y">text</text>
+<text x="44" y="216" class="c">error_code</text>
+<text x="228" y="216" text-anchor="end" class="y">text</text>
+<text x="44" y="231" class="c">error_detail</text>
+<text x="228" y="231" text-anchor="end" class="y">text</text>
+<text x="44" y="246" class="n">외 3개 열</text>
+<rect x="260" y="14" width="222" height="107" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M260 38 H482" stroke="#e2e7ef"/>
+<text x="270" y="30" class="t">job_events</text>
+<text x="270" y="51" class="y">PK</text>
+<text x="290" y="51" class="k">job_id</text>
+<text x="474" y="51" text-anchor="end" class="f">-&gt; jobs</text>
+<text x="270" y="66" class="y">PK</text>
+<text x="290" y="66" class="k">seq</text>
+<text x="474" y="66" text-anchor="end" class="y">integer</text>
+<text x="290" y="81" class="c">at</text>
+<text x="474" y="81" text-anchor="end" class="y">text</text>
+<text x="290" y="96" class="c">level</text>
+<text x="474" y="96" text-anchor="end" class="y">text</text>
+<text x="290" y="111" class="c">message</text>
+<text x="474" y="111" text-anchor="end" class="y">text</text>
+<rect x="260" y="139" width="222" height="107" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M260 163 H482" stroke="#e2e7ef"/>
+<text x="270" y="155" class="t">inflight_streams</text>
+<text x="270" y="176" class="y">PK</text>
+<text x="290" y="176" class="k">job_id</text>
+<text x="474" y="176" text-anchor="end" class="f">-&gt; jobs</text>
+<text x="270" y="191" class="y">PK</text>
+<text x="290" y="191" class="k">lineage</text>
+<text x="474" y="191" text-anchor="end" class="y">text</text>
+<text x="290" y="206" class="c">worker_pid</text>
+<text x="474" y="206" text-anchor="end" class="y">integer</text>
+<text x="290" y="221" class="c">attempt</text>
+<text x="474" y="221" text-anchor="end" class="y">integer</text>
+<text x="290" y="236" class="c">started_at</text>
+<text x="474" y="236" text-anchor="end" class="y">text</text>
+</svg>

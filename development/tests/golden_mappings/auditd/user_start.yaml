@@ -1,0 +1,53 @@
+mapping: mappings/auditd/user_start.yaml
+artifact: auditd
+cases:
+- name: user_start
+  record:
+    node: null
+    type: USER_START
+    code: USER_START
+    ts: '1666430400.123'
+    serial: 101
+    event: 1666430400.123:101
+    data:
+      pid: '4242'
+      uid: '0'
+      auid: '1000'
+      ses: '3'
+      op: PAM:session_open
+      acct: bob
+      exe: /usr/sbin/sshd
+      hostname: 203.0.113.9
+      addr: 203.0.113.9
+      terminal: ssh
+      res: success
+    command: null
+    exe: /usr/sbin/sshd
+    account: bob
+    outcome: success
+    addr: 203.0.113.9
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: USER_START
+    lane: auth
+    event_type: session_started
+    columns:
+      target_account: bob
+      src_ip: 203.0.113.9
+      outcome: success
+      pid: 4242
+      event_code: USER_START
+      event_type: session_started
+    attrs:
+      audit_event: 1666430400.123:101
+      tty: ssh
+      workstation: 203.0.113.9
+    summary: 세션 시작 bob 출발 203.0.113.9 ssh 결과 success
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

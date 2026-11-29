@@ -1,0 +1,12 @@
+schema: 1
+source: 'UAC (tclahr/uac) live_response collectors: mount (device on mount-point type fs (options))'
+match: {artifact: uac_live, event_code: ["mount"]}
+lane: file
+event_type: mount_listed
+evidence: collection_state
+attrs:
+  device_id: {from: device}
+  mount_point: {from: mount_point}
+  fs_type: {from: fs_type}
+  mount_options: {from: options}
+summary: "수집 때 마운트 {device_id} -> {mount_point} {fs_type}"

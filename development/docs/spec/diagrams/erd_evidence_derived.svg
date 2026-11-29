@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 742 451" role="img" aria-label="증거 DB: 파생(그래프, 탐지, 남은 후보)">
+<style>
+  .t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11.5px; font-weight: 600; fill: #14181f; }
+  .c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; fill: #334155; }
+  .k { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; font-weight: 700; fill: #14181f; }
+  .y { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #526074; }
+  .f { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #1d4ed8; }
+  .n { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.4px; fill: #526074; }
+  .h { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #14181f; }
+  .a { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #1d4ed8; }
+  .r { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #8b1d1d; }
+</style>
+<path d="M260 63 H254 V48 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="48" r="2.1" fill="#526074"/>
+<path d="M260 78 H254 V48 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="48" r="2.1" fill="#526074"/>
+<path d="M506 48 H500 V48 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="48" r="2.1" fill="#526074"/>
+<path d="M260 233 H249 V173 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="173" r="2.1" fill="#526074"/>
+<path d="M506 143 H495 V218 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="218" r="2.1" fill="#526074"/>
+<rect x="14" y="14" width="222" height="107" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M14 38 H236" stroke="#e2e7ef"/>
+<text x="24" y="30" class="t">nodes</text>
+<text x="24" y="51" class="y">PK</text>
+<text x="44" y="51" class="k">node_id</text>
+<text x="228" y="51" text-anchor="end" class="y">integer</text>
+<text x="44" y="66" class="c">kind</text>
+<text x="228" y="66" text-anchor="end" class="y">text</text>
+<text x="44" y="81" class="c">key</text>
+<text x="228" y="81" text-anchor="end" class="y">text</text>
+<text x="44" y="96" class="c">display</text>
+<text x="228" y="96" text-anchor="end" class="y">text</text>
+<text x="44" y="111" class="c">props</text>
+<text x="228" y="111" text-anchor="end" class="y">text</text>
+<rect x="260" y="14" width="222" height="152" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M260 38 H482" stroke="#e2e7ef"/>
+<text x="270" y="30" class="t">edges</text>
+<text x="270" y="51" class="y">PK</text>
+<text x="290" y="51" class="k">edge_id</text>
+<text x="474" y="51" text-anchor="end" class="y">integer</text>
+<text x="270" y="66" class="y">FK</text>
+<text x="290" y="66" class="c">src</text>
+<text x="474" y="66" text-anchor="end" class="f">-&gt; nodes</text>
+<text x="270" y="81" class="y">FK</text>
+<text x="290" y="81" class="c">dst</text>
+<text x="474" y="81" text-anchor="end" class="f">-&gt; nodes</text>
+<text x="290" y="96" class="c">type</text>
+<text x="474" y="96" text-anchor="end" class="y">text</text>
+<text x="290" y="111" class="c">basis</text>
+<text x="474" y="111" text-anchor="end" class="y">text</text>
+<text x="290" y="126" class="c">first_us</text>
+<text x="474" y="126" text-anchor="end" class="y">integer</text>
+<text x="290" y="141" class="c">last_us</text>
+<text x="474" y="141" text-anchor="end" class="y">integer</text>
+<text x="290" y="156" class="c">event_count</text>
+<text x="474" y="156" text-anchor="end" class="y">integer</text>
+<rect x="506" y="14" width="222" height="62" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 38 H728" stroke="#e2e7ef"/>
+<text x="516" y="30" class="t">edge_events</text>
+<text x="516" y="51" class="y">PK</text>
+<text x="536" y="51" class="k">edge_id</text>
+<text x="720" y="51" text-anchor="end" class="f">-&gt; edges</text>
+<text x="516" y="66" class="y">PK</text>
+<text x="536" y="66" class="k">event_id</text>
+<text x="720" y="66" text-anchor="end" class="f">-&gt; events</text>
+<rect x="14" y="139" width="222" height="107" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M14 163 H236" stroke="#e2e7ef"/>
+<text x="24" y="155" class="t">rulesets</text>
+<text x="24" y="176" class="y">PK</text>
+<text x="44" y="176" class="k">ruleset_id</text>
+<text x="228" y="176" text-anchor="end" class="y">integer</text>
+<text x="44" y="191" class="c">source</text>
+<text x="228" y="191" text-anchor="end" class="y">text</text>
+<text x="44" y="206" class="c">license</text>
+<text x="228" y="206" text-anchor="end" class="y">text</text>
+<text x="44" y="221" class="c">sha256</text>
+<text x="228" y="221" text-anchor="end" class="y">blob</text>
+<text x="44" y="236" class="c">loaded_at</text>
+<text x="228" y="236" text-anchor="end" class="y">text</text>
+<rect x="260" y="184" width="222" height="152" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M260 208 H482" stroke="#e2e7ef"/>
+<text x="270" y="200" class="t">rules</text>
+<text x="270" y="221" class="y">PK</text>
+<text x="290" y="221" class="k">rule_id</text>
+<text x="474" y="221" text-anchor="end" class="y">integer</text>
+<text x="270" y="236" class="y">FK</text>
+<text x="290" y="236" class="c">ruleset_id</text>
+<text x="474" y="236" text-anchor="end" class="f">-&gt; rulesets</text>
+<text x="290" y="251" class="c">rule_uid</text>
+<text x="474" y="251" text-anchor="end" class="y">text</text>
+<text x="290" y="266" class="c">title</text>
+<text x="474" y="266" text-anchor="end" class="y">text</text>
+<text x="290" y="281" class="c">level</text>
+<text x="474" y="281" text-anchor="end" class="y">text</text>
+<text x="290" y="296" class="c">author</text>
+<text x="474" y="296" text-anchor="end" class="y">text</text>
+<text x="290" y="311" class="c">state</text>
+<text x="474" y="311" text-anchor="end" class="y">text</text>
+<text x="290" y="326" class="c">skip_reason</text>
+<text x="474" y="326" text-anchor="end" class="y">text</text>
+<rect x="506" y="94" width="222" height="92" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 118 H728" stroke="#e2e7ef"/>
+<text x="516" y="110" class="t">detections</text>
+<text x="516" y="131" class="y">PK</text>
+<text x="536" y="131" class="k">detection_id</text>
+<text x="720" y="131" text-anchor="end" class="y">integer</text>
+<text x="516" y="146" class="y">FK</text>
+<text x="536" y="146" class="c">rule_id</text>
+<text x="720" y="146" text-anchor="end" class="f">-&gt; rules</text>
+<text x="516" y="161" class="y">FK</text>
+<text x="536" y="161" class="c">event_id</text>
+<text x="720" y="161" text-anchor="end" class="f">-&gt; events</text>
+<text x="536" y="176" class="c">matched</text>
+<text x="720" y="176" text-anchor="end" class="y">text</text>
+<rect x="506" y="204" width="222" height="167" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 228 H728" stroke="#e2e7ef"/>
+<text x="516" y="220" class="t">candidates</text>
+<text x="516" y="241" class="y">PK</text>
+<text x="536" y="241" class="k">candidate_id</text>
+<text x="720" y="241" text-anchor="end" class="y">integer</text>
+<text x="536" y="256" class="c">candidate_uid</text>
+<text x="720" y="256" text-anchor="end" class="y">text</text>
+<text x="536" y="271" class="c">kind</text>
+<text x="720" y="271" text-anchor="end" class="y">text</text>
+<text x="536" y="286" class="c">target</text>
+<text x="720" y="286" text-anchor="end" class="y">text</text>
+<text x="536" y="301" class="c">why</text>
+<text x="720" y="301" text-anchor="end" class="y">text</text>
+<text x="536" y="316" class="c">score</text>
+<text x="720" y="316" text-anchor="end" class="y">real</text>
+<text x="536" y="331" class="c">first_seen_gen</text>
+<text x="720" y="331" text-anchor="end" class="y">integer</text>
+<text x="536" y="346" class="c">computed_gen</text>
+<text x="720" y="346" text-anchor="end" class="y">integer</text>
+<text x="536" y="361" class="c">active</text>
+<text x="720" y="361" text-anchor="end" class="y">integer</text>
+<rect x="14" y="264" width="222" height="167" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M14 288 H236" stroke="#e2e7ef"/>
+<text x="24" y="280" class="t">derive_runs</text>
+<text x="24" y="301" class="y">PK</text>
+<text x="44" y="301" class="k">derive_id</text>
+<text x="228" y="301" text-anchor="end" class="y">integer</text>
+<text x="44" y="316" class="c">kind</text>
+<text x="228" y="316" text-anchor="end" class="y">text</text>
+<text x="44" y="331" class="c">generation</text>
+<text x="228" y="331" text-anchor="end" class="y">integer</text>
+<text x="44" y="346" class="c">input_sha256</text>
+<text x="228" y="346" text-anchor="end" class="y">blob</text>
+<text x="44" y="361" class="c">state</text>
+<text x="228" y="361" text-anchor="end" class="y">text</text>
+<text x="44" y="376" class="c">rows_scanned</text>
+<text x="228" y="376" text-anchor="end" class="y">integer</text>
+<text x="44" y="391" class="c">rows_total</text>
+<text x="228" y="391" text-anchor="end" class="y">integer</text>
+<text x="44" y="406" class="c">started_at</text>
+<text x="228" y="406" text-anchor="end" class="y">text</text>
+<text x="44" y="421" class="c">finished_at</text>
+<text x="228" y="421" text-anchor="end" class="y">text</text>
+</svg>

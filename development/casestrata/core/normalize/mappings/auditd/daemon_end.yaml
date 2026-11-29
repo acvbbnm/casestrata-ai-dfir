@@ -1,0 +1,7 @@
+schema: 1
+source: "Red Hat, Audit Record Types: DAEMON_END, DAEMON_ABORT (the audit daemon stopped)"
+match: {artifact: auditd, event_code: ["DAEMON_END", "DAEMON_ABORT"]}
+lane: system
+event_type: logging_stopped
+evidence: log_integrity
+summary: "감사 데몬 중지 {event_code}"

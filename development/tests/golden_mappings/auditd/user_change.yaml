@@ -1,0 +1,45 @@
+mapping: mappings/auditd/user_change.yaml
+artifact: auditd
+cases:
+- name: user_chauthtok
+  record:
+    node: null
+    type: USER_CHAUTHTOK
+    code: USER_CHAUTHTOK
+    ts: '1666430400.123'
+    serial: 103
+    event: 1666430400.123:103
+    data:
+      pid: '1'
+      uid: '0'
+      op: PAM:chauthtok
+      acct: bob
+      exe: /usr/bin/passwd
+      res: success
+    command: null
+    exe: /usr/bin/passwd
+    account: bob
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: USER_CHAUTHTOK
+    lane: auth
+    event_type: account_changed
+    columns:
+      target_account: bob
+      outcome: success
+      event_code: USER_CHAUTHTOK
+      event_type: account_changed
+    attrs:
+      audit_event: 1666430400.123:103
+      operation_type: pam:chauthtok
+    summary: 계정 변경 USER_CHAUTHTOK bob pam:chauthtok 결과 success
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

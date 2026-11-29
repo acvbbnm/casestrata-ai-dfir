@@ -1,0 +1,75 @@
+mapping: mappings/evtx/taskscheduler.yaml
+artifact: evtx
+cases:
+- name: event 106, a task registered
+  record:
+    Event:
+      System:
+        Provider:
+          Name: Microsoft-Windows-TaskScheduler
+        EventID: 106
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-TaskScheduler/Operational
+        Computer: WS01.corp.example
+      EventData:
+        TaskName: \Updater
+        UserContext: CORP\bob
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-TaskScheduler/Operational
+    event_code: '106'
+    lane: system
+    event_type: scheduled_task_changed
+    columns:
+      actor_account: corp\bob
+      event_code: '106'
+      event_type: scheduled_task_changed
+    attrs:
+      record_id: 17
+      provider: Microsoft-Windows-TaskScheduler
+      task_name: \Updater
+    summary: 예약 작업 106 \Updater 계정 corp\bob
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []
+- name: event 141, a task deleted
+  record:
+    Event:
+      System:
+        Provider:
+          Name: Microsoft-Windows-TaskScheduler
+        EventID: 141
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 18
+        Channel: Microsoft-Windows-TaskScheduler/Operational
+        Computer: WS01.corp.example
+      EventData:
+        TaskName: \Updater
+        UserName: CORP\bob
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-TaskScheduler/Operational
+    event_code: '141'
+    lane: system
+    event_type: scheduled_task_changed
+    columns:
+      actor_account: corp\bob
+      event_code: '141'
+      event_type: scheduled_task_changed
+    attrs:
+      record_id: 18
+      provider: Microsoft-Windows-TaskScheduler
+      task_name: \Updater
+    summary: 예약 작업 141 \Updater 계정 corp\bob
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,9 @@
+schema: 1
+source: 'Microsoft Learn, advanced hunting schema, DeviceEvents ActionType UsbDriveMounted, PnpDeviceConnected (AdditionalFields)'
+match: {artifact: mde, channel: DeviceEvents, event_code: ["UsbDriveMounted", "PnpDeviceConnected"]}
+event_type: usb_device_connected
+evidence: device
+attrs:
+  device_id: {from: AdditionalFields, pattern: '"DeviceId":"([^"]+)"'}
+  product: {from: AdditionalFields, pattern: '"(?:ProductName|DeviceDescription)":"([^"]+)"'}
+summary: "USB 장치(MDE) {event_code} {product} {device_id}"

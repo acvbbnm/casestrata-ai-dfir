@@ -1,0 +1,55 @@
+mapping: mappings/gworkspace/suspicious.yaml
+artifact: gworkspace
+cases:
+- name: suspicious_login
+  record:
+    kind: admin#reports#activity
+    id:
+      time: '2022-10-22T10:11:12.000Z'
+      applicationName: login
+    actor:
+      email: bob@corp.example
+    ipAddress: 203.0.113.9
+    events:
+    - type: x
+      name: suspicious_login
+      parameters:
+      - name: login_type
+        value: google_password
+      - name: USER_EMAIL
+        value: alice@corp.example
+      - name: doc_title
+        value: payroll.xlsx
+    cs_param_login_type: google_password
+    cs_param_USER_EMAIL: alice@corp.example
+    cs_param_doc_title: payroll.xlsx
+    cs_time: '2022-10-22T10:11:12.000Z'
+    cs_app: login
+    cs_user: bob@corp.example
+    cs_ip: 203.0.113.9
+    cs_event: suspicious_login
+    cs_event_type: x
+    cs_events: suspicious_login
+  expect:
+    host: null
+    channel: login
+    event_code: suspicious_login
+    lane: cloud
+    event_type: security_alert
+    columns:
+      actor_account: bob@corp.example
+      src_ip: 203.0.113.9
+      event_code: suspicious_login
+      event_type: security_alert
+    attrs:
+      cloud_service: login
+      cloud_action: suspicious_login
+      message: suspicious_login
+      rule_name: suspicious_login
+    summary: Workspace 경고 suspicious_login bob@corp.example 출발 203.0.113.9
+    times:
+    - - cs_time
+      - event
+      - '2022-10-22T10:11:12.000Z'
+      - auto
+    issues: []

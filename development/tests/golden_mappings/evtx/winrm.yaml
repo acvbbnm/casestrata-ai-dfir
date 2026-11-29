@@ -1,0 +1,39 @@
+mapping: mappings/evtx/winrm.yaml
+artifact: evtx
+cases:
+- name: event 6
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 6
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-WinRM/Operational
+        Computer: WS01.corp.example
+      EventData:
+        connection: connection-value
+        Data_0: data_0-value
+        resourceUri: resourceuri-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-WinRM/Operational
+    event_code: '6'
+    lane: network
+    event_type: winrm_activity
+    columns:
+      event_code: '6'
+      event_type: winrm_activity
+    attrs:
+      record_id: 17
+      provider: p
+      message: connection-value
+    summary: WinRM 6 connection-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,39 @@
+mapping: mappings/hayabusa/sysmon_channel.yaml
+artifact: hayabusa
+cases:
+- name: the full channel name
+  record:
+    Timestamp: '2026-11-21 18:00:02.000 +09:00'
+    RuleTitle: Mimikatz Use
+    Level: critical
+    Computer: WS01.corp.example
+    Channel: Microsoft-Windows-Sysmon/Operational
+    EventID: '1'
+    RecordID: '88'
+    Details: 'Cmdline: mimikatz.exe "sekurlsa::logonpasswords"
+
+      Path: C:\\t\\m.exe'
+    ExtraFieldInfo: '-'
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '1'
+    lane: process
+    event_type: tool_detection
+    columns:
+      event_code: '1'
+      event_type: tool_detection
+    attrs:
+      rule_name: Mimikatz Use
+      severity: critical
+      record_id: 88
+      message: 'Cmdline: mimikatz.exe "sekurlsa::logonpasswords"
+
+        Path: C:\\t\\m.exe'
+    summary: Hayabusa critical Mimikatz Use (Microsoft-Windows-Sysmon/Operational 1)
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21 18:00:02.000 +09:00'
+      - auto
+    issues: []

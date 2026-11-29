@@ -1,0 +1,16 @@
+# UAC live response command results (core/parsers/linux_more.py): the state at collection time. The
+# time and the host come from UAC's output name (uac-<host>-<os>-<YYYYmmddHHMMSS>), in the collector's
+# local time.
+schema: 1
+source: "UAC (tclahr/uac) live_response collectors (ps, ss, netstat, lsof, who, w, last) and its output file name uac-<hostname>-<os>-<timestamp>"
+artifact: uac_live
+lane: system
+catch_all: true
+host: {from: host}
+channel: {from: command}
+event_code: {from: kind}
+time:
+  - {field: collected_at, kind: collected, format: auto}
+attrs:
+  message: {from: text}
+summary: "{channel} {message}"

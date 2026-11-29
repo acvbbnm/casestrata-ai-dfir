@@ -1,0 +1,14 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): EvtxECmd (TimeCreated, EventId, Channel, Computer, UserName, RemoteHost, MapDescription, RecordNumber)"
+match: {artifact: ezt, channel: EvtxECmd}
+lane: system
+event_type: tool_event_log
+evidence: other
+time:
+  - {field: TimeCreated, kind: event, format: utc}
+fields:
+  actor_account: {from: UserName}
+attrs:
+  message: {from: MapDescription}
+  record_id: {from: RecordNumber}
+summary: "EvtxECmd {event_code} {message}"

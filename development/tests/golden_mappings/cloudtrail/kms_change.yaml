@@ -1,0 +1,39 @@
+mapping: mappings/cloudtrail/kms_change.yaml
+artifact: cloudtrail
+cases:
+- name: ScheduleKeyDeletion
+  record:
+    eventTime: '2022-10-22T10:11:12Z'
+    eventSource: x.amazonaws.com
+    eventName: ScheduleKeyDeletion
+    awsRegion: us-east-1
+    sourceIPAddress: 203.0.113.9
+    userIdentity:
+      arn: arn:aws:iam::111122223333:user/eve
+    recipientAccountId: '111122223333'
+    requestParameters:
+      keyId: k1
+  expect:
+    host: '111122223333'
+    channel: us-east-1
+    event_code: ScheduleKeyDeletion
+    lane: cloud
+    event_type: cloud_key_changed
+    columns:
+      actor_account: arn:aws:iam::111122223333:user/eve
+      src_ip: 203.0.113.9
+      event_code: ScheduleKeyDeletion
+      event_type: cloud_key_changed
+    attrs:
+      cloud_service: x.amazonaws.com
+      cloud_action: schedulekeydeletion
+      cloud_region: us-east-1
+      object_name: k1
+    summary: KMS 키 변경 schedulekeydeletion k1 수행 arn:aws:iam::111122223333:user/eve
+      출발 203.0.113.9
+    times:
+    - - eventTime
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

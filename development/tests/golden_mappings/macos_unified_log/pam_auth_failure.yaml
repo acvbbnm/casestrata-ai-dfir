@@ -1,0 +1,43 @@
+mapping: mappings/macos_unified_log/pam_auth_failure.yaml
+artifact: macos_unified_log
+cases:
+- name: pam failure
+  record:
+    kind: entry
+    process: /usr/bin/sudo
+    program: sudo
+    message: 'pam_unix(sudo:auth): authentication failure; logname=bob uid=501 euid=0
+      tty=/dev/ttys000 ruser=bob rhost=  user=bob'
+    pid: 4242
+    level: Default
+    entry_type: logEvent
+    ts: '2022-10-22T10:11:12.345678+09:00'
+    event: pam_auth_failure
+    user: bob
+    service: sudo
+  expect:
+    host: null
+    channel: ''
+    event_code: pam_auth_failure
+    lane: auth
+    event_type: logon
+    columns:
+      process_path: /usr/bin/sudo
+      process_name: sudo
+      pid: 4242
+      target_account: bob
+      outcome: failure
+      event_code: pam_auth_failure
+      event_type: logon
+    attrs:
+      severity: default
+      message: 'pam_unix(sudo:auth): authentication failure; logname=bob uid=501 euid=0
+        tty=/dev/ttys000 ruser=bob rhost=  user=bob'
+      logon_process: sudo
+    summary: 인증 실패 bob 출발 -
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12.345678+09:00'
+      - auto
+    issues: []

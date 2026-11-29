@@ -1,0 +1,12 @@
+schema: 1
+source: 'UAC (tclahr/uac) live_response collectors: ip addr (interface lines, inet and inet6 addresses, link/ether)'
+match: {artifact: uac_live, event_code: ["interface"]}
+lane: network
+event_type: interface_listed
+evidence: collection_state
+attrs:
+  interface_name: {from: interface}
+  interface_ip: {from: ip}
+  ip_prefix: {from: prefix}
+  mac_address: {from: mac}
+summary: "수집 때 인터페이스 {interface_name} {interface_ip}/{ip_prefix} {mac_address}"

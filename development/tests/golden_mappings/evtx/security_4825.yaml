@@ -1,0 +1,43 @@
+mapping: mappings/evtx/security_4825.yaml
+artifact: evtx
+cases:
+- name: event 4825
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4825
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        AccountName: eve
+        ClientAddress: 203.0.113.9
+        LogonID: logonid-value
+        AccountDomain: CORP
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4825'
+    lane: auth
+    event_type: remote_logon
+    columns:
+      target_account: corp\eve
+      src_ip: 203.0.113.9
+      session_id: logonid-value
+      outcome: failure
+      event_code: '4825'
+      event_type: remote_logon
+    attrs:
+      record_id: 17
+      provider: p
+    summary: 원격 데스크톱 거부 corp\eve 출발 203.0.113.9
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

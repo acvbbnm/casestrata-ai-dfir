@@ -1,0 +1,12 @@
+schema: 1
+source: "Microsoft Learn, 4964(S): Special groups have been assigned to a new logon"
+match: {artifact: evtx, channel: 'Security', event_code: ['4964']}
+lane: auth
+event_type: special_privileges
+evidence: logon
+fields:
+  target_account: {from: [Event.EventData.TargetDomainName, Event.EventData.TargetUserName], transform: account_join}
+  session_id: {from: Event.EventData.TargetLogonId}
+attrs:
+  group_sid: {from: Event.EventData.SidList}
+summary: "특수 그룹 로그온 {target_account}"

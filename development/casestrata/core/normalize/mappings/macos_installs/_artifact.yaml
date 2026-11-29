@@ -1,0 +1,15 @@
+schema: 1
+source: 'macOS /Library/Receipts/InstallHistory.plist: an array of date, displayName, displayVersion, packageIdentifiers, processName'
+artifact: macos_installs
+lane: system
+event_type: package_changed
+evidence: configuration
+time:
+  - {field: time, kind: event, format: auto}
+attrs:
+  package: {from: package}
+  package_version: {from: version}
+  package_action: {const: install}
+  program: {from: process}
+  message: {from: identifiers}
+summary: "설치 {package} {package_version} ({program})"

@@ -1,0 +1,35 @@
+mapping: mappings/registry/amcache_app.yaml
+artifact: registry
+cases:
+- name: an installed application
+  record:
+    hive: amcache
+    key: \ControlSet001\X
+    kind: amcache_app
+    last_write: 133000000000000000
+    program: AnyDesk
+    publisher: philandro
+    version: '7.0'
+    install_date: 03/02/2022 15:09:30
+  expect:
+    host: null
+    channel: amcache
+    event_code: amcache_app
+    lane: system
+    event_type: program_installed
+    columns:
+      registry_key: \ControlSet001\X
+      event_code: amcache_app
+      event_type: program_installed
+    attrs:
+      program: anydesk
+      publisher: philandro
+      file_version: '7.0'
+      install_date: 03/02/2022 15:09:30
+    summary: Amcache 설치 프로그램 anydesk
+    times:
+    - - last_write
+      - first_seen
+      - 133000000000000000
+      - filetime
+    issues: []

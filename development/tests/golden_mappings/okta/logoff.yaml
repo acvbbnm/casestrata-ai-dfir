@@ -1,0 +1,47 @@
+mapping: mappings/okta/logoff.yaml
+artifact: okta
+cases:
+- name: user.session.end
+  record:
+    uuid: u1
+    published: '2022-10-22T10:11:12.345Z'
+    eventType: user.session.end
+    actor:
+      alternateId: bob@corp.example
+    client:
+      ipAddress: 203.0.113.9
+    outcome:
+      result: SUCCESS
+    displayMessage: user.session.end
+    target:
+    - alternateId: alice@corp.example
+      type: User
+    cs_user: bob@corp.example
+    cs_ip: 203.0.113.9
+    cs_user_agent: null
+    cs_outcome: success
+    cs_reason: null
+    cs_target: alice@corp.example
+    cs_target_type: User
+  expect:
+    host: null
+    channel: ''
+    event_code: user.session.end
+    lane: auth
+    event_type: logoff
+    columns:
+      actor_account: bob@corp.example
+      src_ip: 203.0.113.9
+      outcome: success
+      target_account: alice@corp.example
+      event_code: user.session.end
+      event_type: logoff
+    attrs:
+      message: user.session.end
+    summary: Okta 로그아웃 bob@corp.example
+    times:
+    - - published
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

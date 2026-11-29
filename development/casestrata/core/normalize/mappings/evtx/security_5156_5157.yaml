@@ -1,0 +1,19 @@
+schema: 1
+source: "Microsoft Learn, 5156(S): The Windows Filtering Platform has permitted a connection; 5157(F): blocked a connection"
+match: {artifact: evtx, channel: 'Security', event_code: ['5156', '5157']}
+lane: network
+event_type: network_connect
+evidence: network
+fields:
+  pid: {from: Event.EventData.ProcessID}
+  process_path: {from: Event.EventData.Application}
+  process_name: {from: Event.EventData.Application, transform: basename}
+  src_ip: {from: Event.EventData.SourceAddress, transform: ip}
+  src_port: {from: Event.EventData.SourcePort}
+  dst_ip: {from: Event.EventData.DestAddress, transform: ip}
+  dst_port: {from: Event.EventData.DestPort}
+  outcome: {from: Event.System.EventID, map: {"5156": success, "5157": failure}}
+attrs:
+  protocol: {from: Event.EventData.Protocol}
+  initiated: {from: Event.EventData.Direction}
+summary: "WFP 연결 {event_code} {process_name} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

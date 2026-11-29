@@ -1,0 +1,38 @@
+mapping: mappings/linux_tz/_artifact.yaml
+artifact: linux_tz
+cases:
+- name: with the host's name
+  record:
+    time_zone: Asia/Seoul
+    kind: time_zone
+    host: web-01
+  expect:
+    host: web-01
+    channel: ''
+    event_code: null
+    lane: system
+    event_type: host_time_zone
+    columns:
+      event_type: host_time_zone
+    attrs:
+      time_zone: Asia/Seoul
+    summary: 호스트 시간대 Asia/Seoul
+    times: []
+    issues: []
+- name: without one
+  record:
+    time_zone: Europe/Berlin
+    kind: time_zone
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: system
+    event_type: host_time_zone
+    columns:
+      event_type: host_time_zone
+    attrs:
+      time_zone: Europe/Berlin
+    summary: 호스트 시간대 Europe/Berlin
+    times: []
+    issues: []

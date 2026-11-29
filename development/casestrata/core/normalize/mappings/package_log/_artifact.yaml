@@ -1,0 +1,14 @@
+# Package manager logs (core/parsers/linux_more.py): dpkg.log, apt's history.log, yum.log, dnf.log.
+# Times are written in the host's local time without a zone (dnf writes its offset; yum no year).
+schema: 1
+source: "dpkg(1) log file format (YYYY-MM-DD HH:MM:SS action package version); apt history.log (Start-Date, Commandline, Requested-By, Install/Upgrade/Remove); yum.conf(5) logfile; dnf.conf(5) logdir"
+artifact: package_log
+lane: system
+catch_all: true
+channel: {from: log}
+event_code: {from: code}
+time:
+  - {field: ts, kind: event, format: auto}
+attrs:
+  message: {from: text}
+summary: "{channel} {message}"

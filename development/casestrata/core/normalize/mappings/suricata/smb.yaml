@@ -1,0 +1,13 @@
+schema: 1
+source: 'Suricata documentation, EVE JSON Format: smb (command, filename, share, ntlmssp.user)'
+match: {artifact: suricata, event_code: ["smb"]}
+lane: file
+event_type: smb_file_access
+evidence: access
+fields:
+  file_path: {from: smb.filename}
+  target_account: {from: smb.ntlmssp.user}
+attrs:
+  operation_type: {from: smb.command}
+  share_name: {from: smb.share}
+summary: "SMB {operation_type} {share_name} {file_path} {target_account}"

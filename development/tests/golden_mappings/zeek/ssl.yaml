@@ -1,0 +1,37 @@
+mapping: mappings/zeek/ssl.yaml
+artifact: zeek
+cases:
+- name: JSON ssl.log
+  record:
+    ts: 1795251602.25
+    uid: Cx4
+    id.orig_h: 10.0.0.5
+    id.orig_p: 49154
+    id.resp_h: 198.51.100.9
+    id.resp_p: 443
+    version: TLSv13
+    server_name: c2.example
+    _path: ssl
+  expect:
+    host: null
+    channel: ssl
+    event_code: ssl
+    lane: network
+    event_type: tls_handshake
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49154
+      dst_ip: 198.51.100.9
+      dst_port: 443
+      domain: c2.example
+      event_code: ssl
+      event_type: tls_handshake
+    attrs:
+      flow_uid: Cx4
+    summary: TLS c2.example 출발 10.0.0.5
+    times:
+    - - ts
+      - event
+      - 1795251602.25
+      - epoch
+    issues: []

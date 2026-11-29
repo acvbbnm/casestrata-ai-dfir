@@ -1,0 +1,26 @@
+mapping: mappings/mplog/scan.yaml
+artifact: mplog
+cases:
+- name: scan
+  record:
+    kind: scan
+    time: '2022-10-22T10:11:14.000Z'
+    message: 'Scan Start: Quick Scan'
+  expect:
+    host: null
+    channel: ''
+    event_code: scan
+    lane: system
+    event_type: antivirus_scan
+    columns:
+      event_code: scan
+      event_type: antivirus_scan
+    attrs:
+      message: 'Scan Start: Quick Scan'
+    summary: 'Defender 검사 Scan Start: Quick Scan'
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:11:14.000Z'
+      - auto
+    issues: []

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-label="인터페이스별 요청과 응답">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="20.0" y="20.0" width="150.0" height="82.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="30.0" y="38.0" class="ta" text-anchor="start">HTTP (뷰어)</text>
+<text x="30.0" y="52.4" class="s" text-anchor="start">브라우저</text>
+<rect x="220.0" y="20.0" width="330.0" height="82.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="230.0" y="38.0" class="t" text-anchor="start">요청</text>
+<text x="230.0" y="52.4" class="s" text-anchor="start">GET /api/… ?filter=</text>
+<text x="230.0" y="66.8" class="s" text-anchor="start">X-CS-Unlock 토큰, If-Match: view_digest</text>
+<rect x="600.0" y="20.0" width="340.0" height="82.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="610.0" y="38.0" class="t" text-anchor="start">응답</text>
+<text x="610.0" y="52.4" class="s" text-anchor="start">봉투: rows·total·total_kind·completeness·generation</text>
+<text x="610.0" y="66.8" class="s" text-anchor="start">에러: {code, message, retryable, detail}</text>
+<path d="M170.0 50.0 L220.0 50.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M550.0 50.0 L600.0 50.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M600.0 76.0 L170.0 76.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="20.0" y="122.0" width="150.0" height="82.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="30.0" y="140.0" class="t" text-anchor="start">MCP (stdio)</text>
+<text x="30.0" y="154.4" class="s" text-anchor="start">AI 클라이언트</text>
+<rect x="220.0" y="122.0" width="330.0" height="82.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="230.0" y="140.0" class="t" text-anchor="start">요청</text>
+<text x="230.0" y="154.4" class="s" text-anchor="start">tools/call {name, arguments, from, because}</text>
+<text x="230.0" y="168.8" class="s" text-anchor="start">한 줄에 JSON-RPC 하나</text>
+<rect x="600.0" y="122.0" width="340.0" height="82.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="610.0" y="140.0" class="t" text-anchor="start">응답</text>
+<text x="610.0" y="154.4" class="s" text-anchor="start">content[0].text = JSON, untrusted_evidence: true</text>
+<text x="610.0" y="168.8" class="s" text-anchor="start">isError: true + 같은 에러 본문</text>
+<path d="M170.0 152.0 L220.0 152.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M550.0 152.0 L600.0 152.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M600.0 178.0 L170.0 178.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="20.0" y="224.0" width="150.0" height="82.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="30.0" y="242.0" class="t" text-anchor="start">CLI</text>
+<text x="30.0" y="256.4" class="s" text-anchor="start">분석가 터미널</text>
+<rect x="220.0" y="224.0" width="330.0" height="82.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="230.0" y="242.0" class="t" text-anchor="start">요청</text>
+<text x="230.0" y="256.4" class="s" text-anchor="start">casestrata &lt;명령&gt; CASE …</text>
+<text x="230.0" y="270.8" class="s" text-anchor="start">암호구는 getpass나 표준 입력 첫 줄</text>
+<rect x="600.0" y="224.0" width="340.0" height="82.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="610.0" y="242.0" class="t" text-anchor="start">응답</text>
+<text x="610.0" y="256.4" class="s" text-anchor="start">표준 출력: 탭 구분 줄 또는 JSON</text>
+<text x="610.0" y="270.8" class="s" text-anchor="start">종료 코드 0·1·2·3</text>
+<path d="M170.0 254.0 L220.0 254.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M550.0 254.0 L600.0 254.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M600.0 280.0 L170.0 280.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+</svg>

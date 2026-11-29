@@ -1,0 +1,29 @@
+mapping: mappings/lastlog/_artifact.yaml
+artifact: lastlog
+cases:
+- name: the last login of uid 1000
+  record:
+    code: last_login
+    uid: 1000
+    time: 1667000000
+    tty: pts/1
+    remote: 203.0.113.9
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: auth
+    event_type: last_logon
+    columns:
+      event_type: last_logon
+    attrs:
+      uid: 1000
+      tty: pts/1
+      workstation: 203.0.113.9
+    summary: 마지막 로그온 uid 1000 pts/1 출발 203.0.113.9
+    times:
+    - - time
+      - last_seen
+      - 1667000000
+      - epoch
+    issues: []

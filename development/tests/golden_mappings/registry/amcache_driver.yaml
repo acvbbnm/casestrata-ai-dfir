@@ -1,0 +1,35 @@
+mapping: mappings/registry/amcache_driver.yaml
+artifact: registry
+cases:
+- name: a driver
+  record:
+    hive: amcache
+    key: \ControlSet001\X
+    kind: amcache_driver
+    last_write: 133000000000000000
+    path: c:\windows\system32\drivers\evil.sys
+    sha1: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    name: evil
+    signed: '0'
+  expect:
+    host: null
+    channel: amcache
+    event_code: amcache_driver
+    lane: system
+    event_type: driver_seen
+    columns:
+      registry_key: \ControlSet001\X
+      file_path: c:\windows\system32\drivers\evil.sys
+      event_code: amcache_driver
+      event_type: driver_seen
+    attrs:
+      sha1: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      service_name: evil
+      signed_driver: '0'
+    summary: Amcache 드라이버 c:\windows\system32\drivers\evil.sys SHA-1 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    times:
+    - - last_write
+      - first_seen
+      - 133000000000000000
+      - filetime
+    issues: []

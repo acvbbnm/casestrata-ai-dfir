@@ -1,0 +1,21 @@
+mapping: mappings/setupapi/_artifact.yaml
+artifact: setupapi
+cases:
+- name: another line
+  record:
+    kind: line
+    text: '     ump: Creating Install Process'
+  expect:
+    host: null
+    channel: ''
+    event_code: line
+    lane: system
+    event_type: null
+    columns:
+      event_code: line
+    attrs:
+      message: 'ump: Creating Install Process'
+    summary: 'setupapi ump: Creating Install Process'
+    times: []
+    issues:
+    - no_mapping:line

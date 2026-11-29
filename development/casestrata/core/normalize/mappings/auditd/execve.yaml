@@ -1,0 +1,13 @@
+schema: 1
+source: "Red Hat, Audit Record Types: SYSCALL (exe, comm, pid, ppid; execve by its arch and syscall number), EXECVE (argc, a0..an); Linux system call tables"
+match: {artifact: auditd, event_code: ["SYSCALL_EXECVE", "EXECVE"]}
+lane: process
+event_type: process_start
+evidence: execution
+fields:
+  process_path: {from: exe}
+  process_name: {from: data.comm}
+  command_line: {from: command}
+  pid: {from: data.pid}
+  parent_pid: {from: data.ppid}
+summary: "프로그램 실행(auditd) {process_path} {command_line}"

@@ -1,0 +1,43 @@
+mapping: mappings/auditd/anomaly.yaml
+artifact: auditd
+cases:
+- name: anom_promiscuous
+  record:
+    node: null
+    type: ANOM_PROMISCUOUS
+    code: ANOM_PROMISCUOUS
+    ts: '1666430400.123'
+    serial: 107
+    event: 1666430400.123:107
+    data:
+      dev: eth0
+      prom: '256'
+      old_prom: '0'
+      auid: '1000'
+      uid: '0'
+      gid: '0'
+      ses: '3'
+    command: null
+    exe: null
+    account: null
+    outcome: null
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: ANOM_PROMISCUOUS
+    lane: system
+    event_type: anomaly_reported
+    columns:
+      event_code: ANOM_PROMISCUOUS
+      event_type: anomaly_reported
+    attrs:
+      audit_event: 1666430400.123:107
+    summary: 감사 이상 ANOM_PROMISCUOUS -
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

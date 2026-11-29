@@ -1,0 +1,46 @@
+mapping: mappings/evtx/sysmon_image_load.yaml
+artifact: evtx
+cases:
+- name: event 6
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 6
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Image: C:\x\evil.exe
+        ImageLoaded: C:\x\evil.dll
+        Signed: 'false'
+        Hashes: SHA256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '6'
+    lane: process
+    event_type: image_loaded
+    columns:
+      process_path: C:\x\evil.exe
+      process_name: evil.exe
+      file_path: C:\x\evil.dll
+      file_hash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      event_code: '6'
+      event_type: image_loaded
+    attrs:
+      record_id: 17
+      provider: p
+      image_loaded: C:\x\evil.dll
+      signed: 'false'
+      hashes: SHA256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    summary: 모듈 적재 C:\x\evil.dll 프로세스 evil.exe 서명 false
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

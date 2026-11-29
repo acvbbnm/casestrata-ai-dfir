@@ -1,0 +1,39 @@
+mapping: mappings/registry/amcache_file.yaml
+artifact: registry
+cases:
+- name: a file Amcache saw
+  record:
+    hive: amcache
+    key: \ControlSet001\X
+    kind: amcache_file
+    last_write: 133000000000000000
+    path: c:\users\bob\evil.exe
+    sha1: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    size: 4096
+    publisher: Evil Corp
+    version: '1.0'
+  expect:
+    host: null
+    channel: amcache
+    event_code: amcache_file
+    lane: file
+    event_type: file_seen
+    columns:
+      registry_key: \ControlSet001\X
+      file_path: c:\users\bob\evil.exe
+      process_name: evil.exe
+      event_code: amcache_file
+      event_type: file_seen
+    attrs:
+      sha1: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      file_size: 4096
+      publisher: Evil Corp
+      file_version: '1.0'
+    summary: Amcache 파일 c:\users\bob\evil.exe SHA-1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa(존재
+      증거, 실행 증거 아님)
+    times:
+    - - last_write
+      - first_seen
+      - 133000000000000000
+      - filetime
+    issues: []

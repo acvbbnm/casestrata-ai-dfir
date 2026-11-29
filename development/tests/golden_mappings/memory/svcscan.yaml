@@ -1,0 +1,39 @@
+mapping: mappings/memory/svcscan.yaml
+artifact: memory
+cases:
+- name: a service in memory
+  record:
+    Offset: 1
+    Order: 1
+    PID: 812
+    Start: SERVICE_AUTO_START
+    State: SERVICE_RUNNING
+    Type: SERVICE_WIN32_OWN_PROCESS
+    Name: evilsvc
+    Display: Evil
+    Binary: C:\x\evil.exe
+    TreeDepth: 0
+    plugin: svcscan
+    cs_pid: 812
+    cs_name: evilsvc
+    cs_service: evilsvc
+    cs_binary: C:\x\evil.exe
+    cs_state: SERVICE_RUNNING
+    tool: volatility
+  expect:
+    host: null
+    channel: volatility
+    event_code: svcscan
+    lane: system
+    event_type: service_listed
+    columns:
+      pid: 812
+      event_code: svcscan
+      event_type: service_listed
+    attrs:
+      service_name: evilsvc
+      service_path: C:\x\evil.exe
+      status: service_running
+    summary: '메모리의 서비스 evilsvc service_running: C:\x\evil.exe'
+    times: []
+    issues: []

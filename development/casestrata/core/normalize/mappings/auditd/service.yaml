@@ -1,0 +1,10 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: SERVICE_START, SERVICE_STOP (systemd unit=)'
+match: {artifact: auditd, event_code: ["SERVICE_START", "SERVICE_STOP"]}
+event_type: service_state_changed
+evidence: other
+fields:
+  outcome: {from: outcome}
+attrs:
+  service_name: {from: data.unit}
+summary: "서비스 {event_code} {service_name} 결과 {outcome}"

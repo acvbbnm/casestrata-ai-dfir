@@ -1,0 +1,39 @@
+mapping: mappings/registry/service.yaml
+artifact: registry
+cases:
+- name: a service
+  record:
+    hive: system
+    key: \ControlSet001\X
+    kind: service
+    last_write: 133000000000000000
+    service: EvilSvc
+    image_path: '%SystemRoot%\System32\svchost.exe -k netsvcs'
+    start: 2
+    service_type: 32
+    account: LocalSystem
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: service
+    lane: system
+    event_type: service_configured
+    columns:
+      registry_key: \ControlSet001\X
+      process_path: '%SystemRoot%\System32\svchost.exe -k netsvcs'
+      actor_account: localsystem
+      event_code: service
+      event_type: service_configured
+    attrs:
+      service_name: EvilSvc
+      service_path: '%SystemRoot%\System32\svchost.exe -k netsvcs'
+      service_type: '32'
+      start_type: '2'
+    summary: 서비스 EvilSvc 실행 파일 %SystemRoot%\System32\svchost.exe -k netsvcs 시작 2
+    times:
+    - - last_write
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []

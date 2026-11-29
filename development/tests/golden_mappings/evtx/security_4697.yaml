@@ -1,0 +1,50 @@
+mapping: mappings/evtx/security_4697.yaml
+artifact: evtx
+cases:
+- name: event 4697
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4697
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        ServiceName: servicename-value
+        ServiceType: servicetype-value
+        SubjectDomainName: CORP
+        ServiceStartType: servicestarttype-value
+        SubjectUserSid: S-1-5-21-1-2-3-1001
+        SubjectUserName: bob
+        SubjectLogonId: '0x3e7'
+        ServiceFileName: servicefilename-value
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4697'
+    lane: system
+    event_type: service_installed
+    columns:
+      actor_account: corp\bob
+      session_id: '0x3e7'
+      event_code: '4697'
+      event_type: service_installed
+    attrs:
+      record_id: 17
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-1001
+      service_name: servicename-value
+      service_path: servicefilename-value
+      service_type: servicetype-value
+      start_type: servicestarttype-value
+    summary: 서비스 설치(보안 로그) servicename-value servicefilename-value 계정 corp\bob
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

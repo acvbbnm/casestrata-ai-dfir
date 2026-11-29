@@ -1,0 +1,43 @@
+mapping: mappings/evtx/bits_job.yaml
+artifact: evtx
+cases:
+- name: event 3
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 3
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Bits-Client/Operational
+        Computer: WS01.corp.example
+      EventData:
+        processPath: processpath-value
+        jobId: jobid-value
+        jobTitle: jobtitle-value
+        jobOwner: jobowner-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Bits-Client/Operational
+    event_code: '3'
+    lane: network
+    event_type: file_transfer
+    columns:
+      process_path: processpath-value
+      actor_account: jobowner-value
+      event_code: '3'
+      event_type: file_transfer
+    attrs:
+      record_id: 17
+      provider: p
+      task_name: jobtitle-value
+      task_id: jobid-value
+    summary: BITS 작업 3 jobtitle-value processpath-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

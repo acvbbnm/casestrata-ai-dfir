@@ -1,0 +1,46 @@
+mapping: mappings/evtx/security_task.yaml
+artifact: evtx
+cases:
+- name: event 4698
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4698
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectUserSid: S-1-5-21-1-1001
+        SubjectUserName: bob
+        SubjectDomainName: CORP
+        SubjectLogonId: '0x3e7'
+        TaskName: \Updater
+        TaskContent: <Task/>
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4698'
+    lane: system
+    event_type: scheduled_task_changed
+    columns:
+      actor_account: corp\bob
+      session_id: '0x3e7'
+      event_code: '4698'
+      event_type: scheduled_task_changed
+    attrs:
+      record_id: 17
+      provider: p
+      actor_sid: s-1-5-21-1-1001
+      task_name: \Updater
+      task_content: <Task/>
+    summary: 예약 작업 4698 \Updater 계정 corp\bob
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

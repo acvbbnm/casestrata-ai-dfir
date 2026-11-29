@@ -1,0 +1,86 @@
+# What a KAPE collection with the !SANS_Triage and KapeTriage targets holds (EricZimmerman/KapeFiles,
+# MIT: the target files' Path and FileMask), as the files sit under the collection's root: the drive
+# letter is a folder, NTFS metadata files keep their names, and an ADS is written as <file>%3A<stream>.
+# One file per kind is enough: the test asks which entry of the baseline table each one is.
+# Written from the target files' contents as known on 2026-11-29; check against the repository when
+# a target changes.
+2026-11-22T101010_ConsoleLog.txt
+2026-11-22T101010_CopyLog.csv
+2026-11-22T101010_SkipLog.csv
+C/$MFT
+C/$LogFile
+C/$Boot
+C/$Secure%3A$SDS
+C/$Extend/$UsnJrnl%3A$J
+C/$Extend/$UsnJrnl%3A$Max
+C/Windows/System32/config/SYSTEM
+C/Windows/System32/config/SYSTEM.LOG1
+C/Windows/System32/config/SYSTEM.LOG2
+C/Windows/System32/config/SOFTWARE
+C/Windows/System32/config/SAM
+C/Windows/System32/config/SECURITY
+C/Windows/System32/config/DEFAULT
+C/Windows/System32/config/RegBack/SYSTEM
+C/Windows/System32/config/systemprofile/NTUSER.DAT
+C/Users/bob/NTUSER.DAT
+C/Users/bob/NTUSER.DAT.LOG1
+C/Users/bob/AppData/Local/Microsoft/Windows/UsrClass.dat
+C/Users/bob/AppData/Local/Microsoft/Windows/UsrClass.dat.LOG1
+C/Windows/AppCompat/Programs/Amcache.hve
+C/Windows/AppCompat/Programs/Amcache.hve.LOG1
+C/Windows/AppCompat/Programs/RecentFileCache.bcf
+C/Windows/appcompat/pca/PcaAppLaunchDic.txt
+C/Windows/appcompat/pca/PcaGeneralDb0.txt
+C/Windows/Prefetch/CMD.EXE-0BD30981.pf
+C/Windows/System32/winevt/Logs/Security.evtx
+C/Windows/System32/winevt/Logs/System.evtx
+C/Windows/System32/winevt/Logs/Microsoft-Windows-PowerShell%4Operational.evtx
+C/Windows/System32/winevt/Logs/Microsoft-Windows-TaskScheduler%4Operational.evtx
+C/Users/bob/AppData/Roaming/Microsoft/Windows/Recent/secret.docx.lnk
+C/Users/bob/AppData/Roaming/Microsoft/Windows/Recent/AutomaticDestinations/5f7b5f1e01b83767.automaticDestinations-ms
+C/Users/bob/AppData/Roaming/Microsoft/Windows/Recent/CustomDestinations/28c8b86deab549a1.customDestinations-ms
+C/Users/bob/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/updater.lnk
+C/$Recycle.Bin/S-1-5-21-1-2-3-1001/$IABC123.zip
+C/$Recycle.Bin/S-1-5-21-1-2-3-1001/$RABC123.zip
+C/Windows/System32/Tasks/Updater
+C/Windows/Tasks/At1.job
+C/Windows/System32/wbem/Repository/OBJECTS.DATA
+C/Windows/System32/wbem/Repository/INDEX.BTR
+C/Windows/System32/wbem/Repository/MAPPING1.MAP
+C/Users/bob/AppData/Roaming/Microsoft/Windows/PowerShell/PSReadLine/ConsoleHost_history.txt
+C/Windows/INF/setupapi.dev.log
+C/ProgramData/Microsoft/Windows/WER/ReportArchive/AppCrash_evil.exe_1/Report.wer
+C/inetpub/logs/LogFiles/W3SVC1/u_ex261122.log
+C/ProgramData/Microsoft/Windows Defender/Support/MPLog-20261101-000000.log
+C/ProgramData/Microsoft/Windows Defender/Scans/History/Service/DetectionHistory/02/7A2C5B5C-1111-2222-3333-444455556666
+C/ProgramData/Microsoft/Windows Defender/Quarantine/Entries/{1A2B3C4D-1111-2222-3333-444455556666}
+C/Windows/System32/sru/SRUDB.dat
+C/Windows/System32/sru/SRU.log
+C/Windows/System32/LogFiles/Sum/Current.mdb
+C/ProgramData/Microsoft/Search/Data/Applications/Windows/Windows.edb
+C/Users/bob/AppData/Local/ConnectedDevicesPlatform/L.bob/ActivitiesCache.db
+C/Users/bob/AppData/Local/Google/Chrome/User Data/Default/History
+C/Users/bob/AppData/Local/Google/Chrome/User Data/Default/History-journal
+C/Users/bob/AppData/Local/Google/Chrome/User Data/Default/Network/Cookies
+C/Users/bob/AppData/Local/Google/Chrome/User Data/Default/Login Data
+C/Users/bob/AppData/Local/Google/Chrome/User Data/Default/Web Data
+C/Users/bob/AppData/Local/Microsoft/Edge/User Data/Default/History
+C/Users/bob/AppData/Roaming/Mozilla/Firefox/Profiles/x1y2.default-release/places.sqlite
+C/Users/bob/AppData/Roaming/Mozilla/Firefox/Profiles/x1y2.default-release/cookies.sqlite
+C/Users/bob/AppData/Roaming/Mozilla/Firefox/Profiles/x1y2.default-release/formhistory.sqlite
+C/Users/bob/AppData/Roaming/Mozilla/Firefox/Profiles/x1y2.default-release/logins.json
+C/Windows/System32/drivers/etc/hosts
+C/Windows/System32/LogFiles/Firewall/pfirewall.log
+C/Windows/System32/dhcp/DhcpSrvLog-Mon.log
+C/Windows/System32/LogFiles/WMI/RtBackup/EtwRTEventLog-Application.etl
+C/Users/bob/AppData/Local/Microsoft/Windows/Explorer/thumbcache_256.db
+C/Users/bob/AppData/Local/Microsoft/Terminal Server Client/Cache/bcache24.bmc
+C/Users/bob/AppData/Local/Microsoft/Windows/Notifications/wpndatabase.db
+C/Users/bob/AppData/Local/Microsoft/CLR_v4.0/UsageLogs/powershell.exe.log
+C/ProgramData/AnyDesk/ad_svc.trace
+C/Users/bob/AppData/Roaming/AnyDesk/ad.trace
+C/Users/bob/AppData/Roaming/AnyDesk/connection_trace.txt
+C/Program Files (x86)/TeamViewer/Connections_incoming.txt
+C/Program Files (x86)/TeamViewer/TeamViewer15_Logfile.log
+C/hiberfil.sys
+C/pagefile.sys

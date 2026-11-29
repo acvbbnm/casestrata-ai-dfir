@@ -1,0 +1,35 @@
+mapping: mappings/cloudtrail/kms_use.yaml
+artifact: cloudtrail
+cases:
+- name: Decrypt
+  record:
+    eventTime: '2022-10-22T10:11:12Z'
+    eventSource: x.amazonaws.com
+    eventName: Decrypt
+    awsRegion: us-east-1
+    sourceIPAddress: 203.0.113.9
+    userIdentity:
+      arn: arn:aws:iam::111122223333:user/eve
+    recipientAccountId: '111122223333'
+  expect:
+    host: '111122223333'
+    channel: us-east-1
+    event_code: Decrypt
+    lane: cloud
+    event_type: cloud_key_used
+    columns:
+      actor_account: arn:aws:iam::111122223333:user/eve
+      src_ip: 203.0.113.9
+      event_code: Decrypt
+      event_type: cloud_key_used
+    attrs:
+      cloud_service: x.amazonaws.com
+      cloud_action: decrypt
+      cloud_region: us-east-1
+    summary: KMS 키 사용 decrypt - 수행 arn:aws:iam::111122223333:user/eve
+    times:
+    - - eventTime
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

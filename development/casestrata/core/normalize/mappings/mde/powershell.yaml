@@ -1,0 +1,12 @@
+schema: 1
+source: 'Microsoft Learn, advanced hunting schema, DeviceEvents ActionType PowerShellCommand (AdditionalFields Command)'
+match: {artifact: mde, channel: DeviceEvents, event_code: ["PowerShellCommand"]}
+lane: process
+event_type: powershell_pipeline
+evidence: execution
+attack: [T1059.001]
+fields:
+  process_name: {from: InitiatingProcessFileName}
+  actor_account: {from: [InitiatingProcessAccountDomain, InitiatingProcessAccountName], transform: account_join}
+  command_line: {from: AdditionalFields, pattern: '"Command":"([^"]+)"'}
+summary: "PowerShell 명령(MDE) {command_line}"

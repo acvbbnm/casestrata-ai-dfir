@@ -1,0 +1,51 @@
+mapping: mappings/fortigate/vpn.yaml
+artifact: fortigate
+cases:
+- name: vpn
+  record:
+    date: '2022-10-22'
+    time: '10:11:12'
+    devname: FG100E
+    devid: FG
+    logid: '0000000013'
+    srcip: 10.0.0.5
+    srcport: '51514'
+    dstip: 203.0.113.9
+    dstport: '443'
+    user: bob
+    type: event
+    subtype: vpn
+    action: ssl-login-fail
+    remip: 203.0.113.9
+    msg: SSL user failed to logged in
+    kind: vpn
+    ts: '2022-10-22T10:11:12'
+    cs_src: 10.0.0.5
+    cs_dst: 203.0.113.9
+    cs_outcome: failure
+  expect:
+    host: fg100e
+    channel: event
+    event_code: vpn
+    lane: auth
+    event_type: vpn_session
+    columns:
+      src_ip: 10.0.0.5
+      dst_ip: 203.0.113.9
+      src_port: 51514
+      dst_port: 443
+      actor_account: bob
+      outcome: failure
+      target_account: bob
+      event_code: vpn
+      event_type: vpn_session
+    attrs:
+      message: SSL user failed to logged in
+      status: ssl-login-fail
+    summary: FortiGate VPN ssl-login-fail bob 출발 10.0.0.5
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

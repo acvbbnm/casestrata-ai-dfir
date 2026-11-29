@@ -1,0 +1,15 @@
+schema: 1
+source: 'Microsoft Learn, EVENTLOGRECORD structure (RecordNumber, TimeGenerated in seconds since 1970 UTC, EventID, EventType, SourceName, Computername, UserSid, insertion strings)'
+artifact: evt
+lane: system
+catch_all: true
+host: {from: computer}
+channel: {from: channel}
+event_code: {from: event_id}
+time:
+  - {field: generated, kind: event, format: epoch}
+attrs:
+  record_id: {from: record}
+  source_name: {from: source}
+  actor_sid: {from: sid}
+summary: "{channel} {event_code} {source_name}"

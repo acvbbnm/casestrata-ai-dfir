@@ -1,0 +1,4 @@
+schema: 1
+source: "Hayabusa README, Output (CSV and JSON timeline columns: Timestamp, RuleTitle, Level, Computer, Channel, EventID, RecordID, Details); Microsoft Learn, Security auditing events"
+match: {artifact: hayabusa, channel: Sec}  # Hayabusa abbreviates channels
+lane: auth

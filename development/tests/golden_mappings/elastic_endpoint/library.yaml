@@ -1,0 +1,61 @@
+mapping: mappings/elastic_endpoint/library.yaml
+artifact: elastic_endpoint
+cases:
+- name: endpoint.events.library load
+  record:
+    '@timestamp': '2022-10-22T10:11:12.345Z'
+    event:
+      action: load
+      outcome: success
+    host:
+      hostname: ws01
+    data_stream:
+      dataset: endpoint.events.library
+    process:
+      name: rundll32.exe
+      executable: C:\Windows\System32\rundll32.exe
+      pid: 4242
+      command_line: rundll32 x.dll,Run
+      parent:
+        name: winword.exe
+        pid: 100
+    user:
+      name: bob
+    source:
+      ip: 10.0.0.5
+      port: 51514
+    destination:
+      ip: 203.0.113.9
+      port: 443
+    dns:
+      question:
+        name: evil.example
+    file:
+      path: C:\x\evil.exe
+    registry:
+      path: HKLM\SOFTWARE\Run\evil
+    dll:
+      path: C:\x\evil.dll
+    _table: endpoint.events.library
+  expect:
+    host: ws01
+    channel: endpoint.events.library
+    event_code: load
+    lane: process
+    event_type: image_loaded
+    columns:
+      process_name: rundll32.exe
+      process_path: C:\Windows\System32\rundll32.exe
+      pid: 4242
+      actor_account: bob
+      event_code: load
+      event_type: image_loaded
+    attrs:
+      image_loaded: C:\x\evil.dll
+    summary: DLL 적재(Elastic) C:\x\evil.dll rundll32.exe
+    times:
+    - - '@timestamp'
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

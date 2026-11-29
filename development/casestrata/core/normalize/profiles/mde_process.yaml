@@ -1,0 +1,10 @@
+# Microsoft Defender XDR advanced hunting, DeviceProcessEvents, exported as CSV. The table is not a
+# column of the export: it is told by its columns and set as the channel.
+schema: 1
+name: mde_process
+source: "Microsoft Learn, DeviceProcessEvents table in the advanced hunting schema"
+detect: {format: csv, keys: [Timestamp, DeviceName, ActionType, ProcessCommandLine, InitiatingProcessFileName, FolderPath], without: [RegistryKey, RemoteIP]}
+artifact: mde
+keep: true
+record:
+  _table: {const: DeviceProcessEvents}

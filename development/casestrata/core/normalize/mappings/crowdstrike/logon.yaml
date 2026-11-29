@@ -1,0 +1,14 @@
+schema: 1
+source: 'Falcon Events Data Dictionary: UserLogon'
+match: {artifact: crowdstrike, event_code: ["UserLogon"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: UserName}
+  logon_type: {from: LogonType}
+  src_ip: {from: RemoteAddressIP4, transform: ip}
+  outcome: {const: success}
+attrs:
+  actor_sid: {from: UserSid}
+summary: "로그온(Falcon) {target_account} 유형 {logon_type} 출발 {src_ip}"

@@ -1,0 +1,15 @@
+schema: 1
+source: 'Microsoft Learn: HKCU\Network\<letter> (RemotePath, UserName) of a mapped network drive'
+match: {artifact: registry, event_code: ["mapped_drive"]}
+lane: file
+event_type: share_accessed
+evidence: access
+attack: [T1021.002]
+time:
+  - {field: when, kind: last_seen, format: filetime}
+fields:
+  target_account: {from: user, transform: account}
+attrs:
+  mount_point: {from: letter}
+  object_name: {from: remote}
+summary: "네트워크 드라이브 {mount_point}: {object_name} 계정 {target_account}"

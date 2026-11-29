@@ -1,0 +1,44 @@
+mapping: mappings/zeek/http.yaml
+artifact: zeek
+cases:
+- name: TSV http.log
+  record:
+    _path: http
+    ts: '1795251601.5'
+    uid: Cx3
+    id.orig_h: 10.0.0.5
+    id.orig_p: '49153'
+    id.resp_h: 198.51.100.10
+    id.resp_p: '80'
+    method: GET
+    host: evil.example
+    uri: /a.ps1
+    user_agent: curl/8.0
+    status_code: '200'
+  expect:
+    host: null
+    channel: http
+    event_code: http
+    lane: web
+    event_type: http_request
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49153
+      dst_ip: 198.51.100.10
+      dst_port: 80
+      domain: evil.example
+      event_code: http
+      event_type: http_request
+    attrs:
+      flow_uid: Cx3
+      http_method: get
+      url: /a.ps1
+      user_agent: curl/8.0
+      status: '200'
+    summary: HTTP get evil.example/a.ps1 출발 10.0.0.5
+    times:
+    - - ts
+      - event
+      - '1795251601.5'
+      - epoch
+    issues: []

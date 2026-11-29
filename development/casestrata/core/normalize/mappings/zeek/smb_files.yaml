@@ -1,0 +1,13 @@
+schema: 1
+source: 'Zeek documentation, smb_files.log (action, path, name, size)'
+match: {artifact: zeek, event_code: ["smb_files"]}
+lane: file
+event_type: smb_file_access
+evidence: access
+fields:
+  file_path: {from: [name, path]}
+attrs:
+  operation_type: {from: action}
+  share_name: {from: path}
+  file_size: {from: size}
+summary: "SMB 파일 {operation_type} {share_name} {file_path} {src_ip} -> {dst_ip}"

@@ -1,0 +1,35 @@
+mapping: mappings/registry/installed_program.yaml
+artifact: registry
+cases:
+- name: a program
+  record:
+    hive: software
+    key: \ControlSet001\X
+    kind: installed_program
+    last_write: 133000000000000000
+    program: AnyDesk
+    version: '7.0'
+    publisher: philandro
+    install_date: '20220302'
+  expect:
+    host: null
+    channel: software
+    event_code: installed_program
+    lane: system
+    event_type: program_installed
+    columns:
+      registry_key: \ControlSet001\X
+      event_code: installed_program
+      event_type: program_installed
+    attrs:
+      program: anydesk
+      file_version: '7.0'
+      publisher: philandro
+      install_date: '20220302'
+    summary: 설치된 프로그램 anydesk 7.0
+    times:
+    - - last_write
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []

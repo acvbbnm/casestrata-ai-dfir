@@ -1,0 +1,27 @@
+mapping: mappings/linux_config/sudo_rule.yaml
+artifact: linux_config
+cases:
+- name: a NOPASSWD rule
+  record:
+    kind: sudo_rule
+    text: 'bob ALL=(ALL) NOPASSWD: ALL'
+    user: bob
+    nopasswd: 'true'
+    file: '[root]/etc/sudoers'
+  expect:
+    host: null
+    channel: ''
+    event_code: sudo_rule
+    lane: auth
+    event_type: privilege_rule
+    columns:
+      actor_account: bob
+      event_code: sudo_rule
+      event_type: privilege_rule
+    attrs:
+      message: 'bob ALL=(ALL) NOPASSWD: ALL'
+      autorun_location: '[root]/etc/sudoers'
+      nopasswd: 'true'
+    summary: 'sudo 규칙 bob ALL=(ALL) NOPASSWD: ALL (NOPASSWD true)'
+    times: []
+    issues: []

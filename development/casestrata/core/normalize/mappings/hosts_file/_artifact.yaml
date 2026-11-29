@@ -1,0 +1,10 @@
+schema: 1
+source: 'hosts(5), Microsoft Learn: the hosts file maps names to addresses before DNS is asked'
+artifact: hosts_file
+lane: network
+catch_all: true
+event_code: {from: kind}
+untimed: 'hosts 파일은 줄마다 시각을 적지 않는다'
+attrs:
+  message: {from: text}
+summary: "hosts {message}"

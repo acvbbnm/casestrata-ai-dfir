@@ -1,0 +1,14 @@
+# PSReadLine's ConsoleHost_history.txt (core/parsers/windows_more.py): commands typed, oldest first,
+# with no times. The user is the profile folder the file is in.
+schema: 1
+source: 'Microsoft Learn, about_PSReadLine (HistorySavePath, ConsoleHost_history.txt)'
+artifact: powershell_history
+lane: process
+event_type: shell_command
+evidence: execution
+attack: [T1059.001]
+untimed: "ConsoleHost_history.txt는 명령만 줄마다 적고 시각을 적지 않는다. 순서만 있다"
+fields:
+  command_line: {from: command}
+  actor_account: {from: user, transform: account}
+summary: "PowerShell 명령 {command_line} 사용자 {actor_account}(시각 없음)"

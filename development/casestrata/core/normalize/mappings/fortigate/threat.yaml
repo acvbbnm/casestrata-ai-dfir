@@ -1,0 +1,8 @@
+schema: 1
+source: 'FortiOS UTM logs (virus, ips, webfilter, anomaly)'
+match: {artifact: fortigate, event_code: ["threat"]}
+event_type: ids_alert
+evidence: detection
+attrs:
+  rule_name: {from: [attack, virus, catdesc]}
+summary: "FortiGate 위협 {rule_name} {src_ip} -> {dst_ip}"

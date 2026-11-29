@@ -1,0 +1,41 @@
+mapping: mappings/suricata/smb.yaml
+artifact: suricata
+cases:
+- name: smb
+  record:
+    timestamp: 2022-10-22T10:11:12.000000+0000
+    event_type: smb
+    src_ip: 10.0.0.5
+    src_port: 51514
+    dest_ip: 10.0.0.7
+    dest_port: 88
+    proto: TCP
+    smb:
+      command: SMB2_COMMAND_CREATE
+      filename: evil.exe
+      share: \\fs01\C$
+  expect:
+    host: null
+    channel: smb
+    event_code: smb
+    lane: file
+    event_type: smb_file_access
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 88
+      file_path: evil.exe
+      event_code: smb
+      event_type: smb_file_access
+    attrs:
+      protocol: tcp
+      operation_type: smb2_command_create
+      share_name: \\fs01\c$
+    summary: SMB smb2_command_create \\fs01\c$ evil.exe -
+    times:
+    - - timestamp
+      - event
+      - 2022-10-22T10:11:12.000000+0000
+      - auto
+    issues: []

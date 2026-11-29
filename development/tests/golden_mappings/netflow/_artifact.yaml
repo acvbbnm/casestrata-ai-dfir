@@ -1,0 +1,34 @@
+mapping: mappings/netflow/_artifact.yaml
+artifact: netflow
+cases:
+- name: the summary line
+  record:
+    ts: Summary
+    te: null
+    td: null
+    sa: null
+    da: null
+    sp: null
+    dp: null
+    pr: null
+    flg: null
+    ipkt: null
+    ibyt: null
+    kind: summary
+  expect:
+    host: null
+    channel: ''
+    event_code: summary
+    lane: network
+    event_type: null
+    columns:
+      event_code: summary
+    attrs: {}
+    summary: NetFlow - -:- -> -:-
+    times:
+    - - ts
+      - event
+      - Summary
+      - auto
+    issues:
+    - no_mapping:summary

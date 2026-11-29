@@ -1,0 +1,31 @@
+mapping: mappings/db_server_log/query.yaml
+artifact: db_server_log
+cases:
+- name: a MySQL query
+  record:
+    kind: query
+    program: mysql
+    ts: '2022-10-22T10:11:14.000000Z'
+    thread: 9
+    message: "Query\tSELECT * FROM users"
+    statement: SELECT * FROM users
+  expect:
+    host: null
+    channel: ''
+    event_code: query
+    lane: process
+    event_type: db_query
+    columns:
+      event_code: query
+      event_type: db_query
+    attrs:
+      program: mysql
+      message: "Query\tSELECT * FROM users"
+      statement: SELECT * FROM users
+    summary: 'mysql 쿼리 -: SELECT * FROM users'
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:14.000000Z'
+      - auto
+    issues: []

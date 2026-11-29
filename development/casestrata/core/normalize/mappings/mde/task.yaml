@@ -1,0 +1,13 @@
+schema: 1
+source: 'Microsoft Learn, advanced hunting schema, DeviceEvents ActionType ScheduledTaskCreated, ScheduledTaskUpdated (AdditionalFields TaskName)'
+match: {artifact: mde, channel: DeviceEvents, event_code: ["ScheduledTaskCreated", "ScheduledTaskUpdated"]}
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.005]
+fields:
+  process_name: {from: InitiatingProcessFileName}
+  actor_account: {from: [InitiatingProcessAccountDomain, InitiatingProcessAccountName], transform: account_join}
+attrs:
+  task_name: {from: AdditionalFields, pattern: '"TaskName":"([^"]+)"'}
+summary: "예약 작업 {event_code}(MDE) {task_name}"

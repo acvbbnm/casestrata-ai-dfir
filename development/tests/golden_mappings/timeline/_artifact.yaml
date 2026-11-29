@@ -1,0 +1,36 @@
+mapping: mappings/timeline/_artifact.yaml
+artifact: timeline
+cases:
+- name: an activity
+  record:
+    kind: activity
+    user: bob
+    activity_type: 5
+    start: 1645526400
+    end: 1645526460
+    application: '{6D809377-6AF0-444B-8957-A3773F02200E}\7-Zip\7zFM.exe'
+    display: secret.7z
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: process
+    event_type: user_activity
+    columns:
+      actor_account: bob
+      process_path: '{6D809377-6AF0-444B-8957-A3773F02200E}\7-Zip\7zFM.exe'
+      event_type: user_activity
+    attrs:
+      comment: secret.7z
+      reason_code: '5'
+    summary: Timeline 활동 {6D809377-6AF0-444B-8957-A3773F02200E}\7-Zip\7zFM.exe secret.7z
+    times:
+    - - start
+      - event
+      - 1645526400
+      - epoch
+    - - end
+      - other
+      - 1645526460
+      - epoch
+    issues: []

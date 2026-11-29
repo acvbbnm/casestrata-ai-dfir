@@ -1,0 +1,7 @@
+schema: 1
+source: "Microsoft Learn, 1100(S): The event logging service has shut down"
+match: {artifact: evtx, channel: Security, event_code: ["1100"]}
+lane: system
+event_type: logging_stopped
+evidence: log_integrity
+summary: "이벤트 로그 서비스 종료"

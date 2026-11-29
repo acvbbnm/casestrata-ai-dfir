@@ -1,0 +1,61 @@
+mapping: mappings/linux_config/known_host.yaml
+artifact: linux_config
+cases:
+- name: a host by name and address
+  record:
+    kind: known_host
+    user: bob
+    hosts: web01.corp.example,10.0.0.7
+    host: web01.corp.example
+    ip: 10.0.0.7
+    hashed: 'false'
+    key_type: ssh-ed25519
+    fingerprint: SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU
+    file: '[root]/home/bob/.ssh/known_hosts'
+  expect:
+    host: null
+    channel: ''
+    event_code: known_host
+    lane: network
+    event_type: ssh_known_host
+    columns:
+      domain: web01.corp.example
+      dst_ip: 10.0.0.7
+      actor_account: bob
+      event_code: known_host
+      event_type: ssh_known_host
+    attrs:
+      autorun_location: '[root]/home/bob/.ssh/known_hosts'
+      key_type: ssh-ed25519
+      key_fingerprint: SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU
+      hashed_host: 'false'
+    summary: SSH로 접속했던 호스트 web01.corp.example 10.0.0.7 포트 - 계정 bob 해시 false
+    times: []
+    issues: []
+- name: a hashed host
+  record:
+    kind: known_host
+    user: bob
+    hosts: '|1|F1E1KeoE/eEWhi10WpGv4OdiO6Y=|3988QV0VE8wmZL7suNrYQLITLCg='
+    hashed: 'true'
+    key_type: ssh-rsa
+    fingerprint: SHA256:c/EpGc4eKiaR9gvjdiB81wt1YFDcdPNxgEHBZNXpdlM
+    file: '[root]/home/bob/.ssh/known_hosts'
+  expect:
+    host: null
+    channel: ''
+    event_code: known_host
+    lane: network
+    event_type: ssh_known_host
+    columns:
+      actor_account: bob
+      event_code: known_host
+      event_type: ssh_known_host
+    attrs:
+      autorun_location: '[root]/home/bob/.ssh/known_hosts'
+      key_type: ssh-rsa
+      key_fingerprint: SHA256:c/EpGc4eKiaR9gvjdiB81wt1YFDcdPNxgEHBZNXpdlM
+      hashed_host: 'true'
+    summary: SSH로 접속했던 호스트 - - 포트 - 계정 bob 해시 true
+    times: []
+    issues: []

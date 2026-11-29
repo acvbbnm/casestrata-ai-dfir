@@ -1,0 +1,34 @@
+mapping: mappings/utmp/boot.yaml
+artifact: utmp
+cases:
+- name: a boot
+  record:
+    code: boot
+    log: wtmp
+    type: 2
+    pid: 4242
+    tty: '~'
+    user: reboot
+    session: 7
+    time_us: 1667000000000005
+  expect:
+    host: null
+    channel: wtmp
+    event_code: boot
+    lane: system
+    event_type: system_startup
+    columns:
+      target_account: reboot
+      pid: 4242
+      session_id: '7'
+      event_code: boot
+      event_type: system_startup
+    attrs:
+      tty: '~'
+    summary: 부팅
+    times:
+    - - time_us
+      - event
+      - 1667000000000005
+      - epoch_us
+    issues: []

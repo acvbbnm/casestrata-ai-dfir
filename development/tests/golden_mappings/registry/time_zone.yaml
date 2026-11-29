@@ -1,0 +1,38 @@
+mapping: mappings/registry/time_zone.yaml
+artifact: registry
+cases:
+- name: the time zone key of the current control set
+  record:
+    hive: system
+    key: \ControlSet001\Control\TimeZoneInformation
+    last_write: 134394736001234567
+    values:
+    - name: TimeZoneKeyName
+      type: REG_SZ
+      data: Korea Standard Time
+    value_count: 1
+    subkey_count: 0
+    kind: time_zone
+    host: WIN-LAB01
+    time_zone: Korea Standard Time
+  expect:
+    host: win-lab01
+    channel: system
+    event_code: time_zone
+    lane: system
+    event_type: host_time_zone
+    columns:
+      registry_key: \ControlSet001\Control\TimeZoneInformation
+      event_code: time_zone
+      event_type: host_time_zone
+    attrs:
+      value_count: 1
+      subkey_count: 0
+      time_zone: Korea Standard Time
+    summary: 호스트 시간대 Korea Standard Time
+    times:
+    - - last_write
+      - modified
+      - 134394736001234567
+      - filetime
+    issues: []

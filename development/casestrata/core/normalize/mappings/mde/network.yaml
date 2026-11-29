@@ -1,0 +1,16 @@
+schema: 1
+source: "Microsoft Learn, DeviceNetworkEvents table (ActionType InboundConnectionAccepted, LocalIP, LocalPort, RemoteIP, RemotePort, RemoteUrl, Protocol, InitiatingProcessFileName)"
+match: {artifact: mde, channel: DeviceNetworkEvents}
+lane: network
+event_type: network_connect
+evidence: network
+fields:
+  src_ip: {from: _src_ip}
+  src_port: {from: _src_port}
+  dst_ip: {from: _dst_ip}
+  dst_port: {from: _dst_port}
+  process_name: {from: InitiatingProcessFileName}
+attrs:
+  url: {from: RemoteUrl}
+  protocol: {from: Protocol}
+summary: "연결(MDE) {process_name} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {url}"

@@ -1,0 +1,9 @@
+schema: 1
+source: "ld.so(8): /etc/ld.so.preload lists ELF shared objects loaded before all others, into every program"
+match: {artifact: linux_config, event_code: ["preload_library"]}
+event_type: autorun_configured
+evidence: configuration
+attack: [T1574.006]
+fields:
+  file_path: {from: text}
+summary: "모든 프로그램에 먼저 적재 {file_path}"

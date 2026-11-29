@@ -1,0 +1,41 @@
+mapping: mappings/zeek/conn.yaml
+artifact: zeek
+cases:
+- name: TSV conn.log
+  record:
+    _path: conn
+    ts: '1795251601.123456'
+    uid: Cx1
+    id.orig_h: 10.0.0.5
+    id.orig_p: '49152'
+    id.resp_h: 198.51.100.9
+    id.resp_p: '443'
+    proto: tcp
+    service: ssl
+    orig_bytes: '1200'
+    resp_bytes: null
+    conn_state: SF
+  expect:
+    host: null
+    channel: conn
+    event_code: conn
+    lane: network
+    event_type: network_connect
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49152
+      dst_ip: 198.51.100.9
+      dst_port: 443
+      event_code: conn
+      event_type: network_connect
+    attrs:
+      flow_uid: Cx1
+      protocol: tcp
+      bytes_out: 1200
+    summary: 연결 tcp 10.0.0.5:49152 -> 198.51.100.9:443
+    times:
+    - - ts
+      - event
+      - '1795251601.123456'
+      - epoch
+    issues: []

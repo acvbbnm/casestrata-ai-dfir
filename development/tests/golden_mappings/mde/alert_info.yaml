@@ -1,0 +1,36 @@
+mapping: mappings/mde/alert_info.yaml
+artifact: mde
+cases:
+- name: alert info
+  record:
+    Timestamp: '2022-10-22T10:11:12Z'
+    AlertId: da1
+    Title: Suspicious PowerShell
+    Category: Execution
+    Severity: High
+    ServiceSource: Microsoft Defender for Endpoint
+    DetectionSource: EDR
+    AttackTechniques: '["T1059.001"]'
+    _table: AlertInfo
+  expect:
+    host: null
+    channel: AlertInfo
+    event_code: null
+    lane: other
+    event_type: security_alert
+    columns:
+      event_type: security_alert
+    attrs:
+      rule_name: Suspicious PowerShell
+      category: execution
+      severity: high
+      source_name: Microsoft Defender for Endpoint
+      task_id: da1
+      description: '["T1059.001"]'
+    summary: XDR 경보 high Suspicious PowerShell (execution)
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

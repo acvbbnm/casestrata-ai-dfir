@@ -1,0 +1,42 @@
+mapping: mappings/evt/security_624.yaml
+artifact: evt
+cases:
+- name: an account created
+  record:
+    kind: record
+    record: 6
+    generated: 1666430000
+    written: 1666430000
+    event_id: 624
+    event_type: 8
+    category: 0
+    source: Security
+    computer: WS01
+    channel: Security
+    s0: toor
+    s1: WS01
+    s2: S-1-5-21-1-2-3-1009
+    s3: eve
+    s4: CORP
+    s5: (0x0,0x3E7)
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '624'
+    lane: auth
+    event_type: account_created
+    columns:
+      target_account: ws01\toor
+      actor_account: corp\eve
+      event_code: '624'
+      event_type: account_created
+    attrs:
+      record_id: 6
+      source_name: Security
+    summary: 계정 생성(XP) ws01\toor 계정 corp\eve
+    times:
+    - - generated
+      - event
+      - 1666430000
+      - epoch
+    issues: []

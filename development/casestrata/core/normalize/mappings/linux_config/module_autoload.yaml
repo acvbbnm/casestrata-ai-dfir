@@ -1,0 +1,11 @@
+schema: 1
+source: 'modules-load.d(5): one kernel module name a line, loaded at boot by systemd-modules-load; /etc/modules (Debian)'
+match: {artifact: linux_config, event_code: ["module_autoload"]}
+lane: system
+event_type: autorun_configured
+evidence: configuration
+attack: [T1547.006]
+attrs:
+  autorun_name: {from: module}
+  module_name: {from: module}
+summary: "부팅 때 적재할 커널 모듈 {module_name} ({autorun_location})"

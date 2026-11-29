@@ -1,0 +1,16 @@
+schema: 1
+source: 'Elastic Defend exported fields (ECS: event.action, process.*, user.name, host.hostname, source.*, destination.*, file.path, registry.path, dns.question.name)'
+artifact: elastic_endpoint
+lane: other
+catch_all: true
+host: {from: host.hostname}
+channel: {from: _table}
+event_code: {from: event.action}
+time:
+  - {field: "@timestamp", kind: event, format: auto}
+fields:
+  process_name: {from: process.name}
+  process_path: {from: process.executable}
+  pid: {from: process.pid}
+  actor_account: {from: user.name}
+summary: "Elastic {channel} {event_code} {process_name}"

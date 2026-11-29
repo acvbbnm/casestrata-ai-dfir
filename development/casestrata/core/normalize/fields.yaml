@@ -1,0 +1,251 @@
+# The field dictionary (docs/spec/05_DESIGN_SPEC.md 6.2): every name a mapping file may write, its
+# type, and where it is kept. storage=column is a column of the events table, storage=attr a key of
+# events.attrs. sigma lists the Sigma field names that mean this field (6.5).
+#
+# Changing this file changes norm_hash; events read before keep their identifiers and are brought
+# up to date by a renormalize job.
+schema: 1
+
+lanes: [auth, process, network, file, registry, system, cloud, web, other]
+
+fields:
+  # who
+  actor_account:   {type: account, storage: column, sigma: [SubjectUserName, User, AccountName]}
+  target_account:  {type: account, storage: column, sigma: [TargetUserName]}
+  logon_type:      {type: int,     storage: column, sigma: [LogonType]}
+  session_id:      {type: keyword, storage: column, sigma: [TargetLogonId, LogonId]}
+  outcome:         {type: outcome, storage: column}
+  # where
+  src_ip:          {type: ip,      storage: column, sigma: [IpAddress, SourceIp, src_ip]}
+  src_port:        {type: port,    storage: column, sigma: [IpPort, SourcePort, src_port]}
+  dst_ip:          {type: ip,      storage: column, sigma: [DestinationIp, dst_ip]}
+  dst_port:        {type: port,    storage: column, sigma: [DestinationPort, dst_port]}
+  domain:          {type: keyword, storage: column, sigma: [QueryName, DestinationHostname]}
+  # what ran
+  process_name:    {type: name,    storage: column}
+  process_path:    {type: path,    storage: column, sigma: [Image, NewProcessName]}
+  command_line:    {type: text,    storage: column, sigma: [CommandLine]}
+  pid:             {type: int,     storage: column, sigma: [ProcessId, NewProcessId]}
+  parent_pid:      {type: int,     storage: column, sigma: [ParentProcessId]}
+  parent_name:     {type: name,    storage: column}
+  # what it touched
+  file_path:       {type: path,    storage: column, sigma: [TargetFilename]}
+  file_hash:       {type: hash,    storage: column}
+  registry_key:    {type: path,    storage: column, sigma: [TargetObject, ObjectName]}
+
+  # second-order attributes
+  record_id:       {type: int,     storage: attr}
+  provider:        {type: text,    storage: attr, sigma: [Provider_Name]}
+  actor_sid:       {type: keyword, storage: attr, sigma: [SubjectUserSid]}
+  target_sid:      {type: keyword, storage: attr, sigma: [TargetUserSid]}
+  actor_logon_id:  {type: keyword, storage: attr, sigma: [SubjectLogonId]}
+  auth_package:    {type: keyword, storage: attr, sigma: [AuthenticationPackageName]}
+  logon_process:   {type: keyword, storage: attr, sigma: [LogonProcessName]}
+  workstation:     {type: keyword, storage: attr, sigma: [WorkstationName]}
+  status:          {type: keyword, storage: attr, sigma: [Status]}
+  sub_status:      {type: keyword, storage: attr, sigma: [SubStatus]}
+  failure_reason:  {type: text,    storage: attr, sigma: [FailureReason]}
+  integrity_level: {type: keyword, storage: attr, sigma: [IntegrityLevel, MandatoryLabel]}
+  parent_path:     {type: path,    storage: attr, sigma: [ParentImage, ParentProcessName]}
+  parent_command_line: {type: text, storage: attr, sigma: [ParentCommandLine]}
+  process_guid:    {type: keyword, storage: attr, sigma: [ProcessGuid]}
+  parent_guid:     {type: keyword, storage: attr, sigma: [ParentProcessGuid]}
+  hashes:          {type: text,    storage: attr, sigma: [Hashes]}
+  md5:             {type: hash,    storage: attr, sigma: [md5]}
+  sha1:            {type: hash,    storage: attr, sigma: [sha1]}
+  original_file_name: {type: name, storage: attr, sigma: [OriginalFileName]}
+  image_loaded:    {type: path,    storage: attr, sigma: [ImageLoaded]}
+  target_path:     {type: path,    storage: attr, sigma: [TargetImage]}
+  granted_access:  {type: keyword, storage: attr, sigma: [GrantedAccess]}
+  service_name:    {type: text,    storage: attr, sigma: [ServiceName]}
+  service_path:    {type: text,    storage: attr, sigma: [ImagePath, ServiceFileName]}
+  service_type:    {type: keyword, storage: attr, sigma: [ServiceType]}
+  start_type:      {type: keyword, storage: attr, sigma: [StartType]}
+  task_name:       {type: text,    storage: attr, sigma: [TaskName]}
+  task_content:    {type: text,    storage: attr, sigma: [TaskContentNew, TaskContent]}
+  object_server:   {type: keyword, storage: attr, sigma: [ObjectServer]}
+  object_type:     {type: keyword, storage: attr, sigma: [ObjectType]}
+  object_name:     {type: text,    storage: attr}
+  operation_type:  {type: keyword, storage: attr, sigma: [OperationType]}
+  access_mask:     {type: keyword, storage: attr, sigma: [AccessMask]}
+  properties:      {type: text,    storage: attr, sigma: [Properties]}
+  group_domain:    {type: keyword, storage: attr}
+  group_sid:       {type: keyword, storage: attr}
+  registry_operation: {type: keyword, storage: attr}
+  requested_by:    {type: text,    storage: attr}
+  reason:          {type: text,    storage: attr}
+  reason_code:     {type: keyword, storage: attr}
+  shutdown_type:   {type: keyword, storage: attr}
+  comment:         {type: text,    storage: attr}
+  privileges:      {type: text,    storage: attr, sigma: [PrivilegeList]}
+  group_name:      {type: keyword, storage: attr}
+  registry_value:  {type: text,    storage: attr, sigma: [Details]}
+  script_block:    {type: text,    storage: attr, sigma: [ScriptBlockText]}
+  protocol:        {type: keyword, storage: attr, sigma: [Protocol]}
+  initiated:       {type: keyword, storage: attr, sigma: [Initiated]}
+  user_agent:      {type: text,    storage: attr, sigma: [c-useragent]}
+  http_method:     {type: keyword, storage: attr, sigma: [cs-method]}
+  url:             {type: text,    storage: attr, sigma: [c-uri]}
+  cloud_service:   {type: keyword, storage: attr, sigma: [eventSource]}
+  cloud_action:    {type: keyword, storage: attr, sigma: [eventName]}
+  cloud_region:    {type: keyword, storage: attr, sigma: [awsRegion]}
+  message:         {type: text,    storage: attr}
+  program:         {type: keyword, storage: attr}
+  run_count:       {type: int,     storage: attr}
+  bytes_out:       {type: int,     storage: attr}
+  bytes_in:        {type: int,     storage: attr}
+  packets:         {type: int,     storage: attr}
+  rule_name:       {type: text,    storage: attr}
+  severity:        {type: keyword, storage: attr}
+  # registry, Prefetch, LNK
+  value_count:     {type: int,     storage: attr}
+  subkey_count:    {type: int,     storage: attr}
+  time_zone:       {type: text,    storage: attr}
+  prefetch_hash:   {type: keyword, storage: attr}
+  volume_serial:   {type: keyword, storage: attr}
+  machine_id:      {type: keyword, storage: attr}
+  link_arguments:  {type: text,    storage: attr}
+  working_dir:     {type: path,    storage: attr}
+  file_size:       {type: int,     storage: attr}
+  # Linux, cloud, network logs
+  audit_event:     {type: keyword, storage: attr}
+  flow_uid:        {type: keyword, storage: attr}
+  signature_id:    {type: keyword, storage: attr}
+  logon_kind:      {type: keyword, storage: attr}
+  # PCAP, PE
+  duration_ms:     {type: int,     storage: attr}
+  imphash:         {type: hash,    storage: attr}
+  signed:          {type: keyword, storage: attr}
+  # tool output
+  source_type:     {type: keyword, storage: attr}
+  time_desc:       {type: text,    storage: attr}
+  # host artifacts (Phase F)
+  position:        {type: int,     storage: attr}
+  publisher:       {type: text,    storage: attr}
+  product:         {type: text,    storage: attr}
+  file_version:    {type: text,    storage: attr}
+  link_date:       {type: text,    storage: attr}
+  display_name:    {type: text,    storage: attr}
+  description:     {type: text,    storage: attr}
+  install_date:    {type: text,    storage: attr}
+  install_location: {type: path,   storage: attr}
+  uninstall_command: {type: text,  storage: attr}
+  network_profile: {type: text,    storage: attr}
+  network_category: {type: keyword, storage: attr}
+  gateway_mac:     {type: keyword, storage: attr}
+  dns_suffix:      {type: keyword, storage: attr}
+  rid:             {type: int,     storage: attr}
+  account_flags:   {type: int,     storage: attr}
+  account_disabled: {type: keyword, storage: attr}
+  failed_logons:   {type: int,     storage: attr}
+  logon_count:     {type: int,     storage: attr}
+  device_bus:      {type: keyword, storage: attr}
+  device_id:       {type: text,    storage: attr}
+  device_serial:   {type: keyword, storage: attr}
+  friendly_name:   {type: text,    storage: attr}
+  maker:           {type: text,    storage: attr}
+  mount_point:     {type: text,    storage: attr}
+  focus_count:     {type: int,     storage: attr}
+  focus_ms:        {type: int,     storage: attr}
+  list_name:       {type: keyword, storage: attr}
+  entry:           {type: text,    storage: attr}
+  extension:       {type: keyword, storage: attr}
+  item_type:       {type: keyword, storage: attr}
+  autorun_name:    {type: text,    storage: attr}
+  autorun_location: {type: text,   storage: attr}
+  autorun_target:  {type: name,    storage: attr}
+  enabled:         {type: keyword, storage: attr}
+  task_id:         {type: keyword, storage: attr}
+  program_id:      {type: keyword, storage: attr}
+  source_name:     {type: text,    storage: attr}
+  signed_driver:   {type: keyword, storage: attr}
+  # Linux and macOS host artifacts (Phase F6)
+  tty:             {type: keyword, storage: attr}
+  uid:             {type: int,     storage: attr}
+  gid:             {type: int,     storage: attr}
+  inode:           {type: int,     storage: attr}
+  file_mode:       {type: keyword, storage: attr}
+  home_dir:        {type: path,    storage: attr}
+  login_shell:     {type: path,    storage: attr}
+  members:         {type: text,    storage: attr}
+  hash_scheme:     {type: keyword, storage: attr}
+  schedule:        {type: text,    storage: attr}
+  wanted_by:       {type: keyword, storage: attr}
+  key_type:        {type: keyword, storage: attr}
+  key_fingerprint: {type: text,    storage: attr}
+  key_options:     {type: text,    storage: attr}
+  nopasswd:        {type: keyword, storage: attr}
+  package:         {type: keyword, storage: attr}
+  package_version: {type: keyword, storage: attr}
+  package_action:  {type: keyword, storage: attr}
+  output_stream:   {type: keyword, storage: attr}
+  container_id:    {type: keyword, storage: attr}
+  referer:         {type: text,    storage: attr}
+  run_at_load:     {type: keyword, storage: attr}
+  keep_alive:      {type: keyword, storage: attr}
+  conn_state:      {type: keyword, storage: attr}
+  no_password:     {type: keyword, storage: attr}
+  executed_flag:   {type: keyword, storage: attr}
+  category:        {type: keyword, storage: attr}
+  memory_protection: {type: keyword, storage: attr}
+  start_address:   {type: keyword, storage: attr}
+  previous_time:   {type: text,    storage: attr}
+  new_time:        {type: text,    storage: attr}
+  share_name:      {type: keyword, storage: attr}
+  interface_ip:    {type: ip,      storage: attr}
+  dhcp_server:     {type: ip,      storage: attr}
+  os_build:        {type: keyword, storage: attr}
+  macros_enabled:  {type: keyword, storage: attr}
+  clsid:           {type: keyword, storage: attr}
+  remote_tool_id:  {type: keyword, storage: attr}
+  sender:          {type: text,    storage: attr}
+  recipient:       {type: text,    storage: attr}
+  subject:         {type: text,    storage: attr}
+  # F12: Linux and macOS
+  hashed_host:     {type: keyword, storage: attr}
+  option_name:     {type: keyword, storage: attr}
+  option_value:    {type: text,    storage: attr}
+  option_block:    {type: text,    storage: attr}
+  pam_type:        {type: keyword, storage: attr}
+  pam_control:     {type: keyword, storage: attr}
+  module_name:     {type: keyword, storage: attr}
+  module_args:     {type: text,    storage: attr}
+  hidden:          {type: keyword, storage: attr}
+  used_by:         {type: text,    storage: attr}
+  fs_type:         {type: keyword, storage: attr}
+  mount_options:   {type: text,    storage: attr}
+  package_arch:    {type: keyword, storage: attr}
+  interface_name:  {type: keyword, storage: attr}
+  mac_address:     {type: keyword, storage: attr}
+  ip_prefix:       {type: int,     storage: attr}
+  route_destination: {type: keyword, storage: attr}
+  route_gateway:   {type: ip,      storage: attr}
+  firewall_table:  {type: keyword, storage: attr}
+  firewall_chain:  {type: text,    storage: attr}
+  container_image: {type: text,    storage: attr}
+  container_name:  {type: keyword, storage: attr}
+  container_ports: {type: text,    storage: attr}
+  statement:       {type: text,    storage: attr}
+  pod_name:        {type: keyword, storage: attr}
+  k8s_namespace:   {type: keyword, storage: attr}
+  k8s_subresource: {type: keyword, storage: attr}
+  stream_name:     {type: keyword, storage: attr}
+  origin_url:      {type: text,    storage: attr}
+  tcc_service:     {type: keyword, storage: attr}
+  plist_domain:    {type: keyword, storage: attr}
+  fs_flags:        {type: text,    storage: attr}
+  fs_event_id:     {type: int,     storage: attr}
+  subsystem:       {type: keyword, storage: attr}
+  # F13: collection tools
+  tool_version:    {type: keyword, storage: attr}
+  # F17
+  content_lineage: {type: path,    storage: attr}
+  # F19: events matched on their provider
+  exception_code:  {type: keyword, storage: attr}
+  fault_offset:    {type: keyword, storage: attr}
+  module_path:     {type: path,    storage: attr}
+  report_id:       {type: keyword, storage: attr}
+  report_name:     {type: keyword, storage: attr}
+  bugcheck_code:   {type: keyword, storage: attr}
+  sleep_time:      {type: text,    storage: attr}
+  wake_time:       {type: text,    storage: attr}

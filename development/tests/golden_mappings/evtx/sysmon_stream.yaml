@@ -1,0 +1,46 @@
+mapping: mappings/evtx/sysmon_stream.yaml
+artifact: evtx
+cases:
+- name: event 15
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 15
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Image: C:\Program Files\Edge\msedge.exe
+        TargetFilename: C:\Users\bob\Downloads\a.exe:Zone.Identifier
+        Hash: SHA256=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+        Contents: '[ZoneTransfer] ZoneId=3'
+        User: CORP\bob
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '15'
+    lane: file
+    event_type: file_stream_created
+    columns:
+      process_path: C:\Program Files\Edge\msedge.exe
+      process_name: msedge.exe
+      file_path: C:\Users\bob\Downloads\a.exe:Zone.Identifier
+      actor_account: corp\bob
+      event_code: '15'
+      event_type: file_stream_created
+    attrs:
+      record_id: 17
+      provider: p
+      hashes: SHA256=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      comment: '[ZoneTransfer] ZoneId=3'
+    summary: 대체 데이터 스트림 C:\Users\bob\Downloads\a.exe:Zone.Identifier 프로세스 msedge.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

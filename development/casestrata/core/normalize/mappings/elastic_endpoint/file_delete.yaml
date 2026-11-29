@@ -1,0 +1,10 @@
+schema: 1
+source: 'Elastic Defend exported fields (ECS: event.action, process.*, user.name, host.hostname, source.*, destination.*, file.path, registry.path, dns.question.name): endpoint.events.file deletion'
+match: {artifact: elastic_endpoint, channel: endpoint.events.file, event_code: ["deletion"]}
+lane: file
+event_type: file_deleted
+evidence: deletion
+attack: [T1070.004]
+fields:
+  file_path: {from: file.path}
+summary: "파일 삭제(Elastic) {file_path} {process_name}"

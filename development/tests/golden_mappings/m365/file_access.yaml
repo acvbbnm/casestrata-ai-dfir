@@ -1,0 +1,37 @@
+mapping: mappings/m365/file_access.yaml
+artifact: m365
+cases:
+- name: a file accessed
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: FileAccessed
+    OrganizationId: org1
+    UserId: bob@contoso.com
+    Workload: OneDrive
+    ClientIP: 203.0.113.9:51514
+    ObjectId: https://x/c.xlsx
+    cs_ip: 203.0.113.9
+    cs_operation: FileAccessed
+  expect:
+    host: org1
+    channel: OneDrive
+    event_code: FileAccessed
+    lane: cloud
+    event_type: cloud_file_accessed
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      file_path: https://x/c.xlsx
+      event_code: FileAccessed
+      event_type: cloud_file_accessed
+    attrs:
+      cloud_action: fileaccessed
+      object_name: https://x/c.xlsx
+    summary: 클라우드 파일 접근 https://x/c.xlsx 계정 bob@contoso.com
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues: []

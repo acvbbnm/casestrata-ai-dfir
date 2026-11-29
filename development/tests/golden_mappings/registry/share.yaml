@@ -1,0 +1,32 @@
+mapping: mappings/registry/share.yaml
+artifact: registry
+cases:
+- name: a share
+  record:
+    hive: system
+    key: \ControlSet001\Services\LanmanServer\Shares
+    kind: share
+    last_write: 133137663984140288
+    share: loot
+    definition: Path=C:\loot Permissions=0
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: share
+    lane: system
+    event_type: share_configured
+    columns:
+      registry_key: \ControlSet001\Services\LanmanServer\Shares
+      event_code: share
+      event_type: share_configured
+    attrs:
+      share_name: loot
+      message: Path=C:\loot Permissions=0
+    summary: '공유 폴더 loot: Path=C:\loot Permissions=0'
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

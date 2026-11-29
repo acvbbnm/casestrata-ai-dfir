@@ -1,0 +1,35 @@
+mapping: mappings/hayabusa/security.yaml
+artifact: hayabusa
+cases:
+- name: a logon failure
+  record:
+    Timestamp: '2026-11-21 18:00:01.123 +09:00'
+    RuleTitle: Logon Failure (Wrong Password)
+    Level: low
+    Computer: WS01.corp.example
+    Channel: Sec
+    EventID: '4625'
+    RecordID: '1201'
+    Details: 'Type: 3 | TgtUser: admin | SrcIP: 203.0.113.7'
+    ExtraFieldInfo: 'SubStatus: 0xc000006a'
+  expect:
+    host: ws01
+    channel: Sec
+    event_code: '4625'
+    lane: auth
+    event_type: tool_detection
+    columns:
+      event_code: '4625'
+      event_type: tool_detection
+    attrs:
+      rule_name: Logon Failure (Wrong Password)
+      severity: low
+      record_id: 1201
+      message: 'Type: 3 | TgtUser: admin | SrcIP: 203.0.113.7'
+    summary: Hayabusa low Logon Failure (Wrong Password) (Sec 4625)
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21 18:00:01.123 +09:00'
+      - auto
+    issues: []

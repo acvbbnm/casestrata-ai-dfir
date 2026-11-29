@@ -1,0 +1,38 @@
+mapping: mappings/cloudtrail/key_pair.yaml
+artifact: cloudtrail
+cases:
+- name: CreateKeyPair
+  record:
+    eventTime: '2022-10-22T10:11:12Z'
+    eventSource: x.amazonaws.com
+    eventName: CreateKeyPair
+    awsRegion: us-east-1
+    sourceIPAddress: 203.0.113.9
+    userIdentity:
+      arn: arn:aws:iam::111122223333:user/eve
+    recipientAccountId: '111122223333'
+    requestParameters:
+      keyName: k
+  expect:
+    host: '111122223333'
+    channel: us-east-1
+    event_code: CreateKeyPair
+    lane: auth
+    event_type: cloud_credential_created
+    columns:
+      actor_account: arn:aws:iam::111122223333:user/eve
+      src_ip: 203.0.113.9
+      event_code: CreateKeyPair
+      event_type: cloud_credential_created
+    attrs:
+      cloud_service: x.amazonaws.com
+      cloud_action: createkeypair
+      cloud_region: us-east-1
+      object_name: k
+    summary: 키 쌍 createkeypair k 수행 arn:aws:iam::111122223333:user/eve 출발 203.0.113.9
+    times:
+    - - eventTime
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

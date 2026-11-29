@@ -1,0 +1,10 @@
+schema: 1
+source: 'Public description of AppCompatFlags\Compatibility Assistant\Store (a value per program the Program Compatibility Assistant saw start)'
+match: {artifact: registry, event_code: ["pca_store"]}
+lane: process
+event_type: process_executed
+evidence: execution
+fields:
+  process_path: {from: path}
+  process_name: {from: path, transform: basename}
+summary: "Compatibility Assistant {process_path}"

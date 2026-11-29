@@ -1,0 +1,39 @@
+mapping: mappings/evtx/kernel_pnp.yaml
+artifact: evtx
+cases:
+- name: event 400
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 400
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Kernel-PnP/Configuration
+        Computer: WS01.corp.example
+      EventData:
+        DriverName: drivername-value
+        DeviceInstanceId: deviceinstanceid-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Kernel-PnP/Configuration
+    event_code: '400'
+    lane: system
+    event_type: device_installed
+    columns:
+      event_code: '400'
+      event_type: device_installed
+    attrs:
+      record_id: 17
+      provider: p
+      device_id: deviceinstanceid-value
+      service_name: drivername-value
+    summary: 장치 구성 deviceinstanceid-value 드라이버 drivername-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

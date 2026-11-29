@@ -1,0 +1,13 @@
+schema: 1
+source: 'KAPE ConsoleLog command line (--tsource, --target, --module); Velociraptor collection_context.json (start_time, artifacts_with_results, state); UAC uac.log start line'
+match: {artifact: collector_log, event_code: ["collection"]}
+event_type: collection_recorded
+evidence: collection_state
+time:
+  - {field: ts, kind: event, format: auto}
+  - {field: time_us, kind: event, format: epoch_us}
+  - {field: collected_at, kind: collected, format: auto}
+attrs:
+  message: {from: [artifacts, targets, message]}
+  status: {from: state}
+summary: "수집 {program} {tool_version} {message}"

@@ -1,0 +1,19 @@
+schema: 1
+source: "Microsoft Learn, 5140(S, F): A network share object was accessed; 5145(S, F): A network share object was checked to see whether client can be granted desired access"
+match: {artifact: evtx, channel: 'Security', event_code: ['5140', '5145']}
+lane: file
+event_type: share_accessed
+evidence: access
+attack: [T1021.002]
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+  src_ip: {from: Event.EventData.IpAddress, transform: ip}
+  src_port: {from: Event.EventData.IpPort}
+  file_path: {from: Event.EventData.RelativeTargetName}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  share_name: {from: Event.EventData.ShareName}
+  object_name: {from: Event.EventData.ShareLocalPath}
+  access_mask: {from: Event.EventData.AccessMask}
+summary: "공유 접근 {share_name} {file_path} 계정 {actor_account} 출발 {src_ip}"

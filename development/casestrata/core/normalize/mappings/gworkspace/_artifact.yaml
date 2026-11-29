@@ -1,0 +1,17 @@
+schema: 1
+source: 'Google Workspace Admin SDK Reports API activities (id.time, id.applicationName, actor.email, ipAddress, events name, type, parameters)'
+artifact: gworkspace
+lane: cloud
+catch_all: true
+channel: {from: cs_app}
+event_code: {from: cs_event}
+time:
+  - {field: cs_time, kind: event, format: auto}
+fields:
+  actor_account: {from: cs_user}
+  src_ip: {from: cs_ip, transform: ip}
+attrs:
+  cloud_service: {from: cs_app}
+  cloud_action: {from: cs_event}
+  message: {from: cs_events}
+summary: "Workspace {cloud_service} {cloud_action} {actor_account} 출발 {src_ip}"

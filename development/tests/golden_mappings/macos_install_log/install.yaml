@@ -1,0 +1,36 @@
+mapping: mappings/macos_install_log/install.yaml
+artifact: macos_install_log
+cases:
+- name: an install
+  record:
+    kind: install
+    ts: '2022-10-22T10:11:12+09:00'
+    host: MacBook
+    program: installd
+    pid: 456
+    message: 'PackageKit: Installed "Evil Helper" (1.0)'
+    package: Evil Helper
+    version: '1.0'
+  expect:
+    host: macbook
+    channel: ''
+    event_code: install
+    lane: system
+    event_type: package_changed
+    columns:
+      pid: 456
+      event_code: install
+      event_type: package_changed
+    attrs:
+      program: installd
+      message: 'PackageKit: Installed "Evil Helper" (1.0)'
+      package: evil helper
+      package_version: '1.0'
+      package_action: install
+    summary: 설치 evil helper 1.0 (installd)
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12+09:00'
+      - auto
+    issues: []

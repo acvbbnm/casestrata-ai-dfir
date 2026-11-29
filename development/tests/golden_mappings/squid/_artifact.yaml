@@ -1,0 +1,47 @@
+mapping: mappings/squid/_artifact.yaml
+artifact: squid
+cases:
+- name: a proxied request
+  record:
+    ts: '1666433472.123'
+    elapsed: '120'
+    client: 10.0.0.5
+    code: TCP_MISS
+    status: '200'
+    bytes: '1234'
+    method: GET
+    url: http://evil.example/x.sh
+    user: bob
+    hier: HIER_DIRECT
+    peer: 203.0.113.9
+    type: text/plain
+    kind: request
+    cs_src: 10.0.0.5
+    cs_dst: 203.0.113.9
+    domain: evil.example
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: web
+    event_type: web_request
+    columns:
+      src_ip: 10.0.0.5
+      dst_ip: 203.0.113.9
+      actor_account: bob
+      domain: evil.example
+      event_type: web_request
+    attrs:
+      url: http://evil.example/x.sh
+      http_method: get
+      status: '200'
+      file_size: 1234
+      item_type: text/plain
+      reason_code: tcp_miss
+    summary: 프록시 get http://evil.example/x.sh 200 bob 출발 10.0.0.5
+    times:
+    - - ts
+      - event
+      - '1666433472.123'
+      - epoch
+    issues: []

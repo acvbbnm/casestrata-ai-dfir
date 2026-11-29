@@ -1,0 +1,18 @@
+# WMI event subscriptions carved from OBJECTS.DATA (core/parsers/windows_more.py). The repository
+# keeps no time per instance that is read here: the events have none.
+schema: 1
+source: 'Microsoft Learn, Receiving Events at All Times (__EventFilter, __FilterToConsumerBinding, CommandLineEventConsumer, ActiveScriptEventConsumer); public descriptions of the CIM repository OBJECTS.DATA'
+artifact: wmi_repository
+lane: system
+event_type: wmi_subscription
+evidence: configuration
+attack: [T1546.003]
+untimed: "OBJECTS.DATA에서 문자열로 찾은 구독이다. 객체의 시각은 색인 구조를 풀어야 나온다(F11)"
+fields:
+  command_line: {from: command}
+attrs:
+  object_type: {from: class}
+  object_name: {from: name}
+  message: {from: query}
+  comment: {from: default, transform: str}
+summary: "WMI 구독 {object_type} {object_name} 명령 {command_line}"

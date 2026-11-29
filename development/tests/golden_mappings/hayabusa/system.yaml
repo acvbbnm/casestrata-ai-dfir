@@ -1,0 +1,35 @@
+mapping: mappings/hayabusa/system.yaml
+artifact: hayabusa
+cases:
+- name: a service install
+  record:
+    Timestamp: '2026-11-21 18:00:01.123 +09:00'
+    RuleTitle: New Service
+    Level: low
+    Computer: WS01.corp.example
+    Channel: Sys
+    EventID: '7045'
+    RecordID: '1201'
+    Details: 'Type: 3 | TgtUser: admin | SrcIP: 203.0.113.7'
+    ExtraFieldInfo: 'SubStatus: 0xc000006a'
+  expect:
+    host: ws01
+    channel: Sys
+    event_code: '7045'
+    lane: system
+    event_type: tool_detection
+    columns:
+      event_code: '7045'
+      event_type: tool_detection
+    attrs:
+      rule_name: New Service
+      severity: low
+      record_id: 1201
+      message: 'Type: 3 | TgtUser: admin | SrcIP: 203.0.113.7'
+    summary: Hayabusa low New Service (Sys 7045)
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21 18:00:01.123 +09:00'
+      - auto
+    issues: []

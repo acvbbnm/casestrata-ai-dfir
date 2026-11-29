@@ -1,0 +1,41 @@
+mapping: mappings/suricata/ssh.yaml
+artifact: suricata
+cases:
+- name: ssh
+  record:
+    timestamp: 2022-10-22T10:11:12.000000+0000
+    event_type: ssh
+    src_ip: 10.0.0.5
+    src_port: 51514
+    dest_ip: 10.0.0.7
+    dest_port: 88
+    proto: TCP
+    ssh:
+      client:
+        software_version: OpenSSH_8.9
+      server:
+        software_version: OpenSSH_7.4
+  expect:
+    host: null
+    channel: ssh
+    event_code: ssh
+    lane: network
+    event_type: ssh_handshake
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 88
+      event_code: ssh
+      event_type: ssh_handshake
+    attrs:
+      protocol: tcp
+      user_agent: OpenSSH_8.9
+      product: OpenSSH_7.4
+    summary: SSH 연결 10.0.0.5 -> 10.0.0.7 클라이언트 OpenSSH_8.9
+    times:
+    - - timestamp
+      - event
+      - 2022-10-22T10:11:12.000000+0000
+      - auto
+    issues: []

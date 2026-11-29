@@ -1,0 +1,46 @@
+mapping: mappings/cisco_asa/denied.yaml
+artifact: cisco_asa
+cases:
+- name: '106023'
+  record:
+    kind: denied
+    code: '106023'
+    severity: '6'
+    message: Deny tcp src outside:203.0.113.9/51514 dst inside:10.0.0.5/22 by access-group
+      "outside_in"
+    ts: '2022-10-22T10:11:12'
+    protocol: tcp
+    cs_src: 203.0.113.9
+    src_port: '51514'
+    cs_dst: 10.0.0.5
+    dst_port: '22'
+    src_if: outside
+    dst_if: inside
+    cs_outcome: failure
+  expect:
+    host: null
+    channel: ''
+    event_code: '106023'
+    lane: network
+    event_type: network_connect
+    columns:
+      src_ip: 203.0.113.9
+      dst_ip: 10.0.0.5
+      src_port: 51514
+      dst_port: 22
+      outcome: failure
+      event_code: '106023'
+      event_type: network_connect
+    attrs:
+      protocol: tcp
+      severity: '6'
+      message: Deny tcp src outside:203.0.113.9/51514 dst inside:10.0.0.5/22 by access-group
+        "outside_in"
+      interface_name: outside
+    summary: ASA 차단 tcp 203.0.113.9:51514 -> 10.0.0.5:22
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

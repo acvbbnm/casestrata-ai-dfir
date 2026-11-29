@@ -1,0 +1,12 @@
+schema: 1
+source: 'Microsoft Learn, advanced hunting schema, DeviceEvents ActionType AntivirusDetection (FileName, FolderPath, AdditionalFields ThreatName)'
+match: {artifact: mde, channel: DeviceEvents, event_code: ["AntivirusDetection"]}
+event_type: malware_detected
+evidence: detection
+fields:
+  file_path: {from: FolderPath}
+  process_name: {from: InitiatingProcessFileName}
+  file_hash: {from: SHA256}
+attrs:
+  rule_name: {from: AdditionalFields, pattern: '"ThreatName":"([^"]+)"'}
+summary: "백신 탐지(MDE) {rule_name} {file_path}"

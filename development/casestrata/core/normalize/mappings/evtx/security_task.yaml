@@ -1,0 +1,15 @@
+schema: 1
+source: 'Microsoft Learn, 4698(S) A scheduled task was created; 4699 deleted; 4700 enabled; 4701 disabled'
+match: {artifact: evtx, channel: 'Security', event_code: ['4698', '4699', '4700', '4701']}
+lane: system
+event_type: scheduled_task_changed
+evidence: configuration
+attack: [T1053.005]
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  task_name: {from: Event.EventData.TaskName}
+  task_content: {from: Event.EventData.TaskContent}
+summary: '예약 작업 {event_code} {task_name} 계정 {actor_account}'

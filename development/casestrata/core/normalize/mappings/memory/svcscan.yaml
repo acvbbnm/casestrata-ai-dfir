@@ -1,0 +1,14 @@
+schema: 1
+source: "Volatility 3 plugin columns (windows.pslist, pstree, psscan, cmdline, netscan, malfind, svcscan, dlllist; linux.pslist, linux.bash), Volatility 2 plugin columns, MemProcFS forensic CSV (process.csv, net.csv, timeline_*.csv)"
+match: {artifact: memory, event_code: ["svcscan"]}
+lane: system
+event_type: service_listed
+evidence: collection_state
+untimed: "svcscan은 서비스 상태만 적고 시각을 적지 않는다"
+fields:
+  pid: {from: cs_pid}
+attrs:
+  service_name: {from: cs_service}
+  service_path: {from: cs_binary}
+  status: {from: cs_state}
+summary: "메모리의 서비스 {service_name} {status}: {service_path}"

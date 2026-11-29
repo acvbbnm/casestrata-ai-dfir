@@ -1,0 +1,36 @@
+mapping: mappings/registry/usb_device.yaml
+artifact: registry
+cases:
+- name: a usb storage device
+  record:
+    hive: system
+    key: \ControlSet001\X
+    kind: usb_device
+    last_write: 133000000000000000
+    bus: usbstor
+    device: Disk&Ven_SanDisk&Prod_Cruzer
+    serial: 4C530001&0
+    friendly_name: SanDisk Cruzer USB Device
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: usb_device
+    lane: system
+    event_type: device_connected
+    columns:
+      registry_key: \ControlSet001\X
+      event_code: usb_device
+      event_type: device_connected
+    attrs:
+      device_bus: usbstor
+      device_id: Disk&Ven_SanDisk&Prod_Cruzer
+      device_serial: 4c530001&0
+      friendly_name: SanDisk Cruzer USB Device
+    summary: 외부 장치 SanDisk Cruzer USB Device Disk&Ven_SanDisk&Prod_Cruzer 일련번호 4c530001&0
+    times:
+    - - last_write
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []

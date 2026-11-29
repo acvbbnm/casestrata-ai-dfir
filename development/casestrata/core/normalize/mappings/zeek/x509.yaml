@@ -1,0 +1,10 @@
+schema: 1
+source: 'Zeek documentation, x509.log (certificate.subject, certificate.issuer, certificate.serial, san.dns)'
+match: {artifact: zeek, event_code: ["x509"]}
+event_type: tls_certificate_seen
+evidence: network
+attrs:
+  object_name: {from: certificate.subject}
+  publisher: {from: certificate.issuer}
+  entry: {from: san.dns}
+summary: "인증서 {object_name} 발급 {publisher}"

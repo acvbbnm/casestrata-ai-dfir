@@ -1,0 +1,33 @@
+mapping: mappings/ezt/amcacheparser_drivers.yaml
+artifact: ezt
+cases:
+- name: an Amcache driver
+  record:
+    KeyName: c:\windows\system32\drivers\evil.sys
+    KeyLastWriteTimestamp: '2022-10-22 10:11:12'
+    DriverTimeStamp: '2022-10-01 00:00:00'
+    DriverLastWriteTime: '2022-10-22 10:00:00'
+    DriverName: evil.sys
+    DriverSigned: 'False'
+    DriverCompany: Evil Inc
+    tool: AmcacheParserDrivers
+  expect:
+    host: null
+    channel: AmcacheParserDrivers
+    event_code: null
+    lane: system
+    event_type: driver_seen
+    columns:
+      file_path: c:\windows\system32\drivers\evil.sys
+      event_type: driver_seen
+    attrs:
+      product: evil.sys
+      signed_driver: 'false'
+      maker: Evil Inc
+    summary: Amcache 드라이버(AmcacheParser) evil.sys 서명 false
+    times:
+    - - KeyLastWriteTimestamp
+      - first_seen
+      - '2022-10-22 10:11:12'
+      - utc
+    issues: []

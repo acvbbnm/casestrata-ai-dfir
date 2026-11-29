@@ -1,0 +1,34 @@
+mapping: mappings/registry/mapped_drive.yaml
+artifact: registry
+cases:
+- name: a mapped drive
+  record:
+    hive: ntuser
+    key: \Network\Z
+    kind: mapped_drive
+    last_write: 133137663984140288
+    letter: Z
+    remote: \\fs01\loot
+    user: CORP\bob
+    when: 133137663984140288
+  expect:
+    host: null
+    channel: ntuser
+    event_code: mapped_drive
+    lane: file
+    event_type: share_accessed
+    columns:
+      registry_key: \Network\Z
+      target_account: corp\bob
+      event_code: mapped_drive
+      event_type: share_accessed
+    attrs:
+      mount_point: Z
+      object_name: \\fs01\loot
+    summary: '네트워크 드라이브 Z: \\fs01\loot 계정 corp\bob'
+    times:
+    - - when
+      - last_seen
+      - 133137663984140288
+      - filetime
+    issues: []

@@ -1,0 +1,59 @@
+mapping: mappings/collector_log/collection_error.yaml
+artifact: collector_log
+cases:
+- name: Velociraptor's error
+  record:
+    kind: collection_error
+    tool: velociraptor
+    level: ERROR
+    message: Unable to open C:\pagefile.sys
+    time_us: 1669111812000000
+  expect:
+    host: null
+    channel: velociraptor
+    event_code: collection_error
+    lane: system
+    event_type: collection_error
+    columns:
+      event_code: collection_error
+      event_type: collection_error
+    attrs:
+      program: velociraptor
+      message: Unable to open C:\pagefile.sys
+      severity: error
+    summary: '수집 중 오류 (velociraptor): Unable to open C:\pagefile.sys'
+    times:
+    - - time_us
+      - event
+      - 1669111812000000
+      - epoch_us
+    issues: []
+- name: UAC's error
+  record:
+    kind: collection_error
+    ts: '2022-10-22T10:11:30+09:00'
+    level: ERROR
+    message: 'Command exited with status 127: lsof -nPl'
+    tool: uac
+    host: web01
+    collected_at: '2022-10-22T10:11:12'
+  expect:
+    host: web01
+    channel: uac
+    event_code: collection_error
+    lane: system
+    event_type: collection_error
+    columns:
+      event_code: collection_error
+      event_type: collection_error
+    attrs:
+      program: uac
+      message: 'Command exited with status 127: lsof -nPl'
+      severity: error
+    summary: '수집 중 오류 (uac): Command exited with status 127: lsof -nPl'
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:30+09:00'
+      - auto
+    issues: []

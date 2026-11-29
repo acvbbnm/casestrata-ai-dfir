@@ -1,0 +1,91 @@
+mapping: mappings/package_log/package_change.yaml
+artifact: package_log
+cases:
+- name: a dpkg install
+  record:
+    log: dpkg.log
+    ts: '2022-10-22T10:11:12'
+    action: install
+    code: package_change
+    package: nmap
+    arch: amd64
+    version: 7.91+dfsg1-1
+  expect:
+    host: null
+    channel: dpkg.log
+    event_code: package_change
+    lane: system
+    event_type: package_changed
+    columns:
+      event_code: package_change
+      event_type: package_changed
+    attrs:
+      package: nmap
+      package_version: 7.91+dfsg1-1
+      package_action: install
+    summary: 패키지 install nmap 7.91+dfsg1-1 -
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []
+- name: an apt install with its requester
+  record:
+    log: history.log
+    ts: '2022-10-22T10:11:10'
+    user: bob
+    code: package_change
+    action: install
+    packages: nmap:amd64 (7.91+dfsg1-1)
+    package: nmap
+    version: 7.91+dfsg1-1
+    count: 1
+  expect:
+    host: null
+    channel: history.log
+    event_code: package_change
+    lane: system
+    event_type: package_changed
+    columns:
+      actor_account: bob
+      event_code: package_change
+      event_type: package_changed
+    attrs:
+      package: nmap
+      package_version: 7.91+dfsg1-1
+      package_action: install
+      message: nmap:amd64 (7.91+dfsg1-1)
+    summary: 패키지 install nmap 7.91+dfsg1-1 nmap:amd64 (7.91+dfsg1-1)
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:10'
+      - auto
+    issues: []
+- name: a yum install, no year
+  record:
+    log: yum.log
+    ts: Oct 22 10:11:12
+    code: package_change
+    action: installed
+    package: nmap-7.91-1.x86_64
+  expect:
+    host: null
+    channel: yum.log
+    event_code: package_change
+    lane: system
+    event_type: package_changed
+    columns:
+      event_code: package_change
+      event_type: package_changed
+    attrs:
+      package: nmap-7.91-1.x86_64
+      package_action: installed
+    summary: 패키지 installed nmap-7.91-1.x86_64 - -
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

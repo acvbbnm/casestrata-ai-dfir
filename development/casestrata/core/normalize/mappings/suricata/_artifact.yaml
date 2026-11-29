@@ -1,0 +1,19 @@
+# An EVE JSON line of Suricata (core/parsers/network_logs.py). timestamp carries its offset (+0000).
+schema: 1
+source: "Suricata documentation, EVE JSON Output and EVE JSON Format (timestamp, event_type, src_ip, src_port, dest_ip, dest_port, proto, flow_id)"
+artifact: suricata
+lane: network
+catch_all: true
+channel: {from: event_type}
+event_code: {from: event_type}
+time:
+  - {field: timestamp, kind: event}
+fields:
+  src_ip: {from: src_ip}
+  src_port: {from: src_port}
+  dst_ip: {from: dest_ip}
+  dst_port: {from: dest_port}
+attrs:
+  protocol: {from: proto}
+  flow_uid: {from: flow_id, transform: str}
+summary: "suricata {event_code} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

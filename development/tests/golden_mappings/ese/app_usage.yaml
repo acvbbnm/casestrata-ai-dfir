@@ -1,0 +1,33 @@
+mapping: mappings/ese/app_usage.yaml
+artifact: ese
+cases:
+- name: an hour of an application's use
+  record:
+    db: srum
+    code: app_usage
+    table: '{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}'
+    time: '2022-10-22T10:00:00.000000'
+    app: \Device\HarddiskVolume3\Users\bob\x\rclone.exe
+    app_id: 10
+    user: S-1-5-21-1-2-3-1001
+    user_id: 11
+  expect:
+    host: null
+    channel: srum
+    event_code: app_usage
+    lane: process
+    event_type: app_resource_usage
+    columns:
+      process_path: \Device\HarddiskVolume3\Users\bob\x\rclone.exe
+      process_name: rclone.exe
+      event_code: app_usage
+      event_type: app_resource_usage
+    attrs:
+      actor_sid: s-1-5-21-1-2-3-1001
+    summary: SRUM 앱 자원 사용 rclone.exe(그 시간에 실행됨, 한 시간 합계)
+    times:
+    - - time
+      - executed
+      - '2022-10-22T10:00:00.000000'
+      - utc
+    issues: []

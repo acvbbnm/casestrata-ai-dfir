@@ -1,0 +1,44 @@
+mapping: mappings/evtx/security_logoff.yaml
+artifact: evtx
+cases:
+- name: logoff
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4634
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 2
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        TargetUserSid: S-1-5-21-1-2-3-1104
+        TargetUserName: alice
+        TargetDomainName: CORP
+        TargetLogonId: '0x8A1F2'
+        LogonType: '3'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4634'
+    lane: auth
+    event_type: logoff
+    columns:
+      target_account: corp\alice
+      session_id: '0x8a1f2'
+      logon_type: 3
+      event_code: '4634'
+      event_type: logoff
+    attrs:
+      record_id: 2
+      provider: p
+      target_sid: s-1-5-21-1-2-3-1104
+    summary: 로그오프 corp\alice 세션 0x8a1f2
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

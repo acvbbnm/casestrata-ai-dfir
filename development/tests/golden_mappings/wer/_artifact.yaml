@@ -1,0 +1,31 @@
+mapping: mappings/wer/_artifact.yaml
+artifact: wer
+cases:
+- name: a crash
+  record:
+    kind: wer_report
+    event: APPCRASH
+    app_name: evil.exe
+    app_path: C:\Users\bob\evil.exe
+    time: 133000000000000000
+    module: ntdll.dll
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: process
+    event_type: program_crashed
+    columns:
+      process_path: C:\Users\bob\evil.exe
+      process_name: evil.exe
+      event_type: program_crashed
+    attrs:
+      status: appcrash
+      image_loaded: ntdll.dll
+    summary: 오류 보고 evil.exe 종류 appcrash
+    times:
+    - - time
+      - event
+      - 133000000000000000
+      - filetime
+    issues: []

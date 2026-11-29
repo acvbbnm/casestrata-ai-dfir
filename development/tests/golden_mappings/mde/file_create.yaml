@@ -1,0 +1,42 @@
+mapping: mappings/mde/file_create.yaml
+artifact: mde
+cases:
+- name: file create
+  record:
+    Timestamp: '2022-10-22T10:11:12.1234567Z'
+    DeviceId: d1
+    DeviceName: ws01
+    ActionType: FileCreated
+    FileName: Security.evtx
+    FolderPath: C:\Windows\System32\winevt\Logs\Security.evtx
+    SHA1: ''
+    SHA256: ''
+    MD5: ''
+    FileOriginUrl: ''
+    PreviousFileName: ''
+    InitiatingProcessFileName: wevtutil.exe
+    InitiatingProcessAccountDomain: corp
+    InitiatingProcessAccountName: bob
+    ReportId: '2'
+    _table: DeviceFileEvents
+  expect:
+    host: ws01
+    channel: DeviceFileEvents
+    event_code: FileCreated
+    lane: file
+    event_type: file_create
+    columns:
+      file_path: C:\Windows\System32\winevt\Logs\Security.evtx
+      process_name: wevtutil.exe
+      actor_account: corp\bob
+      event_code: FileCreated
+      event_type: file_create
+    attrs:
+      object_name: Security.evtx
+    summary: 파일 생성(MDE) C:\Windows\System32\winevt\Logs\Security.evtx 프로세스 wevtutil.exe
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:12.1234567Z'
+      - auto
+    issues: []

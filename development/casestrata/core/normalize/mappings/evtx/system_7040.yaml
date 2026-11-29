@@ -1,0 +1,12 @@
+schema: 1
+source: "Microsoft Learn, Service Control Manager 7040: the start type of a service was changed"
+match: {artifact: evtx, channel: 'System', event_code: ['7040']}
+lane: system
+event_type: service_configured
+evidence: configuration
+attack: [T1543.003]
+attrs:
+  service_name: {from: [Event.EventData.param1, Event.EventData.Data_0]}
+  previous_time: {from: [Event.EventData.param2, Event.EventData.Data_1]}
+  start_type: {from: [Event.EventData.param3, Event.EventData.Data_2]}
+summary: "서비스 시작 유형 변경 {service_name} {previous_time} -> {start_type}"

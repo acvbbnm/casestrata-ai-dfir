@@ -1,0 +1,18 @@
+schema: 1
+source: 'Chromium and Firefox profile databases (Cookies, Login Data, Web Data, cookies.sqlite, formhistory.sqlite, logins.json): a saved login: site, user name, created and last used (Chromium WebKit microseconds, Firefox milliseconds since 1970); the password is kept encrypted as written'
+match: {artifact: browser, event_code: ["login"]}
+lane: auth
+event_type: browser_credential
+evidence: account
+time:
+  - {field: date_created, kind: created, format: webkit}
+  - {field: date_last_used, kind: last_seen, format: webkit}
+  - {field: date_created_ms, kind: created, format: epoch_ms}
+  - {field: date_last_used_ms, kind: last_seen, format: epoch_ms}
+fields:
+  target_account: {from: username_value, transform: account}
+  actor_account: {from: user, transform: account}
+attrs:
+  url: {from: origin_url}
+  logon_count: {from: times_used}
+summary: "저장된 로그인 {url} 계정 {target_account}"

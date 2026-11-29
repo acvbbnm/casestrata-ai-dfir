@@ -1,0 +1,47 @@
+mapping: mappings/auditd/user_end.yaml
+artifact: auditd
+cases:
+- name: user_end
+  record:
+    node: null
+    type: USER_END
+    code: USER_END
+    ts: '1666430500.0'
+    serial: 110
+    event: 1666430500.0:110
+    data:
+      pid: '4242'
+      uid: '0'
+      op: PAM:session_close
+      acct: bob
+      addr: 203.0.113.9
+      terminal: ssh
+      res: success
+    command: null
+    exe: null
+    account: bob
+    outcome: success
+    addr: 203.0.113.9
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: USER_END
+    lane: auth
+    event_type: logoff
+    columns:
+      target_account: bob
+      src_ip: 203.0.113.9
+      pid: 4242
+      event_code: USER_END
+      event_type: logoff
+    attrs:
+      audit_event: 1666430500.0:110
+      tty: ssh
+    summary: 세션 끝 bob 출발 203.0.113.9 ssh
+    times:
+    - - ts
+      - event
+      - '1666430500.0'
+      - epoch
+    issues: []

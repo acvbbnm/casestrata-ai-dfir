@@ -1,0 +1,78 @@
+mapping: mappings/collector_log/copied.yaml
+artifact: collector_log
+cases:
+- name: a file KAPE copied
+  record:
+    kind: copied
+    source: C:\Windows\System32\config\SYSTEM
+    destination: D:\out\C\Windows\System32\config\SYSTEM
+    size: 12582912
+    sha1: 0A4D55A8D778E5022FAB701977C5D840BBC486D0
+    deferred: 'True'
+    copied_at: '2026-11-22 10:10:12.1234567'
+    created: '2022-01-01 00:00:00'
+    modified: '2022-10-22 10:11:12'
+    accessed: '2022-10-22 10:11:12'
+    tool: kape
+    collected_at: '2026-11-22T10:10:10'
+  expect:
+    host: null
+    channel: kape
+    event_code: copied
+    lane: file
+    event_type: file_collected
+    columns:
+      file_path: C:\Windows\System32\config\SYSTEM
+      event_code: copied
+      event_type: file_collected
+    attrs:
+      program: kape
+      file_size: 12582912
+      sha1: 0a4d55a8d778e5022fab701977c5d840bbc486d0
+      target_path: D:\out\C\Windows\System32\config\SYSTEM
+    summary: 수집한 파일 C:\Windows\System32\config\SYSTEM 크기 12582912 (kape)
+    times:
+    - - copied_at
+      - collected
+      - '2026-11-22 10:10:12.1234567'
+      - auto
+    - - created
+      - created
+      - '2022-01-01 00:00:00'
+      - utc
+    - - modified
+      - modified
+      - '2022-10-22 10:11:12'
+      - utc
+    - - accessed
+      - accessed
+      - '2022-10-22 10:11:12'
+      - utc
+    issues: []
+- name: a file Velociraptor uploaded
+  record:
+    kind: upload
+    tool: velociraptor
+    path: C:/Windows/System32/config/SYSTEM
+    size: 12582912
+    time_us: 1669111813000000
+  expect:
+    host: null
+    channel: velociraptor
+    event_code: upload
+    lane: file
+    event_type: file_collected
+    columns:
+      file_path: C:/Windows/System32/config/SYSTEM
+      event_code: upload
+      event_type: file_collected
+    attrs:
+      program: velociraptor
+      file_size: 12582912
+    summary: 수집한 파일 C:/Windows/System32/config/SYSTEM 크기 12582912 (velociraptor)
+    times:
+    - - time_us
+      - collected
+      - 1669111813000000
+      - epoch_us
+    issues: []

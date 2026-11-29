@@ -1,0 +1,47 @@
+mapping: mappings/okta/token.yaml
+artifact: okta
+cases:
+- name: system.api_token.create
+  record:
+    uuid: u1
+    published: '2022-10-22T10:11:12.345Z'
+    eventType: system.api_token.create
+    actor:
+      alternateId: bob@corp.example
+    client:
+      ipAddress: 203.0.113.9
+    outcome:
+      result: SUCCESS
+    displayMessage: system.api_token.create
+    target:
+    - alternateId: alice@corp.example
+      type: User
+    cs_user: bob@corp.example
+    cs_ip: 203.0.113.9
+    cs_user_agent: null
+    cs_outcome: success
+    cs_reason: null
+    cs_target: alice@corp.example
+    cs_target_type: User
+  expect:
+    host: null
+    channel: ''
+    event_code: system.api_token.create
+    lane: auth
+    event_type: cloud_credential_created
+    columns:
+      actor_account: bob@corp.example
+      src_ip: 203.0.113.9
+      outcome: success
+      target_account: alice@corp.example
+      event_code: system.api_token.create
+      event_type: cloud_credential_created
+    attrs:
+      message: system.api_token.create
+    summary: Okta API 토큰 생성 수행 bob@corp.example
+    times:
+    - - published
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

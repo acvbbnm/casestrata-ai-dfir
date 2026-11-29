@@ -1,0 +1,9 @@
+schema: 1
+source: 'SentinelOne Deep Visibility event types: DNS Resolved, DNS Unresolved'
+match: {artifact: sentinelone, event_code: ["DNS Resolved", "DNS Unresolved"]}
+lane: network
+event_type: dns_query
+evidence: network
+fields:
+  domain: {from: event.dns.request}
+summary: "DNS(S1) {process_name} {domain}"

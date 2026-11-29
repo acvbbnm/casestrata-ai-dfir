@@ -1,0 +1,14 @@
+schema: 1
+source: 'Suricata documentation, EVE JSON Format: krb5 (cname, sname, msg_type, failed_request, error_code, encryption)'
+match: {artifact: suricata, event_code: ["krb5"]}
+lane: auth
+event_type: kerberos_ticket
+evidence: logon
+fields:
+  target_account: {from: krb5.cname}
+attrs:
+  service_name: {from: krb5.sname}
+  operation_type: {from: krb5.msg_type}
+  failure_reason: {from: krb5.error_code}
+  auth_package: {from: krb5.encryption}
+summary: "Kerberos {operation_type} {target_account} -> {service_name} {failure_reason}"

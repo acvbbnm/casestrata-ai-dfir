@@ -1,0 +1,12 @@
+schema: 1
+source: 'usermod(8), gpasswd(1): add ''<user>'' to group ''<group>'''
+match: {artifact: syslog, event_code: ["group_member_added"]}
+lane: auth
+event_type: group_member_added
+evidence: account
+attack: [T1098]
+fields:
+  target_account: {from: user}
+attrs:
+  group_name: {from: group}
+summary: "그룹 추가 {target_account} -> {group_name}"

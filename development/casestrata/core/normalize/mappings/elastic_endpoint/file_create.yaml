@@ -1,0 +1,9 @@
+schema: 1
+source: 'Elastic Defend exported fields (ECS: event.action, process.*, user.name, host.hostname, source.*, destination.*, file.path, registry.path, dns.question.name): endpoint.events.file creation'
+match: {artifact: elastic_endpoint, channel: endpoint.events.file, event_code: ["creation"]}
+lane: file
+event_type: file_create
+evidence: change
+fields:
+  file_path: {from: file.path}
+summary: "파일 생성(Elastic) {file_path} {process_name}"

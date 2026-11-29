@@ -1,0 +1,16 @@
+schema: 1
+source: 'Microsoft Learn, advanced hunting schema, AlertEvidence (AlertId, EntityType, EvidenceRole, FileName, FolderPath, AccountName, RemoteIP)'
+match: {artifact: mde, channel: AlertEvidence}
+event_type: alert_evidence
+evidence: detection
+fields:
+  file_path: {from: FolderPath}
+  target_account: {from: AccountName}
+  dst_ip: {from: RemoteIP, transform: ip}
+  file_hash: {from: SHA256}
+attrs:
+  task_id: {from: AlertId}
+  item_type: {from: EntityType}
+  rule_name: {from: Title}
+  status: {from: EvidenceRole}
+summary: "XDR 경보 근거 {item_type} {status} {file_path} {target_account} {dst_ip}"

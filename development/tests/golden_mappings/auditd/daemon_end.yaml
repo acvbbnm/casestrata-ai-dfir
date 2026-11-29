@@ -1,0 +1,40 @@
+mapping: mappings/auditd/daemon_end.yaml
+artifact: auditd
+cases:
+- name: auditd stopped, with node
+  record:
+    node: web-01
+    type: DAEMON_END
+    code: DAEMON_END
+    ts: '1795251700.000'
+    serial: 999
+    event: 1795251700.000:999
+    data:
+      op: terminate
+      auid: '0'
+      pid: '1'
+      res: success
+    command: null
+    exe: null
+    account: null
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: web-01
+    channel: audit.log
+    event_code: DAEMON_END
+    lane: system
+    event_type: logging_stopped
+    columns:
+      event_code: DAEMON_END
+      event_type: logging_stopped
+    attrs:
+      audit_event: 1795251700.000:999
+    summary: 감사 데몬 중지 DAEMON_END
+    times:
+    - - ts
+      - event
+      - '1795251700.000'
+      - epoch
+    issues: []

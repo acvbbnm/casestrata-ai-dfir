@@ -1,0 +1,9 @@
+schema: 1
+source: "Microsoft Learn, Microsoft-Windows-TerminalServices-RDPClient/Operational 1024 (the client is trying to connect to a server) and 1102 (the client initiated a multi-transport connection)"
+match: {artifact: evtx, channel: 'Microsoft-Windows-TerminalServices-RDPClient/Operational', event_code: ['1024', '1102']}
+lane: network
+event_type: rdp_client_connect
+evidence: network
+fields:
+  domain: {from: Event.EventData.Value}
+summary: "나가는 RDP {event_code} 대상 {domain}"

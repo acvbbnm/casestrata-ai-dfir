@@ -1,0 +1,11 @@
+schema: 1
+source: 'Linux system call tables: connect (x86_64 42, aarch64 203) in a SYSCALL record'
+match: {artifact: auditd, event_code: ["SYSCALL_CONNECT"]}
+lane: network
+event_type: network_connect
+evidence: network
+fields:
+  process_path: {from: exe}
+  pid: {from: data.pid}
+  outcome: {from: outcome}
+summary: "연결 시스템 콜 {process_path} pid {pid} 결과 {outcome} (주소는 같은 감사 이벤트의 SOCKADDR)"

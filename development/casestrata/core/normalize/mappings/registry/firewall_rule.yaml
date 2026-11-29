@@ -1,0 +1,15 @@
+schema: 1
+source: 'Microsoft Learn: SharedAccess\Parameters\FirewallPolicy\FirewallRules (Action, Active, Dir, App, LPort, Name)'
+match: {artifact: registry, event_code: ["firewall_rule"]}
+lane: system
+event_type: firewall_rule_configured
+evidence: configuration
+attack: [T1562.004]
+fields:
+  process_path: {from: app}
+attrs:
+  rule_name: {from: rule}
+  status: {from: action}
+  comment: {from: direction}
+  enabled: {from: active}
+summary: "방화벽 규칙 {rule_name} {status} {comment} {process_path}"

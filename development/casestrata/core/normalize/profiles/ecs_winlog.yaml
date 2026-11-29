@@ -1,0 +1,18 @@
+# Windows event log records exported from Elastic (Winlogbeat or Elastic Agent) as NDJSON, in the
+# Elastic Common Schema. The envelope comes off into the record the EVTX parser would give, so the
+# evtx mapping files apply as they are. @timestamp is the event's time (not event.ingested, the
+# time Elastic took it in).
+schema: 1
+name: ecs_winlog
+source: "Elastic Common Schema reference (@timestamp, host.name, event.code); Winlogbeat exported fields: winlog (channel, computer_name, event_id, record_id, provider_name, event_data, user.identifier)"
+detect: {format: jsonl, keys: ["@timestamp", winlog.channel, winlog.event_id]}
+artifact: evtx
+record:
+  Event.System.Computer: {from: [winlog.computer_name, host.name, host.hostname]}
+  Event.System.Channel: {from: winlog.channel}
+  Event.System.EventID: {from: [winlog.event_id, event.code]}
+  Event.System.EventRecordID: {from: winlog.record_id}
+  Event.System.Provider.Name: {from: winlog.provider_name}
+  Event.System.Security.UserID: {from: winlog.user.identifier}
+  Event.System.TimeCreated.SystemTime: {from: "@timestamp"}
+  Event.EventData: {from: winlog.event_data}

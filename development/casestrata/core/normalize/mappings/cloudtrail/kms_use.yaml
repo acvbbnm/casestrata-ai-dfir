@@ -1,0 +1,9 @@
+schema: 1
+source: 'AWS API Reference, as logged by CloudTrail: Decrypt, GenerateDataKey, GenerateDataKeyWithoutPlaintext'
+match: {artifact: cloudtrail, event_code: ["Decrypt", "GenerateDataKey", "GenerateDataKeyWithoutPlaintext"]}
+lane: cloud
+event_type: cloud_key_used
+evidence: access
+attrs:
+  object_name: {from: [requestParameters.roleArn, requestParameters.roleName, requestParameters.policyArn, requestParameters.bucketName, requestParameters.keyName, requestParameters.instanceId, requestParameters.groupId, requestParameters.secretId, requestParameters.keyId, requestParameters.functionName, requestParameters.documentName, requestParameters.target, requestParameters.detectorId, requestParameters.name]}
+summary: "KMS 키 사용 {cloud_action} {object_name} 수행 {actor_account}"

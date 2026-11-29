@@ -1,0 +1,58 @@
+mapping: mappings/evtx/application_1000.yaml
+artifact: evtx
+cases:
+- name: event 1000, a program crashed
+  record:
+    Event:
+      System:
+        Channel: Application
+        EventID: '1000'
+        Computer: WS01.corp.local
+        Provider:
+          Name: Application Error
+          Guid: '{00000000-0000-0000-0000-000000000000}'
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:00.000000Z'
+        EventRecordID: 7
+      EventData:
+        Data_0: evil.exe
+        Data_1: 1.0.0.0
+        Data_2: 65f0a1b2
+        Data_3: ntdll.dll
+        Data_4: 10.0.19041.1
+        Data_5: a1b2c3d4
+        Data_6: c0000005
+        Data_7: 000000000004f2a1
+        Data_8: '0x1a2c'
+        Data_9: 01db3c5e5f6a7b8c
+        Data_10: C:\Users\kim\AppData\Local\Temp\evil.exe
+        Data_11: C:\Windows\SYSTEM32\ntdll.dll
+        Data_12: 8f4e2c1a-0000-4000-8000-000000000001
+  expect:
+    host: ws01
+    channel: Application
+    event_code: '1000'
+    lane: process
+    event_type: application_crashed
+    columns:
+      process_name: evil.exe
+      process_path: C:\Users\kim\AppData\Local\Temp\evil.exe
+      pid: 6700
+      event_code: '1000'
+      event_type: application_crashed
+    attrs:
+      record_id: 7
+      provider: Application Error
+      file_version: 1.0.0.0
+      module_name: ntdll.dll
+      module_path: C:\Windows\SYSTEM32\ntdll.dll
+      exception_code: c0000005
+      fault_offset: 000000000004f2a1
+      report_id: 8f4e2c1a-0000-4000-8000-000000000001
+    summary: 프로그램 충돌 evil.exe 모듈 ntdll.dll 예외 c0000005 경로 C:\Users\kim\AppData\Local\Temp\evil.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:00.000000Z'
+      - utc
+    issues: []

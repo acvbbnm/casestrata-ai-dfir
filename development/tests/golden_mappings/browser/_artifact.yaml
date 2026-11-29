@@ -1,0 +1,23 @@
+mapping: mappings/browser/_artifact.yaml
+artifact: browser
+cases:
+- name: a row of another kind
+  record:
+    kind: other
+    user: bob
+    browser: chrome
+  expect:
+    host: null
+    channel: ''
+    event_code: other
+    lane: web
+    event_type: null
+    columns:
+      actor_account: bob
+      event_code: other
+    attrs:
+      program: chrome
+    summary: 브라우저 other chrome
+    times: []
+    issues:
+    - no_mapping:other

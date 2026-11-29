@@ -1,0 +1,29 @@
+mapping: mappings/memory/cmdline.yaml
+artifact: memory
+cases:
+- name: a command line
+  record:
+    PID: 4242
+    Process: evil.exe
+    Args: evil.exe -c 203.0.113.9
+    plugin: cmdline
+    cs_pid: 4242
+    cs_name: evil.exe
+    cs_command: evil.exe -c 203.0.113.9
+    tool: volatility
+  expect:
+    host: null
+    channel: volatility
+    event_code: cmdline
+    lane: process
+    event_type: process_listed
+    columns:
+      pid: 4242
+      process_name: evil.exe
+      command_line: evil.exe -c 203.0.113.9
+      event_code: cmdline
+      event_type: process_listed
+    attrs: {}
+    summary: '메모리의 명령줄 evil.exe pid 4242: evil.exe -c 203.0.113.9'
+    times: []
+    issues: []

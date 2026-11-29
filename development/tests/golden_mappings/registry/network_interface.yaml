@@ -1,0 +1,38 @@
+mapping: mappings/registry/network_interface.yaml
+artifact: registry
+cases:
+- name: a network interface
+  record:
+    hive: system
+    key: \ControlSet001\Services\Tcpip\Parameters\Interfaces\{12345678-1234-1234-1234-123456789abc}
+    kind: network_interface
+    last_write: 133137663984140288
+    interface: '{12345678-1234-1234-1234-123456789abc}'
+    ip: 10.0.0.5
+    ips: 10.0.0.5
+    dhcp_server: 10.0.0.1
+    domain: corp.example
+    lease_obtained: 1666430000
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: network_interface
+    lane: network
+    event_type: network_interface
+    columns:
+      registry_key: \ControlSet001\Services\Tcpip\Parameters\Interfaces\{12345678-1234-1234-1234-123456789abc}
+      event_code: network_interface
+      event_type: network_interface
+    attrs:
+      interface_ip: 10.0.0.5
+      message: 10.0.0.5
+      dhcp_server: 10.0.0.1
+      dns_suffix: corp.example
+    summary: 네트워크 인터페이스 10.0.0.5 DHCP 10.0.0.1
+    times:
+    - - lease_obtained
+      - first_seen
+      - 1666430000
+      - epoch
+    issues: []

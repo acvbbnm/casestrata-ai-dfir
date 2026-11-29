@@ -1,0 +1,48 @@
+mapping: mappings/auditd/cred_acq.yaml
+artifact: auditd
+cases:
+- name: cred_acq
+  record:
+    node: null
+    type: CRED_ACQ
+    code: CRED_ACQ
+    ts: '1666430400.123'
+    serial: 100
+    event: 1666430400.123:100
+    data:
+      pid: '4242'
+      uid: '0'
+      op: PAM:setcred
+      acct: bob
+      exe: /usr/sbin/sshd
+      addr: 203.0.113.9
+      terminal: ssh
+      res: success
+    command: null
+    exe: /usr/sbin/sshd
+    account: bob
+    outcome: success
+    addr: 203.0.113.9
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: CRED_ACQ
+    lane: auth
+    event_type: credential_acquired
+    columns:
+      target_account: bob
+      src_ip: 203.0.113.9
+      outcome: success
+      event_code: CRED_ACQ
+      event_type: credential_acquired
+    attrs:
+      audit_event: 1666430400.123:100
+      tty: ssh
+    summary: 자격 증명 획득 bob 출발 203.0.113.9 결과 success
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

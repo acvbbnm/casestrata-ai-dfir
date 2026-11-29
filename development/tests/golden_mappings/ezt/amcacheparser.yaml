@@ -1,0 +1,37 @@
+mapping: mappings/ezt/amcacheparser.yaml
+artifact: ezt
+cases:
+- name: an Amcache file
+  record:
+    ProgramId: '0000'
+    FileKeyLastWriteTimestamp: '2022-10-22 10:11:12'
+    SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    IsOsComponent: 'False'
+    FullPath: c:\x\evil.exe
+    Name: evil.exe
+    ProductName: Evil
+    Version: '1.0'
+    LinkDate: '2022-10-01 00:00:00'
+    tool: AmcacheParser
+  expect:
+    host: null
+    channel: AmcacheParser
+    event_code: null
+    lane: file
+    event_type: file_seen
+    columns:
+      file_path: c:\x\evil.exe
+      event_type: file_seen
+    attrs:
+      sha1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+      product: Evil
+      file_version: '1.0'
+      link_date: '2022-10-01 00:00:00'
+    summary: Amcache 파일(AmcacheParser) c:\x\evil.exe SHA-1 da39a3ee5e6b4b0d3255bfef95601890afd80709(실행
+      증거 아님)
+    times:
+    - - FileKeyLastWriteTimestamp
+      - first_seen
+      - '2022-10-22 10:11:12'
+      - utc
+    issues: []

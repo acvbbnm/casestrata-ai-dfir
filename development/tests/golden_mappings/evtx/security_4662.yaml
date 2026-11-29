@@ -1,0 +1,57 @@
+mapping: mappings/evtx/security_4662.yaml
+artifact: evtx
+cases:
+- name: lsa secret queried
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4662
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 25
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectUserSid: S-1-5-19
+        SubjectUserName: LOCAL SERVICE
+        SubjectDomainName: NT AUTHORITY
+        SubjectLogonId: '0x3e5'
+        ObjectServer: LSA
+        ObjectType: SecretObject
+        ObjectName: Policy\Secrets\$MACHINE.ACC
+        OperationType: Query
+        HandleId: '0x12f57b88aa0'
+        AccessList: '%%5649'
+        AccessMask: '0x2'
+        Properties: '-'
+        AdditionalInfo: '-'
+        AdditionalInfo2: '-'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4662'
+    lane: other
+    event_type: object_operation
+    columns:
+      actor_account: nt authority\local service
+      session_id: '0x3e5'
+      event_code: '4662'
+      event_type: object_operation
+    attrs:
+      record_id: 25
+      provider: p
+      actor_sid: s-1-5-19
+      object_server: lsa
+      object_type: secretobject
+      object_name: Policy\Secrets\$MACHINE.ACC
+      operation_type: query
+      access_mask: '0x2'
+    summary: 객체 작업 query secretobject Policy\Secrets\$MACHINE.ACC 주체 nt authority\local service
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

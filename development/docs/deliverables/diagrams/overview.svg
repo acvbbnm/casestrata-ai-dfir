@@ -1,0 +1,280 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 936" role="img" aria-label="CaseStrata 구조: 분석가가 AI에게 맡기고, AI는 MCP로 CaseStrata를 부르고, 둘이 같은 화면을 본다">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<style>
+.ovh { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 22px; font-weight: 800; fill: #14181f; }
+.ovsub { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; fill: #526074; }
+.ovn { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #14181f; }
+.ovna { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #1d4ed8; }
+.ovns { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11px; fill: #526074; }
+.ovp { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 13.5px; font-weight: 700; fill: #14181f; }
+.ovpw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 13.5px; font-weight: 700; fill: #ffffff; }
+.ovps { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11px; fill: #526074; }
+.ovpsw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11px; fill: #c9d3e3; }
+.ovt { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11.6px; fill: #334155; }
+.ovtb { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11.6px; font-weight: 700; fill: #14181f; }
+.ovm { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 10px; fill: #526074; }
+.ovl { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11px; font-weight: 600; fill: #334155; }
+.ovla { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11px; font-weight: 700; fill: #1d4ed8; }
+.ovnum { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 700; fill: #ffffff; }
+</style>
+<rect x="0.0" y="0.0" width="1020.0" height="936.0" rx="0" fill="#ffffff" stroke="#ffffff" stroke-width="1.0"/>
+<text x="510.0" y="38.0" class="ovh" text-anchor="middle">CaseStrata 구조</text>
+<text x="510.0" y="60.0" class="ovsub" text-anchor="middle">분석가가 AI에게 수사를 맡기면, AI는 MCP로 CaseStrata를 부르고 둘은 같은 화면을 본다</text>
+<rect x="65.0" y="112.0" width="110.0" height="100.0" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="120" cy="135" r="7.5" fill="#1d4ed8"/>
+<path d="M106 159 Q106 145 120 145 Q134 145 134 159 Z" fill="#1d4ed8"/>
+<text x="120.0" y="182.0" class="ovna" text-anchor="middle">분석가</text>
+<text x="120.0" y="199.0" class="ovns" text-anchor="middle">사건을 맡은 사람</text>
+<rect x="274.0" y="112.0" width="150.0" height="100.0" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
+<rect x="332" y="131" width="34" height="23" rx="3" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+<path d="M338 139 h13 M338 145 h20" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round"/>
+<path d="M349 154 v5 M341 159 h16" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round"/>
+<text x="349.0" y="182.0" class="ovna" text-anchor="middle">같이 보는 화면</text>
+<text x="349.0" y="199.0" class="ovns" text-anchor="middle">뷰어 · 127.0.0.1</text>
+<rect x="533.0" y="112.0" width="190.0" height="100.0" rx="8" fill="#e8eefc" stroke="#1d4ed8" stroke-width="1.6"/>
+<rect x="611" y="130" width="34" height="8" rx="2" fill="#14181f"/>
+<circle cx="639" cy="134" r="1.6" fill="#ffffff"/>
+<rect x="611" y="140" width="34" height="8" rx="2" fill="#14181f"/>
+<circle cx="639" cy="144" r="1.6" fill="#ffffff"/>
+<rect x="611" y="150" width="34" height="8" rx="2" fill="#14181f"/>
+<circle cx="639" cy="154" r="1.6" fill="#ffffff"/>
+<text x="628.0" y="182.0" class="ovn" text-anchor="middle">CaseStrata</text>
+<text x="628.0" y="199.0" class="ovns" text-anchor="middle">분석가 PC 한 대</text>
+<rect x="821.0" y="112.0" width="150.0" height="100.0" rx="8" fill="#ffffff" stroke="#c5cedc" stroke-width="1.2"/>
+<rect x="883" y="131" width="26" height="26" rx="5" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+<path d="M891 131 v-4 M891 157 v4 M883 139 h-4 M909 139 h4" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+<path d="M901 131 v-4 M901 157 v4 M883 149 h-4 M909 149 h4" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+<text x="896" y="148" class="ovtb" text-anchor="middle">AI</text>
+<text x="896.0" y="182.0" class="ovn" text-anchor="middle">AI 에이전트</text>
+<text x="896.0" y="199.0" class="ovns" text-anchor="middle">Claude Code 등</text>
+<path d="M274.0 148.0 L175.0 148.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<circle cx="188" cy="136" r="7.5" fill="#14181f"/>
+<text x="188.0" y="139.5" class="ovnum" text-anchor="middle">4</text>
+<text x="200.0" y="140.0" class="ovla" text-anchor="start">보인다</text>
+<path d="M175.0 178.0 L274.0 178.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<text x="181.0" y="195.0" class="ovl" text-anchor="start">고르고 누른다</text>
+<path d="M533.0 148.0 L424.0 148.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<circle cx="437" cy="136" r="7.5" fill="#14181f"/>
+<text x="437.0" y="139.5" class="ovnum" text-anchor="middle">3</text>
+<text x="449.0" y="140.0" class="ovla" text-anchor="start">실시간 표시</text>
+<path d="M424.0 178.0 L533.0 178.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<circle cx="437" cy="191" r="7.5" fill="#14181f"/>
+<text x="437.0" y="194.5" class="ovnum" text-anchor="middle">5</text>
+<text x="449.0" y="195.0" class="ovla" text-anchor="start">승인·판정·봉인</text>
+<text x="430.0" y="210.0" class="ovl" text-anchor="start">고른 점(공유 시야)</text>
+<path d="M723.0 148.0 L821.0 148.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<text x="729.0" y="140.0" class="ovl" text-anchor="start">고른 점</text>
+<text x="729.0" y="126.0" class="ovl" text-anchor="start">결과·근거 원문,</text>
+<path d="M821.0 178.0 L723.0 178.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<circle cx="736" cy="191" r="7.5" fill="#14181f"/>
+<text x="736.0" y="194.5" class="ovnum" text-anchor="middle">2</text>
+<text x="748.0" y="195.0" class="ovla" text-anchor="start">도구 호출</text>
+<path d="M120 112 C120 78 896 78 896 112" fill="none" stroke="#1d4ed8" stroke-width="1.3" marker-start="url(#fa)" marker-end="url(#fa)"/>
+<rect x="340.0" y="75.0" width="340.0" height="22.0" rx="4" fill="#ffffff" stroke="#ffffff" stroke-width="1.0"/>
+<circle cx="352" cy="86" r="7.5" fill="#14181f"/>
+<text x="352.0" y="89.5" class="ovnum" text-anchor="middle">1</text>
+<text x="366.0" y="90.0" class="ovla" text-anchor="start">지시·질문  ⇄  근거 로그가 붙은 답 (Claude 창)</text>
+<path d="M120.0 212.0 L120.0 250.0" stroke="#c5cedc" stroke-width="1.2" fill="none"/>
+<path d="M349.0 212.0 L349.0 250.0" stroke="#c5cedc" stroke-width="1.2" fill="none"/>
+<path d="M628.0 212.0 L628.0 250.0" stroke="#c5cedc" stroke-width="1.2" fill="none"/>
+<path d="M896.0 212.0 L896.0 250.0" stroke="#c5cedc" stroke-width="1.2" fill="none"/>
+<rect x="20.0" y="250.0" width="200.0" height="510.0" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
+<rect x="20.0" y="250.0" width="200.0" height="46.0" rx="8" fill="#e8eefc" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="32.0" y="270.0" class="ovp" text-anchor="start">분석가가 하는 일</text>
+<text x="32.0" y="287.0" class="ovps" text-anchor="start">확정은 사람만 한다</text>
+<path d="M41.0 321.0 L41.0 693.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<circle cx="41" cy="321" r="9" fill="#1d4ed8"/>
+<text x="41.0" y="324.5" class="ovnum" text-anchor="middle">1</text>
+<text x="58.0" y="325.0" class="ovt" text-anchor="start">증거 폴더를 넘기고</text>
+<text x="58.0" y="340.0" class="ovt" text-anchor="start">AI에게 수사를 맡긴다</text>
+<circle cx="41" cy="383" r="9" fill="#1d4ed8"/>
+<text x="41.0" y="386.5" class="ovnum" text-anchor="middle">2</text>
+<text x="58.0" y="387.0" class="ovt" text-anchor="start">AI가 고른 폴더를</text>
+<text x="58.0" y="402.0" class="ovt" text-anchor="start">확인한다(암호구 서명)</text>
+<circle cx="41" cy="445" r="9" fill="#1d4ed8"/>
+<text x="41.0" y="448.5" class="ovnum" text-anchor="middle">3</text>
+<text x="58.0" y="449.0" class="ovt" text-anchor="start">AI 수사를 지켜보고</text>
+<text x="58.0" y="464.0" class="ovt" text-anchor="start">점을 골라 질문한다</text>
+<circle cx="41" cy="507" r="9" fill="#1d4ed8"/>
+<text x="41.0" y="510.5" class="ovnum" text-anchor="middle">4</text>
+<text x="58.0" y="511.0" class="ovt" text-anchor="start">근거 원문을 보고</text>
+<text x="58.0" y="526.0" class="ovt" text-anchor="start">점·선을 채택·판정한다</text>
+<circle cx="41" cy="569" r="9" fill="#1d4ed8"/>
+<text x="41.0" y="572.5" class="ovnum" text-anchor="middle">5</text>
+<text x="58.0" y="573.0" class="ovt" text-anchor="start">빈 킬체인 단계는</text>
+<text x="58.0" y="588.0" class="ovt" text-anchor="start">더 모아 다시 넘긴다</text>
+<circle cx="41" cy="631" r="9" fill="#1d4ed8"/>
+<text x="41.0" y="634.5" class="ovnum" text-anchor="middle">6</text>
+<text x="58.0" y="635.0" class="ovt" text-anchor="start">AI 교차 검토 의견을</text>
+<text x="58.0" y="650.0" class="ovt" text-anchor="start">반영하거나 무시한다</text>
+<circle cx="41" cy="693" r="9" fill="#1d4ed8"/>
+<text x="41.0" y="696.5" class="ovnum" text-anchor="middle">7</text>
+<text x="58.0" y="697.0" class="ovt" text-anchor="start">보고서를 봉인하고</text>
+<text x="58.0" y="712.0" class="ovt" text-anchor="start">내보낸다</text>
+<rect x="234.0" y="250.0" width="230.0" height="510.0" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
+<rect x="234.0" y="250.0" width="230.0" height="46.0" rx="8" fill="#e8eefc" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="246.0" y="270.0" class="ovp" text-anchor="start">화면에 보이는 것</text>
+<text x="246.0" y="287.0" class="ovps" text-anchor="start">수사 지도·공격 흐름은 2초마다 갱신</text>
+<rect x="246.0" y="308.0" width="206.0" height="96.0" rx="6" fill="#f1f4f8" stroke="#e2e7ef" stroke-width="1.0"/>
+<path d="M262.5 367.5 C279.0 367.5 279.0 346.4 295.4 346.4" fill="none" stroke="#c5cedc" stroke-width="1"/>
+<path d="M295.4 346.4 C307.8 346.4 307.8 367.5 320.2 367.5" fill="none" stroke="#c5cedc" stroke-width="1"/>
+<path d="M320.2 367.5 C320.2 367.5 320.2 327.2 320.2 327.2" fill="none" stroke="#c5cedc" stroke-width="1"/>
+<path d="M320.2 327.2 C336.6 327.2 336.6 384.8 353.1 384.8" fill="none" stroke="#c5cedc" stroke-width="1"/>
+<path d="M320.2 367.5 C344.9 367.5 344.9 367.5 369.6 367.5" fill="none" stroke="#c5cedc" stroke-width="1"/>
+<path d="M369.6 367.5 C384.0 367.5 384.0 346.4 398.4 346.4" fill="none" stroke="#c5cedc" stroke-width="1"/>
+<path d="M369.6 367.5 C371.7 367.5 371.7 390.6 373.7 390.6" fill="none" stroke="#c5cedc" stroke-width="1"/>
+<path d="M398.4 346.4 C414.9 346.4 414.9 367.5 431.4 367.5" fill="none" stroke="#c5cedc" stroke-width="1"/>
+<path d="M398.4 346.4 C346.9 346.4 346.9 346.4 295.4 346.4" fill="none" stroke="#c5cedc" stroke-width="1" stroke-dasharray="4 3"/>
+<path d="M262.5 367.5 C291.3 367.5 291.3 367.5 320.2 367.5" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+<path d="M320.2 367.5 C344.9 367.5 344.9 367.5 369.6 367.5" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+<path d="M369.6 367.5 C400.5 367.5 400.5 367.5 431.4 367.5" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+<circle cx="262.5" cy="367.5" r="4.5" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="1.3"/>
+<circle cx="295.4" cy="346.4" r="4.5" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.3"/>
+<circle cx="320.2" cy="367.5" r="4.5" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="1.3"/>
+<path d="M320.15999999999997 321.2 L326.15999999999997 327.2 L320.15999999999997 333.2 L314.15999999999997 327.2 Z" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+<circle cx="353.1" cy="384.8" r="4.5" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.3"/>
+<circle cx="369.6" cy="367.5" r="4.5" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="1.3"/>
+<circle cx="398.4" cy="346.4" r="4.5" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.3"/>
+<path d="M369.72 386.56 L377.72 394.56 M377.72 386.56 L369.72 394.56" stroke="#526074" stroke-width="1.8"/>
+<circle cx="431.4" cy="367.5" r="4.5" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="1.3"/>
+<circle cx="320.2" cy="367.5" r="9" fill="none" stroke="#334155" stroke-dasharray="2 2.5"/>
+<text x="252.0" y="398.0" class="ovm" text-anchor="start">이른 시각</text>
+<text x="446.0" y="398.0" class="ovm" text-anchor="end">늦은 시각</text>
+<text x="246.0" y="424.0" class="ovtb" text-anchor="start">수사 지도</text>
+<text x="246.0" y="439.0" class="ovt" text-anchor="start">AI가 지나간 길을 시간 순서로,</text>
+<text x="246.0" y="454.0" class="ovt" text-anchor="start">굵은 선은 공격 경로</text>
+<text x="246.0" y="476.0" class="ovtb" text-anchor="start">공격 흐름</text>
+<text x="246.0" y="491.0" class="ovt" text-anchor="start">장소 사이 이동, 공격자별</text>
+<text x="246.0" y="506.0" class="ovt" text-anchor="start">킬체인, ATT&amp;CK 표</text>
+<text x="246.0" y="536.0" class="ovtb" text-anchor="start">점 상세</text>
+<text x="246.0" y="551.0" class="ovt" text-anchor="start">AI의 판단과 지나간 길,</text>
+<text x="246.0" y="566.0" class="ovt" text-anchor="start">근거 원문</text>
+<text x="246.0" y="596.0" class="ovtb" text-anchor="start">보고서</text>
+<text x="246.0" y="611.0" class="ovt" text-anchor="start">AI가 쓴 KISA 절 초안,</text>
+<text x="246.0" y="626.0" class="ovt" text-anchor="start">AI 교차 검토 의견</text>
+<text x="246.0" y="656.0" class="ovtb" text-anchor="start">수사관 작업 화면</text>
+<text x="246.0" y="671.0" class="ovt" text-anchor="start">타임라인, 원본 검색,</text>
+<text x="246.0" y="686.0" class="ovt" text-anchor="start">파일시스템(AI 없이도 쓴다)</text>
+<rect x="478.0" y="250.0" width="300.0" height="510.0" rx="8" fill="#ffffff" stroke="#c5cedc" stroke-width="1.2"/>
+<rect x="478.0" y="250.0" width="300.0" height="46.0" rx="8" fill="#14181f" stroke="#14181f" stroke-width="1.2"/>
+<text x="490.0" y="270.0" class="ovpw" text-anchor="start">CaseStrata 안</text>
+<text x="490.0" y="287.0" class="ovpsw" text-anchor="start">세 프로세스와 사건 폴더의 DB 세 개</text>
+<rect x="490.0" y="308.0" width="86.7" height="44.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="533.3" y="326.0" class="ovtb" text-anchor="middle">MCP 서버</text>
+<text x="533.3" y="343.0" class="ovns" text-anchor="middle">AI 도구 50개</text>
+<rect x="584.7" y="308.0" width="86.7" height="44.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="628.0" y="326.0" class="ovtb" text-anchor="middle">엔진</text>
+<text x="628.0" y="343.0" class="ovns" text-anchor="middle">적재·탐지·파생</text>
+<rect x="679.3" y="308.0" width="86.7" height="44.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="722.7" y="326.0" class="ovtb" text-anchor="middle">뷰어 서버</text>
+<text x="722.7" y="343.0" class="ovns" text-anchor="middle">사람 화면</text>
+<text x="490.0" y="376.0" class="ovtb" text-anchor="start">기록과 저장</text>
+<path d="M492 388 h9 l3 3 h12 v15 h-24 Z" fill="#f1f4f8" stroke="#526074" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="524.0" y="400.0" class="ovt" text-anchor="start">증거 폴더(원본)는 한 번 읽기만 한다(SHA-256)</text>
+<path d="M493.0 431.0 v26 a11.0 4.5 0 0 0 22 0 v-26" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+<ellipse cx="504" cy="431.0" rx="11.0" ry="4.5" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+<path d="M493.0 442 a11.0 4.5 0 0 0 22 0" fill="none" stroke="#334155" stroke-width="1.2"/>
+<text x="524.0" y="438.0" class="ovtb" text-anchor="start">증거 DB</text>
+<text x="576.0" y="438.0" class="ovm" text-anchor="start">evidence.sqlite</text>
+<text x="524.0" y="454.0" class="ovt" text-anchor="start">엔진만 쓴다. 이벤트·원문(압축)·</text>
+<text x="524.0" y="469.0" class="ovt" text-anchor="start">전문 색인·관계 그래프</text>
+<path d="M493.0 497.0 v26 a11.0 4.5 0 0 0 22 0 v-26" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.6"/>
+<ellipse cx="504" cy="497.0" rx="11.0" ry="4.5" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.6"/>
+<path d="M493.0 508 a11.0 4.5 0 0 0 22 0" fill="none" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="524.0" y="504.0" class="ovtb" text-anchor="start">분석 DB</text>
+<text x="576.0" y="504.0" class="ovm" text-anchor="start">analysis.sqlite</text>
+<text x="524.0" y="520.0" class="ovt" text-anchor="start">AI 표는 MCP, 판정은 뷰어가 쓴다.</text>
+<text x="524.0" y="535.0" class="ovt" text-anchor="start">탐색 단계·가설·인용·킬체인·</text>
+<text x="524.0" y="550.0" class="ovt" text-anchor="start">공격자·승인 체인·보고서</text>
+<path d="M493.0 578.0 v26 a11.0 4.5 0 0 0 22 0 v-26" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+<ellipse cx="504" cy="578.0" rx="11.0" ry="4.5" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+<path d="M493.0 589 a11.0 4.5 0 0 0 22 0" fill="none" stroke="#334155" stroke-width="1.2"/>
+<text x="524.0" y="585.0" class="ovtb" text-anchor="start">제어 DB</text>
+<text x="576.0" y="585.0" class="ovm" text-anchor="start">control.sqlite</text>
+<text x="524.0" y="601.0" class="ovt" text-anchor="start">작업 큐(적재·재해석·파생).</text>
+<text x="524.0" y="616.0" class="ovt" text-anchor="start">AI가 요청한 작업은 사람 승인 대기</text>
+<rect x="490.0" y="664.0" width="276.0" height="84.0" rx="6" fill="#e8eefc" stroke="#e8eefc" stroke-width="1.0"/>
+<text x="500.0" y="684.0" class="ovtb" text-anchor="start">그래프로 만드는 것</text>
+<text x="500.0" y="701.0" class="ovt" text-anchor="start">수사 지도: 분석 DB의 탐색 단계와 가설을</text>
+<text x="500.0" y="716.0" class="ovt" text-anchor="start">점과 선으로 그린다</text>
+<text x="500.0" y="734.0" class="ovt" text-anchor="start">관계 그래프: 엔진이 이벤트에서 파생한다</text>
+<rect x="792.0" y="250.0" width="208.0" height="510.0" rx="8" fill="#ffffff" stroke="#c5cedc" stroke-width="1.2"/>
+<rect x="792.0" y="250.0" width="208.0" height="46.0" rx="8" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.2"/>
+<text x="804.0" y="270.0" class="ovp" text-anchor="start">AI가 하는 일</text>
+<text x="804.0" y="287.0" class="ovps" text-anchor="start">제안과 초안만 쓴다</text>
+<path d="M813.0 321.0 L813.0 601.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<circle cx="813" cy="321" r="9" fill="#334155"/>
+<text x="813.0" y="324.5" class="ovnum" text-anchor="middle">1</text>
+<text x="830.0" y="325.0" class="ovt" text-anchor="start">브리프에서 첫 단서</text>
+<text x="830.0" y="340.0" class="ovt" text-anchor="start">(관측 지점)를 고른다</text>
+<circle cx="813" cy="377" r="9" fill="#334155"/>
+<text x="813.0" y="380.5" class="ovnum" text-anchor="middle">2</text>
+<text x="830.0" y="381.0" class="ovt" text-anchor="start">가설을 세우고</text>
+<text x="830.0" y="396.0" class="ovt" text-anchor="start">기대 증거를 적는다</text>
+<circle cx="813" cy="433" r="9" fill="#334155"/>
+<text x="813.0" y="436.5" class="ovnum" text-anchor="middle">3</text>
+<text x="830.0" y="437.0" class="ovt" text-anchor="start">조회·검색·교차 확인</text>
+<text x="830.0" y="452.0" class="ovt" text-anchor="start">으로 찾아간다</text>
+<circle cx="813" cy="489" r="9" fill="#334155"/>
+<text x="813.0" y="492.5" class="ovnum" text-anchor="middle">4</text>
+<text x="830.0" y="493.0" class="ovt" text-anchor="start">찾으면 인용 키로 남기고,</text>
+<text x="830.0" y="508.0" class="ovt" text-anchor="start">없으면 가설을 접는다</text>
+<circle cx="813" cy="545" r="9" fill="#334155"/>
+<text x="813.0" y="548.5" class="ovnum" text-anchor="middle">5</text>
+<text x="830.0" y="549.0" class="ovt" text-anchor="start">킬체인 단계·공격자 구분,</text>
+<text x="830.0" y="564.0" class="ovt" text-anchor="start">보고서 절 초안을 쓴다</text>
+<circle cx="813" cy="601" r="9" fill="#334155"/>
+<text x="813.0" y="604.5" class="ovnum" text-anchor="middle">6</text>
+<text x="830.0" y="605.0" class="ovt" text-anchor="start">사람의 결론을 다시</text>
+<text x="830.0" y="620.0" class="ovt" text-anchor="start">검토해 의견을 낸다</text>
+<rect x="804.0" y="634.0" width="184.0" height="114.0" rx="6" fill="#f1f4f8" stroke="#f1f4f8" stroke-width="1.0"/>
+<text x="814.0" y="653.0" class="ovt" text-anchor="start">수사 도구 44개는 부를 때마다</text>
+<text x="814.0" y="667.5" class="ovt" text-anchor="start">출발 단서와 이유를 남기고,</text>
+<text x="814.0" y="682.0" class="ovt" text-anchor="start">그것이 수사 지도의 선이 된다.</text>
+<text x="814.0" y="701.5" class="ovt" text-anchor="start">판정·채택·봉인 도구는 없다.</text>
+<text x="814.0" y="716.0" class="ovt" text-anchor="start">모든 주장에 원본 한 줄을</text>
+<text x="814.0" y="730.5" class="ovt" text-anchor="start">가리키는 인용 키(ev:…)를 단다.</text>
+<path d="M628.0 760.0 L628.0 788.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="642.3" y="766.0" width="51.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="668.0" y="776.5" class="l" text-anchor="middle">내보내기</text>
+<rect x="20.0" y="788.0" width="980.0" height="90.0" rx="8" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="34.0" y="814.0" class="ovp" text-anchor="start">결과물</text>
+<text x="34.0" y="831.0" class="ovps" text-anchor="start">보고서 셋은 봉인한</text>
+<text x="34.0" y="846.0" class="ovps" text-anchor="start">기록에서 만든다</text>
+<rect x="190.0" y="800.0" width="154.0" height="66.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="200.0" y="820.0" class="ovtb" text-anchor="start">보고서 뼈대 DOCX</text>
+<text x="200.0" y="838.0" class="ovns" text-anchor="start">봉인본에서, 첫 쪽에</text>
+<text x="200.0" y="852.0" class="ovns" text-anchor="start">봉인 번호와 해시</text>
+<rect x="352.0" y="800.0" width="154.0" height="66.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="362.0" y="820.0" class="ovtb" text-anchor="start">CSV 세 가지</text>
+<text x="362.0" y="838.0" class="ovns" text-anchor="start">봉인본에서</text>
+<text x="362.0" y="852.0" class="ovns" text-anchor="start">타임라인·IOC·영향 범위</text>
+<rect x="514.0" y="800.0" width="154.0" height="66.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="524.0" y="820.0" class="ovtb" text-anchor="start">KISA 보고서 HTML</text>
+<text x="524.0" y="838.0" class="ovns" text-anchor="start">봉인본에서</text>
+<text x="524.0" y="852.0" class="ovns" text-anchor="start">절·영향 범위·인용 목록</text>
+<rect x="676.0" y="800.0" width="154.0" height="66.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="686.0" y="820.0" class="ovtb" text-anchor="start">사건 패키지 ZIP</text>
+<text x="686.0" y="838.0" class="ovns" text-anchor="start">DB 세 개의 사본,</text>
+<text x="686.0" y="852.0" class="ovns" text-anchor="start">verify-export로 변조 확인</text>
+<rect x="838.0" y="800.0" width="154.0" height="66.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="848.0" y="820.0" class="ovtb" text-anchor="start">추가 수집 요청 목록</text>
+<text x="848.0" y="838.0" class="ovns" text-anchor="start">지금 DB에서</text>
+<text x="848.0" y="852.0" class="ovns" text-anchor="start">로그 공백·못 읽은 스트림</text>
+<text x="510.0" y="904.0" class="ovns" text-anchor="middle">CaseStrata는 밖으로 연결하지 않는다. AI 모델과의 통신은 AI 클라이언트가 하고, 증거 원본에는 아무것도 쓰지 않는다.</text>
+</svg>

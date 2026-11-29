@@ -1,0 +1,42 @@
+mapping: mappings/crowdstrike/_artifact.yaml
+artifact: crowdstrike
+cases:
+- name: a code of no mapping (OsVersionInfo)
+  record:
+    event_simpleName: OsVersionInfo
+    aid: a1b2
+    ComputerName: WS01
+    timestamp: '1666433472123'
+    ImageFileName: \Device\HarddiskVolume3\Windows\System32\cmd.exe
+    CommandLine: cmd.exe /c whoami
+    RawProcessId: '4242'
+    UserName: bob
+    LocalAddressIP4: 10.0.0.5
+    LocalPort: '51514'
+    RemoteAddressIP4: 203.0.113.9
+    RemotePort: '443'
+    DomainName: evil.example
+    LogonType: '10'
+    TargetFileName: \Device\HarddiskVolume3\Users\bob\x.exe
+    TaskName: \Updater
+    TaskExecCommand: C:\x\evil.exe
+    RegObjectName: \REGISTRY\MACHINE\SOFTWARE\Run
+    RegValueName: evil
+    _table: fdr
+  expect:
+    host: ws01
+    channel: fdr
+    event_code: OsVersionInfo
+    lane: other
+    event_type: null
+    columns:
+      event_code: OsVersionInfo
+    attrs: {}
+    summary: Falcon OsVersionInfo
+    times:
+    - - timestamp
+      - event
+      - '1666433472123'
+      - epoch_ms
+    issues:
+    - no_mapping:OsVersionInfo

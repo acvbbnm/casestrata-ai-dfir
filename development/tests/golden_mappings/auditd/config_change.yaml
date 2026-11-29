@@ -1,0 +1,42 @@
+mapping: mappings/auditd/config_change.yaml
+artifact: auditd
+cases:
+- name: audit rules changed
+  record:
+    node: null
+    type: CONFIG_CHANGE
+    code: CONFIG_CHANGE
+    ts: '1795251690.000'
+    serial: 990
+    event: 1795251690.000:990
+    data:
+      auid: '0'
+      ses: '1'
+      op: remove_rule
+      key: exec
+      list: '4'
+      res: '1'
+    command: null
+    exe: null
+    account: null
+    outcome: null
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: CONFIG_CHANGE
+    lane: system
+    event_type: audit_policy_changed
+    columns:
+      event_code: CONFIG_CHANGE
+      event_type: audit_policy_changed
+    attrs:
+      audit_event: 1795251690.000:990
+    summary: 감사 설정 변경 CONFIG_CHANGE
+    times:
+    - - ts
+      - event
+      - '1795251690.000'
+      - epoch
+    issues: []

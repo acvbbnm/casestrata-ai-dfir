@@ -1,0 +1,27 @@
+mapping: mappings/linux_config/group.yaml
+artifact: linux_config
+cases:
+- name: the sudo group
+  record:
+    kind: group
+    group: sudo
+    gid: 27
+    members: bob,toor
+    file: '[root]/etc/group'
+  expect:
+    host: null
+    channel: ''
+    event_code: group
+    lane: auth
+    event_type: local_group
+    columns:
+      event_code: group
+      event_type: local_group
+    attrs:
+      autorun_location: '[root]/etc/group'
+      group_name: sudo
+      gid: 27
+      members: bob,toor
+    summary: '로컬 그룹 sudo gid 27: bob,toor'
+    times: []
+    issues: []

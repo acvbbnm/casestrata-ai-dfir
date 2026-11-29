@@ -1,0 +1,11 @@
+schema: 1
+source: 'Public descriptions of SOFTWARE NetworkList\Profiles (ProfileName, Category, DateCreated and DateLastConnected as local SYSTEMTIME) and Signatures (DefaultGatewayMac)'
+match: {artifact: registry, event_code: ["network_signature"]}
+lane: network
+event_type: network_joined
+evidence: network
+attrs:
+  gateway_mac: {from: gateway_mac}
+  dns_suffix: {from: dns_suffix}
+  description: {from: description}
+summary: "네트워크 {description} 게이트웨이 {gateway_mac}"

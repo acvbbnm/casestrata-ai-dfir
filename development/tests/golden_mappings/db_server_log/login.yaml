@@ -1,0 +1,74 @@
+mapping: mappings/db_server_log/login.yaml
+artifact: db_server_log
+cases:
+- name: a MySQL login refused
+  record:
+    kind: login
+    program: mysql
+    ts: '2022-10-22T10:11:12.123456Z'
+    thread: 8
+    level: Note
+    code: MY-010926
+    message: 'Access denied for user ''root''@''203.0.113.9'' (using password: YES)'
+    outcome: failure
+    user: root
+    src_ip: 203.0.113.9
+    password_used: 'YES'
+  expect:
+    host: null
+    channel: ''
+    event_code: login
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: root
+      src_ip: 203.0.113.9
+      outcome: failure
+      event_code: login
+      event_type: logon
+    attrs:
+      program: mysql
+      severity: note
+      message: 'Access denied for user ''root''@''203.0.113.9'' (using password: YES)'
+    summary: mysql 로그인 failure root 출발 203.0.113.9 - DB -
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12.123456Z'
+      - auto
+    issues: []
+- name: a PostgreSQL login
+  record:
+    kind: login
+    program: postgresql
+    ts: '2022-10-22T10:11:12.345Z'
+    pid: 1234
+    user: postgres
+    database: shop
+    level: LOG
+    message: 'connection authorized: user=postgres database=shop'
+    outcome: success
+  expect:
+    host: null
+    channel: ''
+    event_code: login
+    lane: auth
+    event_type: logon
+    columns:
+      pid: 1234
+      target_account: postgres
+      outcome: success
+      event_code: login
+      event_type: logon
+    attrs:
+      program: postgresql
+      severity: log
+      message: 'connection authorized: user=postgres database=shop'
+      object_name: shop
+    summary: postgresql 로그인 success postgres 출발 - - DB shop
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

@@ -1,0 +1,35 @@
+mapping: mappings/velociraptor/account.yaml
+artifact: velociraptor
+cases:
+- name: a user
+  record:
+    Uid: 1001
+    Name: toor
+    Directory: C:\Users\toor
+    Description: ''
+    LastLogin: '2022-10-22T10:00:00Z'
+    vr_artifact: Windows.Sys.Users
+    vr_kind: account
+    cs_user: toor
+    cs_uid: 1001
+    cs_home: C:\Users\toor
+    cs_last_login: '2022-10-22T10:00:00Z'
+  expect:
+    host: null
+    channel: Windows.Sys.Users
+    event_code: account
+    lane: auth
+    event_type: local_account
+    columns:
+      target_account: toor
+      event_code: account
+      event_type: local_account
+    attrs:
+      home_dir: C:\Users\toor
+    summary: 로컬 계정(Velociraptor) toor C:\Users\toor
+    times:
+    - - cs_last_login
+      - last_seen
+      - '2022-10-22T10:00:00Z'
+      - auto
+    issues: []

@@ -1,0 +1,4 @@
+cloud-lab/** text eol=lf
+casestrata/*.py text eol=lf
+tests/*.py text eol=lf
+*.pdf binary

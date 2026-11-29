@@ -1,0 +1,44 @@
+mapping: mappings/ezt/pecmd.yaml
+artifact: ezt
+cases:
+- name: two runs
+  record:
+    SourceFilename: C:\Windows\Prefetch\CMD.EXE-0BD30981.pf
+    SourceCreated: '2026-11-01 00:00:00'
+    SourceModified: '2026-11-21 09:00:11'
+    SourceAccessed: '2026-11-21 09:00:11'
+    ExecutableName: CMD.EXE
+    Hash: 0BD30981
+    Size: '1024'
+    Version: Windows 10 or Windows Server 2016
+    RunCount: '7'
+    LastRun: '2026-11-21 09:00:01.1234567'
+    PreviousRun0: '2026-11-20 08:00:00.0000000'
+    PreviousRun1: ''
+    Volume0Name: \VOLUME{01d9}
+    Volume0Serial: A1B2C3D4
+    FilesLoaded: \VOLUME{01d9}\WINDOWS\SYSTEM32\NTDLL.DLL
+    tool: PECmd
+  expect:
+    host: null
+    channel: PECmd
+    event_code: null
+    lane: process
+    event_type: process_executed
+    columns:
+      process_name: CMD.EXE
+      event_type: process_executed
+    attrs:
+      run_count: 7
+      prefetch_hash: 0bd30981
+    summary: 프로그램 실행(PECmd) CMD.EXE 실행 횟수 7
+    times:
+    - - LastRun
+      - executed
+      - '2026-11-21 09:00:01.1234567'
+      - utc
+    - - PreviousRun0
+      - executed
+      - '2026-11-20 08:00:00.0000000'
+      - utc
+    issues: []

@@ -1,0 +1,37 @@
+mapping: mappings/ese/network_usage.yaml
+artifact: ese
+cases:
+- name: an hour of network use
+  record:
+    db: srum
+    code: network_usage
+    table: '{973F5D5C-1D90-4944-BE8E-24B94231A174}'
+    time: '2022-10-22T10:00:00.000000'
+    app: \Device\HarddiskVolume3\Users\bob\x\rclone.exe
+    app_id: 10
+    user: S-1-5-21-1-2-3-1001
+    user_id: 11
+    bytes_sent: 5000000000
+    bytes_received: 1000
+  expect:
+    host: null
+    channel: srum
+    event_code: network_usage
+    lane: network
+    event_type: network_usage
+    columns:
+      process_path: \Device\HarddiskVolume3\Users\bob\x\rclone.exe
+      process_name: rclone.exe
+      event_code: network_usage
+      event_type: network_usage
+    attrs:
+      actor_sid: s-1-5-21-1-2-3-1001
+      bytes_out: 5000000000
+      bytes_in: 1000
+    summary: SRUM 네트워크 사용 rclone.exe 보냄 5000000000 받음 1000(한 시간 합계)
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:00:00.000000'
+      - utc
+    issues: []

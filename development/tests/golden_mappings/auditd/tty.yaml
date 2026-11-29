@@ -1,0 +1,48 @@
+mapping: mappings/auditd/tty.yaml
+artifact: auditd
+cases:
+- name: tty
+  record:
+    node: null
+    type: TTY
+    code: TTY
+    ts: '1666430400.123'
+    serial: 106
+    event: 1666430400.123:106
+    data:
+      pid: '4242'
+      uid: '0'
+      auid: '1000'
+      ses: '3'
+      major: '136'
+      minor: '0'
+      comm: bash
+      data: 6964200D
+      data_text: "id \r"
+    command: null
+    exe: null
+    account: null
+    outcome: null
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: TTY
+    lane: process
+    event_type: tty_input
+    columns:
+      command_line: id
+      process_name: bash
+      pid: 4242
+      event_code: TTY
+      event_type: tty_input
+    attrs:
+      audit_event: 1666430400.123:106
+    summary: '터미널 입력 bash -: id'
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

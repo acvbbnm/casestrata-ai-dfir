@@ -1,0 +1,42 @@
+mapping: mappings/evtx/applocker_script_blocked.yaml
+artifact: evtx
+cases:
+- name: event 8006
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 8006
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-AppLocker/MSI and Script
+        Computer: WS01.corp.example
+      EventData:
+        FilePath: filepath-value
+        FullFilePath: fullfilepath-value
+        TargetUser: targetuser-value
+        PolicyName: policyname-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-AppLocker/MSI and Script
+    event_code: '8006'
+    lane: process
+    event_type: app_control_blocked
+    columns:
+      file_path: fullfilepath-value
+      actor_account: targetuser-value
+      event_code: '8006'
+      event_type: app_control_blocked
+    attrs:
+      record_id: 17
+      provider: p
+      rule_name: policyname-value
+    summary: AppLocker 차단 8006 fullfilepath-value 계정 targetuser-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

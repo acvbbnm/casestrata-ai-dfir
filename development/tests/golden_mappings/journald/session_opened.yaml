@@ -1,0 +1,37 @@
+mapping: mappings/journald/session_opened.yaml
+artifact: journald
+cases:
+- name: session_opened
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: sshd
+    _PID: '4242'
+    MESSAGE: 'pam_unix(sshd:session): session opened for user bob(uid=1000) by (uid=0)'
+    cs_event: session_opened
+    cs_user: bob
+    cs_service: sshd
+    cs_by: null
+  expect:
+    host: web01
+    channel: syslog
+    event_code: session_opened
+    lane: auth
+    event_type: session_started
+    columns:
+      pid: 4242
+      target_account: bob
+      event_code: session_opened
+      event_type: session_started
+    attrs:
+      program: sshd
+      message: 'pam_unix(sshd:session): session opened for user bob(uid=1000) by (uid=0)'
+      service_name: sshd
+    summary: 세션 시작 bob (sshd) 연 사람 -
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []

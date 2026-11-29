@@ -1,0 +1,47 @@
+mapping: mappings/checkpoint/login.yaml
+artifact: checkpoint
+cases:
+- name: login
+  record:
+    time: '1666433472'
+    product: VPN-1 & FireWall-1
+    action: Log In
+    origin: 10.0.0.1
+    src: 203.0.113.9
+    s_port: '51514'
+    dst: 10.0.0.5
+    service: '22'
+    proto: '6'
+    rule_name: Cleanup rule
+    user: bob
+    kind: login
+    cs_src: 203.0.113.9
+    cs_dst: 10.0.0.5
+    cs_time: '1666433472'
+  expect:
+    host: 10.0.0.1
+    channel: ''
+    event_code: login
+    lane: auth
+    event_type: logon
+    columns:
+      src_ip: 203.0.113.9
+      dst_ip: 10.0.0.5
+      src_port: 51514
+      dst_port: 22
+      actor_account: bob
+      target_account: bob
+      event_code: login
+      event_type: logon
+    attrs:
+      rule_name: Cleanup rule
+      protocol: '6'
+      status: log in
+      product: VPN-1 & FireWall-1
+    summary: Check Point 로그인 log in bob 출발 203.0.113.9
+    times:
+    - - cs_time
+      - event
+      - '1666433472'
+      - epoch
+    issues: []

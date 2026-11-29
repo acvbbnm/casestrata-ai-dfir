@@ -1,0 +1,21 @@
+# wtmp, btmp and utmp (core/parsers/linux_more.py): glibc's struct utmp, 384 bytes a record. The
+# time is seconds and microseconds since the epoch, UTC; code is what the record is (login, logout,
+# boot, shutdown, run_level ...; every btmp record is failed_login).
+schema: 1
+source: "utmp(5), Linux man-pages: struct utmp (ut_type, ut_pid, ut_line, ut_user, ut_host, ut_session, ut_tv, ut_addr_v6); lastb(1): btmp holds failed login attempts"
+artifact: utmp
+lane: auth
+catch_all: true
+channel: {from: log}
+event_code: {from: code}
+time:
+  - {field: time_us, kind: event, format: epoch_us}
+fields:
+  target_account: {from: user, transform: account}
+  src_ip: {from: ip, transform: ip}
+  pid: {from: pid}
+  session_id: {from: session}
+attrs:
+  tty: {from: tty}
+  workstation: {from: remote}
+summary: "{event_code} {target_account} {tty} {workstation}"

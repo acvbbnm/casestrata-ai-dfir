@@ -1,0 +1,49 @@
+mapping: mappings/windows_firewall/_artifact.yaml
+artifact: windows_firewall
+cases:
+- name: a dropped inbound connection
+  record:
+    date: '2022-10-22'
+    time: '10:11:12'
+    action: DROP
+    protocol: TCP
+    src-ip: 203.0.113.9
+    dst-ip: 10.0.0.5
+    src-port: '51514'
+    dst-port: '3389'
+    size: '0'
+    tcpflags: null
+    tcpsyn: null
+    tcpack: null
+    tcpwin: null
+    icmptype: null
+    icmpcode: null
+    info: null
+    path: RECEIVE
+    pid: '4'
+    timestamp: '2022-10-22T10:11:12'
+    kind: firewall
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: network
+    event_type: network_connect
+    columns:
+      src_ip: 203.0.113.9
+      dst_ip: 10.0.0.5
+      src_port: 51514
+      dst_port: 3389
+      pid: 4
+      outcome: failure
+      event_type: network_connect
+    attrs:
+      protocol: tcp
+      initiated: receive
+    summary: 방화벽 failure tcp 203.0.113.9:51514 -> 10.0.0.5:3389
+    times:
+    - - timestamp
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

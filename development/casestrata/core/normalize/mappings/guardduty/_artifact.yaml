@@ -1,0 +1,19 @@
+schema: 1
+source: 'Amazon GuardDuty finding format (type, severity, title, resource, service.action, createdAt, updatedAt)'
+artifact: guardduty
+lane: cloud
+event_type: security_alert
+evidence: detection
+host: {from: cs_account}
+time:
+  - {field: cs_time, kind: event, format: auto}
+fields:
+  src_ip: {from: cs_ip, transform: ip}
+  target_account: {from: cs_user}
+attrs:
+  rule_name: {from: cs_type}
+  severity: {from: cs_severity, transform: str}
+  description: {from: cs_title}
+  object_type: {from: cs_resource}
+  object_name: {from: cs_instance}
+summary: "GuardDuty {rule_name} 심각도 {severity} {object_type} {object_name} 출발 {src_ip}"

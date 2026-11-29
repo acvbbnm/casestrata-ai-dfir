@@ -1,0 +1,13 @@
+schema: 1
+source: 'Zeek documentation, ntlm.log (username, hostname, domainname, server_nb_computer_name, success)'
+match: {artifact: zeek, event_code: ["ntlm"]}
+lane: auth
+event_type: credential_validation
+evidence: logon
+fields:
+  target_account: {from: [domainname, username], transform: account_join}
+  outcome: {from: success, map: {"true": success, "false": failure, t: success, f: failure}}
+attrs:
+  workstation: {from: hostname}
+  object_server: {from: server_nb_computer_name}
+summary: "NTLM 인증 {target_account} {workstation} -> {object_server} 결과 {outcome}"

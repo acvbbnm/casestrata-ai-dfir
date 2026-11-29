@@ -1,0 +1,43 @@
+mapping: mappings/linux_config/init_script.yaml
+artifact: linux_config
+cases:
+- name: an init script
+  record:
+    kind: init_script
+    name: evil
+    script: '#!/bin/sh
+
+      ### BEGIN INIT INFO
+
+      # Provides: evil
+
+      # Short-Description: updater
+
+      ### END INIT INFO
+
+      DAEMON=/usr/local/bin/.evil
+
+      start-stop-daemon --start --exec $DAEMON
+
+      '
+    description: updater
+    provides: evil
+    command: /usr/local/bin/.evil
+    file: '[root]/etc/init.d/evil'
+  expect:
+    host: null
+    channel: ''
+    event_code: init_script
+    lane: process
+    event_type: autorun_configured
+    columns:
+      command_line: /usr/local/bin/.evil
+      event_code: init_script
+      event_type: autorun_configured
+    attrs:
+      autorun_location: '[root]/etc/init.d/evil'
+      autorun_name: evil
+      description: updater
+    summary: init 스크립트 evil ([root]/etc/init.d/evil) updater /usr/local/bin/.evil
+    times: []
+    issues: []

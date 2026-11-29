@@ -1,0 +1,24 @@
+mapping: mappings/hosts_file/entry.yaml
+artifact: hosts_file
+cases:
+- name: a name sent elsewhere
+  record:
+    kind: entry
+    ip: 203.0.113.9
+    name: update.microsoft.com
+    aliases: null
+  expect:
+    host: null
+    channel: ''
+    event_code: entry
+    lane: network
+    event_type: hosts_entry
+    columns:
+      dst_ip: 203.0.113.9
+      domain: update.microsoft.com
+      event_code: entry
+      event_type: hosts_entry
+    attrs: {}
+    summary: hosts 항목 update.microsoft.com -> 203.0.113.9
+    times: []
+    issues: []

@@ -1,0 +1,15 @@
+# What CyLR collects by default (orlikoski/CyLR README, Apache-2.0: the default collection list), as
+# the files sit in its ZIP: the drive letter is a folder. As known on 2026-11-29.
+C/$MFT
+C/Windows/System32/config/SYSTEM
+C/Windows/System32/config/SOFTWARE
+C/Windows/System32/config/SAM
+C/Windows/System32/config/SECURITY
+C/Users/bob/NTUSER.DAT
+C/Users/bob/AppData/Local/Microsoft/Windows/UsrClass.dat
+C/Windows/Prefetch/CMD.EXE-0BD30981.pf
+C/Windows/System32/winevt/Logs/Security.evtx
+C/Windows/System32/drivers/etc/hosts
+C/Windows/System32/Tasks/Updater
+C/Users/bob/AppData/Local/Google/Chrome/User Data/Default/History
+C/Users/bob/AppData/Roaming/Mozilla/Firefox/Profiles/x1y2.default-release/places.sqlite

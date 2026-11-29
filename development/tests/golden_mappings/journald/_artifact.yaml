@@ -1,0 +1,32 @@
+mapping: mappings/journald/_artifact.yaml
+artifact: journald
+cases:
+- name: a systemd entry
+  record:
+    __REALTIME_TIMESTAMP: '1795251601123456'
+    _HOSTNAME: web-01
+    _TRANSPORT: journal
+    SYSLOG_IDENTIFIER: systemd
+    _PID: '1'
+    MESSAGE: Started Session 4 of user alice.
+    cs_event: systemd
+  expect:
+    host: web-01
+    channel: journal
+    event_code: systemd
+    lane: system
+    event_type: null
+    columns:
+      pid: 1
+      event_code: systemd
+    attrs:
+      program: systemd
+      message: Started Session 4 of user alice.
+    summary: systemd Started Session 4 of user alice.
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1795251601123456'
+      - epoch_us
+    issues:
+    - no_mapping:systemd

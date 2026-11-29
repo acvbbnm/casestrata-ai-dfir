@@ -1,0 +1,42 @@
+mapping: mappings/zeek/files.yaml
+artifact: zeek
+cases:
+- name: files
+  record:
+    ts: 1666430400.5
+    uid: C1
+    id.orig_h: 10.0.0.5
+    id.orig_p: 51514
+    id.resp_h: 10.0.0.7
+    id.resp_p: 445
+    _path: files
+    filename: x.exe
+    mime_type: application/x-dosexec
+    total_bytes: 1024
+    sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  expect:
+    host: null
+    channel: files
+    event_code: files
+    lane: network
+    event_type: file_transfer
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 445
+      file_hash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      event_code: files
+      event_type: file_transfer
+    attrs:
+      flow_uid: C1
+      object_name: x.exe
+      item_type: application/x-dosexec
+      file_size: 1024
+    summary: 파일 전송 - x.exe application/x-dosexec 1024
+    times:
+    - - ts
+      - event
+      - 1666430400.5
+      - epoch
+    issues: []

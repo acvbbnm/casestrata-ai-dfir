@@ -1,0 +1,35 @@
+mapping: mappings/registry/usb_last_arrival.yaml
+artifact: registry
+cases:
+- name: last arrival
+  record:
+    hive: system
+    key: \ControlSet001\X
+    kind: usb_last_arrival
+    last_write: 133000000000000000
+    bus: usbstor
+    device: Disk&Ven_SanDisk
+    serial: 4C53
+    time: 133000036000000000
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: usb_last_arrival
+    lane: system
+    event_type: device_connected
+    columns:
+      registry_key: \ControlSet001\X
+      event_code: usb_last_arrival
+      event_type: device_connected
+    attrs:
+      device_bus: usbstor
+      device_id: Disk&Ven_SanDisk
+      device_serial: 4c53
+    summary: 외부 장치 마지막 연결 Disk&Ven_SanDisk 일련번호 4c53
+    times:
+    - - time
+      - last_seen
+      - 133000036000000000
+      - filetime
+    issues: []

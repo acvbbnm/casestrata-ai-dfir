@@ -1,0 +1,18 @@
+# MySQL, MariaDB and PostgreSQL server logs (core/parsers/linux_logs.py). The time is UTC when the log says
+# so (MySQL 5.7 and later, PostgreSQL's UTC); otherwise it is the server's local time.
+schema: 1
+source: 'MySQL Reference Manual, The Error Log and The General Query Log; MariaDB Error Log; PostgreSQL documentation, Error Reporting and Logging (log_line_prefix %m [%p], log_connections)'
+artifact: db_server_log
+lane: auth
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: ts, kind: event, format: auto}
+fields:
+  pid: {from: pid}
+attrs:
+  program: {from: program}
+  severity: {from: level}
+  message: {from: message}
+  time_zone: {from: zone}
+summary: "{program} {severity} {message}"

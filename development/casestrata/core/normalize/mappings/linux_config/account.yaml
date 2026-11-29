@@ -1,0 +1,15 @@
+schema: 1
+source: "passwd(5): name:password:UID:GID:GECOS:directory:shell"
+match: {artifact: linux_config, event_code: ["account"]}
+lane: auth
+event_type: local_account
+evidence: account
+fields:
+  target_account: {from: user, transform: account}
+attrs:
+  uid: {from: uid}
+  gid: {from: gid}
+  description: {from: gecos}
+  home_dir: {from: home}
+  login_shell: {from: shell}
+summary: "로컬 계정 {target_account} uid {uid} 셸 {login_shell}"

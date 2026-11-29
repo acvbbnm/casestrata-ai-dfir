@@ -1,0 +1,42 @@
+mapping: mappings/evtx/sysmon_29.yaml
+artifact: evtx
+cases:
+- name: event 29
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 29
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Image: C:\x\evil.exe
+        TargetFilename: targetfilename-value
+        Hashes: SHA1=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,MD5=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '29'
+    lane: file
+    event_type: file_create
+    columns:
+      file_path: targetfilename-value
+      process_path: C:\x\evil.exe
+      process_name: evil.exe
+      event_code: '29'
+      event_type: file_create
+    attrs:
+      record_id: 17
+      provider: p
+      sha1: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    summary: 실행 파일 생성 targetfilename-value evil.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

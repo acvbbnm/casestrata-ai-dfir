@@ -1,0 +1,13 @@
+schema: 1
+source: 'MySQL: Access denied for user ''u''@''host'' (using password: YES); PostgreSQL: connection authorized, password authentication failed for user, no pg_hba.conf entry for host'
+match: {artifact: db_server_log, event_code: ["login"]}
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: user, transform: account}
+  src_ip: {from: src_ip, transform: ip}
+  outcome: {from: outcome}
+attrs:
+  object_name: {from: database}
+  workstation: {from: host}
+summary: "{program} 로그인 {outcome} {target_account} 출발 {src_ip} {workstation} DB {object_name}"

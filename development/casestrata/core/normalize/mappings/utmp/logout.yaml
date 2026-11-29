@@ -1,0 +1,6 @@
+schema: 1
+source: "utmp(5): DEAD_PROCESS (8) is a terminated process: the session on ut_line ended"
+match: {artifact: utmp, event_code: ["logout"]}
+event_type: logoff
+evidence: logon
+summary: "로그오프 {tty}"

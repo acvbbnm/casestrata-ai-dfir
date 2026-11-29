@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 690" role="img" aria-label="CaseStrata 전체 구조">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="20.0" y="16.0" width="300.0" height="112.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="30.0" y="34.0" class="ta" text-anchor="start">분석가가 보는 것</text>
+<text x="30.0" y="48.4" class="s" text-anchor="start">수사 지도: AI가 지나간 길, 점·선의 상태</text>
+<text x="30.0" y="62.8" class="s" text-anchor="start">공격 흐름: 이동, 킬체인 카드, ATT&amp;CK 표</text>
+<text x="30.0" y="77.2" class="s" text-anchor="start">근거 원문, AI 교차 검토 의견</text>
+<rect x="20.0" y="138.0" width="300.0" height="82.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="30.0" y="156.0" class="ta" text-anchor="start">분석가가 하는 일</text>
+<text x="30.0" y="170.4" class="s" text-anchor="start">폴더 확인, 채택·판정, 의견 처리</text>
+<text x="30.0" y="184.8" class="s" text-anchor="start">봉인과 반출(암호구 재입력)</text>
+<rect x="640.0" y="16.0" width="300.0" height="112.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="650.0" y="34.0" class="t" text-anchor="start">AI 에이전트가 하는 일</text>
+<text x="650.0" y="48.4" class="s" text-anchor="start">스스로 계획하고 MCP 도구로 탐색</text>
+<text x="650.0" y="62.8" class="s" text-anchor="start">가설·기대 증거·킬체인 초안</text>
+<text x="650.0" y="77.2" class="s" text-anchor="start">공격자 구분 제안, 교차 검토 의견</text>
+<rect x="640.0" y="138.0" width="300.0" height="82.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="650.0" y="156.0" class="t" text-anchor="start">AI가 내는 것</text>
+<text x="650.0" y="170.4" class="s" text-anchor="start">탐색 단계(from·because), 초안</text>
+<text x="650.0" y="184.8" class="s" text-anchor="start">모든 주장에 인용 키(ev:·fs:·usn:)</text>
+<path d="M320.0 60.0 L640.0 60.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<rect x="414.8" y="42.0" width="130.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="480.0" y="52.5" class="la" text-anchor="middle">지시·질문 (Claude 창)</text>
+<path d="M640.0 96.0 L320.0 96.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="423.3" y="78.0" width="113.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="480.0" y="88.5" class="l" text-anchor="middle">근거 로그가 붙은 답</text>
+<rect x="20.0" y="250.0" width="920.0" height="300.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="926.0" y="544.0" class="t" text-anchor="end">CaseStrata (분석가 PC 한 대, 외부 네트워크 없음)</text>
+<rect x="40.0" y="286.0" width="250.0" height="96.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="50.0" y="304.0" class="ta" text-anchor="start">뷰어  casestrata viewer</text>
+<text x="50.0" y="318.4" class="s" text-anchor="start">사람 화면 12개, HTTP 127.0.0.1</text>
+<text x="50.0" y="332.8" class="s" text-anchor="start">잠금 해제 중에만 봉인 키 보관</text>
+<text x="50.0" y="347.2" class="s" text-anchor="start">2초마다 변경 확인</text>
+<rect x="335.0" y="286.0" width="270.0" height="96.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="345.0" y="304.0" class="t" text-anchor="start">MCP 서버  casestrata mcp</text>
+<text x="345.0" y="318.4" class="s" text-anchor="start">AI 도구 50개, stdio</text>
+<text x="345.0" y="332.8" class="s" text-anchor="start">판정·채택·봉인 도구 없음</text>
+<text x="345.0" y="347.2" class="s" text-anchor="start">응답 바이트 예산, 증거 표지</text>
+<rect x="650.0" y="286.0" width="270.0" height="96.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="660.0" y="304.0" class="t" text-anchor="start">엔진  casestrata engine</text>
+<text x="660.0" y="318.4" class="s" text-anchor="start">적재·정규화·시각 해석·탐지</text>
+<text x="660.0" y="332.8" class="s" text-anchor="start">관계 그래프 파생</text>
+<text x="660.0" y="347.2" class="s" text-anchor="start">증거 DB의 유일한 writer</text>
+<rect x="40.0" y="432.0" width="250.0" height="100.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="50.0" y="450.0" class="t" text-anchor="start">analysis.sqlite (분석 DB)</text>
+<text x="50.0" y="464.4" class="s" text-anchor="start">가설·인용·킬체인·공격자</text>
+<text x="50.0" y="478.8" class="s" text-anchor="start">탐색 단계·교차 검토 의견</text>
+<text x="50.0" y="493.2" class="s" text-anchor="start">승인 체인(HMAC)·보고서 스냅숏</text>
+<rect x="335.0" y="432.0" width="270.0" height="100.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="345.0" y="450.0" class="t" text-anchor="start">control.sqlite (제어 DB)</text>
+<text x="345.0" y="464.4" class="s" text-anchor="start">작업 큐: 적재·재해석·파생</text>
+<text x="345.0" y="478.8" class="s" text-anchor="start">AI 요청은 사람 승인 대기</text>
+<text x="345.0" y="493.2" class="s" text-anchor="start">엔진 상태</text>
+<rect x="650.0" y="432.0" width="270.0" height="100.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="660.0" y="450.0" class="t" text-anchor="start">evidence.sqlite (증거 DB)</text>
+<text x="660.0" y="464.4" class="s" text-anchor="start">스트림 원장·이벤트·원문(압축)</text>
+<text x="660.0" y="478.8" class="s" text-anchor="start">전문·파일시스템 색인, 관계 그래프</text>
+<text x="660.0" y="493.2" class="s" text-anchor="start">뷰어·MCP는 읽기만 한다</text>
+<path d="M790.0 220.0 L790.0 250.0 L470.0 250.0 L470.0 286.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="554.7" y="228.0" width="150.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="630.0" y="238.5" class="l" text-anchor="middle">도구 호출 + from·because</text>
+<path d="M165.0 220.0 L165.0 286.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-start="url(#fa)" marker-end="url(#fa)"/>
+<rect x="130.8" y="228.0" width="68.5" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="165.0" y="238.5" class="la" text-anchor="middle">보고 누른다</text>
+<path d="M95.0 382.0 L95.0 432.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<rect x="52.2" y="400.0" width="85.5" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="95.0" y="410.5" class="la" text-anchor="middle">채택·봉인 서명</text>
+<path d="M215.0 432.0 L215.0 382.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="172.2" y="400.0" width="85.5" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="215.0" y="410.5" class="l" text-anchor="middle">지도·의견 읽기</text>
+<path d="M360.0 382.0 L360.0 407.0 L265.0 407.0 L265.0 432.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="275.2" y="391.0" width="85.5" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="318.0" y="401.5" class="l" text-anchor="middle">초안·탐색 기록</text>
+<path d="M500.0 382.0 L500.0 432.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="443.3" y="400.0" width="113.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="500.0" y="410.5" class="l" text-anchor="middle">폴더 제안·적재 요청</text>
+<path d="M605.0 482.0 L627.0 482.0 L627.0 334.0 L650.0 334.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="612.1" y="402.0" width="29.7" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="627.0" y="412.5" class="l" text-anchor="middle">작업</text>
+<path d="M785.0 382.0 L785.0 432.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="717.5" y="400.0" width="135.1" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="785.0" y="410.5" class="l" text-anchor="middle">이벤트·색인·그래프 쓰기</text>
+<rect x="650.0" y="578.0" width="290.0" height="96.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="660.0" y="596.0" class="t" text-anchor="start">증거 폴더 (원본)</text>
+<text x="660.0" y="610.4" class="s" text-anchor="start">수집본, EVTX, PCAP, CloudTrail, syslog</text>
+<text x="660.0" y="624.8" class="s" text-anchor="start">순차 1회 읽기, SHA-256 기록</text>
+<text x="660.0" y="639.2" class="s" text-anchor="start">원본에 쓰는 일 0건</text>
+<path d="M940.0 626.0 L952.0 626.0 L952.0 320.0 L920.0 320.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="894.4" y="460.0" width="57.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="923.2" y="470.5" class="l" text-anchor="middle">읽기 전용</text>
+<rect x="20.0" y="578.0" width="600.0" height="96.0" rx="6" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="30.0" y="596.0" class="tw" text-anchor="start">결과물 (봉인본에서 결정론으로 만든다)</text>
+<text x="30.0" y="610.4" class="sw" text-anchor="start">보고서 뼈대 DOCX(봉인 번호·해시 첫 쪽), 타임라인·IOC·영향 범위 CSV, KISA HTML</text>
+<text x="30.0" y="624.8" class="sw" text-anchor="start">사건 패키지 ZIP(verify-export로 1바이트 변조도 찾는다), STIX IOC, 추가 수집 요청 목록</text>
+<text x="30.0" y="639.2" class="sw" text-anchor="start">Word·한글에서 캡처를 더해 최종 보고서를 완성한다</text>
+<path d="M150.0 550.0 L150.0 578.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="164.3" y="556.0" width="51.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="190.0" y="566.5" class="l" text-anchor="middle">내보내기</text>
+</svg>

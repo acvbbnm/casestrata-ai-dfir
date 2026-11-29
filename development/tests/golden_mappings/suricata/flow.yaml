@@ -1,0 +1,41 @@
+mapping: mappings/suricata/flow.yaml
+artifact: suricata
+cases:
+- name: flow
+  record:
+    timestamp: 2022-10-22T10:11:12.000000+0000
+    event_type: flow
+    src_ip: 10.0.0.5
+    src_port: 51514
+    dest_ip: 10.0.0.7
+    dest_port: 88
+    proto: TCP
+    flow:
+      bytes_toserver: 100
+      bytes_toclient: 200
+      state: closed
+  expect:
+    host: null
+    channel: flow
+    event_code: flow
+    lane: network
+    event_type: network_flow
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 88
+      event_code: flow
+      event_type: network_flow
+    attrs:
+      protocol: tcp
+      bytes_out: 100
+      bytes_in: 200
+      conn_state: closed
+    summary: 플로우 tcp 10.0.0.5:51514 -> 10.0.0.7:88 -
+    times:
+    - - timestamp
+      - event
+      - 2022-10-22T10:11:12.000000+0000
+      - auto
+    issues: []

@@ -1,0 +1,25 @@
+# A CloudTrail event (core/parsers/cloud.py). eventTime is ISO 8601 with Z. The account the event was
+# delivered to stands for the host: a cloud account is the unit whose logs are or are not there. The
+# region is the channel. sourceIPAddress is an address or the name of an AWS service; only an address
+# is taken.
+schema: 1
+source: "AWS CloudTrail User Guide, CloudTrail record contents (eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, userIdentity, errorCode, recipientAccountId)"
+artifact: cloudtrail
+lane: cloud
+catch_all: true
+host: {from: recipientAccountId}
+channel: {from: awsRegion}
+event_code: {from: eventName}
+time:
+  - {field: eventTime, kind: event}
+fields:
+  actor_account: {from: [userIdentity.arn, userIdentity.principalId]}
+  src_ip: {from: sourceIPAddress, pattern: "^([0-9A-Fa-f:.]+)$"}
+attrs:
+  cloud_service: {from: eventSource}
+  cloud_action: {from: eventName}
+  cloud_region: {from: awsRegion}
+  user_agent: {from: userAgent}
+  status: {from: errorCode}
+  failure_reason: {from: errorMessage}
+summary: "{cloud_service} {cloud_action} {actor_account} 출발 {src_ip}"

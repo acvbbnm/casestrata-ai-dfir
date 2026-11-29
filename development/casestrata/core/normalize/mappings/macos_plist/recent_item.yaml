@@ -1,0 +1,9 @@
+schema: 1
+source: 'com.apple.recentitems.plist: RecentApplications, RecentDocuments, RecentServers, Hosts (CustomListItems Name)'
+match: {artifact: macos_plist, event_code: ["recent_item"]}
+lane: file
+event_type: recently_used
+evidence: access
+attrs:
+  list_name: {from: list}
+summary: "최근 항목 {list_name} {object_name} 계정 {actor_account}"

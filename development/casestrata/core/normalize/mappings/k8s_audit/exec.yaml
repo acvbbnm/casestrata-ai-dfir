@@ -1,0 +1,8 @@
+schema: 1
+source: 'Kubernetes Auditing: the pods/exec, pods/attach and pods/portforward subresources (kubectl exec, attach, port-forward)'
+match: {artifact: k8s_audit, event_code: ["exec"]}
+lane: process
+event_type: container_exec
+evidence: execution
+attack: [T1609]
+summary: "Kubernetes 컨테이너 {k8s_subresource} {k8s_namespace}/{object_name} {actor_account} 출발 {src_ip} 결과 {status}"

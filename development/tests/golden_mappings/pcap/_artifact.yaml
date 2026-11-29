@@ -1,0 +1,221 @@
+mapping: mappings/pcap/_artifact.yaml
+artifact: pcap
+cases:
+- name: an HTTP flow
+  record:
+    first_ts: '1795251601.250000'
+    last_ts: '1795251603.750000'
+    proto: tcp
+    src: 10.0.0.5
+    sport: 49152
+    dst: 198.51.100.9
+    dport: 80
+    packets_out: 3
+    bytes_out: 125
+    packets_in: 2
+    bytes_in: 72
+    duration_ms: 2500
+    tcp_flags: SAFP
+    http_method: GET
+    http_uri: /a.ps1
+    http_host: evil.example
+    http_user_agent: curl/8.0
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: network
+    event_type: network_flow
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49152
+      dst_ip: 198.51.100.9
+      dst_port: 80
+      domain: evil.example
+      event_type: network_flow
+    attrs:
+      protocol: tcp
+      bytes_out: 125
+      bytes_in: 72
+      duration_ms: 2500
+      http_method: get
+      url: /a.ps1
+      user_agent: curl/8.0
+    summary: 플로우 tcp 10.0.0.5:49152 -> 198.51.100.9:80 evil.example - -
+    times:
+    - - first_ts
+      - first_seen
+      - '1795251601.250000'
+      - epoch
+    issues: []
+- name: a DNS flow
+  record:
+    first_ts: '1795251602.250000'
+    last_ts: '1795251602.260000'
+    proto: udp
+    src: 10.0.0.5
+    sport: 5353
+    dst: 10.0.0.1
+    dport: 53
+    packets_out: 1
+    bytes_out: 36
+    packets_in: 1
+    bytes_in: 36
+    duration_ms: 10
+    dns_query: c2.example
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: network
+    event_type: network_flow
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 5353
+      dst_ip: 10.0.0.1
+      dst_port: 53
+      domain: c2.example
+      event_type: network_flow
+    attrs:
+      protocol: udp
+      bytes_out: 36
+      bytes_in: 36
+      duration_ms: 10
+    summary: 플로우 udp 10.0.0.5:5353 -> 10.0.0.1:53 c2.example - -
+    times:
+    - - first_ts
+      - first_seen
+      - '1795251602.250000'
+      - epoch
+    issues: []
+- name: a TLS flow
+  record:
+    first_ts: '1795251603.250000'
+    last_ts: '1795251603.250000'
+    proto: tcp
+    src: 10.0.0.5
+    sport: 49153
+    dst: 198.51.100.9
+    dport: 443
+    packets_out: 1
+    bytes_out: 91
+    packets_in: 0
+    bytes_in: 0
+    duration_ms: 0
+    tcp_flags: AP
+    tls_sni: c2.example
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: network
+    event_type: network_flow
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49153
+      dst_ip: 198.51.100.9
+      dst_port: 443
+      domain: c2.example
+      event_type: network_flow
+    attrs:
+      protocol: tcp
+      bytes_out: 91
+      bytes_in: 0
+      duration_ms: 0
+    summary: 플로우 tcp 10.0.0.5:49153 -> 198.51.100.9:443 c2.example - -
+    times:
+    - - first_ts
+      - first_seen
+      - '1795251603.250000'
+      - epoch
+    issues: []
+- name: an SMB logon
+  record:
+    first_ts: '1795251601.250000'
+    last_ts: '1795251601.550000'
+    proto: tcp
+    src: 10.0.0.5
+    sport: 49200
+    dst: 10.0.0.7
+    dport: 445
+    packets_out: 2
+    bytes_out: 300
+    packets_in: 0
+    bytes_in: 0
+    duration_ms: 300
+    tcp_flags: A
+    ntlm_domain: CORP
+    ntlm_user: alice
+    ntlm_workstation: WS01
+    smb_tree: \\10.0.0.7\C$
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: network
+    event_type: network_flow
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49200
+      dst_ip: 10.0.0.7
+      dst_port: 445
+      target_account: alice
+      event_type: network_flow
+    attrs:
+      protocol: tcp
+      bytes_out: 300
+      bytes_in: 0
+      duration_ms: 300
+      share_name: \\10.0.0.7\c$
+      group_domain: corp
+      workstation: ws01
+    summary: 플로우 tcp 10.0.0.5:49200 -> 10.0.0.7:445 - alice \\10.0.0.7\c$
+    times:
+    - - first_ts
+      - first_seen
+      - '1795251601.250000'
+      - epoch
+    issues: []
+- name: an SSH session
+  record:
+    first_ts: '1795251602.250000'
+    last_ts: '1795251602.350000'
+    proto: tcp
+    src: 10.0.0.5
+    sport: 49300
+    dst: 10.0.0.8
+    dport: 22
+    packets_out: 1
+    bytes_out: 41
+    packets_in: 1
+    bytes_in: 41
+    duration_ms: 100
+    tcp_flags: A
+    ssh_client: SSH-2.0-OpenSSH_8.9
+    ssh_server: SSH-2.0-OpenSSH_7.4
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: network
+    event_type: network_flow
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49300
+      dst_ip: 10.0.0.8
+      dst_port: 22
+      event_type: network_flow
+    attrs:
+      protocol: tcp
+      bytes_out: 41
+      bytes_in: 41
+      duration_ms: 100
+      user_agent: SSH-2.0-OpenSSH_8.9
+      product: SSH-2.0-OpenSSH_7.4
+    summary: 플로우 tcp 10.0.0.5:49300 -> 10.0.0.8:22 - - -
+    times:
+    - - first_ts
+      - first_seen
+      - '1795251602.250000'
+      - epoch
+    issues: []

@@ -1,0 +1,10 @@
+schema: 1
+source: "apt history.log Commandline and Requested-By; dnf.log Command:"
+match: {artifact: package_log, event_code: ["package_command"]}
+lane: process
+event_type: package_command
+evidence: execution
+fields:
+  command_line: {from: command}
+  actor_account: {from: user, transform: account}
+summary: "패키지 명령 {actor_account}: {command_line}"

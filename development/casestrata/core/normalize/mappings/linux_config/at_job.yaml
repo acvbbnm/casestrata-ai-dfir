@@ -1,0 +1,14 @@
+schema: 1
+source: "at(1): a job is a shell script in the spool directory, run once at its time"
+match: {artifact: linux_config, event_code: ["at_job"]}
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.002]
+fields:
+  command_line: {from: command}
+  actor_account: {from: user, transform: account}
+attrs:
+  task_name: {from: name}
+  task_content: {from: script}
+summary: "at 작업 {task_name}: {command_line}"

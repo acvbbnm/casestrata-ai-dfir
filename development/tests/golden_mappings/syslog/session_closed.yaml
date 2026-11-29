@@ -1,0 +1,37 @@
+mapping: mappings/syslog/session_closed.yaml
+artifact: syslog
+cases:
+- name: session_closed
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: sshd
+    pid: 4242
+    message: 'pam_unix(sshd:session): session closed for user bob'
+    log: auth.log
+    event: session_closed
+    user: bob
+    service: sshd
+    by: null
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: session_closed
+    lane: auth
+    event_type: logoff
+    columns:
+      pid: 4242
+      target_account: bob
+      event_code: session_closed
+      event_type: logoff
+    attrs:
+      program: sshd
+      message: 'pam_unix(sshd:session): session closed for user bob'
+      service_name: sshd
+    summary: 세션 끝 bob (sshd)
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

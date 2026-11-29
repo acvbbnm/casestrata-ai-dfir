@@ -1,0 +1,100 @@
+# Golden cases for one mapping file: the record as the parser gives it and everything the normalizer
+# must make of it. Every mapping file has a golden file (tests/test_core_golden_mappings.py).
+mapping: mappings/evtx/security_4624.yaml
+artifact: evtx
+cases:
+  - name: network logon from an address
+    record:
+      Event:
+        System:
+          Provider: {Name: Microsoft-Windows-Security-Auditing}
+          EventID: 4624
+          TimeCreated: {SystemTime: "2026-11-21T09:00:01.123456Z"}
+          EventRecordID: 81234
+          Channel: Security
+          Computer: WS01.corp.example
+        EventData:
+          SubjectUserSid: S-1-5-18
+          SubjectUserName: WS01$
+          SubjectDomainName: CORP
+          SubjectLogonId: "0x3e7"
+          TargetUserSid: S-1-5-21-1-2-3-1104
+          TargetUserName: Alice
+          TargetDomainName: CORP
+          TargetLogonId: "0x8A1F2"
+          LogonType: "3"
+          LogonProcessName: "NtLmSsp "
+          AuthenticationPackageName: NTLM
+          WorkstationName: "-"
+          ProcessId: "0x0"
+          ProcessName: "-"
+          IpAddress: "::ffff:203.0.113.7"
+          IpPort: "51000"
+    expect:
+      host: ws01
+      channel: Security
+      event_code: "4624"
+      lane: auth
+      event_type: logon
+      columns:
+        event_code: "4624"
+        event_type: logon
+        target_account: corp\alice
+        actor_account: corp\ws01$
+        session_id: "0x8a1f2"
+        logon_type: 3
+        src_ip: 203.0.113.7
+        src_port: 51000
+        pid: 0
+        outcome: success
+      attrs:
+        provider: Microsoft-Windows-Security-Auditing
+        record_id: 81234
+        target_sid: s-1-5-21-1-2-3-1104
+        actor_sid: s-1-5-18
+        actor_logon_id: "0x3e7"
+        auth_package: ntlm
+        logon_process: ntlmssp
+      summary: "로그온 성공 corp\\alice 유형 3 출발 203.0.113.7"
+      times:
+        - [Event.System.TimeCreated.SystemTime, event, "2026-11-21T09:00:01.123456Z", utc]
+      issues: []
+
+  - name: interactive logon with a broken address
+    record:
+      Event:
+        System:
+          EventID: 4624
+          TimeCreated: {SystemTime: "2026-11-21T09:05:00.000000Z"}
+          EventRecordID: 81240
+          Channel: Security
+          Computer: ws01
+        EventData:
+          TargetUserName: bob
+          TargetDomainName: "-"
+          TargetLogonId: "0x1"
+          LogonType: "2"
+          IpAddress: "not an address"
+          IpPort: "0"
+          ProcessName: C:\Windows\System32\svchost.exe
+    expect:
+      host: ws01
+      channel: Security
+      event_code: "4624"
+      lane: auth
+      event_type: logon
+      columns:
+        event_code: "4624"
+        event_type: logon
+        target_account: bob
+        session_id: "0x1"
+        logon_type: 2
+        process_path: C:\Windows\System32\svchost.exe
+        process_name: svchost.exe
+        outcome: success
+      attrs:
+        record_id: 81240
+      summary: "로그온 성공 bob 유형 2 출발 -"
+      times:
+        - [Event.System.TimeCreated.SystemTime, event, "2026-11-21T09:05:00.000000Z", utc]
+      issues: ["not_ip:src_ip"]

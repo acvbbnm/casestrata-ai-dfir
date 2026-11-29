@@ -1,0 +1,16 @@
+schema: 1
+source: 'Chromium and Firefox profile databases (Cookies, Login Data, Web Data, cookies.sqlite, formhistory.sqlite, logins.json): a cookie: host, name, creation and last access (Chromium WebKit microseconds, Firefox microseconds since 1970)'
+match: {artifact: browser, event_code: ["cookie"]}
+event_type: cookie_stored
+evidence: access
+time:
+  - {field: creation_utc, kind: created, format: webkit}
+  - {field: last_access_utc, kind: last_seen, format: webkit}
+  - {field: creationTime, kind: created, format: epoch_us}
+  - {field: lastAccessed, kind: last_seen, format: epoch_us}
+fields:
+  domain: {from: [host_key, host]}
+  actor_account: {from: user, transform: account}
+attrs:
+  object_name: {from: name}
+summary: "쿠키 {domain} {object_name}"

@@ -1,0 +1,12 @@
+schema: 1
+source: 'Elastic Defend exported fields (ECS: event.action, process.*, user.name, host.hostname, source.*, destination.*, file.path, registry.path, dns.question.name): endpoint.events.process start, exec, fork'
+match: {artifact: elastic_endpoint, channel: endpoint.events.process, event_code: ["start", "exec", "fork"]}
+lane: process
+event_type: process_start
+evidence: execution
+fields:
+  command_line: {from: process.command_line}
+  parent_name: {from: process.parent.name}
+  parent_pid: {from: process.parent.pid}
+  file_hash: {from: process.hash.sha256}
+summary: "프로세스 생성(Elastic) {process_name} {command_line}"

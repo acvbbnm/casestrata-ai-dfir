@@ -1,0 +1,38 @@
+mapping: mappings/cloudtrail/ssm_session.yaml
+artifact: cloudtrail
+cases:
+- name: StartSession
+  record:
+    eventTime: '2022-10-22T10:11:12Z'
+    eventSource: x.amazonaws.com
+    eventName: StartSession
+    awsRegion: us-east-1
+    sourceIPAddress: 203.0.113.9
+    userIdentity:
+      arn: arn:aws:iam::111122223333:user/eve
+    recipientAccountId: '111122223333'
+    requestParameters:
+      target: i-1
+  expect:
+    host: '111122223333'
+    channel: us-east-1
+    event_code: StartSession
+    lane: auth
+    event_type: cloud_remote_session
+    columns:
+      actor_account: arn:aws:iam::111122223333:user/eve
+      src_ip: 203.0.113.9
+      event_code: StartSession
+      event_type: cloud_remote_session
+    attrs:
+      cloud_service: x.amazonaws.com
+      cloud_action: startsession
+      cloud_region: us-east-1
+      object_name: i-1
+    summary: 원격 세션 startsession i-1 수행 arn:aws:iam::111122223333:user/eve 출발 203.0.113.9
+    times:
+    - - eventTime
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

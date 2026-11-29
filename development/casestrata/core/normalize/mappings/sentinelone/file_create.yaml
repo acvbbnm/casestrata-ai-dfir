@@ -1,0 +1,9 @@
+schema: 1
+source: 'SentinelOne Deep Visibility event types: File Creation'
+match: {artifact: sentinelone, event_code: ["File Creation"]}
+lane: file
+event_type: file_create
+evidence: change
+fields:
+  file_path: {from: tgt.file.path}
+summary: "파일 생성(S1) {file_path} {process_name}"

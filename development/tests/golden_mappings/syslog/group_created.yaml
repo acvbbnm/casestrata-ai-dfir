@@ -1,0 +1,35 @@
+mapping: mappings/syslog/group_created.yaml
+artifact: syslog
+cases:
+- name: group_created
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: groupadd
+    pid: 4242
+    message: 'new group: name=evil, GID=1001'
+    log: auth.log
+    event: group_created
+    group: evil
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: group_created
+    lane: auth
+    event_type: group_changed
+    columns:
+      pid: 4242
+      event_code: group_created
+      event_type: group_changed
+    attrs:
+      program: groupadd
+      message: 'new group: name=evil, GID=1001'
+      group_name: evil
+      operation_type: add
+    summary: 그룹 생성 evil
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

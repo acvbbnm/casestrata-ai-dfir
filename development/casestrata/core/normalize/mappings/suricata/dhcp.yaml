@@ -1,0 +1,10 @@
+schema: 1
+source: 'Suricata documentation, EVE JSON Format: dhcp (assigned_ip, client_mac, hostname)'
+match: {artifact: suricata, event_code: ["dhcp"]}
+event_type: dhcp_lease
+evidence: network
+attrs:
+  interface_ip: {from: dhcp.assigned_ip}
+  mac_address: {from: dhcp.client_mac}
+  workstation: {from: dhcp.hostname}
+summary: "DHCP 임대 {interface_ip} {workstation} {mac_address}"

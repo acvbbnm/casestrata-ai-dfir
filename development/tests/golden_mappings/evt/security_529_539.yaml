@@ -1,0 +1,52 @@
+mapping: mappings/evt/security_529_539.yaml
+artifact: evt
+cases:
+- name: a failed logon
+  record:
+    kind: record
+    record: 2
+    generated: 1666430000
+    written: 1666430000
+    event_id: 529
+    event_type: 8
+    category: 0
+    source: Security
+    computer: WS01
+    channel: Security
+    s0: eve
+    s1: CORP
+    s2: '3'
+    s3: NtLmSsp
+    s4: NTLM
+    s5: WS01
+    s6: '-'
+    s7: '-'
+    s8: '-'
+    s9: '-'
+    s10: '-'
+    s11: 203.0.113.9
+    s12: '51514'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '529'
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: corp\eve
+      logon_type: 3
+      src_ip: 203.0.113.9
+      outcome: failure
+      event_code: '529'
+      event_type: logon
+    attrs:
+      record_id: 2
+      source_name: Security
+      workstation: ws01
+    summary: 로그온 실패(XP) 529 corp\eve 출발 203.0.113.9
+    times:
+    - - generated
+      - event
+      - 1666430000
+      - epoch
+    issues: []

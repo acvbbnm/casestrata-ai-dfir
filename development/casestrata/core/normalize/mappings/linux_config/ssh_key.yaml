@@ -1,0 +1,15 @@
+schema: 1
+source: "sshd(8) AUTHORIZED_KEYS FILE FORMAT: options, keytype, base64-encoded key, comment; the fingerprint is the SHA-256 of the decoded key, as ssh-keygen -l prints it"
+match: {artifact: linux_config, event_code: ["ssh_key"]}
+lane: auth
+event_type: ssh_key_authorized
+evidence: configuration
+attack: [T1098.004]
+fields:
+  target_account: {from: user, transform: account}
+attrs:
+  key_type: {from: key_type}
+  key_fingerprint: {from: fingerprint}
+  comment: {from: comment}
+  key_options: {from: options}
+summary: "SSH 허가 키 {target_account} {key_type} {key_fingerprint} {comment}"

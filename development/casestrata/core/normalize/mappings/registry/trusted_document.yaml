@@ -1,0 +1,14 @@
+schema: 1
+source: 'Public description of Office Security\Trusted Documents\TrustRecords (a FILETIME, and FF FF FF 7F last when the content (macros) was enabled)'
+match: {artifact: registry, event_code: ["trusted_document"]}
+lane: file
+event_type: document_trusted
+evidence: configuration
+time:
+  - {field: trusted, kind: first_seen, format: filetime}
+fields:
+  file_path: {from: document}
+attrs:
+  program: {from: app}
+  macros_enabled: {from: macros_enabled}
+summary: "신뢰한 문서 {program} {file_path} 매크로 허용 {macros_enabled}"

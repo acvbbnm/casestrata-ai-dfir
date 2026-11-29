@@ -1,0 +1,57 @@
+mapping: mappings/gworkspace/login.yaml
+artifact: gworkspace
+cases:
+- name: login_success
+  record:
+    kind: admin#reports#activity
+    id:
+      time: '2022-10-22T10:11:12.000Z'
+      applicationName: login
+    actor:
+      email: bob@corp.example
+    ipAddress: 203.0.113.9
+    events:
+    - type: x
+      name: login_success
+      parameters:
+      - name: login_type
+        value: google_password
+      - name: USER_EMAIL
+        value: alice@corp.example
+      - name: doc_title
+        value: payroll.xlsx
+    cs_param_login_type: google_password
+    cs_param_USER_EMAIL: alice@corp.example
+    cs_param_doc_title: payroll.xlsx
+    cs_time: '2022-10-22T10:11:12.000Z'
+    cs_app: login
+    cs_user: bob@corp.example
+    cs_ip: 203.0.113.9
+    cs_event: login_success
+    cs_event_type: x
+    cs_events: login_success
+  expect:
+    host: null
+    channel: login
+    event_code: login_success
+    lane: auth
+    event_type: logon
+    columns:
+      actor_account: bob@corp.example
+      src_ip: 203.0.113.9
+      target_account: bob@corp.example
+      outcome: success
+      event_code: login_success
+      event_type: logon
+    attrs:
+      cloud_service: login
+      cloud_action: login_success
+      message: login_success
+      logon_kind: google_password
+    summary: Workspace 로그인 success bob@corp.example 출발 203.0.113.9
+    times:
+    - - cs_time
+      - event
+      - '2022-10-22T10:11:12.000Z'
+      - auto
+    issues: []

@@ -1,0 +1,13 @@
+schema: 1
+source: "Volatility 3 plugin columns (windows.pslist, pstree, psscan, cmdline, netscan, malfind, svcscan, dlllist; linux.pslist, linux.bash), Volatility 2 plugin columns, MemProcFS forensic CSV (process.csv, net.csv, timeline_*.csv)"
+match: {artifact: memory, event_code: ["timeline"]}
+lane: other
+event_type: memory_timeline
+evidence: other
+time:
+  - {field: cs_created, kind: event, format: auto}
+fields:
+  pid: {from: cs_pid}
+attrs:
+  message: {from: cs_text}
+summary: "MemProcFS 타임라인 {message}"

@@ -1,0 +1,7 @@
+schema: 1
+source: "Red Hat, Audit Record Types: CONFIG_CHANGE (the audit configuration changed)"
+match: {artifact: auditd, event_code: ["CONFIG_CHANGE"]}
+lane: system
+event_type: audit_policy_changed
+evidence: log_integrity
+summary: "감사 설정 변경 {event_code}"

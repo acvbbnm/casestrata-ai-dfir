@@ -1,0 +1,10 @@
+# Microsoft Defender XDR advanced hunting, AlertInfo, exported as CSV (F14). The table is told by its
+# columns and set as the channel.
+schema: 1
+name: mde_alert_info
+source: "Microsoft Learn, AlertInfo table in the advanced hunting schema"
+detect: {format: csv, keys: [Timestamp, AlertId, Title, Category, Severity], without: [EntityType]}
+artifact: mde
+keep: true
+record:
+  _table: {const: AlertInfo}

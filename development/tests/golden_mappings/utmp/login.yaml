@@ -1,0 +1,39 @@
+mapping: mappings/utmp/login.yaml
+artifact: utmp
+cases:
+- name: a login from an address
+  record:
+    code: login
+    log: wtmp
+    type: 7
+    pid: 4242
+    tty: pts/0
+    user: bob
+    remote: 203.0.113.9
+    session: 7
+    ip: 203.0.113.9
+    time_us: 1667000000000005
+  expect:
+    host: null
+    channel: wtmp
+    event_code: login
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: bob
+      src_ip: 203.0.113.9
+      pid: 4242
+      session_id: '7'
+      outcome: success
+      event_code: login
+      event_type: logon
+    attrs:
+      tty: pts/0
+      workstation: 203.0.113.9
+    summary: 로그온 bob pts/0 출발 203.0.113.9
+    times:
+    - - time_us
+      - event
+      - 1667000000000005
+      - epoch_us
+    issues: []

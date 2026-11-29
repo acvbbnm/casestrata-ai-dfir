@@ -1,0 +1,29 @@
+mapping: mappings/velociraptor/autorun.yaml
+artifact: velociraptor
+cases:
+- name: a start-up item
+  record:
+    Name: Updater
+    OSPath: HKLM\...\Run\Updater
+    Details: C:\x\evil.exe
+    vr_artifact: Windows.Sys.StartupItems
+    vr_kind: autorun
+    cs_name: Updater
+    cs_location: HKLM\...\Run\Updater
+    cs_command: C:\x\evil.exe
+  expect:
+    host: null
+    channel: Windows.Sys.StartupItems
+    event_code: autorun
+    lane: system
+    event_type: autorun_configured
+    columns:
+      command_line: C:\x\evil.exe
+      event_code: autorun
+      event_type: autorun_configured
+    attrs:
+      autorun_name: Updater
+      autorun_location: HKLM\...\Run\Updater
+    summary: '자동 실행(Velociraptor) Updater HKLM\...\Run\Updater: C:\x\evil.exe'
+    times: []
+    issues: []

@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "casestrata"
+version = "1.0.0"
+description = "Post-collection DFIR analysis: evidence ledger, absence checks, human approval chain and read-only MCP for AI"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+# scikit-learn is not needed: the core's anomaly scoring has no ML dependency (design spec 19, item 5).
+dependencies = [
+    "pyyaml>=6.0",
+    "pefile>=2023.2.7",
+    "orjson>=3.10",
+    "evtx>=0.15",
+    "mft>=0.10",
+    "regipy>=6.5",
+    "LnkParse3>=1.6",
+    "dpkt>=1.9.8",
+    "zstandard>=0.25",
+    "tzdata>=2026.6; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+casestrata = "casestrata.core.cli:main"
+
+[tool.setuptools.package-data]
+casestrata = [
+    "core/static/*.html",
+    "core/static/*.css",
+    "core/static/js/*.js",
+    "core/static/js/screens/*.js",
+    "core/report_templates/*.json",
+    "core/store/schema/*.sql",
+    "core/store/migrations/*.sql",
+    "core/normalize/*.yaml",
+    "core/normalize/mappings/*/*.yaml",
+    "core/normalize/profiles/*.yaml",
+    "core/rules/builtin/*.yml",
+    "core/policy/*.yaml",
+    "core/policy/expectations/*.yaml",
+]
+
+[tool.setuptools.packages.find]
+include = ["casestrata*"]

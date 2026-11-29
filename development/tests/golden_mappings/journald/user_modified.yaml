@@ -1,0 +1,34 @@
+mapping: mappings/journald/user_modified.yaml
+artifact: journald
+cases:
+- name: user_modified
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: usermod
+    _PID: '4242'
+    MESSAGE: lock user 'bob' password
+    cs_event: user_modified
+    cs_user: bob
+  expect:
+    host: web01
+    channel: syslog
+    event_code: user_modified
+    lane: auth
+    event_type: account_changed
+    columns:
+      pid: 4242
+      target_account: bob
+      event_code: user_modified
+      event_type: account_changed
+    attrs:
+      program: usermod
+      message: lock user 'bob' password
+    summary: '계정 변경 bob: lock user ''bob'' password'
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []

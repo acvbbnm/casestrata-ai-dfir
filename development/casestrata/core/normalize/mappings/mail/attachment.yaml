@@ -1,0 +1,13 @@
+schema: 1
+source: 'MIME parts with a file name or Content-Disposition attachment'
+match: {artifact: mail, event_code: ["attachment"]}
+lane: file
+event_type: mail_attachment
+evidence: presence
+fields:
+  file_hash: {from: sha256}
+attrs:
+  object_name: {from: file_name}
+  item_type: {from: content_type}
+  file_size: {from: size}
+summary: "메일 첨부 {object_name} {item_type} {file_size}바이트 보낸 사람 {sender} 제목 {subject}"

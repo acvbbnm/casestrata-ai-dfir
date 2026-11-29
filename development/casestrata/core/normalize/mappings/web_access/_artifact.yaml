@@ -1,0 +1,23 @@
+# NCSA common and combined access logs (core/parsers/linux_more.py): Apache and nginx's default. The
+# time is written with its offset ([10/Oct/2000:13:55:36 -0700]).
+schema: 1
+source: "Apache HTTP Server documentation, Log Files: Common Log Format and Combined Log Format; nginx ngx_http_log_module combined"
+artifact: web_access
+lane: web
+event_type: web_request
+evidence: network
+channel: {from: log}
+time:
+  - {field: ts, kind: event, format: auto}
+fields:
+  src_ip: {from: client, transform: ip}
+  actor_account: {from: user, transform: account}
+attrs:
+  http_method: {from: method}
+  url: {from: uri}
+  protocol: {from: protocol}
+  status: {from: status}
+  bytes_out: {from: bytes}
+  referer: {from: referer}
+  user_agent: {from: agent}
+summary: "웹 요청 {http_method} {url} 상태 {status} 출발 {src_ip}"

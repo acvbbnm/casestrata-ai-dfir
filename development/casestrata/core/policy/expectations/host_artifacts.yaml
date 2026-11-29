@@ -1,0 +1,195 @@
+# Expectation templates over host artifacts (PHASE_F_PLAN F16; docs/spec/05_DESIGN_SPEC.md 9.2). See windows.yaml
+# for the form. Each names the baseline table entry it is judged through (needs): on a case where that entry
+# was collected but not interpreted, the check is not_interpreted, never "absent".
+#
+# A host artifact keeps what it keeps: Prefetch the last runs of at most 1024 programs, the Recycle Bin only
+# what Explorer sent there, a registry key its last write. "Not found" is said only of what the artifact
+# would have kept in the window; the source line of each template says what that is. Configuration files
+# without times (cron, systemd units, launchd plists, FSEvents) have no templates: a window cannot be asked of
+# them.
+schema: 1
+templates:
+  # ---- execution ----
+  - id: win_prefetch_run
+    title: "Prefetch 실행 흔적"
+    source: "Windows Prefetch (SuperFetch service): a .pf per program with its last eight run times, on by default on client Windows; Windows Server has it off, and then there is no .pf at all"
+    unit: {artifact: prefetch}
+    predicate: {event_type: ["process_executed"], process_name: "$process"}
+    params: {host: host, window: time_range, process: "keyword?"}
+    logged_by_default: true
+    needs: prefetch
+
+  - id: win_bam_run
+    title: "BAM 실행 흔적"
+    source: "Background Activity Moderator (Windows 10 1709 and later): the last run time of a program per user, under SYSTEM\\CurrentControlSet\\Services\\bam"
+    unit: {artifact: registry, channel: system}
+    predicate: {event_code: ["bam"], process_name: "$process"}
+    params: {host: host, window: time_range, process: "keyword?"}
+    # The unit is the whole SYSTEM hive, which is there on every Windows; the bam key is not before 1709. So
+    # "not found" needs the key itself: a BAM record of the hive at or before the window's end.
+    logged_by_default: false
+    logging_evidence:
+      - {same_unit_event_code: "bam", min_count: 1}
+    needs: bam
+
+  - id: win_userassist_run
+    title: "UserAssist 실행 흔적"
+    source: "UserAssist (NTUSER.DAT): programs a user started from the Explorer shell, with the last time; what ran otherwise is not kept"
+    unit: {artifact: registry, channel: ntuser}
+    predicate: {event_code: ["userassist"], process_name: "$process"}
+    params: {host: host, window: time_range, process: "keyword?"}
+    logged_by_default: true
+    needs: userassist
+
+  - id: win_pca_run
+    title: "PCA 실행 흔적"
+    source: "Program Compatibility Assistant launch dictionary (Windows 11 22H2 and later): the last run of programs the PCA service watched"
+    unit: {artifact: pca}
+    predicate: {event_type: ["process_executed"], process_name: "$process"}
+    params: {host: host, window: time_range, process: "keyword?"}
+    logged_by_default: true
+    needs: pca
+
+  # ---- configuration (persistence) ----
+  - id: win_autorun_set
+    title: "자동 실행 등록(Run 키 등)"
+    source: "Run, RunOnce and the other autostart keys; the time is the key's last write, so one later change to the key hides an earlier one"
+    unit: {artifact: registry, channel: [software, ntuser]}
+    predicate: {event_code: ["autorun"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: autoruns_machine
+
+  - id: win_service_configured
+    title: "서비스 등록(레지스트리)"
+    source: "SYSTEM\\CurrentControlSet\\Services: a service's key and its last write time"
+    unit: {artifact: registry, channel: system}
+    predicate: {event_code: ["service"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: services
+
+  - id: win_task_registered
+    title: "예약 작업 등록(작업 XML)"
+    source: "Task Scheduler task files (System32\\Tasks): the RegistrationInfo date the task's author wrote; a task deleted since is not there"
+    unit: {artifact: task_xml}
+    predicate: {event_type: ["task_registered"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: scheduled_tasks
+
+  # ---- access ----
+  - id: win_lnk_opened
+    title: "바로 가기(LNK)로 남은 파일 열기"
+    source: "Windows Shell Link files in Recent: made when a user opens a file through the shell; the times are the target's at that moment"
+    unit: {artifact: lnk}
+    predicate: {event_type: ["shortcut_target"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: lnk
+
+  - id: win_shellbag_folder
+    title: "ShellBags 폴더 열람"
+    source: "ShellBags (UsrClass.dat): folders a user browsed in Explorer, with the key's last write"
+    unit: {artifact: registry, channel: usrclass}
+    predicate: {event_code: ["shellbag"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: shellbags
+
+  - id: browser_visit
+    title: "브라우저 방문"
+    source: "Chromium History visits: kept until the user clears them; a private window keeps none"
+    unit: {artifact: browser}
+    predicate: {event_code: ["visit"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: chromium_history
+
+  # ---- device ----
+  - id: win_usb_device
+    title: "USB 장치 연결(레지스트리)"
+    source: "SYSTEM\\CurrentControlSet\\Enum\\USBSTOR and USB: devices once connected, with their install and last arrival times"
+    unit: {artifact: registry, channel: system}
+    predicate: {event_code: ["usb_device", "usb_last_arrival", "usb_first_install"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: usb_devices
+
+  - id: win_setupapi_device
+    title: "장치 설치(setupapi.dev.log)"
+    source: "setupapi.dev.log: the first installation of each device's driver, logged by default"
+    unit: {artifact: setupapi}
+    predicate: {event_code: ["device_install"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: setupapi
+
+  - id: linux_usb_device
+    title: "Linux USB 장치 연결(커널 메시지)"
+    source: "Linux kernel USB core: usb <port>: New USB device found, logged to the kernel log and kept by rsyslog or the journal by default"
+    unit: {artifact: syslog}
+    predicate: {event_code: ["usb_device"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: syslog
+
+  # ---- deletion ----
+  - id: win_recycle_bin_delete
+    title: "휴지통으로 보낸 삭제"
+    source: "Recycle Bin $I files: what Explorer sent to the Recycle Bin, with the deletion time; Shift+Delete and command-line deletions are not there"
+    unit: {artifact: recycle_bin}
+    predicate: {event_type: ["file_deleted"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: recycle_bin_info
+
+  - id: sysmon_file_delete
+    title: "Sysmon 파일 삭제"
+    source: "Sysinternals Sysmon Event ID 23 (FileDelete archived) and 26 (FileDeleteDetected): only under a configuration that asks for them"
+    unit: {artifact: evtx, channel: Microsoft-Windows-Sysmon/Operational}
+    predicate: {event_code: ["23", "26"]}
+    params: {host: host, window: time_range}
+    logged_by_default: false
+    logging_evidence:
+      - {same_unit_event_code: "23", min_count: 1}
+    needs: evtx
+
+  # ---- download ----
+  - id: browser_download
+    title: "브라우저 다운로드"
+    source: "Chromium History downloads: kept until the user clears the history"
+    unit: {artifact: browser}
+    predicate: {event_code: ["download"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: chromium_history
+
+  - id: macos_quarantine_download
+    title: "macOS 내려받은 파일(QuarantineEventsV2)"
+    source: "LaunchServices quarantine events: files a quarantine-aware application (browsers, mail) downloaded; curl and the like set no quarantine"
+    unit: {artifact: quarantine}
+    predicate: {event_type: ["file_downloaded"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+    needs: macos_quarantine
+
+  # ---- logon ----
+  - id: linux_wtmp_login
+    title: "Linux 로그인(wtmp)"
+    source: "utmp(5): login records in /var/log/wtmp, written by login, sshd and display managers; rotated monthly by default"
+    unit: {artifact: utmp, channel: wtmp}
+    predicate: {event_code: ["login"], target_account: "$account", src_ip: "$ip"}
+    params: {host: host, window: time_range, account: "account?", ip: "ip?"}
+    logged_by_default: true
+    needs: wtmp
+
+  # ---- network ----
+  - id: win_srum_network
+    title: "SRUM 네트워크 사용"
+    source: "System Resource Usage Monitor (SRUDB.dat): bytes sent and received per application per hour, kept about 30 days"
+    unit: {artifact: ese, channel: srum}
+    predicate: {event_code: ["network_usage"], process_name: "$process"}
+    params: {host: host, window: time_range, process: "keyword?"}
+    logged_by_default: true
+    needs: srum

@@ -1,0 +1,17 @@
+# KnowledgeC.db (core/parsers/macos.py): a stream's start and end, read from seconds since 2001.
+schema: 1
+source: 'Public analyses of the macOS KnowledgeC database (ZOBJECT: ZSTREAMNAME, ZVALUESTRING, ZSTARTDATE, ZENDDATE, ZSECONDSFROMGMT; ZSOURCE: ZBUNDLEID)'
+artifact: knowledgec
+lane: process
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: start, kind: event, format: epoch_us}
+  - {field: end, kind: last_seen, format: epoch_us}
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  stream_name: {from: stream}
+  program: {from: [value, bundle]}
+  entry: {from: value}
+summary: "KnowledgeC {stream_name} {program}"

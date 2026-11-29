@@ -1,0 +1,65 @@
+mapping: mappings/journald/service.yaml
+artifact: journald
+cases:
+- name: service_started
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: systemd
+    _PID: '4242'
+    MESSAGE: Started Evil Updater.
+    cs_event: service_started
+    cs_service: Evil Updater
+  expect:
+    host: web01
+    channel: syslog
+    event_code: service_started
+    lane: system
+    event_type: service_state_changed
+    columns:
+      pid: 4242
+      event_code: service_started
+      event_type: service_state_changed
+    attrs:
+      program: systemd
+      message: Started Evil Updater.
+      service_name: Evil Updater
+    summary: 서비스 service_started Evil Updater
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []
+- name: service_failed
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: systemd
+    _PID: '4242'
+    MESSAGE: 'evil.service: Failed with result ''exit-code''.'
+    cs_event: service_failed
+    cs_service: evil.service
+  expect:
+    host: web01
+    channel: syslog
+    event_code: service_failed
+    lane: system
+    event_type: service_state_changed
+    columns:
+      pid: 4242
+      event_code: service_failed
+      event_type: service_state_changed
+    attrs:
+      program: systemd
+      message: 'evil.service: Failed with result ''exit-code''.'
+      service_name: evil.service
+    summary: 서비스 service_failed evil.service
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []

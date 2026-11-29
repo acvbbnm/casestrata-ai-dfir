@@ -1,0 +1,8 @@
+# Rows of a CSV file that no parser of a known format claimed (core/parsers/csvfile.py, raw_only). The
+# columns are kept and searched, but what they mean is not known: nothing is read from them, no time
+# is guessed. An export with a profile (5.10) is read through its profile instead.
+schema: 1
+source: "RFC 4180 Common Format and MIME Type for CSV Files; CaseStrata design spec 6.1, generic CSV (no outside format)"
+artifact: csv
+lane: other
+catch_all: true

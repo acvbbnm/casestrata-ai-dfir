@@ -1,0 +1,17 @@
+schema: 1
+source: 'Public descriptions of Amcache.hve (Root\InventoryApplicationFile, InventoryApplication, InventoryDriverBinary, Root\File): FileId is 0000 and the SHA-1'
+match: {artifact: registry, event_code: ["amcache_driver"]}
+lane: system
+event_type: driver_seen
+evidence: presence
+time:
+  - {field: last_write, kind: first_seen, format: filetime}
+fields:
+  file_path: {from: path}
+attrs:
+  sha1: {from: sha1}
+  service_name: {from: name}
+  product: {from: product}
+  file_version: {from: version}
+  signed_driver: {from: signed}
+summary: "Amcache 드라이버 {file_path} SHA-1 {sha1}"

@@ -1,0 +1,8 @@
+# Lines of a text file that no parser of a known format claimed (raw_only, 6.1). Nothing is known
+# about a line but its text, so nothing is read from it: no host, no time, no code. The line is kept
+# and searchable; its time is left for the human, never guessed here.
+schema: 1
+source: "CaseStrata design spec 6.1, generic text parser (no outside format)"
+artifact: text
+lane: other
+catch_all: true

@@ -1,0 +1,38 @@
+mapping: mappings/uac_live/package.yaml
+artifact: uac_live
+cases:
+- name: package
+  record:
+    kind: package
+    state: ii
+    package: openssh-server
+    version: 1:8.9p1-3
+    arch: amd64
+    description: secure shell server
+    command: dpkg
+    text: ii  openssh-server  1:8.9p1-3  amd64  secure shell server
+    collected_at: '2022-10-22T10:11:12'
+    host: web01
+  expect:
+    host: web01
+    channel: dpkg
+    event_code: package
+    lane: system
+    event_type: package_listed
+    columns:
+      event_code: package
+      event_type: package_listed
+    attrs:
+      message: ii  openssh-server  1:8.9p1-3  amd64  secure shell server
+      package: openssh-server
+      package_version: 1:8.9p1-3
+      package_arch: amd64
+      status: ii
+      description: secure shell server
+    summary: 수집 때 설치된 패키지 openssh-server 1:8.9p1-3 ii
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

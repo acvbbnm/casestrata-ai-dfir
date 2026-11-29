@@ -1,0 +1,9 @@
+schema: 1
+source: 'Microsoft Learn: Control\Terminal Server fDenyTSConnections (0 allows Remote Desktop connections)'
+match: {artifact: registry, event_code: ["rdp_setting"]}
+lane: system
+event_type: remote_access_setting
+evidence: configuration
+attrs:
+  enabled: {from: rdp_allowed}
+summary: "원격 데스크톱 허용 {enabled}"

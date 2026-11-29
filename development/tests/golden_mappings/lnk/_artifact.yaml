@@ -1,0 +1,161 @@
+mapping: mappings/lnk/_artifact.yaml
+artifact: lnk
+cases:
+- name: a shortcut to cmd with arguments and a tracker block
+  record:
+    target_created: 133444736000000001
+    target_accessed: 133444737000000000
+    target_modified: 133444736500000000
+    file_size: 289792
+    target_path: C:\Windows\System32\cmd.exe
+    arguments: /c whoami
+    working_dir: C:\Windows
+    description: null
+    relative_path: null
+    icon_location: null
+    drive_type: DRIVE_FIXED
+    drive_serial: 1234ABCD
+    volume_label: OS
+    net_name: null
+    machine_id: ws01
+    details:
+      size: 294
+      header:
+        guid: 00021401-0000-0000-C000-000000000046
+        r_link_flags: 178
+        r_file_flags: 32
+        creation_time: '2023-11-14T22:13:20+00:00'
+        accessed_time: '2023-11-14T22:15:00+00:00'
+        modified_time: '2023-11-14T22:14:10+00:00'
+        file_size: 289792
+        icon_index: 0
+        windowstyle: SW_SHOWNORMAL
+        hotkey: UNSET - UNSET {0x0000}
+        r_hotkey: 0
+        link_flags:
+        - HasLinkInfo
+        - HasWorkingDir
+        - HasArguments
+        - IsUnicode
+        file_flags:
+        - FILE_ATTRIBUTE_ARCHIVE
+      link_info:
+        link_info_flags: 1
+        local_base_path: C:\Windows\System32\cmd.exe
+        common_path_suffix: ''
+        location_info:
+          r_drive_type: 3
+          drive_serial_number: '0x1234abcd'
+          drive_type: DRIVE_FIXED
+          volume_label: OS
+        location: Local
+      data:
+        working_directory: C:\Windows
+        command_line_arguments: /c whoami
+      extra:
+        DISTRIBUTED_LINK_TRACKER_BLOCK:
+          size: 96
+          length: 88
+          version: 0
+          machine_identifier: ws01
+          droid_volume_identifier: 11111111-1111-1111-1111-111111111111
+          droid_file_identifier: 11111111-1111-1111-1111-111111111111
+          birth_droid_volume_identifier: 22222222-2222-2222-2222-222222222222
+          birth_droid_file_identifier: 22222222-2222-2222-2222-222222222222
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: file
+    event_type: shortcut_target
+    columns:
+      file_path: C:\Windows\System32\cmd.exe
+      event_type: shortcut_target
+    attrs:
+      link_arguments: /c whoami
+      working_dir: C:\Windows
+      volume_serial: 1234abcd
+      machine_id: ws01
+      file_size: 289792
+    summary: 바로가기 대상 C:\Windows\System32\cmd.exe
+    times:
+    - - target_created
+      - created
+      - 133444736000000001
+      - filetime
+    - - target_modified
+      - modified
+      - 133444736500000000
+      - filetime
+    - - target_accessed
+      - accessed
+      - 133444737000000000
+      - filetime
+    issues: []
+- name: only the creation time is set
+  record:
+    target_created: 133444736000000000
+    target_accessed: null
+    target_modified: null
+    file_size: 289792
+    target_path: C:\Users\a\x.docx
+    arguments: null
+    working_dir: null
+    description: null
+    relative_path: null
+    icon_location: null
+    drive_type: DRIVE_FIXED
+    drive_serial: 1234ABCD
+    volume_label: OS
+    net_name: null
+    machine_id: null
+    details:
+      size: 146
+      header:
+        guid: 00021401-0000-0000-C000-000000000046
+        r_link_flags: 130
+        r_file_flags: 32
+        creation_time: '2023-11-14T22:13:20+00:00'
+        accessed_time: null
+        modified_time: null
+        file_size: 289792
+        icon_index: 0
+        windowstyle: SW_SHOWNORMAL
+        hotkey: UNSET - UNSET {0x0000}
+        r_hotkey: 0
+        link_flags:
+        - HasLinkInfo
+        - IsUnicode
+        file_flags:
+        - FILE_ATTRIBUTE_ARCHIVE
+      link_info:
+        link_info_flags: 1
+        local_base_path: C:\Users\a\x.docx
+        common_path_suffix: ''
+        location_info:
+          r_drive_type: 3
+          drive_serial_number: '0x1234abcd'
+          drive_type: DRIVE_FIXED
+          volume_label: OS
+        location: Local
+      data: {}
+      extra: {}
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: file
+    event_type: shortcut_target
+    columns:
+      file_path: C:\Users\a\x.docx
+      event_type: shortcut_target
+    attrs:
+      volume_serial: 1234abcd
+      file_size: 289792
+    summary: 바로가기 대상 C:\Users\a\x.docx
+    times:
+    - - target_created
+      - created
+      - 133444736000000000
+      - filetime
+    issues: []

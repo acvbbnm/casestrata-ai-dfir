@@ -1,0 +1,49 @@
+mapping: mappings/evtx/sysmon_22.yaml
+artifact: evtx
+cases:
+- name: dns query
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 22
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        ProcessGuid: '{11111111-2222-3333-4444-555555555555}'
+        ProcessId: '4242'
+        Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+        User: CORP\Alice
+        QueryName: Exfil.Example.NET
+        QueryStatus: '0'
+        QueryResults: ::ffff:203.0.113.9;
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '22'
+    lane: network
+    event_type: dns_query
+    columns:
+      actor_account: corp\alice
+      process_path: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      process_name: powershell.exe
+      pid: 4242
+      domain: exfil.example.net
+      event_code: '22'
+      event_type: dns_query
+    attrs:
+      record_id: 17
+      provider: p
+      process_guid: '{11111111-2222-3333-4444-555555555555}'
+      message: ::ffff:203.0.113.9;
+    summary: DNS 질의 exfil.example.net 프로세스 powershell.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

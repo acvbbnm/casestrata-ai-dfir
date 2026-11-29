@@ -1,0 +1,13 @@
+schema: 1
+source: "Volatility 3 plugin columns (windows.pslist, pstree, psscan, cmdline, netscan, malfind, svcscan, dlllist; linux.pslist, linux.bash), Volatility 2 plugin columns, MemProcFS forensic CSV (process.csv, net.csv, timeline_*.csv)"
+match: {artifact: memory, event_code: ["process"]}
+event_type: process_listed
+evidence: collection_state
+time:
+  - {field: cs_created, kind: created, format: auto}
+  - {field: cs_exited, kind: other, format: auto}
+fields:
+  pid: {from: cs_pid}
+  parent_pid: {from: cs_ppid}
+  process_name: {from: cs_name}
+summary: "메모리의 프로세스 {process_name} pid {pid} 부모 {parent_pid}"

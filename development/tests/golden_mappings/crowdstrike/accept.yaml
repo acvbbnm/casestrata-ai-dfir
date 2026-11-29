@@ -1,0 +1,46 @@
+mapping: mappings/crowdstrike/accept.yaml
+artifact: crowdstrike
+cases:
+- name: NetworkReceiveAcceptIP4
+  record:
+    event_simpleName: NetworkReceiveAcceptIP4
+    aid: a1b2
+    ComputerName: WS01
+    timestamp: '1666433472123'
+    ImageFileName: \Device\HarddiskVolume3\Windows\System32\cmd.exe
+    CommandLine: cmd.exe /c whoami
+    RawProcessId: '4242'
+    UserName: bob
+    LocalAddressIP4: 10.0.0.5
+    LocalPort: '51514'
+    RemoteAddressIP4: 203.0.113.9
+    RemotePort: '443'
+    DomainName: evil.example
+    LogonType: '10'
+    TargetFileName: \Device\HarddiskVolume3\Users\bob\x.exe
+    TaskName: \Updater
+    TaskExecCommand: C:\x\evil.exe
+    RegObjectName: \REGISTRY\MACHINE\SOFTWARE\Run
+    RegValueName: evil
+    _table: fdr
+  expect:
+    host: ws01
+    channel: fdr
+    event_code: NetworkReceiveAcceptIP4
+    lane: network
+    event_type: network_accept
+    columns:
+      src_ip: 203.0.113.9
+      dst_ip: 10.0.0.5
+      src_port: 443
+      dst_port: 51514
+      event_code: NetworkReceiveAcceptIP4
+      event_type: network_accept
+    attrs: {}
+    summary: 연결 수락(Falcon) 203.0.113.9:443 -> 10.0.0.5:51514
+    times:
+    - - timestamp
+      - event
+      - '1666433472123'
+      - epoch_ms
+    issues: []

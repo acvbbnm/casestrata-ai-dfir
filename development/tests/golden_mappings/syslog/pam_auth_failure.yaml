@@ -1,0 +1,111 @@
+mapping: mappings/syslog/pam_auth_failure.yaml
+artifact: syslog
+cases:
+- name: old tag form with an address
+  record:
+    ts: Jun 14 15:16:01
+    host: combo
+    program: sshd(pam_unix)
+    pid: 19939
+    message: authentication failure; logname= uid=0 euid=0 tty=NONE ruser= rhost=218.188.2.4
+    log: auth.log
+    event: pam_auth_failure
+    service: sshd
+    src_ip: 218.188.2.4
+  expect:
+    host: combo
+    channel: auth.log
+    event_code: pam_auth_failure
+    lane: auth
+    event_type: logon
+    columns:
+      pid: 19939
+      src_ip: 218.188.2.4
+      outcome: failure
+      event_code: pam_auth_failure
+      event_type: logon
+    attrs:
+      program: sshd(pam_unix)
+      message: authentication failure; logname= uid=0 euid=0 tty=NONE ruser= rhost=218.188.2.4
+      logon_process: sshd
+    summary: 인증 실패 - 출발 218.188.2.4
+    times:
+    - - ts
+      - event
+      - Jun 14 15:16:01
+      - auto
+    issues: []
+- name: old tag form with a host name
+  record:
+    ts: Jun 15 02:04:59
+    host: combo
+    program: sshd(pam_unix)
+    pid: 20882
+    message: authentication failure; logname= uid=0 euid=0 tty=NONE ruser= rhost=220-135-151-1.hinet-ip.hinet.net  user=root
+    log: auth.log
+    event: pam_auth_failure
+    user: root
+    service: sshd
+    remote_host: 220-135-151-1.hinet-ip.hinet.net
+  expect:
+    host: combo
+    channel: auth.log
+    event_code: pam_auth_failure
+    lane: auth
+    event_type: logon
+    columns:
+      pid: 20882
+      target_account: root
+      outcome: failure
+      event_code: pam_auth_failure
+      event_type: logon
+    attrs:
+      program: sshd(pam_unix)
+      message: authentication failure; logname= uid=0 euid=0 tty=NONE ruser= rhost=220-135-151-1.hinet-ip.hinet.net  user=root
+      workstation: 220-135-151-1.hinet-ip.hinet.net
+      logon_process: sshd
+    summary: 인증 실패 root 출발 -
+    times:
+    - - ts
+      - event
+      - Jun 15 02:04:59
+      - auto
+    issues: []
+- name: module in the message
+  record:
+    ts: Nov 21 09:00:05
+    host: web-01
+    program: sshd
+    pid: 202
+    message: 'pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh
+      ruser= rhost=203.0.113.7  user=root'
+    log: auth.log
+    event: pam_auth_failure
+    user: root
+    service: sshd
+    src_ip: 203.0.113.7
+  expect:
+    host: web-01
+    channel: auth.log
+    event_code: pam_auth_failure
+    lane: auth
+    event_type: logon
+    columns:
+      pid: 202
+      target_account: root
+      src_ip: 203.0.113.7
+      outcome: failure
+      event_code: pam_auth_failure
+      event_type: logon
+    attrs:
+      program: sshd
+      message: 'pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0
+        tty=ssh ruser= rhost=203.0.113.7  user=root'
+      logon_process: sshd
+    summary: 인증 실패 root 출발 203.0.113.7
+    times:
+    - - ts
+      - event
+      - Nov 21 09:00:05
+      - auto
+    issues: []

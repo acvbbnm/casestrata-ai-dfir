@@ -1,0 +1,33 @@
+mapping: mappings/registry/service_dll.yaml
+artifact: registry
+cases:
+- name: a service dll
+  record:
+    hive: system
+    key: \ControlSet001\X
+    kind: service_dll
+    last_write: 133000000000000000
+    service: EvilSvc
+    dll: C:\Windows\evil.dll
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: service_dll
+    lane: system
+    event_type: service_configured
+    columns:
+      registry_key: \ControlSet001\X
+      file_path: C:\Windows\evil.dll
+      event_code: service_dll
+      event_type: service_configured
+    attrs:
+      service_name: EvilSvc
+      image_loaded: C:\Windows\evil.dll
+    summary: 서비스 EvilSvc ServiceDll C:\Windows\evil.dll
+    times:
+    - - last_write
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []

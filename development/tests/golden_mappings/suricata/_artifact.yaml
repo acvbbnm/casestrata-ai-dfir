@@ -1,0 +1,37 @@
+mapping: mappings/suricata/_artifact.yaml
+artifact: suricata
+cases:
+- name: a stats event
+  record:
+    timestamp: 2026-11-21T09:00:01.123456+0000
+    flow_id: 1234567
+    in_iface: eth0
+    src_ip: 10.0.0.5
+    src_port: 49152
+    dest_ip: 198.51.100.9
+    dest_port: 443
+    proto: TCP
+    event_type: stats
+  expect:
+    host: null
+    channel: stats
+    event_code: stats
+    lane: network
+    event_type: null
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49152
+      dst_ip: 198.51.100.9
+      dst_port: 443
+      event_code: stats
+    attrs:
+      protocol: tcp
+      flow_uid: '1234567'
+    summary: suricata stats 10.0.0.5:49152 -> 198.51.100.9:443
+    times:
+    - - timestamp
+      - event
+      - 2026-11-21T09:00:01.123456+0000
+      - auto
+    issues:
+    - no_mapping:stats

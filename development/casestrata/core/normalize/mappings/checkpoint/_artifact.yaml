@@ -1,0 +1,22 @@
+schema: 1
+source: 'Check Point Log Exporter (syslog key="value" fields: time, action, origin, src, dst, s_port, service, proto, product, rule_name, user)'
+artifact: checkpoint
+lane: network
+catch_all: true
+host: {from: origin}
+event_code: {from: kind}
+time:
+  - {field: cs_time, kind: event, format: epoch}
+fields:
+  src_ip: {from: cs_src, transform: ip}
+  dst_ip: {from: cs_dst, transform: ip}
+  src_port: {from: s_port}
+  dst_port: {from: service}
+  outcome: {from: cs_outcome}
+  actor_account: {from: [src_user_name, user]}
+attrs:
+  rule_name: {from: [rule_name, rule]}
+  protocol: {from: proto}
+  status: {from: action}
+  product: {from: product}
+summary: "Check Point {event_code} {status} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {rule_name}"

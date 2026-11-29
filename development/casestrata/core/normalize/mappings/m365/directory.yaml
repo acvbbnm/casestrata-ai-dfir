@@ -1,0 +1,9 @@
+schema: 1
+source: "Microsoft Learn, Office 365 Management Activity API schema (CreationTime UTC, Id, Operation, OrganizationId, RecordType, UserId, Workload, ClientIP, ObjectId); Purview audit log search export (CreationDate, UserIds, Operations, AuditData); Azure AD directory activities (Add user., Add member to role., Reset user password. ...)"
+match: {artifact: m365, event_code: ["Add user.", "Update user.", "Delete user.", "Add member to role.", "Remove member from role.", "Reset user password.", "Change user password.", "Add service principal credentials.", "Add member to group.", "Add app role assignment grant to user."]}
+lane: auth
+event_type: account_changed
+evidence: account
+fields:
+  target_account: {from: ObjectId, transform: account}
+summary: "디렉터리 변경 {cloud_action} 대상 {target_account} 계정 {actor_account}"

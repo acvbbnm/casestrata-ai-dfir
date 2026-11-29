@@ -1,0 +1,10 @@
+schema: 1
+source: "AWS CloudTrail User Guide, AWS Management Console sign-in events (ConsoleLogin, responseElements.ConsoleLogin Success|Failure)"
+match: {artifact: cloudtrail, event_code: ["ConsoleLogin"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: [userIdentity.userName, userIdentity.arn]}
+  outcome: {from: responseElements.ConsoleLogin}
+summary: "콘솔 로그온 {outcome} {target_account} 출발 {src_ip}"

@@ -1,0 +1,19 @@
+# A line of a syslog file (core/parsers/linux.py). The BSD time has no year and no zone: the Timeliner
+# takes the year from the stream's year_hint and the zone from the host (6.4); until both are known the
+# time is naive. The file (auth.log, secure, syslog ...) is the channel.
+schema: 1
+source: "RFC 3164 The BSD syslog Protocol (TIMESTAMP, HOSTNAME, TAG); rsyslog RSYSLOG_FileFormat (RFC 3339 time)"
+artifact: syslog
+lane: system
+catch_all: true
+host: {from: host}
+channel: {from: log}
+event_code: {from: event}
+time:
+  - {field: ts, kind: event}
+fields:
+  pid: {from: pid}
+attrs:
+  program: {from: program}
+  message: {from: message}
+summary: "{program} {message}"

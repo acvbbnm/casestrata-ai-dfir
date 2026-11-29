@@ -1,0 +1,50 @@
+mapping: mappings/mde/usb.yaml
+artifact: mde
+cases:
+- name: usb
+  record:
+    Timestamp: '2022-10-22T10:11:12.1234567Z'
+    DeviceId: d1
+    DeviceName: ws01
+    ActionType: UsbDriveMounted
+    FileName: evil.exe
+    FolderPath: C:\x\evil.exe
+    SHA1: ''
+    SHA256: ''
+    MD5: ''
+    AccountDomain: ''
+    AccountName: ''
+    RemoteDeviceName: ''
+    ProcessId: ''
+    ProcessCommandLine: ''
+    RegistryKey: ''
+    RegistryValueName: ''
+    RemoteIP: ''
+    RemotePort: ''
+    LocalIP: ''
+    LocalPort: ''
+    InitiatingProcessFileName: explorer.exe
+    InitiatingProcessAccountDomain: corp
+    InitiatingProcessAccountName: bob
+    AdditionalFields: '{"DeviceId":"USBSTOR\\Disk&Ven_Kingston","ProductName":"DataTraveler"}'
+    ReportId: '1'
+    _table: DeviceEvents
+  expect:
+    host: ws01
+    channel: DeviceEvents
+    event_code: UsbDriveMounted
+    lane: other
+    event_type: usb_device_connected
+    columns:
+      event_code: UsbDriveMounted
+      event_type: usb_device_connected
+    attrs:
+      device_id: USBSTOR\\Disk&Ven_Kingston
+      product: DataTraveler
+    summary: USB 장치(MDE) UsbDriveMounted DataTraveler USBSTOR\\Disk&Ven_Kingston
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:12.1234567Z'
+      - auto
+    issues: []

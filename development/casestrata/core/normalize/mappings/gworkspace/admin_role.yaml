@@ -1,0 +1,10 @@
+schema: 1
+source: 'Google Workspace Admin SDK Reports API activities, admin application: GRANT_ADMIN_PRIVILEGE, ASSIGN_ROLE, CREATE_ROLE'
+match: {artifact: gworkspace, event_code: ["GRANT_ADMIN_PRIVILEGE", "ASSIGN_ROLE", "CREATE_ROLE", "ADD_PRIVILEGE"]}
+lane: auth
+event_type: iam_policy_changed
+evidence: account
+attack: [T1098.003]
+fields:
+  target_account: {from: cs_param_USER_EMAIL}
+summary: "Workspace 관리자 권한 {cloud_action} {target_account} 수행 {actor_account}"

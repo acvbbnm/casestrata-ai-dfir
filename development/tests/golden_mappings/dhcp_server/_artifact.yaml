@@ -1,0 +1,27 @@
+mapping: mappings/dhcp_server/_artifact.yaml
+artifact: dhcp_server
+cases:
+- name: a service event
+  record:
+    kind: lease
+    event_id: '00'
+    description: Started
+    time: '2022-10-22T10:00:00'
+  expect:
+    host: null
+    channel: ''
+    event_code: '00'
+    lane: network
+    event_type: null
+    columns:
+      event_code: '00'
+    attrs:
+      message: Started
+    summary: DHCP 00 Started
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:00:00'
+      - auto
+    issues:
+    - no_mapping:00

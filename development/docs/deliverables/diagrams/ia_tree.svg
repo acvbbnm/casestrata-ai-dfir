@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 878" role="img" aria-label="정보구조도">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="14.0" y="405.0" width="150.0" height="68.0" rx="6" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="24.0" y="423.0" class="tw" text-anchor="start">CaseStrata 뷰어</text>
+<text x="24.0" y="437.4" class="sw" text-anchor="start">127.0.0.1:&lt;포트&gt;</text>
+<text x="24.0" y="451.8" class="sw" text-anchor="start">공통: 헤더·POP-01·05</text>
+<rect x="372.0" y="30.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="467.0" y="61.0" class="ta" text-anchor="middle">SCR-01  수사 지도</text>
+<rect x="592.0" y="30.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="48.0" class="l" text-anchor="start">관측 지점 중심 갈래, 공격 경로</text>
+<text x="602.0" y="62.4" class="l" text-anchor="start">점 상세 패널, 공격자 패널 → POP-10</text>
+<text x="602.0" y="76.8" class="l" text-anchor="start">연도·시간대 지정 → POP-08</text>
+<text x="602.0" y="91.2" class="l" text-anchor="start">지도에 사실로 올리기 → POP-09</text>
+<path d="M562.0 57.0 L592.0 57.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="94.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="467.0" y="125.0" class="t" text-anchor="middle">SCR-12  공격 흐름</text>
+<rect x="592.0" y="94.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="112.0" class="l" text-anchor="start">장소와 이동, 공격자별 킬체인 카드</text>
+<text x="602.0" y="126.4" class="l" text-anchor="start">MITRE ATT&amp;CK 전술별 표</text>
+<text x="602.0" y="140.8" class="l" text-anchor="start">단계 채택 → POP-02</text>
+<path d="M562.0 121.0 L592.0 121.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="158.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="467.0" y="189.0" class="ta" text-anchor="middle">SCR-02  보고서</text>
+<rect x="592.0" y="158.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="176.0" class="l" text-anchor="start">AI 교차 검토 의견(반영·무시·처리 철회)</text>
+<text x="602.0" y="190.4" class="l" text-anchor="start">KISA 절 편집, 봉인 → POP-07</text>
+<text x="602.0" y="204.8" class="l" text-anchor="start">DOCX·CSV·HTML 내보내기</text>
+<path d="M562.0 185.0 L592.0 185.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="208.0" y="101.0" width="120.0" height="40.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="268.0" y="125.0" class="t" text-anchor="middle">수사</text>
+<path d="M164.0 439.0 L186.0 439.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M186.0 439.0 L186.0 121.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M186.0 121.0 L208.0 121.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M328.0 121.0 L350.0 121.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 57.0 L350.0 185.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 57.0 L372.0 57.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 121.0 L372.0 121.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 185.0 L372.0 185.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="222.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="467.0" y="253.0" class="t" text-anchor="middle">SCR-03  추론 검증</text>
+<rect x="592.0" y="222.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="240.0" class="l" text-anchor="start">탭: 추론 트리, 근거 상태표</text>
+<text x="602.0" y="254.4" class="l" text-anchor="start">판정 → POP-02</text>
+<path d="M562.0 249.0 L592.0 249.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="286.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="467.0" y="317.0" class="t" text-anchor="middle">SCR-04  남은 후보</text>
+<rect x="592.0" y="286.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="304.0" class="l" text-anchor="start">후보 처리 → POP-02</text>
+<text x="602.0" y="318.4" class="l" text-anchor="start">통계 이상치 보기</text>
+<path d="M562.0 313.0 L592.0 313.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="350.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="467.0" y="381.0" class="t" text-anchor="middle">SCR-05  수사 보드</text>
+<rect x="592.0" y="350.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="368.0" class="l" text-anchor="start">탭: 인과 그래프, 핀·킬체인 편집</text>
+<text x="602.0" y="382.4" class="l" text-anchor="start">채택 → POP-02</text>
+<path d="M562.0 377.0 L592.0 377.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="208.0" y="293.0" width="120.0" height="40.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="268.0" y="317.0" class="t" text-anchor="middle">검토</text>
+<path d="M164.0 439.0 L186.0 439.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M186.0 439.0 L186.0 313.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M186.0 313.0 L208.0 313.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M328.0 313.0 L350.0 313.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 249.0 L350.0 377.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 249.0 L372.0 249.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 313.0 L372.0 313.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 377.0 L372.0 377.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="414.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="467.0" y="445.0" class="t" text-anchor="middle">SCR-06  타임라인</text>
+<rect x="592.0" y="414.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="432.0" class="l" text-anchor="start">활동 레인, 이벤트 목록</text>
+<text x="602.0" y="446.4" class="l" text-anchor="start">이벤트 상세 → POP-04</text>
+<path d="M562.0 441.0 L592.0 441.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="478.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="467.0" y="509.0" class="t" text-anchor="middle">SCR-07  원본 검색 · 탐지</text>
+<rect x="592.0" y="478.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="496.0" class="l" text-anchor="start">탭: 원본 전문 검색, Sigma·사본 대조</text>
+<text x="602.0" y="510.4" class="l" text-anchor="start">검색 저장</text>
+<path d="M562.0 505.0 L592.0 505.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="542.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="467.0" y="573.0" class="t" text-anchor="middle">SCR-08  파일시스템 ($MFT · $J)</text>
+<rect x="592.0" y="542.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="560.0" class="l" text-anchor="start">삭제·$SI&lt;$FN·초 미만 0 필터</text>
+<path d="M562.0 569.0 L592.0 569.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="606.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="467.0" y="637.0" class="t" text-anchor="middle">SCR-09  브리프 · 커버리지</text>
+<rect x="592.0" y="606.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="624.0" class="l" text-anchor="start">트리아지, 호스트 간 이동, 신원 매핑</text>
+<text x="602.0" y="638.4" class="l" text-anchor="start">로그 단위, 추가 수집 요청 목록</text>
+<path d="M562.0 633.0 L592.0 633.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="208.0" y="517.0" width="120.0" height="40.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="268.0" y="541.0" class="t" text-anchor="middle">수사관 작업</text>
+<path d="M164.0 439.0 L186.0 439.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M186.0 439.0 L186.0 537.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M186.0 537.0 L208.0 537.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M328.0 537.0 L350.0 537.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 441.0 L350.0 633.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 441.0 L372.0 441.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 505.0 L372.0 505.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 569.0 L372.0 569.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 633.0 L372.0 633.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="670.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="467.0" y="701.0" class="t" text-anchor="middle">SCR-10  AI 관제</text>
+<rect x="592.0" y="670.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="688.0" class="l" text-anchor="start">호출 순서, 도구별 집계</text>
+<text x="602.0" y="702.4" class="l" text-anchor="start">공유 시야, AI 요청 작업</text>
+<path d="M562.0 697.0 L592.0 697.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="372.0" y="734.0" width="190.0" height="54.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="467.0" y="765.0" class="t" text-anchor="middle">SCR-11  도구 · 실행 이력</text>
+<rect x="592.0" y="734.0" width="352.0" height="54.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="602.0" y="752.0" class="l" text-anchor="start">증거 루트 등록 → POP-06</text>
+<text x="602.0" y="766.4" class="l" text-anchor="start">AI 요청 승인 대기, 승인 체인 검증</text>
+<path d="M562.0 761.0 L592.0 761.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="208.0" y="709.0" width="120.0" height="40.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="268.0" y="733.0" class="t" text-anchor="middle">관리</text>
+<path d="M164.0 439.0 L186.0 439.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M186.0 439.0 L186.0 729.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M186.0 729.0 L208.0 729.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M328.0 729.0 L350.0 729.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 697.0 L350.0 761.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 697.0 L372.0 697.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<path d="M350.0 761.0 L372.0 761.0" stroke="#c5cedc" stroke-width="1.0" fill="none"/>
+<rect x="14.0" y="808.0" width="930.0" height="44.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="24.0" y="826.0" class="l" text-anchor="start">POP-01 잠금 해제 · POP-02 판정·채택 · POP-03 점 상세 패널 · POP-04 원본 보기 · POP-05 AI 증거 폴더 확인 · POP-06 증거 루트 등록</text>
+<text x="24.0" y="840.4" class="l" text-anchor="start">POP-07 보고서 봉인 · POP-08 호스트 연도·시간대 지정 · POP-09 지도에 사실로 올리기(핀) · POP-10 공격자 이름·색</text>
+</svg>

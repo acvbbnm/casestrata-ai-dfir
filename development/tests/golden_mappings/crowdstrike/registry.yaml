@@ -1,0 +1,44 @@
+mapping: mappings/crowdstrike/registry.yaml
+artifact: crowdstrike
+cases:
+- name: AsepValueUpdate
+  record:
+    event_simpleName: AsepValueUpdate
+    aid: a1b2
+    ComputerName: WS01
+    timestamp: '1666433472123'
+    ImageFileName: \Device\HarddiskVolume3\Windows\System32\cmd.exe
+    CommandLine: cmd.exe /c whoami
+    RawProcessId: '4242'
+    UserName: bob
+    LocalAddressIP4: 10.0.0.5
+    LocalPort: '51514'
+    RemoteAddressIP4: 203.0.113.9
+    RemotePort: '443'
+    DomainName: evil.example
+    LogonType: '10'
+    TargetFileName: \Device\HarddiskVolume3\Users\bob\x.exe
+    TaskName: \Updater
+    TaskExecCommand: C:\x\evil.exe
+    RegObjectName: \REGISTRY\MACHINE\SOFTWARE\Run
+    RegValueName: evil
+    _table: fdr
+  expect:
+    host: ws01
+    channel: fdr
+    event_code: AsepValueUpdate
+    lane: registry
+    event_type: registry_set
+    columns:
+      registry_key: \REGISTRY\MACHINE\SOFTWARE\Run
+      event_code: AsepValueUpdate
+      event_type: registry_set
+    attrs:
+      registry_value: evil
+    summary: 레지스트리(Falcon) \REGISTRY\MACHINE\SOFTWARE\Run evil
+    times:
+    - - timestamp
+      - event
+      - '1666433472123'
+      - epoch_ms
+    issues: []

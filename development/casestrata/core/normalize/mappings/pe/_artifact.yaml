@@ -1,0 +1,19 @@
+# A PE file looked at statically (core/parsers/pe.py). Its time is the COFF header's TimeDateStamp,
+# written by the linker and easy to change: kind other, never when the file arrived.
+schema: 1
+source: "Microsoft Learn, PE Format (COFF File Header TimeDateStamp, Optional Header, Section Table, Import Directory, Attribute Certificate Table, VS_VERSIONINFO)"
+artifact: pe
+lane: file
+event_type: pe_file
+evidence: presence
+time:
+  - {field: timestamp, kind: other, format: epoch}
+fields:
+  file_hash: {from: sha256}
+attrs:
+  md5: {from: md5}
+  sha1: {from: sha1}
+  imphash: {from: imphash}
+  original_file_name: {from: original_file_name}
+  signed: {from: signed}
+summary: "PE {original_file_name} {file_hash}"

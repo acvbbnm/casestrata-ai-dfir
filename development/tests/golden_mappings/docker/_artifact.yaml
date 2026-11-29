@@ -1,0 +1,29 @@
+mapping: mappings/docker/_artifact.yaml
+artifact: docker
+cases:
+- name: a line a container wrote
+  record:
+    kind: container_log
+    log: GET /shell.php
+    stream: stdout
+    time: '2022-10-22T10:11:12.123456789Z'
+    container: 0a1b2c3d4e5f0a1b2c3d
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: system
+    event_type: container_output
+    columns:
+      event_type: container_output
+    attrs:
+      message: GET /shell.php
+      output_stream: stdout
+      container_id: 0a1b2c3d4e5f0a1b2c3d
+    summary: '컨테이너 0a1b2c3d4e5f0a1b2c3d stdout: GET /shell.php'
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:11:12.123456789Z'
+      - auto
+    issues: []

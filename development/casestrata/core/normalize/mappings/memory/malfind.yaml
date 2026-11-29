@@ -1,0 +1,13 @@
+schema: 1
+source: "Volatility 3 plugin columns (windows.pslist, pstree, psscan, cmdline, netscan, malfind, svcscan, dlllist; linux.pslist, linux.bash), Volatility 2 plugin columns, MemProcFS forensic CSV (process.csv, net.csv, timeline_*.csv)"
+match: {artifact: memory, event_code: ["malfind"]}
+event_type: injected_code_suspected
+evidence: detection
+untimed: "malfind는 메모리 영역의 특징만 적고 시각을 적지 않는다"
+fields:
+  pid: {from: cs_pid}
+  process_name: {from: cs_name}
+attrs:
+  memory_protection: {from: cs_protection}
+  start_address: {from: cs_start}
+summary: "코드 주입 의심 {process_name} pid {pid} {memory_protection} {start_address}"

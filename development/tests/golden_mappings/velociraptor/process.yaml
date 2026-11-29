@@ -1,0 +1,41 @@
+mapping: mappings/velociraptor/process.yaml
+artifact: velociraptor
+cases:
+- name: a process of Pslist
+  record:
+    Pid: 4242
+    Ppid: 4
+    Name: evil.exe
+    CommandLine: evil.exe -c x
+    Username: CORP\bob
+    CreateTime: '2022-10-22T10:11:12Z'
+    vr_artifact: Windows.System.Pslist
+    vr_kind: process
+    cs_pid: 4242
+    cs_ppid: 4
+    cs_name: evil.exe
+    cs_command: evil.exe -c x
+    cs_user: CORP\bob
+    cs_created: '2022-10-22T10:11:12Z'
+  expect:
+    host: null
+    channel: Windows.System.Pslist
+    event_code: process
+    lane: process
+    event_type: process_listed
+    columns:
+      pid: 4242
+      parent_pid: 4
+      process_name: evil.exe
+      command_line: evil.exe -c x
+      actor_account: corp\bob
+      event_code: process
+      event_type: process_listed
+    attrs: {}
+    summary: '수집 때 실행 중(Velociraptor) evil.exe pid 4242 계정 corp\bob: evil.exe -c x'
+    times:
+    - - cs_created
+      - created
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

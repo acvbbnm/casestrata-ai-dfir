@@ -1,0 +1,43 @@
+mapping: mappings/auditd/sockaddr.yaml
+artifact: auditd
+cases:
+- name: sockaddr
+  record:
+    sock_family: inet
+    sock_port: 80
+    sock_ip: 203.0.113.9
+    node: null
+    type: SOCKADDR
+    code: SOCKADDR
+    ts: '1666430400.123'
+    serial: 200
+    event: 1666430400.123:200
+    data:
+      saddr: 02000050CB0071090000000000000000
+    command: null
+    exe: null
+    account: null
+    outcome: null
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: SOCKADDR
+    lane: network
+    event_type: socket_address
+    columns:
+      dst_ip: 203.0.113.9
+      dst_port: 80
+      event_code: SOCKADDR
+      event_type: socket_address
+    attrs:
+      audit_event: 1666430400.123:200
+      protocol: inet
+    summary: 소켓 주소 inet 203.0.113.9:80 -
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

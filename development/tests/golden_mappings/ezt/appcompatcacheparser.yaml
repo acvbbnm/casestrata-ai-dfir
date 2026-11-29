@@ -1,0 +1,33 @@
+mapping: mappings/ezt/appcompatcacheparser.yaml
+artifact: ezt
+cases:
+- name: a ShimCache row
+  record:
+    ControlSet: '1'
+    CacheEntryPosition: '0'
+    Path: C:\x\evil.exe
+    LastModifiedTimeUTC: '2022-10-22 10:11:12'
+    Executed: NA
+    Duplicate: 'False'
+    SourceFile: SYSTEM
+    tool: AppCompatCacheParser
+  expect:
+    host: null
+    channel: AppCompatCacheParser
+    event_code: null
+    lane: process
+    event_type: file_listed_in_shimcache
+    columns:
+      file_path: C:\x\evil.exe
+      process_name: evil.exe
+      event_type: file_listed_in_shimcache
+    attrs:
+      position: 0
+      executed_flag: na
+    summary: ShimCache 목록(AppCompatCacheParser) C:\x\evil.exe(파일 수정 시각, 실행 증거 아님)
+    times:
+    - - LastModifiedTimeUTC
+      - modified
+      - '2022-10-22 10:11:12'
+      - utc
+    issues: []

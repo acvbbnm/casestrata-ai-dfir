@@ -1,0 +1,7 @@
+schema: 1
+source: 'MPLog lines of exclusions (paths, extensions, processes added or read)'
+match: {artifact: mplog, event_code: ["exclusion"]}
+event_type: antivirus_changed
+evidence: configuration
+attack: [T1562.001]
+summary: "Defender 예외 {message}"

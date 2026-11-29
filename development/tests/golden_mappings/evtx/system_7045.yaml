@@ -1,0 +1,47 @@
+mapping: mappings/evtx/system_7045.yaml
+artifact: evtx
+cases:
+- name: service installed
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 7045
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 11
+        Channel: System
+        Computer: WS01.corp.example
+        Security:
+          UserID: S-1-5-18
+      EventData:
+        ServiceName: PSEXESVC
+        ImagePath: '%SystemRoot%\PSEXESVC.exe'
+        ServiceType: user mode service
+        StartType: demand start
+        AccountName: LocalSystem
+  expect:
+    host: ws01
+    channel: System
+    event_code: '7045'
+    lane: system
+    event_type: service_installed
+    columns:
+      event_code: '7045'
+      event_type: service_installed
+    attrs:
+      record_id: 11
+      provider: p
+      actor_sid: s-1-5-18
+      service_name: PSEXESVC
+      service_path: '%SystemRoot%\PSEXESVC.exe'
+      service_type: user mode service
+      start_type: demand start
+    summary: 서비스 설치 PSEXESVC 경로 %SystemRoot%\PSEXESVC.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

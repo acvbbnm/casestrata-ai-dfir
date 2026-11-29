@@ -1,0 +1,42 @@
+mapping: mappings/zeek/smb_files.yaml
+artifact: zeek
+cases:
+- name: smb_files
+  record:
+    ts: 1666430400.5
+    uid: C1
+    id.orig_h: 10.0.0.5
+    id.orig_p: 51514
+    id.resp_h: 10.0.0.7
+    id.resp_p: 445
+    _path: smb_files
+    action: SMB::FILE_OPEN
+    path: \\10.0.0.7\C$
+    name: Windows\Temp\x.exe
+    size: 10
+  expect:
+    host: null
+    channel: smb_files
+    event_code: smb_files
+    lane: file
+    event_type: smb_file_access
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 445
+      file_path: Windows\Temp\x.exe
+      event_code: smb_files
+      event_type: smb_file_access
+    attrs:
+      flow_uid: C1
+      operation_type: smb::file_open
+      share_name: \\10.0.0.7\c$
+      file_size: 10
+    summary: SMB 파일 smb::file_open \\10.0.0.7\c$ Windows\Temp\x.exe 10.0.0.5 -> 10.0.0.7
+    times:
+    - - ts
+      - event
+      - 1666430400.5
+      - epoch
+    issues: []

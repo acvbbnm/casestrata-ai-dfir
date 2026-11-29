@@ -1,0 +1,19 @@
+# Every key of a registry hive (core/parsers/windows_registry.py). One event per key, at the time the
+# key was last written: a FILETIME, so UTC by its format. The hive is the channel, so the keys of
+# one host's SOFTWARE and SYSTEM hives are separate log units.
+schema: 1
+source: 'Microsoft Learn, Registry hives and Structure of the Registry (keys, values, last write time); REGF format description of the key node'
+artifact: registry
+lane: registry
+catch_all: true
+host: {from: host}
+channel: {from: hive}
+event_code: {from: kind}
+time:
+  - {field: last_write, kind: modified, format: filetime}
+fields:
+  registry_key: {from: key}
+attrs:
+  value_count: {from: value_count}
+  subkey_count: {from: subkey_count}
+summary: "레지스트리 키 {registry_key} 마지막 기록"

@@ -1,0 +1,42 @@
+mapping: mappings/evtx/applocker_script_allowed.yaml
+artifact: evtx
+cases:
+- name: event 8005
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 8005
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-AppLocker/MSI and Script
+        Computer: WS01.corp.example
+      EventData:
+        FilePath: filepath-value
+        FullFilePath: fullfilepath-value
+        TargetUser: targetuser-value
+        PolicyName: policyname-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-AppLocker/MSI and Script
+    event_code: '8005'
+    lane: process
+    event_type: app_control_allowed
+    columns:
+      file_path: fullfilepath-value
+      actor_account: targetuser-value
+      event_code: '8005'
+      event_type: app_control_allowed
+    attrs:
+      record_id: 17
+      provider: p
+      rule_name: policyname-value
+    summary: AppLocker 허용 fullfilepath-value 계정 targetuser-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

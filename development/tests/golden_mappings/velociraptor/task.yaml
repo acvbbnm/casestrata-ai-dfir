@@ -1,0 +1,31 @@
+mapping: mappings/velociraptor/task.yaml
+artifact: velociraptor
+cases:
+- name: a scheduled task
+  record:
+    OSPath: C:\Windows\System32\Tasks\Updater
+    Command: C:\x\evil.exe
+    Arguments: -d
+    UserId: SYSTEM
+    vr_artifact: Windows.System.TaskScheduler/Analysis
+    vr_kind: task
+    cs_task: C:\Windows\System32\Tasks\Updater
+    cs_command: C:\x\evil.exe -d
+    cs_user: SYSTEM
+  expect:
+    host: null
+    channel: Windows.System.TaskScheduler/Analysis
+    event_code: task
+    lane: process
+    event_type: task_registered
+    columns:
+      command_line: C:\x\evil.exe -d
+      actor_account: system
+      event_code: task
+      event_type: task_registered
+    attrs:
+      task_name: C:\Windows\System32\Tasks\Updater
+    summary: '예약 작업(Velociraptor) C:\Windows\System32\Tasks\Updater 계정 system: C:\x\evil.exe
+      -d'
+    times: []
+    issues: []

@@ -1,0 +1,11 @@
+schema: 1
+source: 'Falcon Events Data Dictionary: AsepValueUpdate, RegGenericValueUpdate'
+match: {artifact: crowdstrike, event_code: ["AsepValueUpdate", "RegGenericValueUpdate"]}
+lane: registry
+event_type: registry_set
+evidence: change
+fields:
+  registry_key: {from: RegObjectName}
+attrs:
+  registry_value: {from: RegValueName}
+summary: "레지스트리(Falcon) {registry_key} {registry_value}"

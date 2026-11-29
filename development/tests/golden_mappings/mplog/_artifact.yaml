@@ -1,0 +1,26 @@
+mapping: mappings/mplog/_artifact.yaml
+artifact: mplog
+cases:
+- name: mplog
+  record:
+    kind: mplog
+    time: '2022-10-22T10:11:15.000Z'
+    message: Engine update applied
+  expect:
+    host: null
+    channel: ''
+    event_code: mplog
+    lane: system
+    event_type: null
+    columns:
+      event_code: mplog
+    attrs:
+      message: Engine update applied
+    summary: Defender 기록 mplog Engine update applied
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:11:15.000Z'
+      - auto
+    issues:
+    - no_mapping:mplog

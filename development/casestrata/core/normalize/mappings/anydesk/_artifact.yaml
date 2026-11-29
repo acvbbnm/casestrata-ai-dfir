@@ -1,0 +1,11 @@
+schema: 1
+source: 'Public descriptions of AnyDesk''s ad.trace and ad_svc.trace (level date time process pid tid module - message) and connection_trace.txt (Incoming or Outgoing, date, time, how, ids)'
+artifact: anydesk
+lane: auth
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: ts, kind: event, format: auto}
+attrs:
+  message: {from: message}
+summary: "AnyDesk {message}"

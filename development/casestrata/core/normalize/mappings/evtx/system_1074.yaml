@@ -1,0 +1,15 @@
+schema: 1
+source: "Microsoft Learn, User32 event 1074: a process initiated a restart or shutdown (param1 process, param2 computer, param3 reason, param4 reason code, param5 type, param6 comment, param7 user)"
+match: {artifact: evtx, channel: System, event_code: ["1074"]}
+lane: system
+event_type: shutdown_requested
+evidence: other
+fields:
+  actor_account: {from: Event.EventData.param7, transform: account, empty: ["-"]}
+attrs:
+  requested_by: {from: Event.EventData.param1}
+  reason: {from: Event.EventData.param3}
+  reason_code: {from: Event.EventData.param4}
+  shutdown_type: {from: Event.EventData.param5}
+  comment: {from: Event.EventData.param6, empty: [""]}
+summary: "종료·재시작 요청 {shutdown_type} 요청자 {actor_account} 프로세스 {requested_by} 사유 {reason}"

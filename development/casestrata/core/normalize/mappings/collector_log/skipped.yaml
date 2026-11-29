@@ -1,0 +1,11 @@
+schema: 1
+source: 'KAPE SkipLog.csv: the files a target named that KAPE did not copy, and why'
+match: {artifact: collector_log, event_code: ["skipped"]}
+lane: file
+event_type: file_not_collected
+evidence: collection_state
+time:
+  - {field: at, kind: event, format: auto}
+attrs:
+  reason: {from: reason}
+summary: "수집 못 한 파일 {file_path} 이유 {reason} ({program})"

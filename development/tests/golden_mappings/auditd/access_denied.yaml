@@ -1,0 +1,48 @@
+mapping: mappings/auditd/access_denied.yaml
+artifact: auditd
+cases:
+- name: avc
+  record:
+    node: null
+    type: AVC
+    code: AVC
+    ts: '1666430400.123'
+    serial: 105
+    event: 1666430400.123:105
+    data:
+      pid: '4242'
+      comm: httpd
+      name: shadow
+      dev: sda1
+      ino: '1'
+      scontext: system_u:system_r:httpd_t:s0
+      tcontext: system_u:object_r:shadow_t:s0
+      tclass: file
+      permissive: '0'
+    command: null
+    exe: null
+    account: null
+    outcome: null
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: AVC
+    lane: file
+    event_type: access_denied
+    columns:
+      process_name: httpd
+      pid: 4242
+      event_code: AVC
+      event_type: access_denied
+    attrs:
+      audit_event: 1666430400.123:105
+      object_name: shadow
+    summary: 접근 거부 AVC httpd -> shadow
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

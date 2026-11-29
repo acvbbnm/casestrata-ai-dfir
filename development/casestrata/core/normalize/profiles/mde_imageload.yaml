@@ -1,0 +1,10 @@
+# Microsoft Defender XDR advanced hunting, DeviceImageLoadEvents, exported as CSV (F14). The table is told by its
+# columns and set as the channel.
+schema: 1
+name: mde_imageload
+source: "Microsoft Learn, DeviceImageLoadEvents table in the advanced hunting schema"
+detect: {format: csv, keys: [Timestamp, DeviceName, ActionType, FileName, FolderPath, InitiatingProcessFileName], without: [PreviousFileName, ProcessCommandLine, RegistryKey, RemoteIP, LogonType, AdditionalFields]}
+artifact: mde
+keep: true
+record:
+  _table: {const: DeviceImageLoadEvents}

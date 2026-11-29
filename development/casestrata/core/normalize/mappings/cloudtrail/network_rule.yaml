@@ -1,0 +1,10 @@
+schema: 1
+source: 'AWS API Reference, as logged by CloudTrail: AuthorizeSecurityGroupIngress, AuthorizeSecurityGroupEgress, RevokeSecurityGroupIngress, CreateSecurityGroup, CreateNetworkAclEntry, ReplaceNetworkAclEntry'
+match: {artifact: cloudtrail, event_code: ["AuthorizeSecurityGroupIngress", "AuthorizeSecurityGroupEgress", "RevokeSecurityGroupIngress", "CreateSecurityGroup", "CreateNetworkAclEntry", "ReplaceNetworkAclEntry"]}
+lane: network
+event_type: firewall_rule_configured
+evidence: configuration
+attack: [T1562.004]
+attrs:
+  object_name: {from: [requestParameters.roleArn, requestParameters.roleName, requestParameters.policyArn, requestParameters.bucketName, requestParameters.keyName, requestParameters.instanceId, requestParameters.groupId, requestParameters.secretId, requestParameters.keyId, requestParameters.functionName, requestParameters.documentName, requestParameters.target, requestParameters.detectorId, requestParameters.name]}
+summary: "보안 그룹 {cloud_action} {object_name} 수행 {actor_account} 출발 {src_ip}"

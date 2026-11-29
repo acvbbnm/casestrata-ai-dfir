@@ -1,0 +1,28 @@
+mapping: mappings/setupapi/device_install.yaml
+artifact: setupapi
+cases:
+- name: a device install
+  record:
+    kind: device_install
+    section: Device Install (Hardware initiated) - USBSTOR\Disk&Ven_SanDisk
+    device: USBSTOR\Disk&Ven_SanDisk
+    started: 2022/03/02 15:09:30.123
+  expect:
+    host: null
+    channel: ''
+    event_code: device_install
+    lane: system
+    event_type: device_installed
+    columns:
+      event_code: device_install
+      event_type: device_installed
+    attrs:
+      message: Device Install (Hardware initiated) - USBSTOR\Disk&Ven_SanDisk
+      device_id: USBSTOR\Disk&Ven_SanDisk
+    summary: 장치 설치 USBSTOR\Disk&Ven_SanDisk
+    times:
+    - - started
+      - event
+      - 2022/03/02 15:09:30.123
+      - auto
+    issues: []

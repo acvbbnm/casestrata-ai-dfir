@@ -1,0 +1,15 @@
+schema: 1
+source: 'Microsoft Learn, Run and RunOnce Registry Keys; Winlogon Shell and Userinit; Image File Execution Options Debugger; AppInit_DLLs'
+match: {artifact: registry, event_code: ["autorun"]}
+lane: system
+event_type: autorun_configured
+evidence: configuration
+attack: [T1547.001, T1546.012, T1547.004]
+fields:
+  command_line: {from: command}
+attrs:
+  autorun_name: {from: name}
+  autorun_location: {from: location}
+  autorun_target: {from: target}
+  enabled: {from: enabled, transform: str}
+summary: "자동 실행 {autorun_name} 명령 {command_line}"

@@ -1,0 +1,36 @@
+mapping: mappings/m365/mail_rule.yaml
+artifact: m365
+cases:
+- name: an inbox rule
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: New-InboxRule
+    OrganizationId: org1
+    UserId: bob@contoso.com
+    Workload: Exchange
+    ClientIP: 203.0.113.9:51514
+    ObjectId: fwd-all
+    cs_ip: 203.0.113.9
+    cs_operation: New-InboxRule
+  expect:
+    host: org1
+    channel: Exchange
+    event_code: New-InboxRule
+    lane: cloud
+    event_type: mail_rule_changed
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      event_code: New-InboxRule
+      event_type: mail_rule_changed
+    attrs:
+      cloud_action: new-inboxrule
+      object_name: fwd-all
+    summary: 메일 규칙 new-inboxrule 계정 bob@contoso.com 대상 fwd-all
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues: []

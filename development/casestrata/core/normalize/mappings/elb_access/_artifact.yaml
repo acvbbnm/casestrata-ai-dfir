@@ -1,0 +1,21 @@
+schema: 1
+source: 'Elastic Load Balancing access log entries (Application Load Balancer and Classic Load Balancer)'
+artifact: elb_access
+lane: web
+event_type: web_request
+evidence: network
+time:
+  - {field: time, kind: event, format: auto}
+fields:
+  src_ip: {from: client_ip, transform: ip}
+  src_port: {from: client_port}
+  domain: {from: domain_name}
+attrs:
+  url: {from: url}
+  http_method: {from: method}
+  status: {from: elb_status_code, transform: str}
+  user_agent: {from: user_agent}
+  bytes_in: {from: received_bytes}
+  bytes_out: {from: sent_bytes}
+  program: {from: elb}
+summary: "ELB {http_method} {url} {status} 출발 {src_ip}"

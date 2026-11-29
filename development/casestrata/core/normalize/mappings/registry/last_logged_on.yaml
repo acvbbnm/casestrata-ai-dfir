@@ -1,0 +1,13 @@
+schema: 1
+source: 'Microsoft Learn: Authentication\LogonUI LastLoggedOnUser, LastLoggedOnSAMUser, LastLoggedOnDisplayName'
+match: {artifact: registry, event_code: ["last_logged_on"]}
+lane: auth
+event_type: last_logged_on
+evidence: logon
+time:
+  - {field: last_write, kind: last_seen, format: filetime}
+fields:
+  target_account: {from: user, transform: account}
+attrs:
+  display_name: {from: display}
+summary: "로그온 화면의 마지막 사용자 {target_account} {display_name}"

@@ -1,0 +1,32 @@
+mapping: mappings/uac_live/session.yaml
+artifact: uac_live
+cases:
+- name: a session of who
+  record:
+    kind: session
+    command: who
+    user: bob
+    tty: pts/0
+    text: bob      pts/0        2022-10-22 10:00 (203.0.113.9)
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: who
+    event_code: session
+    lane: auth
+    event_type: session_listed
+    columns:
+      target_account: bob
+      event_code: session
+      event_type: session_listed
+    attrs:
+      message: bob      pts/0        2022-10-22 10:00 (203.0.113.9)
+      tty: pts/0
+    summary: '수집 때 세션 bob pts/0: bob      pts/0        2022-10-22 10:00 (203.0.113.9)'
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []

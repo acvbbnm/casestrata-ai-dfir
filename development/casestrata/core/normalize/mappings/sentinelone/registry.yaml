@@ -1,0 +1,9 @@
+schema: 1
+source: 'SentinelOne Deep Visibility event types: Registry Value Modified, Registry Key Create, Registry Value Create'
+match: {artifact: sentinelone, event_code: ["Registry Value Modified", "Registry Key Create", "Registry Value Create"]}
+lane: registry
+event_type: registry_set
+evidence: change
+fields:
+  registry_key: {from: registry.keyPath}
+summary: "레지스트리(S1) {registry_key} {process_name}"

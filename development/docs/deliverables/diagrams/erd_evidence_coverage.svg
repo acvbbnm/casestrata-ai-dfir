@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 814 327" role="img" aria-label="증거 DB: 호스트와 커버리지">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="16.0" y="16.0" width="230.0" height="124.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="16.0" y="16.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="24.0" y="33.0" class="t" text-anchor="start">hosts</text>
+<text x="238.0" y="33.0" class="m" text-anchor="end">호스트</text>
+<text x="24.0" y="54.0" class="m" text-anchor="start">PK</text>
+<text x="46.0" y="54.0" class="c" text-anchor="start">host_id</text>
+<text x="238.0" y="54.0" class="m" text-anchor="end">integer</text>
+<text x="24.0" y="69.0" class="m" text-anchor="start">UK</text>
+<text x="46.0" y="69.0" class="c" text-anchor="start">name</text>
+<text x="238.0" y="69.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="84.0" class="c" text-anchor="start">fqdn</text>
+<text x="238.0" y="84.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="99.0" class="c" text-anchor="start">tz_name</text>
+<text x="238.0" y="99.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="114.0" class="c" text-anchor="start">tz_basis</text>
+<text x="238.0" y="114.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="129.0" class="c" text-anchor="start">tz_evidence</text>
+<text x="238.0" y="129.0" class="m" text-anchor="end">text</text>
+<rect x="292.0" y="207.0" width="230.0" height="79.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="207.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="224.0" class="t" text-anchor="start">host_aliases</text>
+<text x="514.0" y="224.0" class="m" text-anchor="end">호스트 별칭</text>
+<text x="300.0" y="245.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="245.0" class="c" text-anchor="start">alias</text>
+<text x="514.0" y="245.0" class="m" text-anchor="end">text</text>
+<text x="300.0" y="260.0" class="m" text-anchor="start">FK</text>
+<text x="322.0" y="260.0" class="c" text-anchor="start">host_id</text>
+<text x="514.0" y="260.0" class="la" text-anchor="end">→ hosts</text>
+<text x="322.0" y="275.0" class="c" text-anchor="start">basis</text>
+<text x="514.0" y="275.0" class="m" text-anchor="end">text</text>
+<rect x="292.0" y="16.0" width="230.0" height="169.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="16.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="33.0" class="t" text-anchor="start">log_units</text>
+<text x="514.0" y="33.0" class="m" text-anchor="end">로그 단위</text>
+<text x="300.0" y="54.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="54.0" class="c" text-anchor="start">unit_id</text>
+<text x="514.0" y="54.0" class="m" text-anchor="end">integer</text>
+<text x="300.0" y="69.0" class="m" text-anchor="start">FK</text>
+<text x="322.0" y="69.0" class="c" text-anchor="start">host_id</text>
+<text x="514.0" y="69.0" class="la" text-anchor="end">→ hosts</text>
+<text x="322.0" y="84.0" class="c" text-anchor="start">artifact</text>
+<text x="514.0" y="84.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="99.0" class="c" text-anchor="start">channel</text>
+<text x="514.0" y="99.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="114.0" class="c" text-anchor="start">scope</text>
+<text x="514.0" y="114.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="129.0" class="c" text-anchor="start">first_us</text>
+<text x="514.0" y="129.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="144.0" class="c" text-anchor="start">last_us</text>
+<text x="514.0" y="144.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="159.0" class="c" text-anchor="start">event_count</text>
+<text x="514.0" y="159.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="174.0" class="c" text-anchor="start">coverage_basis</text>
+<text x="514.0" y="174.0" class="m" text-anchor="end">text</text>
+<rect x="568.0" y="177.0" width="230.0" height="124.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="568.0" y="177.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="576.0" y="194.0" class="t" text-anchor="start">unit_streams</text>
+<text x="790.0" y="194.0" class="m" text-anchor="end">로그 단위-스트림 연결</text>
+<text x="576.0" y="215.0" class="m" text-anchor="start">PK</text>
+<text x="598.0" y="215.0" class="c" text-anchor="start">unit_id</text>
+<text x="790.0" y="215.0" class="la" text-anchor="end">→ log_units</text>
+<text x="576.0" y="230.0" class="m" text-anchor="start">PK</text>
+<text x="598.0" y="230.0" class="c" text-anchor="start">stream_id</text>
+<text x="790.0" y="230.0" class="la" text-anchor="end">→ streams</text>
+<text x="576.0" y="245.0" class="m" text-anchor="start">FK</text>
+<text x="598.0" y="245.0" class="c" text-anchor="start">manifest_id</text>
+<text x="790.0" y="245.0" class="la" text-anchor="end">→ source_manifests</text>
+<text x="598.0" y="260.0" class="c" text-anchor="start">first_us</text>
+<text x="790.0" y="260.0" class="m" text-anchor="end">integer</text>
+<text x="598.0" y="275.0" class="c" text-anchor="start">last_us</text>
+<text x="790.0" y="275.0" class="m" text-anchor="end">integer</text>
+<text x="598.0" y="290.0" class="c" text-anchor="start">records</text>
+<text x="790.0" y="290.0" class="m" text-anchor="end">integer</text>
+<rect x="568.0" y="16.0" width="230.0" height="139.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="568.0" y="16.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="576.0" y="33.0" class="t" text-anchor="start">unit_gaps</text>
+<text x="790.0" y="33.0" class="m" text-anchor="end">로그 공백</text>
+<text x="576.0" y="54.0" class="m" text-anchor="start">PK</text>
+<text x="598.0" y="54.0" class="c" text-anchor="start">gap_id</text>
+<text x="790.0" y="54.0" class="m" text-anchor="end">integer</text>
+<text x="576.0" y="69.0" class="m" text-anchor="start">FK</text>
+<text x="598.0" y="69.0" class="c" text-anchor="start">unit_id</text>
+<text x="790.0" y="69.0" class="la" text-anchor="end">→ log_units</text>
+<text x="576.0" y="84.0" class="m" text-anchor="start">FK</text>
+<text x="598.0" y="84.0" class="c" text-anchor="start">evidence_event_id</text>
+<text x="790.0" y="84.0" class="la" text-anchor="end">→ events</text>
+<text x="598.0" y="99.0" class="c" text-anchor="start">start_us</text>
+<text x="790.0" y="99.0" class="m" text-anchor="end">integer</text>
+<text x="598.0" y="114.0" class="c" text-anchor="start">end_us</text>
+<text x="790.0" y="114.0" class="m" text-anchor="end">integer</text>
+<text x="598.0" y="129.0" class="c" text-anchor="start">kind</text>
+<text x="790.0" y="129.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="144.0" class="c" text-anchor="start">detail</text>
+<text x="790.0" y="144.0" class="m" text-anchor="end">text</text>
+<path d="M280 257 H282 V52 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M251.0 47.0 L251.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M255.0 47.0 L255.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M246.0 52.0 L258.0 52.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M282 257 L292 252 M282 257 L292 257 M282 257 L292 262" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M278.0 252.0 L278.0 262.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M280 66 H276 V52 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M251.0 47.0 L251.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M255.0 47.0 L255.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M246.0 52.0 L258.0 52.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M282 66 L292 61 M282 66 L292 66 M282 66 L292 71" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M278.0 61.0 L278.0 71.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M556 212 H558 V52 H534" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M527.0 47.0 L527.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M531.0 47.0 L531.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M522.0 52.0 L534.0 52.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M563.0 207.0 L563.0 217.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M559.0 207.0 L559.0 217.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M556.0 212.0 L568.0 212.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M556 66 H552 V52 H534" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M527.0 47.0 L527.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M531.0 47.0 L531.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M522.0 52.0 L534.0 52.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M558 66 L568 61 M558 66 L568 66 M558 66 L568 71" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M554.0 61.0 L554.0 71.0" stroke="#334155" stroke-width="1" fill="none"/>
+</svg>

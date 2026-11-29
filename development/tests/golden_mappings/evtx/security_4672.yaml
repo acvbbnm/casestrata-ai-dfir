@@ -1,0 +1,44 @@
+mapping: mappings/evtx/security_4672.yaml
+artifact: evtx
+cases:
+- name: special privileges
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4672
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 4
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectUserSid: S-1-5-21-1-2-3-500
+        SubjectUserName: Admin
+        SubjectDomainName: CORP
+        SubjectLogonId: '0x3E7A1'
+        PrivilegeList: "SeDebugPrivilege\n\t\t\tSeBackupPrivilege"
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4672'
+    lane: auth
+    event_type: special_privileges
+    columns:
+      actor_account: corp\admin
+      session_id: '0x3e7a1'
+      event_code: '4672'
+      event_type: special_privileges
+    attrs:
+      record_id: 4
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-500
+      privileges: "SeDebugPrivilege\n\t\t\tSeBackupPrivilege"
+    summary: 특수 권한 부여 corp\admin 세션 0x3e7a1
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,6 @@
+schema: 1
+source: 'Okta Event Types: user.account.lock, user.account.unlock, user.mfa.factor.deactivate, user.mfa.factor.reset_all, user.account.reset_password, user.account.update_password, user.mfa.factor.activate'
+match: {artifact: okta, event_code: ["user.account.lock", "user.account.unlock", "user.mfa.factor.deactivate", "user.mfa.factor.reset_all", "user.account.reset_password", "user.account.update_password", "user.mfa.factor.activate"]}
+event_type: account_changed
+evidence: account
+summary: "Okta 계정 변경 {event_code} {target_account} 수행 {actor_account}"

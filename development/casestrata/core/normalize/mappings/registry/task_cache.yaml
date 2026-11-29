@@ -1,0 +1,14 @@
+schema: 1
+source: 'Public descriptions of SOFTWARE Schedule\TaskCache\Tasks\{id}: Path, DynamicInfo with the registration and last run FILETIMEs'
+match: {artifact: registry, event_code: ["task_cache"]}
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.005]
+time:
+  - {field: registered, kind: created, format: filetime}
+  - {field: last_run, kind: executed, format: filetime}
+attrs:
+  task_name: {from: task}
+  task_id: {from: task_id}
+summary: "예약 작업 등록 {task_name}"

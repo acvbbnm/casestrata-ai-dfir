@@ -1,0 +1,32 @@
+mapping: mappings/macos_installs/_artifact.yaml
+artifact: macos_installs
+cases:
+- name: an install
+  record:
+    kind: install
+    package: Evil Helper
+    version: '1.0'
+    process: installer
+    identifiers: com.evil.helper
+    time: '2022-10-22T01:11:12Z'
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: system
+    event_type: package_changed
+    columns:
+      event_type: package_changed
+    attrs:
+      package: evil helper
+      package_version: '1.0'
+      package_action: install
+      program: installer
+      message: com.evil.helper
+    summary: 설치 evil helper 1.0 (installer)
+    times:
+    - - time
+      - event
+      - '2022-10-22T01:11:12Z'
+      - auto
+    issues: []

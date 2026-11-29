@@ -1,0 +1,52 @@
+mapping: mappings/azure/_artifact.yaml
+artifact: azure
+cases:
+- name: a resource written
+  record:
+    eventTimestamp: '2022-10-22T10:30:00.1234567Z'
+    caller: bob@contoso.com
+    operationName:
+      value: Microsoft.Compute/virtualMachines/write
+    status:
+      value: Succeeded
+    resourceId: /subscriptions/s1/resourceGroups/rg/providers/x
+    subscriptionId: s1
+    category:
+      value: Administrative
+    httpRequest:
+      clientIpAddress: 203.0.113.9
+    cs_time: '2022-10-22T10:30:00.1234567Z'
+    cs_operation: microsoft.compute/virtualmachines/write
+    cs_operation_text: Microsoft.Compute/virtualMachines/write
+    cs_caller: bob@contoso.com
+    cs_ip: 203.0.113.9
+    cs_status: Succeeded
+    cs_outcome: success
+    cs_resource: /subscriptions/s1/resourceGroups/rg/providers/x
+    cs_category: Administrative
+    cs_subscription: s1
+  expect:
+    host: s1
+    channel: Administrative
+    event_code: microsoft.compute/virtualmachines/write
+    lane: cloud
+    event_type: cloud_resource_changed
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      outcome: success
+      event_code: microsoft.compute/virtualmachines/write
+      event_type: cloud_resource_changed
+    attrs:
+      cloud_action: microsoft.compute/virtualmachines/write
+      object_name: /subscriptions/s1/resourceGroups/rg/providers/x
+      status: succeeded
+    summary: Azure microsoft.compute/virtualmachines/write succeeded 계정 bob@contoso.com
+      대상 /subscriptions/s1/resourceGroups/rg/providers/x
+    times:
+    - - cs_time
+      - event
+      - '2022-10-22T10:30:00.1234567Z'
+      - auto
+    issues:
+    - no_mapping:microsoft.compute/virtualmachines/write

@@ -1,0 +1,9 @@
+schema: 1
+source: 'Google Workspace Admin SDK Reports API activities, drive application: change_user_access, change_document_visibility, change_acl_editors'
+match: {artifact: gworkspace, event_code: ["change_user_access", "change_document_visibility", "change_acl_editors", "change_document_access_scope"]}
+event_type: cloud_storage_policy_changed
+evidence: configuration
+attack: [T1222]
+attrs:
+  object_name: {from: cs_param_doc_title}
+summary: "Drive 공유 변경 {cloud_action} {object_name} {actor_account}"

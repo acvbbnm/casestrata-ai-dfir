@@ -1,0 +1,10 @@
+schema: 1
+source: 'Microsoft Learn, USBSTOR and Enum\USB device instance keys, device property keys DEVPKEY_Device_InstallDate (0064), LastArrivalDate (0066), LastRemovalDate (0067); MountedDevices'
+match: {artifact: registry, event_code: ["mounted_device"]}
+lane: system
+event_type: volume_mounted
+evidence: device
+attrs:
+  mount_point: {from: mount}
+  device_id: {from: device}
+summary: "볼륨 {mount_point} 장치 {device_id}"

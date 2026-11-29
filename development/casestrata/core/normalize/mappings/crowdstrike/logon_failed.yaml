@@ -1,0 +1,12 @@
+schema: 1
+source: 'Falcon Events Data Dictionary: UserLogonFailed, UserLogonFailed2'
+match: {artifact: crowdstrike, event_code: ["UserLogonFailed", "UserLogonFailed2"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: UserName}
+  logon_type: {from: LogonType}
+  src_ip: {from: RemoteAddressIP4, transform: ip}
+  outcome: {const: failure}
+summary: "로그온 실패(Falcon) {target_account} 출발 {src_ip}"

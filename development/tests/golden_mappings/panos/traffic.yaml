@@ -1,0 +1,64 @@
+mapping: mappings/panos/traffic.yaml
+artifact: panos
+cases:
+- name: traffic
+  record:
+    receive_time: 2022/10/22 10:11:12
+    serial: 001801000000
+    type: TRAFFIC
+    subtype: end
+    generated_time: 2022/10/22 10:11:12
+    src: 10.0.0.5
+    dst: 203.0.113.9
+    natsrc: 0.0.0.0
+    natdst: 0.0.0.0
+    rule: Allow-Web
+    srcuser: corp\bob
+    app: web-browsing
+    vsys: vsys1
+    from: trust
+    to: untrust
+    inbound_if: ethernet1/1
+    outbound_if: ethernet1/2
+    log_action: Log-Fwd
+    sessionid: '12345'
+    repeatcnt: '1'
+    sport: '51514'
+    dport: '443'
+    natsport: '0'
+    natdport: '0'
+    flags: '0x400000'
+    proto: tcp
+    action: allow
+    kind: traffic
+    ts: '2022-10-22T10:11:12'
+    cs_src: 10.0.0.5
+    cs_dst: 203.0.113.9
+    cs_outcome: success
+  expect:
+    host: 001801000000
+    channel: traffic
+    event_code: traffic
+    lane: network
+    event_type: network_connect
+    columns:
+      src_ip: 10.0.0.5
+      dst_ip: 203.0.113.9
+      src_port: 51514
+      dst_port: 443
+      actor_account: corp\bob
+      outcome: success
+      event_code: traffic
+      event_type: network_connect
+    attrs:
+      rule_name: Allow-Web
+      program: web-browsing
+      protocol: tcp
+      status: allow
+    summary: PAN-OS 통신 allow 10.0.0.5:51514 -> 203.0.113.9:443 web-browsing 규칙 Allow-Web
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

@@ -1,0 +1,13 @@
+schema: 1
+source: 'Microsoft Learn, HKLM\SYSTEM\CurrentControlSet\Services Registry Tree (ImagePath, Start, Type, ObjectName, Parameters\ServiceDll)'
+match: {artifact: registry, event_code: ["service_dll"]}
+lane: system
+event_type: service_configured
+evidence: configuration
+attack: [T1543.003]
+fields:
+  file_path: {from: dll}
+attrs:
+  service_name: {from: service}
+  image_loaded: {from: dll}
+summary: "서비스 {service_name} ServiceDll {file_path}"

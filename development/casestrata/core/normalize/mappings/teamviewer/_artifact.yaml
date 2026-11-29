@@ -1,0 +1,11 @@
+schema: 1
+source: 'Public descriptions of TeamViewer''s Connections_incoming.txt (id, name, start, end, user, type, session, tab-separated) and its log file'
+artifact: teamviewer
+lane: auth
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: ts, kind: event, format: auto}
+attrs:
+  message: {from: message}
+summary: "TeamViewer {message}"

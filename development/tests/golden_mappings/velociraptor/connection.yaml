@@ -1,0 +1,49 @@
+mapping: mappings/velociraptor/connection.yaml
+artifact: velociraptor
+cases:
+- name: a connection of Netstat
+  record:
+    Pid: 4242
+    Name: evil.exe
+    Laddr:
+      IP: 10.0.0.5
+      Port: 49712
+    Raddr:
+      IP: 203.0.113.9
+      Port: 443
+    Status: ESTAB
+    Timestamp: '2022-10-22T10:11:12Z'
+    vr_artifact: Windows.Network.Netstat
+    vr_kind: connection
+    cs_pid: 4242
+    cs_name: evil.exe
+    cs_local_ip: 10.0.0.5
+    cs_local_port: 49712
+    cs_remote_ip: 203.0.113.9
+    cs_remote_port: 443
+    cs_state: ESTAB
+    cs_created: '2022-10-22T10:11:12Z'
+  expect:
+    host: null
+    channel: Windows.Network.Netstat
+    event_code: connection
+    lane: network
+    event_type: connection_listed
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49712
+      dst_ip: 203.0.113.9
+      dst_port: 443
+      pid: 4242
+      process_name: evil.exe
+      event_code: connection
+      event_type: connection_listed
+    attrs:
+      conn_state: estab
+    summary: 수집 때 연결(Velociraptor) 10.0.0.5:49712 -> 203.0.113.9:443 estab evil.exe
+    times:
+    - - cs_created
+      - created
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

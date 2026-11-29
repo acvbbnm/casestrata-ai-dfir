@@ -1,0 +1,33 @@
+mapping: mappings/uac_live/firewall_rule.yaml
+artifact: uac_live
+cases:
+- name: firewall rule
+  record:
+    kind: firewall_rule
+    table: filter
+    chain: INPUT
+    rule: -s 203.0.113.9/32 -j ACCEPT
+    command: iptables-save
+    text: -A INPUT -s 203.0.113.9/32 -j ACCEPT
+    collected_at: '2022-10-22T10:11:12'
+    host: web01
+  expect:
+    host: web01
+    channel: iptables-save
+    event_code: firewall_rule
+    lane: network
+    event_type: firewall_rule_listed
+    columns:
+      event_code: firewall_rule
+      event_type: firewall_rule_listed
+    attrs:
+      message: -s 203.0.113.9/32 -j ACCEPT
+      firewall_table: filter
+      firewall_chain: INPUT
+    summary: 수집 때 방화벽 규칙 filter INPUT -s 203.0.113.9/32 -j ACCEPT
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

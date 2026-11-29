@@ -1,0 +1,48 @@
+mapping: mappings/evtx/security_6416.yaml
+artifact: evtx
+cases:
+- name: event 6416
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 6416
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectDomainName: CORP
+        ClassName: classname-value
+        SubjectUserSid: S-1-5-21-1-2-3-1001
+        DeviceDescription: devicedescription-value
+        DeviceId: deviceid-value
+        SubjectUserName: bob
+        SubjectLogonId: '0x3e7'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '6416'
+    lane: system
+    event_type: device_connected
+    columns:
+      actor_account: corp\bob
+      session_id: '0x3e7'
+      event_code: '6416'
+      event_type: device_connected
+    attrs:
+      record_id: 17
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-1001
+      device_id: deviceid-value
+      description: devicedescription-value
+      item_type: classname-value
+    summary: 외부 장치 인식 deviceid-value devicedescription-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

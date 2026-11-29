@@ -1,0 +1,13 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: TTY, USER_TTY (keystrokes of a session, pam_tty_audit; data= in hex)'
+match: {artifact: auditd, event_code: ["TTY", "USER_TTY"]}
+lane: process
+event_type: tty_input
+evidence: execution
+fields:
+  command_line: {from: [data.data_text, data.data]}
+  process_name: {from: data.comm}
+  pid: {from: data.pid}
+attrs:
+  tty: {from: data.terminal}
+summary: "터미널 입력 {process_name} {tty}: {command_line}"

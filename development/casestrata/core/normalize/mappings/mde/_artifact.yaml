@@ -1,0 +1,14 @@
+# A row of a Microsoft Defender XDR advanced hunting export (core/parsers/export.py, profiles mde_*).
+# The table is the channel, ActionType the event code. Timestamp is UTC with Z in the schema; as an
+# export it is external_tool at best.
+schema: 1
+source: "Microsoft Learn, Advanced hunting schema reference (Timestamp, DeviceName, ActionType)"
+artifact: mde
+lane: other
+catch_all: true
+host: {from: DeviceName}
+channel: {from: _table}
+event_code: {from: ActionType}
+time:
+  - {field: Timestamp, kind: event}
+summary: "{channel} {event_code}"

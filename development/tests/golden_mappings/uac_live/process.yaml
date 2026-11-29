@@ -1,0 +1,40 @@
+mapping: mappings/uac_live/process.yaml
+artifact: uac_live
+cases:
+- name: a process of ps -ef
+  record:
+    kind: process
+    pid: '4242'
+    ppid: '1200'
+    user: www-data
+    command_line: /tmp/.x/payload -c 203.0.113.9
+    process: payload
+    started: '10:11'
+    command: ps
+    text: www-data  4242    1200  0 10:11 ?        00:00:00 /tmp/.x/payload -c 203.0.113.9
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: ps
+    event_code: process
+    lane: process
+    event_type: process_listed
+    columns:
+      pid: 4242
+      parent_pid: 1200
+      actor_account: www-data
+      command_line: /tmp/.x/payload -c 203.0.113.9
+      process_name: payload
+      event_code: process
+      event_type: process_listed
+    attrs:
+      message: www-data  4242    1200  0 10:11 ?        00:00:00 /tmp/.x/payload -c
+        203.0.113.9
+    summary: '수집 때 실행 중 payload pid 4242 계정 www-data: /tmp/.x/payload -c 203.0.113.9'
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []

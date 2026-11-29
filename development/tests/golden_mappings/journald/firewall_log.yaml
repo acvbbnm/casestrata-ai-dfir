@@ -1,0 +1,52 @@
+mapping: mappings/journald/firewall_log.yaml
+artifact: journald
+cases:
+- name: firewall_log
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: kernel
+    _PID: '4242'
+    MESSAGE: '[1234.5] [UFW BLOCK] IN=eth0 OUT= MAC=aa SRC=203.0.113.9 DST=10.0.0.5
+      LEN=60 TOS=0x00 PROTO=TCP SPT=51514 DPT=22 WINDOW=1 SYN URGP=0'
+    cs_event: firewall_log
+    cs_action: block
+    cs_prefix: UFW BLOCK
+    cs_in: eth0
+    cs_out: null
+    cs_src_ip: 203.0.113.9
+    cs_dst_ip: 10.0.0.5
+    cs_protocol: TCP
+    cs_src_port: '51514'
+    cs_dst_port: '22'
+    cs_outcome: failure
+  expect:
+    host: web01
+    channel: syslog
+    event_code: firewall_log
+    lane: network
+    event_type: network_connect
+    columns:
+      pid: 4242
+      src_ip: 203.0.113.9
+      dst_ip: 10.0.0.5
+      src_port: 51514
+      dst_port: 22
+      outcome: failure
+      event_code: firewall_log
+      event_type: network_connect
+    attrs:
+      program: kernel
+      message: '[1234.5] [UFW BLOCK] IN=eth0 OUT= MAC=aa SRC=203.0.113.9 DST=10.0.0.5
+        LEN=60 TOS=0x00 PROTO=TCP SPT=51514 DPT=22 WINDOW=1 SYN URGP=0'
+      protocol: tcp
+      rule_name: UFW BLOCK
+      interface_name: eth0
+    summary: 방화벽 UFW BLOCK tcp 203.0.113.9:51514 -> 10.0.0.5:22
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []

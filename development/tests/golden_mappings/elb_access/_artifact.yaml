@@ -1,0 +1,59 @@
+mapping: mappings/elb_access/_artifact.yaml
+artifact: elb_access
+cases:
+- name: an ALB request
+  record:
+    type: https
+    time: '2022-10-22T10:11:12.345678Z'
+    elb: app/my-lb/50dc6c495c0c9188
+    client: 203.0.113.9:51514
+    target: 10.0.0.5:80
+    request_processing_time: '0.000'
+    target_processing_time: '0.001'
+    response_processing_time: '0.000'
+    elb_status_code: '200'
+    target_status_code: '200'
+    received_bytes: '34'
+    sent_bytes: '366'
+    request: GET https://www.example.com:443/shell.php HTTP/1.1
+    user_agent: curl/8.0
+    ssl_cipher: ECDHE-RSA-AES128-GCM-SHA256
+    ssl_protocol: TLSv1.2
+    target_group_arn: arn:tg
+    trace_id: Root=1-58337262
+    domain_name: www.example.com
+    chosen_cert_arn: arn:aws:acm:x
+    matched_rule_priority: '0'
+    request_creation_time: '2022-10-22T10:11:12.344000Z'
+    actions_executed: forward
+    kind: request
+    client_ip: 203.0.113.9
+    client_port: '51514'
+    method: GET
+    url: https://www.example.com:443/shell.php
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: web
+    event_type: web_request
+    columns:
+      src_ip: 203.0.113.9
+      src_port: 51514
+      domain: www.example.com
+      event_type: web_request
+    attrs:
+      url: https://www.example.com:443/shell.php
+      http_method: get
+      status: '200'
+      user_agent: curl/8.0
+      bytes_in: 34
+      bytes_out: 366
+      program: app/my-lb/50dc6c495c0c9188
+    summary: ELB get https://www.example.com:443/shell.php 200 출발 203.0.113.9
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:11:12.345678Z'
+      - auto
+    issues: []

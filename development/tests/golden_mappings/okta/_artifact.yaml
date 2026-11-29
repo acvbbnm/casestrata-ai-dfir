@@ -1,0 +1,48 @@
+mapping: mappings/okta/_artifact.yaml
+artifact: okta
+cases:
+- name: a code of no mapping (app.generic.unauth_app_access_attempt)
+  record:
+    uuid: u1
+    published: '2022-10-22T10:11:12.345Z'
+    eventType: app.generic.unauth_app_access_attempt
+    actor:
+      alternateId: bob@corp.example
+    client:
+      ipAddress: 203.0.113.9
+    outcome:
+      result: SUCCESS
+    displayMessage: app.generic.unauth_app_access_attempt
+    target:
+    - alternateId: alice@corp.example
+      type: User
+    cs_user: bob@corp.example
+    cs_ip: 203.0.113.9
+    cs_user_agent: null
+    cs_outcome: success
+    cs_reason: null
+    cs_target: alice@corp.example
+    cs_target_type: User
+  expect:
+    host: null
+    channel: ''
+    event_code: app.generic.unauth_app_access_attempt
+    lane: auth
+    event_type: null
+    columns:
+      actor_account: bob@corp.example
+      src_ip: 203.0.113.9
+      outcome: success
+      target_account: alice@corp.example
+      event_code: app.generic.unauth_app_access_attempt
+    attrs:
+      message: app.generic.unauth_app_access_attempt
+    summary: Okta app.generic.unauth_app_access_attempt bob@corp.example 출발 203.0.113.9
+      success
+    times:
+    - - published
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues:
+    - no_mapping:app.generic.unauth_app_access_attempt

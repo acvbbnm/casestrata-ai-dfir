@@ -1,0 +1,22 @@
+schema: 1
+source: 'Amazon VPC Flow Logs (version account-id interface-id srcaddr dstaddr srcport dstport protocol packets bytes start end action log-status, or the fields a header names)'
+artifact: vpc_flow
+lane: network
+catch_all: true
+host: {from: account_id}
+channel: {from: interface_id}
+event_code: {from: kind}
+time:
+  - {field: start, kind: event, format: epoch}
+fields:
+  src_ip: {from: srcaddr, transform: ip}
+  dst_ip: {from: dstaddr, transform: ip}
+  src_port: {from: srcport}
+  dst_port: {from: dstport}
+  outcome: {from: outcome}
+attrs:
+  protocol: {from: protocol_name}
+  bytes_out: {from: bytes}
+  packets: {from: packets}
+  status: {from: log_status}
+summary: "VPC 흐름 {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {outcome}"

@@ -1,0 +1,13 @@
+schema: 1
+source: 'Microsoft Learn, advanced hunting schema, AlertInfo (AlertId, Title, Category, Severity, ServiceSource, DetectionSource, AttackTechniques)'
+match: {artifact: mde, channel: AlertInfo}
+event_type: security_alert
+evidence: detection
+attrs:
+  rule_name: {from: Title}
+  category: {from: Category}
+  severity: {from: Severity}
+  source_name: {from: ServiceSource}
+  task_id: {from: AlertId}
+  description: {from: AttackTechniques}
+summary: "XDR 경보 {severity} {rule_name} ({category})"

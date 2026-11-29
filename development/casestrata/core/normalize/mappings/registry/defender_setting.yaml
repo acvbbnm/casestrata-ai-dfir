@@ -1,0 +1,11 @@
+schema: 1
+source: 'Microsoft Learn: Microsoft Defender Antivirus policy settings (DisableAntiSpyware, DisableRealtimeMonitoring, SpynetReporting ...)'
+match: {artifact: registry, event_code: ["defender_setting"]}
+lane: system
+event_type: antivirus_changed
+evidence: configuration
+attack: [T1562.001]
+attrs:
+  registry_value: {from: setting}
+  status: {from: value}
+summary: "Defender 설정 {registry_value} = {status}"

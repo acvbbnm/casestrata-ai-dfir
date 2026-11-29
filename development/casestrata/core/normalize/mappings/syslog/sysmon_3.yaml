@@ -1,0 +1,23 @@
+schema: 1
+source: "Sysinternals SysmonForLinux (the event XML written to syslog), as Microsoft Learn, Sysmon Event ID 3: Network connection"
+match: {artifact: syslog, event_code: ["sysmon_3"]}
+lane: network
+event_type: network_connect
+evidence: network
+time:
+  - {field: Event.System.TimeCreated.SystemTime, kind: event, format: utc}
+fields:
+  actor_account: {from: Event.EventData.User, transform: account}
+  process_path: {from: Event.EventData.Image}
+  process_name: {from: Event.EventData.Image, transform: basename}
+  pid: {from: Event.EventData.ProcessId}
+  src_ip: {from: Event.EventData.SourceIp}
+  src_port: {from: Event.EventData.SourcePort}
+  dst_ip: {from: Event.EventData.DestinationIp}
+  dst_port: {from: Event.EventData.DestinationPort}
+  domain: {from: Event.EventData.DestinationHostname, empty: ["-"]}
+attrs:
+  process_guid: {from: Event.EventData.ProcessGuid}
+  protocol: {from: Event.EventData.Protocol}
+  initiated: {from: Event.EventData.Initiated}
+summary: "네트워크 연결 {process_name} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {domain}"

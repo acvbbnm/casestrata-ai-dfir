@@ -1,0 +1,8 @@
+schema: 1
+source: "Suricata documentation, EVE JSON Format: Event type: TLS (tls.sni, tls.version)"
+match: {artifact: suricata, event_code: ["tls"]}
+event_type: tls_handshake
+evidence: network
+fields:
+  domain: {from: tls.sni}
+summary: "TLS {domain} 출발 {src_ip}"

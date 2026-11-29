@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 392" role="img" aria-label="예외 흐름">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="14.0" y="14.0" width="222.0" height="32.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="125.0" y="34.0" class="ta" text-anchor="middle">판정 직전에 대상이 바뀜</text>
+<rect x="30.0" y="64.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="125.0" y="85.0" class="s" text-anchor="middle">판정 창을 연다</text>
+<rect x="30.0" y="118.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="125.0" y="139.0" class="s" text-anchor="middle">AI가 같은 가설을 고친다</text>
+<path d="M125.0 98.0 L125.0 118.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="30.0" y="172.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="125.0" y="193.0" class="s" text-anchor="middle">분석가가 판정을 누른다</text>
+<path d="M125.0 152.0 L125.0 172.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="30.0" y="226.0" width="190.0" height="34.0" rx="6" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="125.0" y="247.0" class="sw" text-anchor="middle">409 E_DIGEST_MISMATCH</text>
+<path d="M125.0 206.0 L125.0 226.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="30.0" y="280.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="125.0" y="301.0" class="s" text-anchor="middle">창을 새 상태로 다시 그린다</text>
+<path d="M125.0 260.0 L125.0 280.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="30.0" y="334.0" width="190.0" height="34.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="125.0" y="355.0" class="s" text-anchor="middle">다시 읽고 판정 → 200</text>
+<path d="M125.0 314.0 L125.0 334.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="252.0" y="14.0" width="222.0" height="32.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="363.0" y="34.0" class="ta" text-anchor="middle">근거가 낡은 채 봉인</text>
+<rect x="268.0" y="64.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="363.0" y="85.0" class="s" text-anchor="middle">보고서 봉인을 누른다</text>
+<rect x="268.0" y="118.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="363.0" y="139.0" class="s" text-anchor="middle">봉인 전 점검</text>
+<path d="M363.0 98.0 L363.0 118.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="268.0" y="172.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="363.0" y="193.0" class="s" text-anchor="middle">stale 판정 발견</text>
+<path d="M363.0 152.0 L363.0 172.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="268.0" y="226.0" width="190.0" height="34.0" rx="6" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="363.0" y="247.0" class="sw" text-anchor="middle">E_SEAL_STALE</text>
+<path d="M363.0 206.0 L363.0 226.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="268.0" y="280.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="363.0" y="301.0" class="s" text-anchor="middle">그 항목을 다시 판정한다</text>
+<path d="M363.0 260.0 L363.0 280.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="268.0" y="334.0" width="190.0" height="34.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="363.0" y="355.0" class="s" text-anchor="middle">봉인 → 200</text>
+<path d="M363.0 314.0 L363.0 334.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="490.0" y="14.0" width="222.0" height="32.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="601.0" y="34.0" class="ta" text-anchor="middle">봉인 뒤 채택 철회</text>
+<rect x="506.0" y="64.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="601.0" y="85.0" class="s" text-anchor="middle">보고서를 봉인했다</text>
+<rect x="506.0" y="118.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="601.0" y="139.0" class="s" text-anchor="middle">체인 단계 채택을 철회한다</text>
+<path d="M601.0 98.0 L601.0 118.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="506.0" y="172.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="601.0" y="193.0" class="s" text-anchor="middle">수사 기록 해시가 달라진다</text>
+<path d="M601.0 152.0 L601.0 172.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="506.0" y="226.0" width="190.0" height="34.0" rx="6" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="601.0" y="247.0" class="sw" text-anchor="middle">봉인이 stale로 표시</text>
+<path d="M601.0 206.0 L601.0 226.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="506.0" y="280.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="601.0" y="301.0" class="s" text-anchor="middle">verify-seals: stale 1건</text>
+<path d="M601.0 260.0 L601.0 280.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="506.0" y="334.0" width="190.0" height="34.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="601.0" y="355.0" class="s" text-anchor="middle">다시 봉인하거나 사유 기록</text>
+<path d="M601.0 314.0 L601.0 334.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="728.0" y="14.0" width="222.0" height="32.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="839.0" y="34.0" class="ta" text-anchor="middle">AI 폴더 제안 거부</text>
+<rect x="744.0" y="64.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="839.0" y="85.0" class="s" text-anchor="middle">AI가 폴더를 제안한다</text>
+<rect x="744.0" y="118.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="839.0" y="139.0" class="s" text-anchor="middle">네트워크·장치·상대 경로</text>
+<path d="M839.0 98.0 L839.0 118.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="744.0" y="172.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="839.0" y="193.0" class="s" text-anchor="middle">서명 전 E_INVALID_PARAMS</text>
+<path d="M839.0 152.0 L839.0 172.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="744.0" y="226.0" width="190.0" height="34.0" rx="6" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="839.0" y="247.0" class="sw" text-anchor="middle">디스크를 건드리지 않는다</text>
+<path d="M839.0 206.0 L839.0 226.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="744.0" y="280.0" width="190.0" height="34.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="839.0" y="301.0" class="s" text-anchor="middle">로컬 경로면 확인 창</text>
+<path d="M839.0 260.0 L839.0 280.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="744.0" y="334.0" width="190.0" height="34.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="839.0" y="355.0" class="s" text-anchor="middle">거절하면 cancelled</text>
+<path d="M839.0 314.0 L839.0 334.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+</svg>

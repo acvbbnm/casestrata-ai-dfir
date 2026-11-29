@@ -1,0 +1,42 @@
+mapping: mappings/evtx/bits_transfer.yaml
+artifact: evtx
+cases:
+- name: event 59
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 59
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Bits-Client/Operational
+        Computer: WS01.corp.example
+      EventData:
+        transferId: '{2222}'
+        name: update
+        url: http://203.0.113.9/a.exe
+        hr: '0'
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Bits-Client/Operational
+    event_code: '59'
+    lane: network
+    event_type: file_transfer
+    columns:
+      event_code: '59'
+      event_type: file_transfer
+    attrs:
+      record_id: 17
+      provider: p
+      url: http://203.0.113.9/a.exe
+      program: update
+      status: '0'
+    summary: BITS 전송 59 http://203.0.113.9/a.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

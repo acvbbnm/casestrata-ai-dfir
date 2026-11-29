@@ -1,0 +1,51 @@
+mapping: mappings/ezt/mftecmd.yaml
+artifact: ezt
+cases:
+- name: a file's four standard information times
+  record:
+    EntryNumber: '100'
+    SequenceNumber: '2'
+    InUse: 'True'
+    ParentEntryNumber: '5'
+    ParentSequenceNumber: '5'
+    ParentPath: .\Users\a
+    FileName: x.docx
+    Extension: .docx
+    FileSize: '1024'
+    Created0x10: '2026-11-20 10:00:00.1234567'
+    Created0x30: '2026-11-20 10:00:00.1234567'
+    LastModified0x10: '2026-11-20 11:00:00.0000000'
+    LastModified0x30: '2026-11-20 11:00:00.0000000'
+    LastRecordChange0x10: '2026-11-20 11:00:00.0000000'
+    LastAccess0x10: '2026-11-21 09:00:00.0000000'
+    tool: MFTECmd
+    FullPath: .\Users\a\x.docx
+  expect:
+    host: null
+    channel: MFTECmd
+    event_code: null
+    lane: file
+    event_type: file_times
+    columns:
+      file_path: .\Users\a\x.docx
+      event_type: file_times
+    attrs: {}
+    summary: 파일 시각(MFTECmd) .\Users\a\x.docx
+    times:
+    - - Created0x10
+      - created
+      - '2026-11-20 10:00:00.1234567'
+      - utc
+    - - LastModified0x10
+      - modified
+      - '2026-11-20 11:00:00.0000000'
+      - utc
+    - - LastRecordChange0x10
+      - changed
+      - '2026-11-20 11:00:00.0000000'
+      - utc
+    - - LastAccess0x10
+      - accessed
+      - '2026-11-21 09:00:00.0000000'
+      - utc
+    issues: []

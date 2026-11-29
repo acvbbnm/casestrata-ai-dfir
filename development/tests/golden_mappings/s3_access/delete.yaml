@@ -1,0 +1,53 @@
+mapping: mappings/s3_access/delete.yaml
+artifact: s3_access
+cases:
+- name: REST.DELETE.OBJECT
+  record:
+    owner: 79a59df900b949e5
+    bucket: bucket1
+    time: 06/Feb/2019:00:00:38 +0000
+    remote_ip: 192.0.2.3
+    requester: arn:aws:iam::111122223333:user/eve
+    request_id: 3E57427F3EXAMPLE
+    operation: REST.DELETE.OBJECT
+    key: dump.sql
+    request_uri: GET /bucket1/dump.sql HTTP/1.1
+    status: '200'
+    bytes_sent: '113'
+    object_size: '113'
+    total_time: '7'
+    user_agent: aws-cli/2.0
+    host_id: hostid=
+    signature_version: SigV4
+    cipher_suite: ECDHE-RSA-AES128-GCM-SHA256
+    auth_type: AuthHeader
+    host_header: bucket1.s3.amazonaws.com
+    tls_version: TLSv1.2
+    ts: '2019-02-06T00:00:38+00:00'
+    kind: request
+    cs_ip: 192.0.2.3
+  expect:
+    host: null
+    channel: bucket1
+    event_code: REST.DELETE.OBJECT
+    lane: cloud
+    event_type: cloud_object_deleted
+    columns:
+      src_ip: 192.0.2.3
+      actor_account: arn:aws:iam::111122223333:user/eve
+      event_code: REST.DELETE.OBJECT
+      event_type: cloud_object_deleted
+    attrs:
+      url: GET /bucket1/dump.sql HTTP/1.1
+      status: '200'
+      user_agent: aws-cli/2.0
+      object_name: dump.sql
+      file_size: 113
+      cloud_action: rest.delete.object
+    summary: S3 객체 삭제 dump.sql arn:aws:iam::111122223333:user/eve 출발 192.0.2.3
+    times:
+    - - ts
+      - event
+      - '2019-02-06T00:00:38+00:00'
+      - auto
+    issues: []

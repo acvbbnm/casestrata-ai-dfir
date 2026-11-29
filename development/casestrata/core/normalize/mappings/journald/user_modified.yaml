@@ -1,0 +1,11 @@
+schema: 1
+source: 'As the journal keeps it in MESSAGE: usermod(8): change user, lock user, unlock user ''<user>'''
+match: {artifact: journald, event_code: ["user_modified"]}
+lane: auth
+event_type: account_changed
+evidence: account
+fields:
+  target_account: {from: cs_user}
+attrs:
+  message: {from: MESSAGE}
+summary: "계정 변경 {target_account}: {message}"

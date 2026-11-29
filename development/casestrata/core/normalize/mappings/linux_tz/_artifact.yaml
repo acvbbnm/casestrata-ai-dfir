@@ -1,0 +1,13 @@
+# /etc/timezone with the host's name from /etc/hostname (core/parsers/linux.py). No time of its own:
+# what it gives is the host's zone, which the writer records as host_config (6.4 row 4).
+schema: 1
+source: "Debian tzdata: /etc/timezone holds the IANA zone name; hostname(5): /etc/hostname holds the host name"
+artifact: linux_tz
+lane: system
+event_type: host_time_zone
+evidence: configuration
+untimed: "시간대 설정 파일이다. 사건의 시각이 아니라 같은 호스트 시각의 근거다"
+host: {from: host}
+attrs:
+  time_zone: {from: time_zone}
+summary: "호스트 시간대 {time_zone}"

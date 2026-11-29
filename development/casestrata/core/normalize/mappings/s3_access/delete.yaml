@@ -1,0 +1,6 @@
+schema: 1
+source: 'Amazon S3 server access log format (bucket owner, bucket, time, remote IP, requester, request ID, operation, key, request URI, status, ...): REST.DELETE.OBJECT, REST.POST.MULTI_OBJECT_DELETE'
+match: {artifact: s3_access, event_code: ["REST.DELETE.OBJECT", "REST.POST.MULTI_OBJECT_DELETE"]}
+event_type: cloud_object_deleted
+evidence: deletion
+summary: "S3 객체 삭제 {object_name} {actor_account} 출발 {src_ip}"

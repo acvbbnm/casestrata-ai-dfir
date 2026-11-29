@@ -1,0 +1,15 @@
+schema: 1
+source: 'Carbon Black EDR raw event types: ingress.event.netconn'
+match: {artifact: carbonblack, event_code: ["ingress.event.netconn"]}
+lane: network
+event_type: network_connect
+evidence: network
+fields:
+  src_ip: {from: local_ip, transform: ip}
+  dst_ip: {from: remote_ip, transform: ip}
+  src_port: {from: local_port}
+  dst_port: {from: remote_port}
+  domain: {from: domain}
+attrs:
+  initiated: {from: direction}
+summary: "연결(CB) {src_ip}:{src_port} -> {dst_ip}:{dst_port} {domain}"

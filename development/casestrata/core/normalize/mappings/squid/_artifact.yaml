@@ -1,0 +1,21 @@
+schema: 1
+source: 'Squid native access.log format (time, elapsed, client, code/status, bytes, method, URL, user, hierarchy/peer, type)'
+artifact: squid
+lane: web
+event_type: web_request
+evidence: network
+time:
+  - {field: ts, kind: event, format: epoch}
+fields:
+  src_ip: {from: cs_src, transform: ip}
+  dst_ip: {from: cs_dst, transform: ip}
+  actor_account: {from: user}
+  domain: {from: domain}
+attrs:
+  url: {from: url}
+  http_method: {from: method}
+  status: {from: status}
+  file_size: {from: bytes}
+  item_type: {from: type}
+  reason_code: {from: code}
+summary: "프록시 {http_method} {url} {status} {actor_account} 출발 {src_ip}"

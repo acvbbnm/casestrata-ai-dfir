@@ -1,0 +1,12 @@
+schema: 1
+source: 'Falcon Events Data Dictionary: ScheduledTaskRegistered'
+match: {artifact: crowdstrike, event_code: ["ScheduledTaskRegistered"]}
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.005]
+fields:
+  command_line: {from: TaskExecCommand}
+attrs:
+  task_name: {from: TaskName}
+summary: "예약 작업(Falcon) {task_name} {command_line}"

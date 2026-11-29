@@ -1,0 +1,15 @@
+# macOS FSEvents (core/parsers/macos.py): what changed under a path, in the order of the event ids.
+schema: 1
+source: 'Public analyses of the .fseventsd format (gzip pages 1SLD, 2SLD, 3SLD: path, event id, flags, node id), as FSEventsParser documents them'
+artifact: fsevents
+lane: file
+catch_all: true
+untimed: "FSEvents 기록에는 시각이 없다. 이벤트 ID가 순서를 주고, 페이지 파일이 쓰인 시각은 파일 시스템 기록에 있다"
+event_code: {from: kind}
+fields:
+  file_path: {from: path}
+attrs:
+  fs_flags: {from: flag_names}
+  fs_event_id: {from: event_id}
+  inode: {from: node_id}
+summary: "FSEvents {event_code} {file_path} ({fs_flags})"

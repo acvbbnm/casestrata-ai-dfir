@@ -1,0 +1,10 @@
+schema: 1
+source: 'As the journal keeps it in MESSAGE: groupadd(8): new group: name=<group>, group added to /etc/group: name=<group>'
+match: {artifact: journald, event_code: ["group_created"]}
+lane: auth
+event_type: group_changed
+evidence: account
+attrs:
+  group_name: {from: cs_group}
+  operation_type: {const: add}
+summary: "그룹 생성 {group_name}"

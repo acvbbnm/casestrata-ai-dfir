@@ -1,0 +1,9 @@
+schema: 1
+source: 'Falcon Events Data Dictionary: NewExecutableWritten, PeFileWritten, NewScriptWritten, ExecutableDeleted'
+match: {artifact: crowdstrike, event_code: ["NewExecutableWritten", "PeFileWritten", "NewScriptWritten", "ExecutableDeleted"]}
+lane: file
+event_type: file_create
+evidence: change
+fields:
+  file_path: {from: TargetFileName}
+summary: "파일 쓰기(Falcon) {event_code} {file_path}"

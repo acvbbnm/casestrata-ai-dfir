@@ -1,0 +1,13 @@
+schema: 1
+source: 'Public descriptions of AnyDesk connection_trace.txt and its trace''s remote address lines'
+match: {artifact: anydesk, event_code: ["connection", "remote_address"]}
+event_type: remote_tool_session
+evidence: logon
+attack: [T1219]
+fields:
+  src_ip: {from: ip, transform: ip}
+attrs:
+  remote_tool_id: {from: remote_id}
+  initiated: {from: direction}
+  logon_kind: {from: how}
+summary: "AnyDesk 세션 {event_code} {initiated} 상대 {remote_tool_id} {src_ip}"

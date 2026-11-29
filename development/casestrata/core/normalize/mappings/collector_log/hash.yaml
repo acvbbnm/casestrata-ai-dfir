@@ -1,0 +1,14 @@
+schema: 1
+source: 'UAC hash_executables: md5sum(1) and sha1sum(1) lines (hash, two spaces or space and *, path) of the executables found at collection time'
+match: {artifact: collector_log, event_code: ["hash"]}
+lane: file
+event_type: file_hashed
+evidence: presence
+time:
+  - {field: collected_at, kind: collected, format: auto}
+fields:
+  file_hash: {from: sha256}
+attrs:
+  md5: {from: md5}
+  sha1: {from: sha1}
+summary: "수집 때 있던 실행 파일 {file_path} md5 {md5} sha1 {sha1}"

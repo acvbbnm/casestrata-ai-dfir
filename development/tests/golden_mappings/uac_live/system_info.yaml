@@ -1,0 +1,30 @@
+mapping: mappings/uac_live/system_info.yaml
+artifact: uac_live
+cases:
+- name: system info
+  record:
+    kind: system_info
+    item: uname
+    command: uname
+    text: 'Linux web01 5.15.0-86-generic #96-Ubuntu SMP x86_64 GNU/Linux'
+    collected_at: '2022-10-22T10:11:12'
+    host: web01
+  expect:
+    host: web01
+    channel: uname
+    event_code: system_info
+    lane: system
+    event_type: system_info_listed
+    columns:
+      event_code: system_info
+      event_type: system_info_listed
+    attrs:
+      message: 'Linux web01 5.15.0-86-generic #96-Ubuntu SMP x86_64 GNU/Linux'
+      list_name: uname
+    summary: '수집 때 uname: Linux web01 5.15.0-86-generic #96-Ubuntu SMP x86_64 GNU/Linux'
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

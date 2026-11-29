@@ -1,0 +1,14 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): RBCmd (SourceName, FileType, FileName, FileSize, DeletedOn)"
+match: {artifact: ezt, channel: RBCmd}
+lane: file
+event_type: file_deleted
+evidence: deletion
+attack: [T1070.004]
+time:
+  - {field: DeletedOn, kind: changed, format: utc}
+fields:
+  file_path: {from: FileName}
+attrs:
+  file_size: {from: FileSize}
+summary: "휴지통(RBCmd) {file_path} 크기 {file_size}"

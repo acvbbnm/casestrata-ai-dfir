@@ -1,0 +1,7 @@
+schema: 1
+source: 'Google Cloud, Cloud Audit Logs (AuditLog in protoPayload): storage.objects.delete'
+match: {artifact: gcp_audit, event_code: ["storage.objects.delete"]}
+lane: cloud
+event_type: cloud_object_deleted
+evidence: deletion
+summary: "GCP 객체 삭제 {object_name} 수행 {actor_account}"

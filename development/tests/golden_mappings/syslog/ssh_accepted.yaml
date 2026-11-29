@@ -1,0 +1,41 @@
+mapping: mappings/syslog/ssh_accepted.yaml
+artifact: syslog
+cases:
+- name: publickey logon
+  record:
+    ts: Nov 21 09:00:05
+    host: web-01
+    program: sshd
+    pid: 101
+    message: 'Accepted publickey for alice from 203.0.113.7 port 51023 ssh2: ED25519 SHA256:abc'
+    log: auth.log
+    event: ssh_accepted
+    user: alice
+    src_ip: 203.0.113.7
+    src_port: '51023'
+    auth_method: publickey
+  expect:
+    host: web-01
+    channel: auth.log
+    event_code: ssh_accepted
+    lane: auth
+    event_type: logon
+    columns:
+      pid: 101
+      target_account: alice
+      src_ip: 203.0.113.7
+      src_port: 51023
+      outcome: success
+      event_code: ssh_accepted
+      event_type: logon
+    attrs:
+      program: sshd
+      message: 'Accepted publickey for alice from 203.0.113.7 port 51023 ssh2: ED25519 SHA256:abc'
+      auth_package: publickey
+    summary: SSH 로그온 성공 alice 출발 203.0.113.7
+    times:
+    - - ts
+      - event
+      - Nov 21 09:00:05
+      - auto
+    issues: []

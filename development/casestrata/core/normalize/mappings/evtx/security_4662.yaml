@@ -1,0 +1,18 @@
+schema: 1
+source: "Microsoft Learn, 4662(S, F): An operation was performed on an object"
+match: {artifact: evtx, channel: Security, event_code: ["4662"]}
+lane: other
+event_type: object_operation
+evidence: access
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  object_server: {from: Event.EventData.ObjectServer}
+  object_type: {from: Event.EventData.ObjectType}
+  object_name: {from: Event.EventData.ObjectName}
+  operation_type: {from: Event.EventData.OperationType}
+  access_mask: {from: Event.EventData.AccessMask}
+  properties: {from: Event.EventData.Properties, empty: ["-"]}
+summary: "객체 작업 {operation_type} {object_type} {object_name} 주체 {actor_account}"

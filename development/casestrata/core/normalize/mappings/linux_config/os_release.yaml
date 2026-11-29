@@ -1,0 +1,10 @@
+schema: 1
+source: 'os-release(5): NAME, PRETTY_NAME, ID, VERSION_ID'
+match: {artifact: linux_config, event_code: ["os_release"]}
+lane: system
+event_type: host_identity
+evidence: configuration
+attrs:
+  product: {from: os_name}
+  os_build: {from: os_version}
+summary: "OS {product} 판 {os_build}"

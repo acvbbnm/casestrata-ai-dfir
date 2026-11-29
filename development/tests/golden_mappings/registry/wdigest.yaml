@@ -1,0 +1,30 @@
+mapping: mappings/registry/wdigest.yaml
+artifact: registry
+cases:
+- name: a wdigest
+  record:
+    hive: system
+    key: \ControlSet001\Control\SecurityProviders\WDigest
+    kind: wdigest
+    last_write: 133137663984140288
+    use_logon_credential: '1'
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: wdigest
+    lane: auth
+    event_type: credential_setting
+    columns:
+      registry_key: \ControlSet001\Control\SecurityProviders\WDigest
+      event_code: wdigest
+      event_type: credential_setting
+    attrs:
+      enabled: '1'
+    summary: WDigest UseLogonCredential 1
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

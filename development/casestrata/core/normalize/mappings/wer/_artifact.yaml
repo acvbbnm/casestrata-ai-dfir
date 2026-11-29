@@ -1,0 +1,18 @@
+# A Windows Error Reporting .wer report (core/parsers/windows_more.py): the program that failed and
+# when (EventTime, a FILETIME).
+schema: 1
+source: 'Microsoft Learn, Windows Error Reporting (report files); public descriptions of the .wer key=value layout (EventType, EventTime, AppName, AppPath, Sig[n])'
+artifact: wer
+lane: process
+event_type: program_crashed
+evidence: execution
+time:
+  - {field: time, kind: event, format: filetime}
+fields:
+  process_path: {from: app_path}
+  process_name: {from: app_name}
+attrs:
+  status: {from: event}
+  image_loaded: {from: module}
+  reason_code: {from: exception}
+summary: "오류 보고 {process_name} 종류 {status}"

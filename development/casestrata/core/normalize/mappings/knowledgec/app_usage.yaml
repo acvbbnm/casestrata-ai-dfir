@@ -1,0 +1,6 @@
+schema: 1
+source: 'KnowledgeC streams /app/usage, /app/inFocus, /app/activity, /app/webUsage: the application (bundle id) and when it was used'
+match: {artifact: knowledgec, event_code: ["app_usage"]}
+event_type: app_in_focus
+evidence: execution
+summary: "앱 사용 {program} 계정 {actor_account} ({stream_name})"

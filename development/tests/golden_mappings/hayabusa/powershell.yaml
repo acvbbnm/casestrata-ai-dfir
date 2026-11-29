@@ -1,0 +1,36 @@
+mapping: mappings/hayabusa/powershell.yaml
+artifact: hayabusa
+cases:
+- name: a script block from JSONL
+  record:
+    Timestamp: '2026-11-21 09:00:01.123 +00:00'
+    RuleTitle: PwSh Scriptblock
+    Level: med
+    Computer: WS01
+    Channel: PwSh
+    EventID: 4104
+    RecordID: 9
+    Details:
+      ScriptBlock: IEX (New-Object Net.WebClient)
+    Details_text: 'ScriptBlock: IEX (New-Object Net.WebClient)'
+  expect:
+    host: ws01
+    channel: PwSh
+    event_code: '4104'
+    lane: process
+    event_type: tool_detection
+    columns:
+      event_code: '4104'
+      event_type: tool_detection
+    attrs:
+      rule_name: PwSh Scriptblock
+      severity: med
+      record_id: 9
+      message: 'ScriptBlock: IEX (New-Object Net.WebClient)'
+    summary: Hayabusa med PwSh Scriptblock (PwSh 4104)
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21 09:00:01.123 +00:00'
+      - auto
+    issues: []

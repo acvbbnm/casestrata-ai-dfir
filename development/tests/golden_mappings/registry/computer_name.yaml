@@ -1,0 +1,30 @@
+mapping: mappings/registry/computer_name.yaml
+artifact: registry
+cases:
+- name: a computer name
+  record:
+    hive: system
+    key: \ControlSet001\Control\ComputerName\ComputerName
+    kind: computer_name
+    last_write: 133137663984140288
+    name: WS01
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: computer_name
+    lane: system
+    event_type: host_identity
+    columns:
+      registry_key: \ControlSet001\Control\ComputerName\ComputerName
+      event_code: computer_name
+      event_type: host_identity
+    attrs:
+      workstation: ws01
+    summary: 컴퓨터 이름 ws01
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

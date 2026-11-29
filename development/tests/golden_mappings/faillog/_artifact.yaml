@@ -1,0 +1,29 @@
+mapping: mappings/faillog/_artifact.yaml
+artifact: faillog
+cases:
+- name: three failures of uid 1000
+  record:
+    kind: failures
+    uid: 1000
+    count: 3
+    tty: ssh:notty
+    time: 1666430400
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: auth
+    event_type: failed_logon_count
+    columns:
+      event_type: failed_logon_count
+    attrs:
+      uid: 1000
+      failed_logons: 3
+      tty: ssh:notty
+    summary: 로그인 실패 uid 1000 3회 마지막 ssh:notty
+    times:
+    - - time
+      - last_seen
+      - 1666430400
+      - epoch
+    issues: []

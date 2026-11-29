@@ -1,0 +1,21 @@
+schema: 1
+source: "Microsoft Learn, 4688(S): A new process has been created"
+match: {artifact: evtx, channel: Security, event_code: ["4688"]}
+lane: process
+event_type: process_start
+evidence: execution
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  target_account: {from: [Event.EventData.TargetDomainName, Event.EventData.TargetUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+  process_path: {from: Event.EventData.NewProcessName}
+  process_name: {from: Event.EventData.NewProcessName, transform: basename}
+  pid: {from: Event.EventData.NewProcessId}
+  command_line: {from: Event.EventData.CommandLine}
+  parent_pid: {from: Event.EventData.ProcessId}
+  parent_name: {from: Event.EventData.ParentProcessName, transform: basename}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  parent_path: {from: Event.EventData.ParentProcessName}
+  integrity_level: {from: Event.EventData.MandatoryLabel}
+summary: "프로세스 생성 {process_name} 부모 {parent_name} 계정 {actor_account}"

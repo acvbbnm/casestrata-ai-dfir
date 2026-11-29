@@ -1,0 +1,15 @@
+# lastlog (core/parsers/linux_more.py): struct lastlog at the place of each user id; the time is
+# seconds since the epoch, UTC. Only the id is in the file: the account's name is in /etc/passwd.
+schema: 1
+source: "lastlog(8), Linux man-pages: /var/log/lastlog holds, for each user id, the time, line and host of the last login (struct lastlog)"
+artifact: lastlog
+lane: auth
+event_type: last_logon
+evidence: logon
+time:
+  - {field: time, kind: last_seen, format: epoch}
+attrs:
+  uid: {from: uid}
+  tty: {from: tty}
+  workstation: {from: remote}
+summary: "마지막 로그온 uid {uid} {tty} 출발 {workstation}"

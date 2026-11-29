@@ -1,0 +1,34 @@
+mapping: mappings/mail/_artifact.yaml
+artifact: mail
+cases:
+- name: a kind of no mapping
+  record:
+    kind: other
+    message_id: <abc@evil.example>
+    subject: Invoice 2022-10
+    sender: Billing <billing@evil.example>
+    to: bob@corp.example
+    date: '2022-10-22T10:11:12+09:00'
+    first_hop_ip: 203.0.113.9
+    last_hop_ip: 10.0.0.25
+    hops: 2
+    attachments: invoice.xlsm
+  expect:
+    host: null
+    channel: ''
+    event_code: other
+    lane: other
+    event_type: null
+    columns:
+      event_code: other
+    attrs:
+      sender: Billing <billing@evil.example>
+      subject: Invoice 2022-10
+    summary: 메일 other Billing <billing@evil.example> Invoice 2022-10
+    times:
+    - - date
+      - event
+      - '2022-10-22T10:11:12+09:00'
+      - auto
+    issues:
+    - no_mapping:other

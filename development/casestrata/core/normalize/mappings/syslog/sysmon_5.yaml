@@ -1,0 +1,16 @@
+schema: 1
+source: 'Sysinternals SysmonForLinux (the event XML written to syslog), as Microsoft Learn, Sysmon Event ID 5: Process terminated'
+match: {artifact: syslog, event_code: ["sysmon_5"]}
+lane: process
+event_type: process_end
+evidence: execution
+time:
+  - {field: Event.System.TimeCreated.SystemTime, kind: event, format: utc}
+fields:
+  process_path: {from: Event.EventData.Image}
+  process_name: {from: Event.EventData.Image, transform: basename}
+  pid: {from: Event.EventData.ProcessId}
+  actor_account: {from: Event.EventData.User, transform: account}
+attrs:
+  process_guid: {from: Event.EventData.ProcessGuid}
+summary: '프로세스 종료 {process_name}'

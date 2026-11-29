@@ -1,0 +1,7 @@
+schema: 1
+source: 'Okta Event Types: system.api_token.create'
+match: {artifact: okta, event_code: ["system.api_token.create"]}
+event_type: cloud_credential_created
+evidence: account
+attack: [T1098.001]
+summary: "Okta API 토큰 생성 수행 {actor_account}"

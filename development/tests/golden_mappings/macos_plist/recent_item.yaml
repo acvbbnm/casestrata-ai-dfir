@@ -1,0 +1,27 @@
+mapping: mappings/macos_plist/recent_item.yaml
+artifact: macos_plist
+cases:
+- name: a recent server
+  record:
+    kind: recent_item
+    list: RecentServers
+    item: smb://10.0.0.7/share
+    domain: com.apple.recentitems
+    user: bob
+  expect:
+    host: null
+    channel: ''
+    event_code: recent_item
+    lane: file
+    event_type: recently_used
+    columns:
+      actor_account: bob
+      event_code: recent_item
+      event_type: recently_used
+    attrs:
+      plist_domain: com.apple.recentitems
+      object_name: smb://10.0.0.7/share
+      list_name: recentservers
+    summary: 최근 항목 recentservers smb://10.0.0.7/share 계정 bob
+    times: []
+    issues: []

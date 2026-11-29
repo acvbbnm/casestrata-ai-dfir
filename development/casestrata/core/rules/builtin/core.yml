@@ -1,0 +1,96 @@
+# CaseStrata builtin rules, written for this project in the Sigma format (no rule copied from a rule
+# set). Each names only fields the field dictionary maps (core/normalize/fields.yaml, sigma aliases).
+title: Security event log cleared
+id: cs-0001-security-log-cleared
+status: stable
+level: high
+author: CaseStrata
+logsource: {product: windows, service: security}
+detection:
+  selection: {EventID: 1102}
+  condition: selection
+---
+title: Encoded PowerShell command line
+id: cs-0002-encoded-powershell
+status: stable
+level: medium
+author: CaseStrata
+logsource: {product: windows, category: process_creation}
+detection:
+  image:
+    Image|endswith: ['\powershell.exe', '\pwsh.exe']
+  encoded:
+    CommandLine|contains: [' -enc ', ' -encodedcommand ', ' -ec ']
+  condition: image and encoded
+---
+title: PsExec service installed
+id: cs-0003-psexec-service
+status: stable
+level: medium
+author: CaseStrata
+logsource: {product: windows, service: system}
+detection:
+  selection:
+    EventID: 7045
+    ServiceName|contains: PSEXESVC
+  condition: selection
+---
+title: Remote desktop logon
+id: cs-0004-rdp-logon
+status: stable
+level: low
+author: CaseStrata
+logsource: {product: windows, service: security}
+detection:
+  selection:
+    EventID: 4624
+    LogonType: 10
+  condition: selection
+---
+title: Credential dumping tool on the command line
+id: cs-0005-credential-dumping
+status: stable
+level: high
+author: CaseStrata
+logsource: {product: windows, category: process_creation}
+detection:
+  mimikatz:
+    CommandLine|contains: ['sekurlsa::', 'lsadump::', 'mimikatz']
+  procdump:
+    CommandLine|contains|all: ['procdump', 'lsass']
+  condition: 1 of them
+---
+title: Failed SSH logon
+id: cs-0006-ssh-logon-failed
+status: stable
+level: low
+author: CaseStrata
+logsource: {product: linux, service: auth}
+detection:
+  selection:
+    event_type: logon
+    outcome: failure
+  condition: selection
+---
+title: Shell started as root through sudo
+id: cs-0007-sudo-root-shell
+status: stable
+level: medium
+author: CaseStrata
+logsource: {product: linux, category: process_creation}
+detection:
+  selection:
+    target_account: root
+    CommandLine|endswith: ['/bin/bash', '/bin/sh', '/bin/zsh']
+  condition: selection
+---
+title: CloudTrail logging stopped
+id: cs-0008-cloudtrail-stopped
+status: stable
+level: high
+author: CaseStrata
+logsource: {product: aws, service: cloudtrail}
+detection:
+  selection:
+    eventName: [StopLogging, DeleteTrail]
+  condition: selection

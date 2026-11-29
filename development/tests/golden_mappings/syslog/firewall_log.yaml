@@ -1,0 +1,51 @@
+mapping: mappings/syslog/firewall_log.yaml
+artifact: syslog
+cases:
+- name: firewall_log
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: kernel
+    pid: null
+    message: '[1234.5] [UFW BLOCK] IN=eth0 OUT= MAC=aa SRC=203.0.113.9 DST=10.0.0.5
+      LEN=60 TOS=0x00 PROTO=TCP SPT=51514 DPT=22 WINDOW=1 SYN URGP=0'
+    log: auth.log
+    event: firewall_log
+    action: block
+    prefix: UFW BLOCK
+    in: eth0
+    out: null
+    src_ip: 203.0.113.9
+    dst_ip: 10.0.0.5
+    protocol: TCP
+    src_port: '51514'
+    dst_port: '22'
+    outcome: failure
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: firewall_log
+    lane: network
+    event_type: network_connect
+    columns:
+      src_ip: 203.0.113.9
+      dst_ip: 10.0.0.5
+      src_port: 51514
+      dst_port: 22
+      outcome: failure
+      event_code: firewall_log
+      event_type: network_connect
+    attrs:
+      program: kernel
+      message: '[1234.5] [UFW BLOCK] IN=eth0 OUT= MAC=aa SRC=203.0.113.9 DST=10.0.0.5
+        LEN=60 TOS=0x00 PROTO=TCP SPT=51514 DPT=22 WINDOW=1 SYN URGP=0'
+      protocol: tcp
+      rule_name: UFW BLOCK
+      interface_name: eth0
+    summary: 방화벽 UFW BLOCK tcp 203.0.113.9:51514 -> 10.0.0.5:22
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

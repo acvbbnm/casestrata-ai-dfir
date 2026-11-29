@@ -1,0 +1,39 @@
+mapping: mappings/linux_config/systemd_unit.yaml
+artifact: linux_config
+cases:
+- name: a service unit
+  record:
+    kind: systemd_unit
+    unit: updater.service
+    file: '[root]/etc/systemd/system/updater.service'
+    description: Updater
+    exec_start: /tmp/.x/payload --daemon
+    user: root
+    type: simple
+    wanted_by: multi-user.target
+    keys:
+      Unit.Description: Updater
+      Service.Type: simple
+      Service.ExecStart: /tmp/.x/payload --daemon
+      Service.User: root
+      Install.WantedBy: multi-user.target
+  expect:
+    host: null
+    channel: ''
+    event_code: systemd_unit
+    lane: system
+    event_type: service_configured
+    columns:
+      command_line: /tmp/.x/payload --daemon
+      actor_account: root
+      event_code: systemd_unit
+      event_type: service_configured
+    attrs:
+      autorun_location: '[root]/etc/systemd/system/updater.service'
+      service_name: updater.service
+      description: Updater
+      service_type: simple
+      wanted_by: multi-user.target
+    summary: 'systemd 유닛 updater.service 계정 root: /tmp/.x/payload --daemon'
+    times: []
+    issues: []

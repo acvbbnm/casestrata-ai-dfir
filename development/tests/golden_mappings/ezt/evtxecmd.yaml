@@ -1,0 +1,42 @@
+mapping: mappings/ezt/evtxecmd.yaml
+artifact: ezt
+cases:
+- name: a logon
+  record:
+    RecordNumber: '1201'
+    EventRecordId: '1201'
+    TimeCreated: '2026-11-21 09:00:01.1234567'
+    EventId: '4624'
+    Level: LevelAlways
+    Provider: Microsoft-Windows-Security-Auditing
+    Channel: Security
+    ProcessId: '700'
+    ThreadId: '800'
+    Computer: WS01.corp.example
+    UserId: ''
+    MapDescription: Successful logon
+    UserName: CORP\alice
+    RemoteHost: 203.0.113.7 (WS99)
+    PayloadData1: LogonType 3
+    ExecutableInfo: ''
+    tool: EvtxECmd
+  expect:
+    host: ws01
+    channel: EvtxECmd
+    event_code: '4624'
+    lane: system
+    event_type: tool_event_log
+    columns:
+      actor_account: corp\alice
+      event_code: '4624'
+      event_type: tool_event_log
+    attrs:
+      message: Successful logon
+      record_id: 1201
+    summary: EvtxECmd 4624 Successful logon
+    times:
+    - - TimeCreated
+      - event
+      - '2026-11-21 09:00:01.1234567'
+      - utc
+    issues: []

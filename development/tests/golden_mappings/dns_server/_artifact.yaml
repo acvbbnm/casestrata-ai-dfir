@@ -1,0 +1,21 @@
+mapping: mappings/dns_server/_artifact.yaml
+artifact: dns_server
+cases:
+- name: a line of another kind
+  record:
+    kind: line
+    text: '10/22/2022 10:11:12 AM 0E3C Note: a line of another kind'
+  expect:
+    host: null
+    channel: ''
+    event_code: line
+    lane: network
+    event_type: null
+    columns:
+      event_code: line
+    attrs:
+      message: '10/22/2022 10:11:12 AM 0E3C Note: a line of another kind'
+    summary: 'DNS 서버 10/22/2022 10:11:12 AM 0E3C Note: a line of another kind'
+    times: []
+    issues:
+    - no_mapping:line

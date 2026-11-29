@@ -1,0 +1,14 @@
+# Configuration files of a Linux host (core/parsers/linux_more.py), told by their place: one record a
+# line (a systemd unit or an at job is one record). Comments, cron variables and sudo Defaults stay
+# untyped.
+schema: 1
+source: "crontab(5), anacrontab(5), at(1), systemd.unit(5), systemd.service(5), ld.so(8) /etc/ld.so.preload, sshd(8) AUTHORIZED_KEYS FILE FORMAT, sudoers(5), passwd(5), group(5), shadow(5), bash(1) INVOCATION"
+artifact: linux_config
+lane: system
+catch_all: true
+untimed: "설정 파일은 줄마다 시각을 적지 않는다. 파일이 바뀐 시각은 bodyfile·$MFT에 있다"
+event_code: {from: kind}
+attrs:
+  message: {from: text}
+  autorun_location: {from: file}
+summary: "{event_code} {autorun_location}: {message}"

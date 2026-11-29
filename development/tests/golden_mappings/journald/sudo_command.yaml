@@ -1,0 +1,39 @@
+mapping: mappings/journald/sudo_command.yaml
+artifact: journald
+cases:
+- name: sudo
+  record:
+    __REALTIME_TIMESTAMP: '1795251660000000'
+    _HOSTNAME: web-01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: sudo
+    _PID: '3000'
+    MESSAGE: '   bob : TTY=pts/1 ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/id'
+    cs_event: sudo_command
+    cs_user: bob
+    cs_run_as: root
+    cs_command: /usr/bin/id
+    cs_cwd: /tmp
+  expect:
+    host: web-01
+    channel: syslog
+    event_code: sudo_command
+    lane: process
+    event_type: privileged_command
+    columns:
+      pid: 3000
+      actor_account: bob
+      target_account: root
+      command_line: /usr/bin/id
+      event_code: sudo_command
+      event_type: privileged_command
+    attrs:
+      program: sudo
+      message: 'bob : TTY=pts/1 ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/id'
+    summary: sudo bob -> root /usr/bin/id
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1795251660000000'
+      - epoch_us
+    issues: []

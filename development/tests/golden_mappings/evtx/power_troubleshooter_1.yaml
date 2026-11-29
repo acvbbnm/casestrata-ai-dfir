@@ -1,0 +1,42 @@
+mapping: mappings/evtx/power_troubleshooter_1.yaml
+artifact: evtx
+cases:
+- name: event 1 from Power-Troubleshooter, a wake from sleep
+  record:
+    Event:
+      System:
+        Channel: System
+        EventID: '1'
+        Computer: WS01.corp.local
+        Provider:
+          Name: Microsoft-Windows-Power-Troubleshooter
+          Guid: '{00000000-0000-0000-0000-000000000000}'
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:00.000000Z'
+        EventRecordID: 7
+      EventData:
+        SleepTime: '2026-11-21T01:00:00.0000000Z'
+        WakeTime: '2026-11-21T08:59:00.0000000Z'
+        WakeSourceText: Unknown
+  expect:
+    host: ws01
+    channel: System
+    event_code: '1'
+    lane: system
+    event_type: system_woke
+    columns:
+      event_code: '1'
+      event_type: system_woke
+    attrs:
+      record_id: 7
+      provider: Microsoft-Windows-Power-Troubleshooter
+      sleep_time: '2026-11-21T01:00:00.0000000Z'
+      wake_time: '2026-11-21T08:59:00.0000000Z'
+      reason: Unknown
+    summary: 절전 해제 잠든 시각 2026-11-21T01:00:00.0000000Z 깬 시각 2026-11-21T08:59:00.0000000Z 원인 Unknown
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:00.000000Z'
+      - utc
+    issues: []

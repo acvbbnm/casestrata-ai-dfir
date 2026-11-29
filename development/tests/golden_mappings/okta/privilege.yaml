@@ -1,0 +1,47 @@
+mapping: mappings/okta/privilege.yaml
+artifact: okta
+cases:
+- name: user.account.privilege.grant
+  record:
+    uuid: u1
+    published: '2022-10-22T10:11:12.345Z'
+    eventType: user.account.privilege.grant
+    actor:
+      alternateId: bob@corp.example
+    client:
+      ipAddress: 203.0.113.9
+    outcome:
+      result: SUCCESS
+    displayMessage: user.account.privilege.grant
+    target:
+    - alternateId: alice@corp.example
+      type: User
+    cs_user: bob@corp.example
+    cs_ip: 203.0.113.9
+    cs_user_agent: null
+    cs_outcome: success
+    cs_reason: null
+    cs_target: alice@corp.example
+    cs_target_type: User
+  expect:
+    host: null
+    channel: ''
+    event_code: user.account.privilege.grant
+    lane: auth
+    event_type: iam_policy_changed
+    columns:
+      actor_account: bob@corp.example
+      src_ip: 203.0.113.9
+      outcome: success
+      target_account: alice@corp.example
+      event_code: user.account.privilege.grant
+      event_type: iam_policy_changed
+    attrs:
+      message: user.account.privilege.grant
+    summary: Okta 관리자 권한 alice@corp.example 수행 bob@corp.example
+    times:
+    - - published
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

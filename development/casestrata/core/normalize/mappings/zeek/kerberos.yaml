@@ -1,0 +1,15 @@
+schema: 1
+source: 'Zeek documentation, kerberos.log (request_type, client, service, success, error_msg, cipher)'
+match: {artifact: zeek, event_code: ["kerberos"]}
+lane: auth
+event_type: kerberos_ticket
+evidence: logon
+fields:
+  target_account: {from: client}
+  outcome: {from: success, map: {"true": success, "false": failure, t: success, f: failure}}
+attrs:
+  service_name: {from: service}
+  operation_type: {from: request_type}
+  failure_reason: {from: error_msg}
+  auth_package: {from: cipher}
+summary: "Kerberos {operation_type} {target_account} -> {service_name} 결과 {outcome}"

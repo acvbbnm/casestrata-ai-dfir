@@ -1,0 +1,41 @@
+mapping: mappings/suricata/fileinfo.yaml
+artifact: suricata
+cases:
+- name: fileinfo
+  record:
+    timestamp: 2022-10-22T10:11:12.000000+0000
+    event_type: fileinfo
+    src_ip: 10.0.0.5
+    src_port: 51514
+    dest_ip: 10.0.0.7
+    dest_port: 88
+    proto: TCP
+    fileinfo:
+      filename: /x.exe
+      sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      size: 10
+  expect:
+    host: null
+    channel: fileinfo
+    event_code: fileinfo
+    lane: network
+    event_type: file_transfer
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 88
+      file_hash: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      event_code: fileinfo
+      event_type: file_transfer
+    attrs:
+      protocol: tcp
+      object_name: /x.exe
+      file_size: 10
+    summary: 파일 전송 /x.exe 10 10.0.0.5 -> 10.0.0.7
+    times:
+    - - timestamp
+      - event
+      - 2022-10-22T10:11:12.000000+0000
+      - auto
+    issues: []

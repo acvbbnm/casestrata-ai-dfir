@@ -1,0 +1,61 @@
+mapping: mappings/evtx/application_1001.yaml
+artifact: evtx
+cases:
+- name: event 1001, an APPCRASH report
+  record:
+    Event:
+      System:
+        Channel: Application
+        EventID: '1001'
+        Computer: WS01.corp.local
+        Provider:
+          Name: Windows Error Reporting
+          Guid: '{00000000-0000-0000-0000-000000000000}'
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:00.000000Z'
+        EventRecordID: 7
+      EventData:
+        Data_0: '1234567890'
+        Data_1: '4'
+        Data_2: APPCRASH
+        Data_3: Not available
+        Data_4: '0'
+        Data_5: evil.exe
+        Data_6: 1.0.0.0
+        Data_7: 65f0a1b2
+        Data_8: ntdll.dll
+        Data_9: ''
+        Data_10: ''
+        Data_11: ''
+        Data_12: ''
+        Data_13: ''
+        Data_14: ''
+        Data_15: ''
+        Data_16: C:\ProgramData\Microsoft\Windows\WER\ReportArchive\AppCrash_evil.exe
+        Data_17: ''
+        Data_18: ''
+        Data_19: 8f4e2c1a-0000-4000-8000-000000000001
+  expect:
+    host: ws01
+    channel: Application
+    event_code: '1001'
+    lane: system
+    event_type: error_report
+    columns:
+      process_name: evil.exe
+      file_path: C:\ProgramData\Microsoft\Windows\WER\ReportArchive\AppCrash_evil.exe
+      event_code: '1001'
+      event_type: error_report
+    attrs:
+      record_id: 7
+      provider: Windows Error Reporting
+      report_name: appcrash
+      module_name: ntdll.dll
+      report_id: 8f4e2c1a-0000-4000-8000-000000000001
+    summary: 오류 보고 appcrash P1 evil.exe P4 ntdll.dll
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:00.000000Z'
+      - utc
+    issues: []

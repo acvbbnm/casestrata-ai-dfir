@@ -1,0 +1,7 @@
+schema: 1
+source: "Microsoft Learn, Azure Activity log event schema (eventTimestamp or time, operationName, caller, callerIpAddress, status or resultType, resourceId, category, subscriptionId); Microsoft.Insights/diagnosticSettings write and delete"
+match: {artifact: azure, event_code: ["microsoft.insights/diagnosticsettings/delete", "microsoft.insights/diagnosticsettings/write"]}
+lane: system
+event_type: audit_policy_changed
+evidence: log_integrity
+summary: "Azure 진단 설정 {cloud_action} 계정 {actor_account}"

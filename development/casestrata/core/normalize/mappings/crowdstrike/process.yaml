@@ -1,0 +1,17 @@
+schema: 1
+source: 'Falcon Events Data Dictionary: ProcessRollup2, SyntheticProcessRollup2'
+match: {artifact: crowdstrike, event_code: ["ProcessRollup2", "SyntheticProcessRollup2"]}
+lane: process
+event_type: process_start
+evidence: execution
+fields:
+  process_path: {from: ImageFileName}
+  process_name: {from: ImageFileName, transform: basename}
+  command_line: {from: CommandLine}
+  pid: {from: RawProcessId}
+  file_hash: {from: SHA256HashData}
+  actor_account: {from: UserName}
+attrs:
+  actor_sid: {from: UserSid}
+  md5: {from: MD5HashData}
+summary: "프로세스 생성(Falcon) {process_name} {command_line}"

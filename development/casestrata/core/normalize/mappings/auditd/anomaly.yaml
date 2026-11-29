@@ -1,0 +1,12 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: ANOM_* (anomalies the kernel or audit tools report)'
+match: {artifact: auditd, event_code: ["ANOM_ABEND", "ANOM_PROMISCUOUS", "ANOM_LINK", "ANOM_CREAT", "ANOM_ACCESS_FS", "ANOM_EXEC", "ANOM_MK_EXEC", "ANOM_ADD_ACCT", "ANOM_DEL_ACCT", "ANOM_MOD_ACCT", "ANOM_ROOT_TRANS", "ANOM_LOGIN_FAILURES", "ANOM_LOGIN_TIME", "ANOM_LOGIN_SESSIONS", "ANOM_LOGIN_ACCT", "ANOM_LOGIN_LOCATION", "ANOM_MAX_DAC", "ANOM_MAX_MAC", "ANOM_AMTU_FAIL", "ANOM_RBAC_FAIL", "ANOM_RBAC_INTEGRITY_FAIL", "ANOM_CRYPTO_FAIL", "ANOM_LOGIN_SERVICE", "ANOM_EVM_FAILURE"]}
+event_type: anomaly_reported
+evidence: detection
+fields:
+  process_path: {from: exe}
+  pid: {from: data.pid}
+attrs:
+  reason: {from: data.reason}
+  message: {from: data.sig}
+summary: "감사 이상 {event_code} {process_path}"

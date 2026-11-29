@@ -1,0 +1,19 @@
+# Windows Timeline (core/parsers/browsers.py): an activity per row of ActivitiesCache.db. Times are
+# seconds since 1970, UTC.
+schema: 1
+source: 'Public descriptions of the Windows Timeline ActivitiesCache.db Activity table (AppId JSON, ActivityType, StartTime, EndTime, LastModifiedTime as Unix seconds, Payload JSON)'
+artifact: timeline
+lane: process
+event_type: user_activity
+evidence: access
+time:
+  - {field: start, kind: event, format: epoch}
+  - {field: end, kind: other, format: epoch}
+fields:
+  actor_account: {from: user, transform: account}
+  process_path: {from: application}
+attrs:
+  comment: {from: display}
+  description: {from: description}
+  reason_code: {from: activity_type, transform: str}
+summary: "Timeline 활동 {process_path} {comment}"

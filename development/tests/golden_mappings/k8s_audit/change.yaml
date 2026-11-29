@@ -1,0 +1,41 @@
+mapping: mappings/k8s_audit/change.yaml
+artifact: k8s_audit
+cases:
+- name: a secret created
+  record:
+    kind: change
+    audit_id: a1
+    stage: ResponseComplete
+    verb: create
+    user: system:serviceaccount:prod:default
+    source_ip: 203.0.113.9
+    resource: secrets
+    namespace: prod
+    name: web-7d4
+    code: 201
+    received: '2022-10-22T10:11:12.000000Z'
+  expect:
+    host: null
+    channel: ''
+    event_code: change
+    lane: cloud
+    event_type: cluster_api_call
+    columns:
+      actor_account: system:serviceaccount:prod:default
+      src_ip: 203.0.113.9
+      event_code: change
+      event_type: cluster_api_call
+    attrs:
+      cloud_action: create
+      object_type: secrets
+      k8s_namespace: prod
+      object_name: web-7d4
+      status: '201'
+    summary: Kubernetes 변경 create secrets prod/web-7d4 system:serviceaccount:prod:default
+      출발 203.0.113.9 결과 201
+    times:
+    - - received
+      - event
+      - '2022-10-22T10:11:12.000000Z'
+      - auto
+    issues: []

@@ -1,0 +1,49 @@
+mapping: mappings/auditd/del_user.yaml
+artifact: auditd
+cases:
+- name: userdel
+  record:
+    node: null
+    type: DEL_USER
+    code: DEL_USER
+    ts: '1795251730.000'
+    serial: 481
+    event: 1795251730.000:481
+    data:
+      pid: '3002'
+      uid: '0'
+      auid: '1000'
+      ses: '3'
+      op: delete-user
+      acct: backdoor
+      exe: /usr/sbin/userdel
+      hostname: web-01
+      addr: '?'
+      terminal: pts/0
+      res: success
+    command: null
+    exe: /usr/sbin/userdel
+    account: backdoor
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: DEL_USER
+    lane: auth
+    event_type: account_deleted
+    columns:
+      target_account: backdoor
+      outcome: success
+      event_code: DEL_USER
+      event_type: account_deleted
+    attrs:
+      audit_event: 1795251730.000:481
+    summary: 계정 삭제 backdoor
+    times:
+    - - ts
+      - event
+      - '1795251730.000'
+      - epoch
+    issues: []

@@ -1,0 +1,9 @@
+schema: 1
+source: 'Google Workspace Admin SDK Reports API activities: CHANGE_PASSWORD, 2sv_disable, password_edit'
+match: {artifact: gworkspace, event_code: ["CHANGE_PASSWORD", "2sv_disable", "password_edit", "recovery_email_edit", "recovery_phone_edit"]}
+lane: auth
+event_type: account_changed
+evidence: account
+fields:
+  target_account: {from: [cs_param_USER_EMAIL, cs_user]}
+summary: "Workspace 계정 변경 {cloud_action} {target_account} 수행 {actor_account}"

@@ -1,0 +1,10 @@
+schema: 1
+source: 'SentinelOne Deep Visibility event types: Scheduled Task Register'
+match: {artifact: sentinelone, event_code: ["Scheduled Task Register"]}
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.005]
+attrs:
+  task_name: {from: task.name}
+summary: "예약 작업(S1) {task_name}"

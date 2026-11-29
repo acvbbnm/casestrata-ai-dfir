@@ -1,0 +1,61 @@
+mapping: mappings/syslog/_artifact.yaml
+artifact: syslog
+cases:
+- name: 'a cron line: the file''s own mapping'
+  record:
+    ts: Nov 21 09:00:01
+    host: web-01
+    program: CRON
+    pid: 2201
+    message: (root) CMD (run-parts /etc/cron.hourly)
+    log: syslog
+    event: cron
+  expect:
+    host: web-01
+    channel: syslog
+    event_code: cron
+    lane: system
+    event_type: null
+    columns:
+      pid: 2201
+      event_code: cron
+    attrs:
+      program: cron
+      message: (root) CMD (run-parts /etc/cron.hourly)
+    summary: cron (root) CMD (run-parts /etc/cron.hourly)
+    times:
+    - - ts
+      - event
+      - Nov 21 09:00:01
+      - auto
+    issues:
+    - no_mapping:cron
+- name: an ISO time with its offset
+  record:
+    ts: '2026-11-21T09:00:01.123456+09:00'
+    host: web-01
+    program: systemd
+    pid: 1
+    message: Started Session 4 of user alice.
+    log: messages
+    event: systemd
+  expect:
+    host: web-01
+    channel: messages
+    event_code: systemd
+    lane: system
+    event_type: null
+    columns:
+      pid: 1
+      event_code: systemd
+    attrs:
+      program: systemd
+      message: Started Session 4 of user alice.
+    summary: systemd Started Session 4 of user alice.
+    times:
+    - - ts
+      - event
+      - '2026-11-21T09:00:01.123456+09:00'
+      - auto
+    issues:
+    - no_mapping:systemd

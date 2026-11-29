@@ -1,0 +1,12 @@
+schema: 1
+source: 'UAC (tclahr/uac) live_response collectors: dpkg -l (state, name, version, architecture, description), rpm -qa (name-version-release.arch)'
+match: {artifact: uac_live, event_code: ["package"]}
+event_type: package_listed
+evidence: collection_state
+attrs:
+  package: {from: package}
+  package_version: {from: version}
+  package_arch: {from: arch}
+  status: {from: state}
+  description: {from: description}
+summary: "수집 때 설치된 패키지 {package} {package_version} {status}"

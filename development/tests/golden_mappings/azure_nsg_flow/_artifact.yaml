@@ -1,0 +1,50 @@
+mapping: mappings/azure_nsg_flow/_artifact.yaml
+artifact: azure_nsg_flow
+cases:
+- name: a denied flow
+  record:
+    resource: /NSG
+    time: '2022-10-22T10:11:12Z'
+    mac: 000D3AF87856
+    rule: DefaultRule_DenyAllInBound
+    ts: '1666433472'
+    src: 203.0.113.9
+    dst: 10.0.0.4
+    sport: '51514'
+    dport: '3389'
+    proto: T
+    direction: I
+    decision: D
+    state: B
+    kind: flow
+    tuple: 1666433472,203.0.113.9,10.0.0.4,51514,3389,T,I,D,B,,,,
+    protocol: tcp
+    outcome: failure
+    inbound: 'true'
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: network
+    event_type: network_flow
+    columns:
+      src_ip: 203.0.113.9
+      dst_ip: 10.0.0.4
+      src_port: 51514
+      dst_port: 3389
+      outcome: failure
+      event_type: network_flow
+    attrs:
+      protocol: tcp
+      rule_name: DefaultRule_DenyAllInBound
+      initiated: 'true'
+      mac_address: 000d3af87856
+      object_name: /NSG
+      conn_state: b
+    summary: NSG 흐름 tcp 203.0.113.9:51514 -> 10.0.0.4:3389 failure 규칙 DefaultRule_DenyAllInBound
+    times:
+    - - ts
+      - event
+      - '1666433472'
+      - epoch
+    issues: []

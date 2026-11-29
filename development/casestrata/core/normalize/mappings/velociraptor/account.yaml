@@ -1,0 +1,14 @@
+schema: 1
+source: "Velociraptor artifact reference: Windows.System.Pslist, Windows.Network.Netstat, Windows.System.Services, Windows.Sys.Users, Windows.System.TaskScheduler, Windows.Sys.StartupItems and their Linux and macOS kin (row columns as the artifacts define them)"
+match: {artifact: velociraptor, event_code: ["account"]}
+lane: auth
+event_type: local_account
+evidence: account
+time:
+  - {field: cs_last_login, kind: last_seen, format: auto}
+fields:
+  target_account: {from: cs_user, transform: account}
+attrs:
+  home_dir: {from: cs_home}
+  description: {from: cs_description}
+summary: "로컬 계정(Velociraptor) {target_account} {home_dir}"

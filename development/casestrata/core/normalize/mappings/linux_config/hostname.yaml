@@ -1,0 +1,9 @@
+schema: 1
+source: 'hostname(5): /etc/hostname holds the host name'
+match: {artifact: linux_config, event_code: ["hostname"]}
+lane: system
+event_type: host_identity
+evidence: configuration
+attrs:
+  workstation: {from: name}
+summary: "호스트 이름 {workstation}"

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-label="AI 없이 쓰는 흐름">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="80.0" y="24.0" width="400" height="30" rx="15.0" fill="#14181f" stroke="#14181f"/>
+<text x="280.0" y="43.0" class="tw" text-anchor="middle">시작: 분석가 혼자 수사한다</text>
+<rect x="80.0" y="82.0" width="400.0" height="30.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="280.0" y="101.0" class="s" text-anchor="middle">casestrata init (사건 폴더, 승인 암호구 12자 이상)</text>
+<rect x="80.0" y="140.0" width="400.0" height="30.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="280.0" y="159.0" class="s" text-anchor="middle">casestrata root add (경로·라벨, 암호구 서명)</text>
+<rect x="80.0" y="198.0" width="400.0" height="30.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="280.0" y="217.0" class="s" text-anchor="middle">casestrata engine / ingest (적재)</text>
+<rect x="80.0" y="256.0" width="400.0" height="30.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="280.0" y="275.0" class="s" text-anchor="middle">casestrata viewer → 잠금 해제(POP-01)</text>
+<rect x="80.0" y="314.0" width="400.0" height="30.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="280.0" y="333.0" class="s" text-anchor="middle">타임라인·검색·파일시스템에서 이벤트를 찾는다</text>
+<rect x="80.0" y="372.0" width="400.0" height="30.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="280.0" y="391.0" class="s" text-anchor="middle">지도에 사실로 올리기(POP-09): 사람이 만든 점은 바로 채택</text>
+<rect x="80.0" y="430.0" width="400.0" height="30.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="280.0" y="449.0" class="s" text-anchor="middle">수사 보드에서 킬체인 단계·연결 작성 → 보고서 봉인</text>
+<rect x="80.0" y="488.0" width="400" height="30" rx="15.0" fill="#14181f" stroke="#14181f"/>
+<text x="280.0" y="507.0" class="tw" text-anchor="middle">종료</text>
+<path d="M280.0 54.0 L280.0 82.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M280.0 112.0 L280.0 140.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M280.0 170.0 L280.0 198.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M280.0 228.0 L280.0 256.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M280.0 286.0 L280.0 314.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M280.0 344.0 L280.0 372.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M280.0 402.0 L280.0 430.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M280.0 460.0 L280.0 488.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<path d="M690 240.0 L800.0 271 L690 302.0 L580.0 271 Z" fill="#e8eefc" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="690.0" y="267.7" class="l" text-anchor="middle">암호구가</text>
+<text x="690.0" y="281.3" class="l" text-anchor="middle">틀렸나?</text>
+<path d="M480.0 271.0 L580.0 271.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="590.0" y="316.0" width="200.0" height="64.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="600.0" y="334.0" class="t" text-anchor="start">5번 틀리면 잠금</text>
+<text x="600.0" y="348.4" class="s" text-anchor="start">E_UNLOCK_LOCKED</text>
+<text x="600.0" y="362.8" class="s" text-anchor="start">기다리는 시간이 두 배로</text>
+<path d="M690.0 302.0 L690.0 316.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="704.0" y="302.0" width="18.9" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="713.4" y="312.5" class="l" text-anchor="middle">예</text>
+<rect x="590.0" y="134.0" width="340.0" height="60.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="600.0" y="152.0" class="ta" text-anchor="start">AI 없이도 되는 것</text>
+<text x="600.0" y="166.4" class="s" text-anchor="start">적재, 검색, 원문 확인, 채택, 봉인, 반출</text>
+<text x="600.0" y="180.8" class="s" text-anchor="start">AI가 하던 탐색 기록·교차 검토 의견만 없다</text>
+</svg>

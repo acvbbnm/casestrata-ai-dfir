@@ -1,0 +1,11 @@
+schema: 1
+source: 'vim :help viminfo-file-marks (> file lines and their last-use time); less(1) .mark'
+match: {artifact: editor_history, event_code: ["file"]}
+lane: file
+event_type: recently_used
+evidence: access
+time:
+  - {field: ts, kind: last_seen, format: epoch}
+fields:
+  file_path: {from: path}
+summary: "{program}로 연 파일 {file_path} 계정 {actor_account}"

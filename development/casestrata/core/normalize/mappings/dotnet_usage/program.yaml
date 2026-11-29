@@ -1,0 +1,9 @@
+schema: 1
+source: 'Public description of CLR UsageLogs: the file is named after the program'
+match: {artifact: dotnet_usage, event_code: ["program"]}
+event_type: process_executed
+evidence: execution
+fields:
+  process_name: {from: program}
+  actor_account: {from: user, transform: account}
+summary: ".NET 프로그램 실행 {process_name} 계정 {actor_account}"

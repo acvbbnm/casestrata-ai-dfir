@@ -1,0 +1,18 @@
+# A journal entry as journalctl -o json writes it (core/parsers/linux.py). __REALTIME_TIMESTAMP is
+# microseconds since the epoch, UTC by its format.
+schema: 1
+source: "systemd.journal-fields(7) (__REALTIME_TIMESTAMP, _HOSTNAME, _TRANSPORT, SYSLOG_IDENTIFIER, _PID, MESSAGE); journalctl(1) -o json"
+artifact: journald
+lane: system
+catch_all: true
+host: {from: _HOSTNAME}
+channel: {from: _TRANSPORT}
+event_code: {from: cs_event}
+time:
+  - {field: __REALTIME_TIMESTAMP, kind: event, format: epoch_us}
+fields:
+  pid: {from: _PID}
+attrs:
+  program: {from: [SYSLOG_IDENTIFIER, _COMM]}
+  message: {from: MESSAGE}
+summary: "{program} {message}"

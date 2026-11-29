@@ -1,0 +1,18 @@
+schema: 1
+source: "Microsoft Learn, 4657(S): A registry value was modified"
+match: {artifact: evtx, channel: 'Security', event_code: ['4657']}
+lane: registry
+event_type: registry_set
+evidence: change
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+  process_path: {from: Event.EventData.ProcessName, empty: ["-"]}
+  process_name: {from: Event.EventData.ProcessName, transform: basename, empty: ["-"]}
+  registry_key: {from: Event.EventData.ObjectName}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  registry_value: {from: Event.EventData.ObjectValueName}
+  operation_type: {from: Event.EventData.OperationType}
+  message: {from: Event.EventData.NewValue}
+summary: "레지스트리 값 변경 {registry_key} {registry_value} 계정 {actor_account}"

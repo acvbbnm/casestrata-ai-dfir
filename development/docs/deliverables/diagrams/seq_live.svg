@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" role="img" aria-label="AI 수사가 지도에 뜨는 과정">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="28.0" y="14.0" width="137.3" height="32.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="96.7" y="34.0" class="t" text-anchor="middle">AI 에이전트</text>
+<path d="M96.7 46.0 L96.7 456.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<rect x="181.3" y="14.0" width="137.3" height="32.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="250.0" y="34.0" class="t" text-anchor="middle">MCP 서버</text>
+<path d="M250.0 46.0 L250.0 456.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<rect x="334.7" y="14.0" width="137.3" height="32.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="403.3" y="34.0" class="t" text-anchor="middle">분석 DB</text>
+<path d="M403.3 46.0 L403.3 456.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<rect x="488.0" y="14.0" width="137.3" height="32.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="556.7" y="34.0" class="t" text-anchor="middle">뷰어 서버</text>
+<path d="M556.7 46.0 L556.7 456.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<rect x="641.3" y="14.0" width="137.3" height="32.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="710.0" y="34.0" class="t" text-anchor="middle">뷰어(화면)</text>
+<path d="M710.0 46.0 L710.0 456.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<rect x="794.7" y="14.0" width="137.3" height="32.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="863.3" y="34.0" class="ta" text-anchor="middle">분석가</text>
+<path d="M863.3 46.0 L863.3 456.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<path d="M96.7 70.0 L250.0 70.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="43.8" y="54.0" width="259.1" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="173.3" y="64.5" class="l" text-anchor="middle">도구 호출 + from(출발 단서) + because(이유)</text>
+<path d="M250.0 104.0 L290.0 104.0 L290.0 118.0 L252.0 118.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="296.0" y="98.0" width="166.1" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="379.1" y="108.5" class="l" text-anchor="middle">도구 실행(증거 DB 읽기 전용)</text>
+<path d="M250.0 144.0 L403.3 144.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="228.1" y="128.0" width="197.1" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="326.7" y="138.5" class="l" text-anchor="middle">tool_runs + explore_steps 한 행</text>
+<path d="M250.0 178.0 L96.7 178.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="60.1" y="162.0" width="226.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="173.3" y="172.5" class="l" text-anchor="middle">결과(바이트 예산, untrusted_evidence)</text>
+<path d="M710.0 212.0 L556.7 212.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="557.3" y="196.0" width="152.2" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="633.3" y="206.5" class="l" text-anchor="middle">2초마다 GET /api/changes</text>
+<path d="M556.7 246.0 L403.3 246.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="437.2" y="230.0" width="85.5" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="480.0" y="240.5" class="l" text-anchor="middle">변경 토큰 계산</text>
+<path d="M556.7 280.0 L710.0 280.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="599.1" y="264.0" width="68.5" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="633.3" y="274.5" class="l" text-anchor="middle">토큰이 바뀜</text>
+<path d="M710.0 314.0 L556.7 314.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="592.1" y="298.0" width="82.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="633.3" y="308.5" class="l" text-anchor="middle">GET /api/map</text>
+<path d="M710.0 348.0 L863.3 348.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="732.3" y="332.0" width="108.8" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="786.7" y="342.5" class="l" text-anchor="middle">새 점·선·킬체인 띠</text>
+<path d="M96.7 382.0 L250.0 382.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="94.9" y="366.0" width="156.8" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="173.3" y="376.5" class="l" text-anchor="middle">focus_suggest(highlight)</text>
+<path d="M250.0 416.0 L403.3 416.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="265.3" y="400.0" width="122.7" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="326.7" y="410.5" class="l" text-anchor="middle">focus_state의 AI 칸</text>
+</svg>

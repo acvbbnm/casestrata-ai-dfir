@@ -1,0 +1,37 @@
+mapping: mappings/syslog/session_opened.yaml
+artifact: syslog
+cases:
+- name: session_opened
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: sshd
+    pid: 4242
+    message: 'pam_unix(sshd:session): session opened for user bob(uid=1000) by (uid=0)'
+    log: auth.log
+    event: session_opened
+    user: bob
+    service: sshd
+    by: null
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: session_opened
+    lane: auth
+    event_type: session_started
+    columns:
+      pid: 4242
+      target_account: bob
+      event_code: session_opened
+      event_type: session_started
+    attrs:
+      program: sshd
+      message: 'pam_unix(sshd:session): session opened for user bob(uid=1000) by (uid=0)'
+      service_name: sshd
+    summary: 세션 시작 bob (sshd) 연 사람 -
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

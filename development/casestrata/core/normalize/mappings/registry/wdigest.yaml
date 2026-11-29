@@ -1,0 +1,10 @@
+schema: 1
+source: 'Microsoft Learn: Control\SecurityProviders\WDigest UseLogonCredential (1 keeps clear-text credentials in memory)'
+match: {artifact: registry, event_code: ["wdigest"]}
+lane: auth
+event_type: credential_setting
+evidence: configuration
+attack: [T1112]
+attrs:
+  enabled: {from: use_logon_credential}
+summary: "WDigest UseLogonCredential {enabled}"

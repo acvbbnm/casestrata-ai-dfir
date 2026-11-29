@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 742 311" role="img" aria-label="증거 DB: 호스트와 커버리지">
+<style>
+  .t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11.5px; font-weight: 600; fill: #14181f; }
+  .c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; fill: #334155; }
+  .k { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; font-weight: 700; fill: #14181f; }
+  .y { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #526074; }
+  .f { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #1d4ed8; }
+  .n { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.4px; fill: #526074; }
+  .h { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #14181f; }
+  .a { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #1d4ed8; }
+  .r { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #8b1d1d; }
+</style>
+<path d="M260 63 H254 V48 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="48" r="2.1" fill="#526074"/>
+<path d="M260 158 H254 V48 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="48" r="2.1" fill="#526074"/>
+<path d="M506 48 H500 V143 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="143" r="2.1" fill="#526074"/>
+<path d="M506 203 H500 V143 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="143" r="2.1" fill="#526074"/>
+<rect x="14" y="14" width="222" height="122" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M14 38 H236" stroke="#e2e7ef"/>
+<text x="24" y="30" class="t">hosts</text>
+<text x="24" y="51" class="y">PK</text>
+<text x="44" y="51" class="k">host_id</text>
+<text x="228" y="51" text-anchor="end" class="y">integer</text>
+<text x="44" y="66" class="c">name</text>
+<text x="228" y="66" text-anchor="end" class="y">text</text>
+<text x="44" y="81" class="c">fqdn</text>
+<text x="228" y="81" text-anchor="end" class="y">text</text>
+<text x="44" y="96" class="c">tz_name</text>
+<text x="228" y="96" text-anchor="end" class="y">text</text>
+<text x="44" y="111" class="c">tz_basis</text>
+<text x="228" y="111" text-anchor="end" class="y">text</text>
+<text x="44" y="126" class="c">tz_evidence</text>
+<text x="228" y="126" text-anchor="end" class="y">text</text>
+<rect x="260" y="14" width="222" height="77" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M260 38 H482" stroke="#e2e7ef"/>
+<text x="270" y="30" class="t">host_aliases</text>
+<text x="270" y="51" class="y">PK</text>
+<text x="290" y="51" class="k">alias</text>
+<text x="474" y="51" text-anchor="end" class="y">text</text>
+<text x="270" y="66" class="y">FK</text>
+<text x="290" y="66" class="c">host_id</text>
+<text x="474" y="66" text-anchor="end" class="f">-&gt; hosts</text>
+<text x="290" y="81" class="c">basis</text>
+<text x="474" y="81" text-anchor="end" class="y">text</text>
+<rect x="260" y="109" width="222" height="167" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M260 133 H482" stroke="#e2e7ef"/>
+<text x="270" y="125" class="t">log_units</text>
+<text x="270" y="146" class="y">PK</text>
+<text x="290" y="146" class="k">unit_id</text>
+<text x="474" y="146" text-anchor="end" class="y">integer</text>
+<text x="270" y="161" class="y">FK</text>
+<text x="290" y="161" class="c">host_id</text>
+<text x="474" y="161" text-anchor="end" class="f">-&gt; hosts</text>
+<text x="290" y="176" class="c">artifact</text>
+<text x="474" y="176" text-anchor="end" class="y">text</text>
+<text x="290" y="191" class="c">channel</text>
+<text x="474" y="191" text-anchor="end" class="y">text</text>
+<text x="290" y="206" class="c">scope</text>
+<text x="474" y="206" text-anchor="end" class="y">text</text>
+<text x="290" y="221" class="c">first_us</text>
+<text x="474" y="221" text-anchor="end" class="y">integer</text>
+<text x="290" y="236" class="c">last_us</text>
+<text x="474" y="236" text-anchor="end" class="y">integer</text>
+<text x="290" y="251" class="c">event_count</text>
+<text x="474" y="251" text-anchor="end" class="y">integer</text>
+<text x="290" y="266" class="c">coverage_basis</text>
+<text x="474" y="266" text-anchor="end" class="y">text</text>
+<rect x="506" y="14" width="222" height="122" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 38 H728" stroke="#e2e7ef"/>
+<text x="516" y="30" class="t">unit_streams</text>
+<text x="516" y="51" class="y">PK</text>
+<text x="536" y="51" class="k">unit_id</text>
+<text x="720" y="51" text-anchor="end" class="f">-&gt; log_units</text>
+<text x="516" y="66" class="y">PK</text>
+<text x="536" y="66" class="k">stream_id</text>
+<text x="720" y="66" text-anchor="end" class="f">-&gt; streams</text>
+<text x="516" y="81" class="y">FK</text>
+<text x="536" y="81" class="c">manifest_id</text>
+<text x="720" y="81" text-anchor="end" class="f">-&gt; source_manifests</text>
+<text x="536" y="96" class="c">first_us</text>
+<text x="720" y="96" text-anchor="end" class="y">integer</text>
+<text x="536" y="111" class="c">last_us</text>
+<text x="720" y="111" text-anchor="end" class="y">integer</text>
+<text x="536" y="126" class="c">records</text>
+<text x="720" y="126" text-anchor="end" class="y">integer</text>
+<rect x="506" y="154" width="222" height="137" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 178 H728" stroke="#e2e7ef"/>
+<text x="516" y="170" class="t">unit_gaps</text>
+<text x="516" y="191" class="y">PK</text>
+<text x="536" y="191" class="k">gap_id</text>
+<text x="720" y="191" text-anchor="end" class="y">integer</text>
+<text x="516" y="206" class="y">FK</text>
+<text x="536" y="206" class="c">unit_id</text>
+<text x="720" y="206" text-anchor="end" class="f">-&gt; log_units</text>
+<text x="516" y="221" class="y">FK</text>
+<text x="536" y="221" class="c">evidence_event_id</text>
+<text x="720" y="221" text-anchor="end" class="f">-&gt; events</text>
+<text x="536" y="236" class="c">start_us</text>
+<text x="720" y="236" text-anchor="end" class="y">integer</text>
+<text x="536" y="251" class="c">end_us</text>
+<text x="720" y="251" text-anchor="end" class="y">integer</text>
+<text x="536" y="266" class="c">kind</text>
+<text x="720" y="266" text-anchor="end" class="y">text</text>
+<text x="536" y="281" class="c">detail</text>
+<text x="720" y="281" text-anchor="end" class="y">text</text>
+</svg>

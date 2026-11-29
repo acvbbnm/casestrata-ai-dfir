@@ -1,0 +1,31 @@
+mapping: mappings/collector_log/skipped.yaml
+artifact: collector_log
+cases:
+- name: a locked file
+  record:
+    kind: skipped
+    source: C:\pagefile.sys
+    reason: File is locked
+    at: '2026-11-22 10:10:13'
+    tool: kape
+    collected_at: '2026-11-22T10:10:10'
+  expect:
+    host: null
+    channel: kape
+    event_code: skipped
+    lane: file
+    event_type: file_not_collected
+    columns:
+      file_path: C:\pagefile.sys
+      event_code: skipped
+      event_type: file_not_collected
+    attrs:
+      program: kape
+      reason: File is locked
+    summary: 수집 못 한 파일 C:\pagefile.sys 이유 File is locked (kape)
+    times:
+    - - at
+      - event
+      - '2026-11-22 10:10:13'
+      - auto
+    issues: []

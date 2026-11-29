@@ -1,0 +1,8 @@
+schema: 1
+source: 'Google Cloud, Cloud Audit Logs (AuditLog in protoPayload): v1.compute.firewalls.insert, v1.compute.firewalls.patch, v1.compute.firewalls.delete'
+match: {artifact: gcp_audit, event_code: ["v1.compute.firewalls.insert", "v1.compute.firewalls.patch", "v1.compute.firewalls.delete"]}
+lane: network
+event_type: firewall_rule_configured
+evidence: configuration
+attack: [T1562.004]
+summary: "GCP 방화벽 {cloud_action} {object_name} 수행 {actor_account}"

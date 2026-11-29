@@ -1,0 +1,50 @@
+# Data & runtime
+data/
+.runtime/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Local MCP client configs (use mcp_servers.example.json or `dfir-graph mcp-config`)
+.mcp.json
+mcp_servers.json
+
+# Pytest cache
+.pytest_cache/
+
+# Vendor (clone separately)
+/vendor/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Docker volumes
+es-data/
+
+# Local cloud validation environment
+/.venv-cloud/
+
+# 하네스 템플릿 (2026-11-19)
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+CLAUDE.local.md
+.venv/
+
+# Electron desktop app
+desktop/node_modules/
+desktop/dist/

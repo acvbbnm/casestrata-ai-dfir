@@ -1,0 +1,19 @@
+schema: 1
+source: 'Public descriptions of the SAM Domains\Account\Users\<RID> F value (last logon, password set, last failed, RID, ACB flags, counts) and V value (user name); Microsoft Learn, USER_ACCOUNT_CONTROL flags'
+match: {artifact: registry, event_code: ["sam_user"]}
+lane: auth
+event_type: local_account
+evidence: account
+time:
+  - {field: last_logon, kind: last_seen, format: filetime}
+  - {field: password_set, kind: changed, format: filetime}
+  - {field: last_failed, kind: other, format: filetime}
+fields:
+  target_account: {from: user, transform: account}
+attrs:
+  rid: {from: rid}
+  account_flags: {from: flags}
+  account_disabled: {from: disabled, transform: str}
+  failed_logons: {from: failed_logons}
+  logon_count: {from: logon_count}
+summary: "로컬 계정 {target_account} RID {rid} 로그온 {logon_count}회"

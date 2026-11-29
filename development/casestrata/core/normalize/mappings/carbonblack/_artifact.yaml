@@ -1,0 +1,14 @@
+schema: 1
+source: 'Carbon Black EDR event forwarder raw events (type, computer_name, timestamp, process_path, command_line, username)'
+artifact: carbonblack
+lane: other
+catch_all: true
+host: {from: computer_name}
+channel: {from: _table}
+event_code: {from: type}
+time:
+  - {field: timestamp, kind: event, format: epoch}
+fields:
+  process_path: {from: process_path}
+  actor_account: {from: username}
+summary: "Carbon Black {event_code} {process_path}"

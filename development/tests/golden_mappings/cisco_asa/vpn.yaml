@@ -1,0 +1,37 @@
+mapping: mappings/cisco_asa/vpn.yaml
+artifact: cisco_asa
+cases:
+- name: '722051'
+  record:
+    kind: vpn
+    code: '722051'
+    severity: '6'
+    message: Group <GP> User <bob> IP <203.0.113.9> IPv4 Address <10.1.1.5> IPv6 address
+      <::> assigned to session
+    ts: '2022-10-22T10:11:12'
+    user: bob
+    cs_src: 203.0.113.9
+    cs_outcome: success
+  expect:
+    host: null
+    channel: ''
+    event_code: '722051'
+    lane: auth
+    event_type: vpn_session
+    columns:
+      src_ip: 203.0.113.9
+      actor_account: bob
+      outcome: success
+      event_code: '722051'
+      event_type: vpn_session
+    attrs:
+      severity: '6'
+      message: Group <GP> User <bob> IP <203.0.113.9> IPv4 Address <10.1.1.5> IPv6
+        address <::> assigned to session
+    summary: ASA VPN 722051 bob 출발 203.0.113.9
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

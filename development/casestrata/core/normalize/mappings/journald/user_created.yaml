@@ -1,0 +1,10 @@
+schema: 1
+source: "shadow-utils useradd(8): new user: name=<name>, UID=..."
+match: {artifact: journald, event_code: ["user_created"]}
+lane: auth
+event_type: account_created
+evidence: account
+attack: [T1136]
+fields:
+  target_account: {from: cs_user}
+summary: "계정 생성 {target_account}"

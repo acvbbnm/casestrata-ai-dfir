@@ -1,0 +1,11 @@
+schema: 1
+source: 'vim :help :! (a shell command run from the editor, :r !cmd, :w !cmd, :%!cmd); less(1) ! command'
+match: {artifact: editor_history, event_code: ["shell_escape"]}
+event_type: shell_command
+evidence: execution
+attack: [T1059.004]
+time:
+  - {field: ts, kind: executed, format: epoch}
+fields:
+  command_line: {from: command}
+summary: "{program} 안에서 셸 명령 계정 {actor_account}: {command_line}"

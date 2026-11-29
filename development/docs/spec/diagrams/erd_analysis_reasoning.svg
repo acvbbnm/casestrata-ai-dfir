@@ -1,0 +1,303 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 988 861" role="img" aria-label="분석 DB: AI 추론 원장">
+<style>
+  .t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11.5px; font-weight: 600; fill: #14181f; }
+  .c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; fill: #334155; }
+  .k { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; font-weight: 700; fill: #14181f; }
+  .y { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #526074; }
+  .f { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #1d4ed8; }
+  .n { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.4px; fill: #526074; }
+  .h { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #14181f; }
+  .a { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #1d4ed8; }
+  .r { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #8b1d1d; }
+</style>
+<path d="M260 78 H254 V48 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="48" r="2.1" fill="#526074"/>
+<path d="M506 78 H500 V48 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="48" r="2.1" fill="#526074"/>
+<path d="M752 63 H746 V48 H728" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="728" cy="48" r="2.1" fill="#526074"/>
+<path d="M506 278 H500 V48 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="48" r="2.1" fill="#526074"/>
+<path d="M506 463 H500 V48 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="48" r="2.1" fill="#526074"/>
+<path d="M260 293 H254 V48 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="48" r="2.1" fill="#526074"/>
+<path d="M260 508 H254 V48 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="48" r="2.1" fill="#526074"/>
+<path d="M506 648 H495 V493 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="493" r="2.1" fill="#526074"/>
+<path d="M260 753 H254 V48 H236" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="236" cy="48" r="2.1" fill="#526074"/>
+<rect x="14" y="14" width="222" height="107" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M14 38 H236" stroke="#e2e7ef"/>
+<text x="24" y="30" class="t">agent_sessions</text>
+<text x="24" y="51" class="y">PK</text>
+<text x="44" y="51" class="k">session_id</text>
+<text x="228" y="51" text-anchor="end" class="y">text</text>
+<text x="44" y="66" class="c">client</text>
+<text x="228" y="66" text-anchor="end" class="y">text</text>
+<text x="44" y="81" class="c">transport</text>
+<text x="228" y="81" text-anchor="end" class="y">text</text>
+<text x="44" y="96" class="c">started_at</text>
+<text x="228" y="96" text-anchor="end" class="y">text</text>
+<text x="44" y="111" class="c">ended_at</text>
+<text x="228" y="111" text-anchor="end" class="y">text</text>
+<rect x="260" y="14" width="222" height="212" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M260 38 H482" stroke="#e2e7ef"/>
+<text x="270" y="30" class="t">inv_hypotheses</text>
+<text x="270" y="51" class="y">PK</text>
+<text x="290" y="51" class="k">hypothesis_id</text>
+<text x="474" y="51" text-anchor="end" class="y">integer</text>
+<text x="290" y="66" class="c">hypothesis_uid</text>
+<text x="474" y="66" text-anchor="end" class="y">text</text>
+<text x="270" y="81" class="y">FK</text>
+<text x="290" y="81" class="c">session_id</text>
+<text x="474" y="81" text-anchor="end" class="f">-&gt; agent_sessions</text>
+<text x="270" y="96" class="y">FK</text>
+<text x="290" y="96" class="c">parent_id</text>
+<text x="474" y="96" text-anchor="end" class="f">-&gt; inv_hypotheses</text>
+<text x="290" y="111" class="c">title</text>
+<text x="474" y="111" text-anchor="end" class="y">text</text>
+<text x="290" y="126" class="c">statement</text>
+<text x="474" y="126" text-anchor="end" class="y">text</text>
+<text x="290" y="141" class="c">rev</text>
+<text x="474" y="141" text-anchor="end" class="y">integer</text>
+<text x="290" y="156" class="c">status</text>
+<text x="474" y="156" text-anchor="end" class="y">text</text>
+<text x="290" y="171" class="c">status_reason</text>
+<text x="474" y="171" text-anchor="end" class="y">text</text>
+<text x="290" y="186" class="c">origin</text>
+<text x="474" y="186" text-anchor="end" class="y">text</text>
+<text x="290" y="201" class="c">created_at</text>
+<text x="474" y="201" text-anchor="end" class="y">text</text>
+<text x="290" y="216" class="c">updated_at</text>
+<text x="474" y="216" text-anchor="end" class="y">text</text>
+<rect x="506" y="14" width="222" height="182" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 38 H728" stroke="#e2e7ef"/>
+<text x="516" y="30" class="t">inv_expectations</text>
+<text x="516" y="51" class="y">PK</text>
+<text x="536" y="51" class="k">expectation_id</text>
+<text x="720" y="51" text-anchor="end" class="y">integer</text>
+<text x="536" y="66" class="c">expectation_uid</text>
+<text x="720" y="66" text-anchor="end" class="y">text</text>
+<text x="516" y="81" class="y">FK</text>
+<text x="536" y="81" class="c">hypothesis_id</text>
+<text x="720" y="81" text-anchor="end" class="f">-&gt; inv_hypotheses</text>
+<text x="536" y="96" class="c">description</text>
+<text x="720" y="96" text-anchor="end" class="y">text</text>
+<text x="536" y="111" class="c">polarity</text>
+<text x="720" y="111" text-anchor="end" class="y">text</text>
+<text x="536" y="126" class="c">template_id</text>
+<text x="720" y="126" text-anchor="end" class="y">text</text>
+<text x="536" y="141" class="c">params_json</text>
+<text x="720" y="141" text-anchor="end" class="y">text</text>
+<text x="536" y="156" class="c">predicate_json</text>
+<text x="720" y="156" text-anchor="end" class="y">text</text>
+<text x="536" y="171" class="c">origin</text>
+<text x="720" y="171" text-anchor="end" class="y">text</text>
+<text x="536" y="186" class="c">created_at</text>
+<text x="720" y="186" text-anchor="end" class="y">text</text>
+<rect x="752" y="14" width="222" height="212" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M752 38 H974" stroke="#e2e7ef"/>
+<text x="762" y="30" class="t">inv_expectation_runs</text>
+<text x="762" y="51" class="y">PK</text>
+<text x="782" y="51" class="k">run_id</text>
+<text x="966" y="51" text-anchor="end" class="y">integer</text>
+<text x="762" y="66" class="y">FK</text>
+<text x="782" y="66" class="c">expectation_id</text>
+<text x="966" y="66" text-anchor="end" class="f">-&gt; inv_expectations</text>
+<text x="782" y="81" class="c">result</text>
+<text x="966" y="81" text-anchor="end" class="y">text</text>
+<text x="782" y="96" class="c">reasons_json</text>
+<text x="966" y="96" text-anchor="end" class="y">text</text>
+<text x="782" y="111" class="c">hits_total</text>
+<text x="966" y="111" text-anchor="end" class="y">integer</text>
+<text x="782" y="126" class="c">scan_complete</text>
+<text x="966" y="126" text-anchor="end" class="y">integer</text>
+<text x="782" y="141" class="c">coverage_basis</text>
+<text x="966" y="141" text-anchor="end" class="y">text</text>
+<text x="782" y="156" class="c">coverage_json</text>
+<text x="966" y="156" text-anchor="end" class="y">text</text>
+<text x="782" y="171" class="c">policy_hash</text>
+<text x="966" y="171" text-anchor="end" class="y">blob</text>
+<text x="782" y="186" class="c">policy_origin</text>
+<text x="966" y="186" text-anchor="end" class="y">text</text>
+<text x="782" y="201" class="c">generation</text>
+<text x="966" y="201" text-anchor="end" class="y">integer</text>
+<text x="782" y="216" class="c">checked_at</text>
+<text x="966" y="216" text-anchor="end" class="y">text</text>
+<rect x="506" y="214" width="222" height="182" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 238 H728" stroke="#e2e7ef"/>
+<text x="516" y="230" class="t">inv_decisions</text>
+<text x="516" y="251" class="y">PK</text>
+<text x="536" y="251" class="k">decision_id</text>
+<text x="720" y="251" text-anchor="end" class="y">integer</text>
+<text x="516" y="266" class="y">FK</text>
+<text x="536" y="266" class="c">session_id</text>
+<text x="720" y="266" text-anchor="end" class="f">-&gt; agent_sessions</text>
+<text x="516" y="281" class="y">FK</text>
+<text x="536" y="281" class="c">hypothesis_id</text>
+<text x="720" y="281" text-anchor="end" class="f">-&gt; inv_hypotheses</text>
+<text x="536" y="296" class="c">step_num</text>
+<text x="720" y="296" text-anchor="end" class="y">integer</text>
+<text x="536" y="311" class="c">question</text>
+<text x="720" y="311" text-anchor="end" class="y">text</text>
+<text x="536" y="326" class="c">options_json</text>
+<text x="720" y="326" text-anchor="end" class="y">text</text>
+<text x="536" y="341" class="c">chosen</text>
+<text x="720" y="341" text-anchor="end" class="y">text</text>
+<text x="536" y="356" class="c">rationale</text>
+<text x="720" y="356" text-anchor="end" class="y">text</text>
+<text x="536" y="371" class="c">origin</text>
+<text x="720" y="371" text-anchor="end" class="y">text</text>
+<text x="536" y="386" class="c">created_at</text>
+<text x="720" y="386" text-anchor="end" class="y">text</text>
+<rect x="506" y="414" width="222" height="152" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 438 H728" stroke="#e2e7ef"/>
+<text x="516" y="430" class="t">inv_gaps</text>
+<text x="516" y="451" class="y">PK</text>
+<text x="536" y="451" class="k">gap_id</text>
+<text x="720" y="451" text-anchor="end" class="y">integer</text>
+<text x="516" y="466" class="y">FK</text>
+<text x="536" y="466" class="c">hypothesis_id</text>
+<text x="720" y="466" text-anchor="end" class="f">-&gt; inv_hypotheses</text>
+<text x="516" y="481" class="y">FK</text>
+<text x="536" y="481" class="c">session_id</text>
+<text x="720" y="481" text-anchor="end" class="f">-&gt; agent_sessions</text>
+<text x="536" y="496" class="c">description</text>
+<text x="720" y="496" text-anchor="end" class="y">text</text>
+<text x="536" y="511" class="c">reason</text>
+<text x="720" y="511" text-anchor="end" class="y">text</text>
+<text x="536" y="526" class="c">coverage_json</text>
+<text x="720" y="526" text-anchor="end" class="y">text</text>
+<text x="536" y="541" class="c">origin</text>
+<text x="720" y="541" text-anchor="end" class="y">text</text>
+<text x="536" y="556" class="c">created_at</text>
+<text x="720" y="556" text-anchor="end" class="y">text</text>
+<rect x="260" y="244" width="222" height="197" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M260 268 H482" stroke="#e2e7ef"/>
+<text x="270" y="260" class="t">inv_checks</text>
+<text x="270" y="281" class="y">PK</text>
+<text x="290" y="281" class="k">check_id</text>
+<text x="474" y="281" text-anchor="end" class="y">integer</text>
+<text x="270" y="296" class="y">FK</text>
+<text x="290" y="296" class="c">session_id</text>
+<text x="474" y="296" text-anchor="end" class="f">-&gt; agent_sessions</text>
+<text x="290" y="311" class="c">target_kind</text>
+<text x="474" y="311" text-anchor="end" class="y">text</text>
+<text x="290" y="326" class="c">target_id</text>
+<text x="474" y="326" text-anchor="end" class="y">text</text>
+<text x="290" y="341" class="c">check_kind</text>
+<text x="474" y="341" text-anchor="end" class="y">text</text>
+<text x="290" y="356" class="c">result</text>
+<text x="474" y="356" text-anchor="end" class="y">text</text>
+<text x="290" y="371" class="c">detail</text>
+<text x="474" y="371" text-anchor="end" class="y">text</text>
+<text x="290" y="386" class="c">cites_json</text>
+<text x="474" y="386" text-anchor="end" class="y">text</text>
+<text x="290" y="401" class="c">origin</text>
+<text x="474" y="401" text-anchor="end" class="y">text</text>
+<text x="290" y="416" class="c">generation</text>
+<text x="474" y="416" text-anchor="end" class="y">integer</text>
+<text x="290" y="431" class="c">created_at</text>
+<text x="474" y="431" text-anchor="end" class="y">text</text>
+<rect x="14" y="139" width="222" height="167" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M14 163 H236" stroke="#e2e7ef"/>
+<text x="24" y="155" class="t">inv_citations</text>
+<text x="24" y="176" class="y">PK</text>
+<text x="44" y="176" class="k">citation_id</text>
+<text x="228" y="176" text-anchor="end" class="y">integer</text>
+<text x="44" y="191" class="c">target_kind</text>
+<text x="228" y="191" text-anchor="end" class="y">text</text>
+<text x="44" y="206" class="c">target_id</text>
+<text x="228" y="206" text-anchor="end" class="y">text</text>
+<text x="44" y="221" class="c">cite</text>
+<text x="228" y="221" text-anchor="end" class="y">text</text>
+<text x="44" y="236" class="c">cite_rev</text>
+<text x="228" y="236" text-anchor="end" class="y">integer</text>
+<text x="44" y="251" class="c">stance</text>
+<text x="228" y="251" text-anchor="end" class="y">text</text>
+<text x="44" y="266" class="c">note</text>
+<text x="228" y="266" text-anchor="end" class="y">text</text>
+<text x="44" y="281" class="c">origin</text>
+<text x="228" y="281" text-anchor="end" class="y">text</text>
+<text x="44" y="296" class="c">created_at</text>
+<text x="228" y="296" text-anchor="end" class="y">text</text>
+<rect x="260" y="459" width="222" height="212" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M260 483 H482" stroke="#e2e7ef"/>
+<text x="270" y="475" class="t">tool_runs</text>
+<text x="270" y="496" class="y">PK</text>
+<text x="290" y="496" class="k">run_id</text>
+<text x="474" y="496" text-anchor="end" class="y">integer</text>
+<text x="270" y="511" class="y">FK</text>
+<text x="290" y="511" class="c">session_id</text>
+<text x="474" y="511" text-anchor="end" class="f">-&gt; agent_sessions</text>
+<text x="290" y="526" class="c">actor</text>
+<text x="474" y="526" text-anchor="end" class="y">text</text>
+<text x="290" y="541" class="c">tool_name</text>
+<text x="474" y="541" text-anchor="end" class="y">text</text>
+<text x="290" y="556" class="c">params_json</text>
+<text x="474" y="556" text-anchor="end" class="y">text</text>
+<text x="290" y="571" class="c">generation</text>
+<text x="474" y="571" text-anchor="end" class="y">integer</text>
+<text x="290" y="586" class="c">total</text>
+<text x="474" y="586" text-anchor="end" class="y">integer</text>
+<text x="290" y="601" class="c">total_kind</text>
+<text x="474" y="601" text-anchor="end" class="y">text</text>
+<text x="290" y="616" class="c">scan_complete</text>
+<text x="474" y="616" text-anchor="end" class="y">integer</text>
+<text x="290" y="631" class="c">error_code</text>
+<text x="474" y="631" text-anchor="end" class="y">text</text>
+<text x="290" y="646" class="c">started_at</text>
+<text x="474" y="646" text-anchor="end" class="y">text</text>
+<text x="290" y="661" class="c">finished_at</text>
+<text x="474" y="661" text-anchor="end" class="y">text</text>
+<rect x="752" y="244" width="222" height="77" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M752 268 H974" stroke="#e2e7ef"/>
+<text x="762" y="260" class="t">focus_state</text>
+<text x="762" y="281" class="y">PK</text>
+<text x="782" y="281" class="k">slot</text>
+<text x="966" y="281" text-anchor="end" class="y">text</text>
+<text x="782" y="296" class="c">payload</text>
+<text x="966" y="296" text-anchor="end" class="y">text</text>
+<text x="782" y="311" class="c">updated_at</text>
+<text x="966" y="311" text-anchor="end" class="y">text</text>
+<rect x="506" y="584" width="222" height="182" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 608 H728" stroke="#e2e7ef"/>
+<text x="516" y="600" class="t">explore_steps</text>
+<text x="516" y="621" class="y">PK</text>
+<text x="536" y="621" class="k">step_id</text>
+<text x="720" y="621" text-anchor="end" class="y">integer</text>
+<text x="516" y="636" class="y">FK</text>
+<text x="536" y="636" class="c">session_id</text>
+<text x="720" y="636" text-anchor="end" class="f">-&gt; agent_sessions</text>
+<text x="516" y="651" class="y">FK</text>
+<text x="536" y="651" class="c">run_id</text>
+<text x="720" y="651" text-anchor="end" class="f">-&gt; tool_runs</text>
+<text x="536" y="666" class="c">tool_name</text>
+<text x="720" y="666" text-anchor="end" class="y">text</text>
+<text x="536" y="681" class="c">from_refs</text>
+<text x="720" y="681" text-anchor="end" class="y">text</text>
+<text x="536" y="696" class="c">because</text>
+<text x="720" y="696" text-anchor="end" class="y">text</text>
+<text x="536" y="711" class="c">found_refs</text>
+<text x="720" y="711" text-anchor="end" class="y">text</text>
+<text x="536" y="726" class="c">found_count</text>
+<text x="720" y="726" text-anchor="end" class="y">integer</text>
+<text x="536" y="741" class="c">dead_end</text>
+<text x="720" y="741" text-anchor="end" class="y">integer</text>
+<text x="536" y="756" class="c">created_at</text>
+<text x="720" y="756" text-anchor="end" class="y">text</text>
+<rect x="260" y="689" width="222" height="152" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M260 713 H482" stroke="#e2e7ef"/>
+<text x="270" y="705" class="t">review_notes</text>
+<text x="270" y="726" class="y">PK</text>
+<text x="290" y="726" class="k">note_id</text>
+<text x="474" y="726" text-anchor="end" class="y">integer</text>
+<text x="290" y="741" class="c">note_uid</text>
+<text x="474" y="741" text-anchor="end" class="y">text</text>
+<text x="270" y="756" class="y">FK</text>
+<text x="290" y="756" class="c">session_id</text>
+<text x="474" y="756" text-anchor="end" class="f">-&gt; agent_sessions</text>
+<text x="290" y="771" class="c">target_ref</text>
+<text x="474" y="771" text-anchor="end" class="y">text</text>
+<text x="290" y="786" class="c">kind</text>
+<text x="474" y="786" text-anchor="end" class="y">text</text>
+<text x="290" y="801" class="c">body</text>
+<text x="474" y="801" text-anchor="end" class="y">text</text>
+<text x="290" y="816" class="c">cites</text>
+<text x="474" y="816" text-anchor="end" class="y">text</text>
+<text x="290" y="831" class="c">created_at</text>
+<text x="474" y="831" text-anchor="end" class="y">text</text>
+</svg>

@@ -1,0 +1,15 @@
+schema: 1
+source: "shadow(5): login name, encrypted password ($id$ names the scheme; ! or * locks it), date of last password change in days since 1970-01-01"
+match: {artifact: linux_config, event_code: ["shadow"]}
+lane: auth
+event_type: local_account
+evidence: account
+time:
+  - {field: password_changed, kind: changed, format: epoch}
+fields:
+  target_account: {from: user, transform: account}
+attrs:
+  account_disabled: {from: locked}
+  no_password: {from: no_password}
+  hash_scheme: {from: scheme}
+summary: "계정 암호 {target_account} 잠김 {account_disabled} 빈 암호 {no_password} 방식 {hash_scheme}"

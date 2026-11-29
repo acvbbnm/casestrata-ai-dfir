@@ -1,0 +1,15 @@
+schema: 1
+source: 'Zeek documentation, files.log (fuid, source, mime_type, filename, total_bytes, md5, sha1, sha256)'
+match: {artifact: zeek, event_code: ["files"]}
+event_type: file_transfer
+evidence: network
+fields:
+  file_hash: {from: sha256}
+attrs:
+  object_name: {from: filename}
+  item_type: {from: mime_type}
+  file_size: {from: total_bytes}
+  md5: {from: md5}
+  sha1: {from: sha1}
+  source_name: {from: source}
+summary: "파일 전송 {source_name} {object_name} {item_type} {file_size}"

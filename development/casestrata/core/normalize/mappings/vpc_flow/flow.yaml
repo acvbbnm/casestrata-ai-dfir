@@ -1,0 +1,6 @@
+schema: 1
+source: 'Amazon VPC Flow Logs: a flow record (action ACCEPT or REJECT)'
+match: {artifact: vpc_flow, event_code: ["flow"]}
+event_type: network_flow
+evidence: network
+summary: "VPC 흐름 {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {outcome}"

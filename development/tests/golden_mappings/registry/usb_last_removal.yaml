@@ -1,0 +1,35 @@
+mapping: mappings/registry/usb_last_removal.yaml
+artifact: registry
+cases:
+- name: last removal
+  record:
+    hive: system
+    key: \ControlSet001\X
+    kind: usb_last_removal
+    last_write: 133000000000000000
+    bus: usbstor
+    device: Disk&Ven_SanDisk
+    serial: 4C53
+    time: 133000036000000000
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: usb_last_removal
+    lane: system
+    event_type: device_removed
+    columns:
+      registry_key: \ControlSet001\X
+      event_code: usb_last_removal
+      event_type: device_removed
+    attrs:
+      device_bus: usbstor
+      device_id: Disk&Ven_SanDisk
+      device_serial: 4c53
+    summary: 외부 장치 마지막 제거 Disk&Ven_SanDisk 일련번호 4c53
+    times:
+    - - time
+      - other
+      - 133000036000000000
+      - filetime
+    issues: []

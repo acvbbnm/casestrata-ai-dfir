@@ -1,0 +1,19 @@
+schema: 1
+source: 'nfdump(1) -o csv (ts, te, td, sa, da, sp, dp, pr, flg, ipkt, ibyt, ...)'
+artifact: netflow
+lane: network
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: ts, kind: event, format: auto}
+fields:
+  src_ip: {from: cs_src, transform: ip}
+  dst_ip: {from: cs_dst, transform: ip}
+  src_port: {from: sp}
+  dst_port: {from: dp}
+attrs:
+  protocol: {from: protocol}
+  bytes_out: {from: ibyt}
+  packets: {from: ipkt}
+  conn_state: {from: flg}
+summary: "NetFlow {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

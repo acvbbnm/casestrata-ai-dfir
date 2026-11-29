@@ -1,0 +1,45 @@
+mapping: mappings/evtx/sysmon_file_delete.yaml
+artifact: evtx
+cases:
+- name: event 23
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 23
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Image: C:\Windows\System32\cmd.exe
+        TargetFilename: C:\x\evil.exe
+        User: CORP\bob
+        Hashes: SHA256=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '23'
+    lane: file
+    event_type: file_deleted
+    columns:
+      process_path: C:\Windows\System32\cmd.exe
+      process_name: cmd.exe
+      file_path: C:\x\evil.exe
+      actor_account: corp\bob
+      file_hash: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+      event_code: '23'
+      event_type: file_deleted
+    attrs:
+      record_id: 17
+      provider: p
+      hashes: SHA256=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+    summary: 파일 삭제 C:\x\evil.exe 프로세스 cmd.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

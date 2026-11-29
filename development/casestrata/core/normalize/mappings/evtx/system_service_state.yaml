@@ -1,0 +1,10 @@
+schema: 1
+source: "Microsoft Learn, Service Control Manager 7034 (a service terminated unexpectedly) and 7036 (a service entered a state)"
+match: {artifact: evtx, channel: 'System', event_code: ['7034', '7036']}
+lane: system
+event_type: service_state_changed
+evidence: other
+attrs:
+  service_name: {from: [Event.EventData.param1, Event.EventData.Data_0]}
+  status: {from: [Event.EventData.param2, Event.EventData.Data_1]}
+summary: "서비스 상태 {service_name} {status}"

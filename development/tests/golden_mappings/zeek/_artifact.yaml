@@ -1,0 +1,29 @@
+mapping: mappings/zeek/_artifact.yaml
+artifact: zeek
+cases:
+- name: packet_filter.log in JSON
+  record:
+    ts: 1795251603.0
+    fuid: F1
+    uid: Cx3
+    source: HTTP
+    mime_type: text/plain
+    _path: packet_filter
+  expect:
+    host: null
+    channel: packet_filter
+    event_code: packet_filter
+    lane: network
+    event_type: null
+    columns:
+      event_code: packet_filter
+    attrs:
+      flow_uid: Cx3
+    summary: zeek packet_filter -:- -> -:-
+    times:
+    - - ts
+      - event
+      - 1795251603.0
+      - epoch
+    issues:
+    - no_mapping:packet_filter

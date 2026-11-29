@@ -1,0 +1,10 @@
+# CrowdStrike Falcon Data Replicator events (F15), JSON lines: event_simpleName says what the event is; the
+# sensor's id (aid) is the host when the event does not name the computer.
+schema: 1
+name: crowdstrike_fdr
+source: "CrowdStrike Falcon Data Replicator and the Falcon Events Data Dictionary (event_simpleName, aid, timestamp, ProcessRollup2, NetworkConnectIP4, DnsRequest, UserLogon)"
+detect: {format: jsonl, keys: [event_simpleName, aid, timestamp]}
+artifact: crowdstrike
+keep: true
+record:
+  _table: {const: fdr}

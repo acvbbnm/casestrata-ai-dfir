@@ -1,0 +1,52 @@
+mapping: mappings/memory/netscan.yaml
+artifact: memory
+cases:
+- name: a connection of netscan, CSV
+  record:
+    TreeDepth: '0'
+    Offset: '0x1'
+    Proto: TCPv4
+    LocalAddr: 10.0.0.5
+    LocalPort: '49712'
+    ForeignAddr: 203.0.113.9
+    ForeignPort: '443'
+    State: ESTABLISHED
+    PID: '4242'
+    Owner: evil.exe
+    Created: 2022-10-22 10:11:12.000000 UTC
+    plugin: netscan
+    cs_pid: 4242
+    cs_name: evil.exe
+    cs_created: '2022-10-22T10:11:12.000000+00:00'
+    cs_local_ip: 10.0.0.5
+    cs_local_port: 49712
+    cs_remote_ip: 203.0.113.9
+    cs_remote_port: 443
+    cs_state: ESTABLISHED
+    cs_proto: TCPv4
+    tool: volatility
+  expect:
+    host: null
+    channel: volatility
+    event_code: netscan
+    lane: network
+    event_type: connection_listed
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49712
+      dst_ip: 203.0.113.9
+      dst_port: 443
+      pid: 4242
+      process_name: evil.exe
+      event_code: netscan
+      event_type: connection_listed
+    attrs:
+      protocol: tcpv4
+      conn_state: established
+    summary: 메모리의 연결 tcpv4 10.0.0.5:49712 -> 203.0.113.9:443 established evil.exe
+    times:
+    - - cs_created
+      - created
+      - '2022-10-22T10:11:12.000000+00:00'
+      - auto
+    issues: []

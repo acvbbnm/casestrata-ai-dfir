@@ -1,0 +1,39 @@
+mapping: mappings/mde/image_load.yaml
+artifact: mde
+cases:
+- name: image load
+  record:
+    Timestamp: '2022-10-22T10:11:12.1234567Z'
+    DeviceId: d1
+    DeviceName: ws01
+    ActionType: ImageLoaded
+    FileName: evil.dll
+    FolderPath: C:\x\evil.dll
+    SHA1: ''
+    SHA256: ''
+    MD5: ''
+    InitiatingProcessFileName: rundll32.exe
+    InitiatingProcessAccountDomain: corp
+    InitiatingProcessAccountName: bob
+    ReportId: '3'
+    _table: DeviceImageLoadEvents
+  expect:
+    host: ws01
+    channel: DeviceImageLoadEvents
+    event_code: ImageLoaded
+    lane: process
+    event_type: image_loaded
+    columns:
+      process_name: rundll32.exe
+      actor_account: corp\bob
+      event_code: ImageLoaded
+      event_type: image_loaded
+    attrs:
+      image_loaded: C:\x\evil.dll
+    summary: DLL 적재(MDE) C:\x\evil.dll 프로세스 rundll32.exe
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:12.1234567Z'
+      - auto
+    issues: []

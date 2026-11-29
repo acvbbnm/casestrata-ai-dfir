@@ -1,0 +1,46 @@
+mapping: mappings/crowdstrike/logon.yaml
+artifact: crowdstrike
+cases:
+- name: UserLogon
+  record:
+    event_simpleName: UserLogon
+    aid: a1b2
+    ComputerName: WS01
+    timestamp: '1666433472123'
+    ImageFileName: \Device\HarddiskVolume3\Windows\System32\cmd.exe
+    CommandLine: cmd.exe /c whoami
+    RawProcessId: '4242'
+    UserName: bob
+    LocalAddressIP4: 10.0.0.5
+    LocalPort: '51514'
+    RemoteAddressIP4: 203.0.113.9
+    RemotePort: '443'
+    DomainName: evil.example
+    LogonType: '10'
+    TargetFileName: \Device\HarddiskVolume3\Users\bob\x.exe
+    TaskName: \Updater
+    TaskExecCommand: C:\x\evil.exe
+    RegObjectName: \REGISTRY\MACHINE\SOFTWARE\Run
+    RegValueName: evil
+    _table: fdr
+  expect:
+    host: ws01
+    channel: fdr
+    event_code: UserLogon
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: bob
+      logon_type: 10
+      src_ip: 203.0.113.9
+      outcome: success
+      event_code: UserLogon
+      event_type: logon
+    attrs: {}
+    summary: 로그온(Falcon) bob 유형 10 출발 203.0.113.9
+    times:
+    - - timestamp
+      - event
+      - '1666433472123'
+      - epoch_ms
+    issues: []

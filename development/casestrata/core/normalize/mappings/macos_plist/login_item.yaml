@@ -1,0 +1,12 @@
+schema: 1
+source: 'Background Task Management (backgrounditems.btm, BackgroundItems-v*.btm: an NSKeyedArchiver, read for its paths and bundle identifiers); com.apple.loginitems.plist SessionItems'
+match: {artifact: macos_plist, event_code: ["login_item"]}
+lane: process
+event_type: autorun_configured
+evidence: configuration
+attack: [T1547.015]
+attrs:
+  autorun_name: {from: item}
+  autorun_location: {from: source}
+  list_name: {from: item_kind}
+summary: "로그인 항목 {autorun_name} ({autorun_location}) 계정 {actor_account}"

@@ -1,0 +1,34 @@
+mapping: mappings/ezt/amcacheparser_programs.yaml
+artifact: ezt
+cases:
+- name: an Amcache program
+  record:
+    ProgramId: '0001'
+    KeyLastWriteTimestamp: '2022-10-22 10:11:12'
+    Name: EvilTool
+    Version: '1.0'
+    Publisher: Evil Inc
+    InstallDate: '2022-10-22 10:00:00'
+    UninstallString: C:\x\uninst.exe
+    tool: AmcacheParserPrograms
+  expect:
+    host: null
+    channel: AmcacheParserPrograms
+    event_code: null
+    lane: system
+    event_type: program_installed
+    columns:
+      event_type: program_installed
+    attrs:
+      product: EvilTool
+      file_version: '1.0'
+      publisher: Evil Inc
+      install_date: '2022-10-22 10:00:00'
+      uninstall_command: C:\x\uninst.exe
+    summary: Amcache 프로그램(AmcacheParser) EvilTool 1.0 Evil Inc
+    times:
+    - - KeyLastWriteTimestamp
+      - first_seen
+      - '2022-10-22 10:11:12'
+      - utc
+    issues: []

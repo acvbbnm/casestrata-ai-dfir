@@ -1,0 +1,46 @@
+mapping: mappings/entra/audit.yaml
+artifact: entra
+cases:
+- name: a member added to a role
+  record:
+    activityDateTime: '2022-10-22T10:20:00Z'
+    activityDisplayName: Add member to role
+    category: RoleManagement
+    result: success
+    initiatedBy:
+      user:
+        userPrincipalName: bob@contoso.com
+        ipAddress: 203.0.113.9
+    targetResources:
+    - userPrincipalName: eve@contoso.com
+    cs_kind: audit
+    cs_time: '2022-10-22T10:20:00Z'
+    cs_user: bob@contoso.com
+    cs_ip: 203.0.113.9
+    cs_activity: Add member to role
+    cs_category: RoleManagement
+    cs_target: eve@contoso.com
+    cs_outcome: success
+  expect:
+    host: null
+    channel: audit
+    event_code: audit
+    lane: auth
+    event_type: directory_changed
+    columns:
+      src_ip: 203.0.113.9
+      outcome: success
+      actor_account: bob@contoso.com
+      event_code: audit
+      event_type: directory_changed
+    attrs:
+      cloud_action: add member to role
+      category: rolemanagement
+      object_name: eve@contoso.com
+    summary: Entra 디렉터리 add member to role 대상 eve@contoso.com 계정 bob@contoso.com
+    times:
+    - - cs_time
+      - event
+      - '2022-10-22T10:20:00Z'
+      - auto
+    issues: []

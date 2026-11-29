@@ -1,0 +1,17 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): LECmd (SourceFile, TargetCreated, TargetModified, TargetAccessed, LocalPath, Arguments, WorkingDirectory, MachineID)"
+match: {artifact: ezt, channel: LECmd}
+lane: file
+event_type: shortcut_target
+evidence: access
+time:
+  - {field: TargetCreated, kind: created, format: utc}
+  - {field: TargetModified, kind: modified, format: utc}
+  - {field: TargetAccessed, kind: accessed, format: utc}
+fields:
+  file_path: {from: LocalPath}
+attrs:
+  link_arguments: {from: Arguments}
+  working_dir: {from: WorkingDirectory}
+  machine_id: {from: MachineID}
+summary: "바로가기 대상(LECmd) {file_path}"

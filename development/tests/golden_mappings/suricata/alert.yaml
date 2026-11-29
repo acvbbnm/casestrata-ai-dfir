@@ -1,0 +1,46 @@
+mapping: mappings/suricata/alert.yaml
+artifact: suricata
+cases:
+- name: an alert
+  record:
+    timestamp: 2026-11-21T09:00:01.123456+0000
+    flow_id: 1234567
+    in_iface: eth0
+    src_ip: 10.0.0.5
+    src_port: 49152
+    dest_ip: 198.51.100.9
+    dest_port: 443
+    proto: TCP
+    event_type: alert
+    alert:
+      action: allowed
+      signature_id: 2000001
+      signature: ET MALWARE Test
+      category: A
+      severity: 1
+  expect:
+    host: null
+    channel: alert
+    event_code: alert
+    lane: network
+    event_type: ids_alert
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49152
+      dst_ip: 198.51.100.9
+      dst_port: 443
+      event_code: alert
+      event_type: ids_alert
+    attrs:
+      protocol: tcp
+      flow_uid: '1234567'
+      rule_name: ET MALWARE Test
+      signature_id: '2000001'
+      severity: '1'
+    summary: IDS 경보 ET MALWARE Test 10.0.0.5 -> 198.51.100.9:443
+    times:
+    - - timestamp
+      - event
+      - 2026-11-21T09:00:01.123456+0000
+      - auto
+    issues: []

@@ -1,0 +1,32 @@
+mapping: mappings/db_server_log/_artifact.yaml
+artifact: db_server_log
+cases:
+- name: a server line
+  record:
+    kind: line
+    program: mysql
+    ts: '2022-10-22T10:11:15.000000Z'
+    thread: 0
+    level: System
+    code: MY-010931
+    message: ready for connections
+  expect:
+    host: null
+    channel: ''
+    event_code: line
+    lane: auth
+    event_type: null
+    columns:
+      event_code: line
+    attrs:
+      program: mysql
+      severity: system
+      message: ready for connections
+    summary: mysql system ready for connections
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:15.000000Z'
+      - auto
+    issues:
+    - no_mapping:line

@@ -1,0 +1,14 @@
+schema: 1
+source: 'RFC 5322: From, To, Cc, Subject, Date, Message-ID, Received; X-Originating-IP'
+match: {artifact: mail, event_code: ["message"]}
+event_type: mail_message
+evidence: network
+fields:
+  src_ip: {from: [originating_ip, first_hop_ip], transform: ip}
+attrs:
+  recipient: {from: to}
+  object_name: {from: message_id}
+  description: {from: attachments}
+  reason: {from: auth_results}
+  workstation: {from: last_hop_ip}
+summary: "메일 {sender} -> {recipient} {subject} 첨부 {description} 출발 {src_ip}"

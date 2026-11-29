@@ -1,0 +1,35 @@
+mapping: mappings/quarantine/_artifact.yaml
+artifact: quarantine
+cases:
+- name: a download
+  record:
+    kind: download
+    user: bob
+    event_id: E1
+    time: 1666431072000000
+    agent: Google Chrome
+    agent_bundle: com.google.Chrome
+    url: https://dl.evil.example/Update.dmg
+    origin_url: https://evil.example/
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: web
+    event_type: file_downloaded
+    columns:
+      actor_account: bob
+      domain: dl.evil.example
+      event_type: file_downloaded
+    attrs:
+      url: https://dl.evil.example/Update.dmg
+      origin_url: https://evil.example/
+      program: google chrome
+    summary: 내려받기 https://dl.evil.example/Update.dmg 출처 https://evil.example/ 앱 google
+      chrome 계정 bob
+    times:
+    - - time
+      - event
+      - 1666431072000000
+      - epoch_us
+    issues: []

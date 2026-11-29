@@ -1,0 +1,39 @@
+mapping: mappings/knowledgec/app_usage.yaml
+artifact: knowledgec
+cases:
+- name: an app in focus
+  record:
+    kind: app_usage
+    user: bob
+    stream: /app/inFocus
+    value: com.apple.Terminal
+    bundle: com.apple.Terminal
+    start: 1666431072000000
+    end: 1666431132000000
+    created: 1666431132500000
+    gmt_offset: 32400
+  expect:
+    host: null
+    channel: ''
+    event_code: app_usage
+    lane: process
+    event_type: app_in_focus
+    columns:
+      actor_account: bob
+      event_code: app_usage
+      event_type: app_in_focus
+    attrs:
+      stream_name: /app/infocus
+      program: com.apple.terminal
+      entry: com.apple.Terminal
+    summary: 앱 사용 com.apple.terminal 계정 bob (/app/infocus)
+    times:
+    - - start
+      - event
+      - 1666431072000000
+      - epoch_us
+    - - end
+      - last_seen
+      - 1666431132000000
+      - epoch_us
+    issues: []

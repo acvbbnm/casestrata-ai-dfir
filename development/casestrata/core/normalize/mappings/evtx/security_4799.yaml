@@ -1,0 +1,17 @@
+schema: 1
+source: "Microsoft Learn, 4799(S): A security-enabled local group membership was enumerated"
+match: {artifact: evtx, channel: Security, event_code: ["4799"]}
+lane: auth
+event_type: group_enumerated
+evidence: account
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+  process_path: {from: Event.EventData.CallerProcessName, empty: ["-"]}
+  process_name: {from: Event.EventData.CallerProcessName, transform: basename, empty: ["-"]}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  group_name: {from: Event.EventData.TargetUserName}
+  group_domain: {from: Event.EventData.TargetDomainName}
+  group_sid: {from: Event.EventData.TargetSid}
+summary: "그룹 구성원 조회 {group_name} 호출 {process_name} 주체 {actor_account}"

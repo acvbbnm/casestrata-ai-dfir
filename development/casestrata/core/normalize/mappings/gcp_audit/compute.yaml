@@ -1,0 +1,7 @@
+schema: 1
+source: 'Google Cloud, Cloud Audit Logs (AuditLog in protoPayload): v1.compute.instances.insert, beta.compute.instances.insert, v1.compute.instances.setMetadata, v1.compute.projects.setCommonInstanceMetadata, v1.compute.instances.delete, v1.compute.snapshots.insert'
+match: {artifact: gcp_audit, event_code: ["v1.compute.instances.insert", "beta.compute.instances.insert", "v1.compute.instances.setMetadata", "v1.compute.projects.setCommonInstanceMetadata", "v1.compute.instances.delete", "v1.compute.snapshots.insert"]}
+lane: cloud
+event_type: cloud_resource_changed
+evidence: configuration
+summary: "GCP 자원 변경 {cloud_action} {object_name} 수행 {actor_account}"

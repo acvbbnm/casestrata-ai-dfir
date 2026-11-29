@@ -1,0 +1,49 @@
+mapping: mappings/auditd/add_user.yaml
+artifact: auditd
+cases:
+- name: useradd
+  record:
+    node: null
+    type: ADD_USER
+    code: ADD_USER
+    ts: '1795251720.000'
+    serial: 480
+    event: 1795251720.000:480
+    data:
+      pid: '3001'
+      uid: '0'
+      auid: '1000'
+      ses: '3'
+      op: add-user
+      id: '1001'
+      exe: /usr/sbin/useradd
+      hostname: web-01
+      addr: '?'
+      terminal: pts/0
+      res: success
+    command: null
+    exe: /usr/sbin/useradd
+    account: '1001'
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: ADD_USER
+    lane: auth
+    event_type: account_created
+    columns:
+      target_account: '1001'
+      outcome: success
+      event_code: ADD_USER
+      event_type: account_created
+    attrs:
+      audit_event: 1795251720.000:480
+    summary: 계정 생성 1001
+    times:
+    - - ts
+      - event
+      - '1795251720.000'
+      - epoch
+    issues: []

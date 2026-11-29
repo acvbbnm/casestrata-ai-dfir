@@ -1,0 +1,40 @@
+mapping: mappings/evtx/powershell_classic.yaml
+artifact: evtx
+cases:
+- name: event 400
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 400
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Windows PowerShell
+        Computer: WS01.corp.example
+      EventData:
+        Data_0: Available
+        Data_1: None
+        Data_2: "\tNewEngineState=Available\r\n\tHostApplication=powershell.exe -nop\
+          \ -enc AAAA\r\n\tEngineVersion=5.1"
+  expect:
+    host: ws01
+    channel: Windows PowerShell
+    event_code: '400'
+    lane: process
+    event_type: powershell_engine
+    columns:
+      command_line: powershell.exe -nop -enc AAAA
+      event_code: '400'
+      event_type: powershell_engine
+    attrs:
+      provider: p
+      record_id: 17
+    summary: PowerShell 400 명령 powershell.exe -nop -enc AAAA
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,46 @@
+mapping: mappings/evtx/sysmon_11.yaml
+artifact: evtx
+cases:
+- name: file create
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 11
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 15
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        ProcessGuid: '{11111111-2222-3333-4444-555555555555}'
+        ProcessId: '4242'
+        Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+        User: CORP\Alice
+        TargetFilename: C:\Users\alice\AppData\Local\Temp\payload.dll
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '11'
+    lane: file
+    event_type: file_create
+    columns:
+      actor_account: corp\alice
+      process_path: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      process_name: powershell.exe
+      pid: 4242
+      file_path: C:\Users\alice\AppData\Local\Temp\payload.dll
+      event_code: '11'
+      event_type: file_create
+    attrs:
+      record_id: 15
+      provider: p
+      process_guid: '{11111111-2222-3333-4444-555555555555}'
+    summary: 파일 생성 C:\Users\alice\AppData\Local\Temp\payload.dll 프로세스 powershell.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

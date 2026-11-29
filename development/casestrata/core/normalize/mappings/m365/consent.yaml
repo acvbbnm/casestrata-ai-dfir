@@ -1,0 +1,7 @@
+schema: 1
+source: "Microsoft Learn, Office 365 Management Activity API schema (CreationTime UTC, Id, Operation, OrganizationId, RecordType, UserId, Workload, ClientIP, ObjectId); Purview audit log search export (CreationDate, UserIds, Operations, AuditData); application consent: Consent to application., Add delegated permission grant., Add app role assignment to service principal."
+match: {artifact: m365, event_code: ["Consent to application.", "Add delegated permission grant.", "Add app role assignment to service principal."]}
+lane: auth
+event_type: app_consented
+evidence: configuration
+summary: "앱 권한 동의 {cloud_action} {object_name} 계정 {actor_account}"

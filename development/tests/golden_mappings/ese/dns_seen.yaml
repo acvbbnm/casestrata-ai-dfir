@@ -1,0 +1,29 @@
+mapping: mappings/ese/dns_seen.yaml
+artifact: ese
+cases:
+- name: a name the server resolved
+  record:
+    db: ual
+    code: dns_seen
+    name: fs01.corp.example
+    ip: 10.0.0.5
+    last: '2022-10-22T10:00:00.000000'
+  expect:
+    host: null
+    channel: ual
+    event_code: dns_seen
+    lane: network
+    event_type: name_resolved
+    columns:
+      dst_ip: 10.0.0.5
+      domain: fs01.corp.example
+      event_code: dns_seen
+      event_type: name_resolved
+    attrs: {}
+    summary: UAL 이름 fs01.corp.example -> 10.0.0.5
+    times:
+    - - last
+      - last_seen
+      - '2022-10-22T10:00:00.000000'
+      - utc
+    issues: []

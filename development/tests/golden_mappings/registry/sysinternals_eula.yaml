@@ -1,0 +1,30 @@
+mapping: mappings/registry/sysinternals_eula.yaml
+artifact: registry
+cases:
+- name: a sysinternals eula
+  record:
+    hive: ntuser
+    key: \Software\Sysinternals\PsExec
+    kind: sysinternals_eula
+    last_write: 133137663984140288
+    tool: PsExec
+    when: 133137663984140288
+  expect:
+    host: null
+    channel: ntuser
+    event_code: sysinternals_eula
+    lane: process
+    event_type: tool_eula_accepted
+    columns:
+      registry_key: \Software\Sysinternals\PsExec
+      event_code: sysinternals_eula
+      event_type: tool_eula_accepted
+    attrs:
+      program: psexec
+    summary: Sysinternals psexec 사용권 동의(처음 실행)
+    times:
+    - - when
+      - first_seen
+      - 133137663984140288
+      - filetime
+    issues: []

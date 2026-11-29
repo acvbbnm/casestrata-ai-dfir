@@ -1,0 +1,14 @@
+schema: 1
+source: 'Public description of Explorer\StartupApproved (Run, Run32, StartupFolder): the first byte''s low bit set means disabled, a FILETIME at offset 4 says when'
+match: {artifact: registry, event_code: ["startup_approved"]}
+lane: system
+event_type: autorun_configured
+evidence: configuration
+attack: [T1547.001]
+time:
+  - {field: changed, kind: changed, format: filetime}
+attrs:
+  autorun_location: {from: location}
+  autorun_name: {from: name}
+  enabled: {from: enabled}
+summary: "시작 항목 {autorun_name} 사용 {enabled}"

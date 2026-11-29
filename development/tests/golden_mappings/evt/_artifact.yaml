@@ -1,0 +1,35 @@
+mapping: mappings/evt/_artifact.yaml
+artifact: evt
+cases:
+- name: an event of no mapping
+  record:
+    kind: record
+    record: 7
+    generated: 1666430000
+    written: 1666430000
+    event_id: 9999
+    event_type: 8
+    category: 0
+    source: Security
+    computer: WS01
+    channel: Security
+    s0: x
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '9999'
+    lane: system
+    event_type: null
+    columns:
+      event_code: '9999'
+    attrs:
+      record_id: 7
+      source_name: Security
+    summary: Security 9999 Security
+    times:
+    - - generated
+      - event
+      - 1666430000
+      - epoch
+    issues:
+    - no_mapping:9999

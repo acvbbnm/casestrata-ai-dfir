@@ -1,0 +1,9 @@
+schema: 1
+source: 'Falcon Events Data Dictionary: DnsRequest'
+match: {artifact: crowdstrike, event_code: ["DnsRequest"]}
+lane: network
+event_type: dns_query
+evidence: network
+fields:
+  domain: {from: DomainName}
+summary: "DNS 질의(Falcon) {domain}"

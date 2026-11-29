@@ -1,0 +1,11 @@
+schema: 1
+source: "who(1), w(1), last(1): the user and the line of each session"
+match: {artifact: uac_live, event_code: ["session"]}
+lane: auth
+event_type: session_listed
+evidence: collection_state
+fields:
+  target_account: {from: user, transform: account}
+attrs:
+  tty: {from: tty}
+summary: "수집 때 세션 {target_account} {tty}: {message}"

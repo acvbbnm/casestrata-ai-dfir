@@ -1,0 +1,45 @@
+mapping: mappings/auditd/user_acct.yaml
+artifact: auditd
+cases:
+- name: user_acct
+  record:
+    node: null
+    type: USER_ACCT
+    code: USER_ACCT
+    ts: '1666430400.0'
+    serial: 99
+    event: 1666430400.0:99
+    data:
+      pid: '4242'
+      uid: '0'
+      op: PAM:accounting
+      acct: bob
+      addr: 203.0.113.9
+      res: success
+    command: null
+    exe: null
+    account: bob
+    outcome: success
+    addr: 203.0.113.9
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: USER_ACCT
+    lane: auth
+    event_type: account_validated
+    columns:
+      target_account: bob
+      src_ip: 203.0.113.9
+      outcome: success
+      event_code: USER_ACCT
+      event_type: account_validated
+    attrs:
+      audit_event: 1666430400.0:99
+    summary: 계정 확인 bob 출발 203.0.113.9 결과 success
+    times:
+    - - ts
+      - event
+      - '1666430400.0'
+      - epoch
+    issues: []

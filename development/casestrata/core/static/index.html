@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CaseStrata</title>
+<link rel="stylesheet" href="app.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" aria-label="화면">
+    <div class="brand">
+      <span class="brand-name">CaseStrata</span>
+      <span class="brand-sub" id="case-generation">사건</span>
+    </div>
+    <nav id="nav">
+      <p class="nav-group">수사</p>
+      <a href="#map" data-screen="map">수사 지도</a>
+      <a href="#flow" data-screen="flow">공격 흐름</a>
+      <a href="#report" data-screen="report">보고서</a>
+      <p class="nav-group">검토</p>
+      <a href="#reasoning" data-screen="reasoning">추론 검증</a>
+      <a href="#candidates" data-screen="candidates">남은 후보</a>
+      <a href="#board" data-screen="board">수사 보드</a>
+      <p class="nav-group">수사관 작업</p>
+      <a href="#timeline" data-screen="timeline">타임라인</a>
+      <a href="#search" data-screen="search">원본 검색 · 탐지</a>
+      <a href="#files" data-screen="files">파일시스템 ($MFT · $J)</a>
+      <a href="#brief" data-screen="brief">브리프 · 커버리지</a>
+      <p class="nav-group">관리</p>
+      <a href="#mission" data-screen="mission">AI 관제</a>
+      <a href="#tools" data-screen="tools">도구 · 실행 이력</a>
+    </nav>
+    <div class="rail-foot">
+      <button type="button" id="theme-toggle" class="ghost">밝게 / 어둡게</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="screen-title">추론 검증</h1>
+        <p id="screen-question" class="question"></p>
+      </div>
+      <div class="topbar-right">
+        <span id="completeness" class="badge"></span>
+        <span id="waiting" class="badge warn hidden"></span>
+        <button type="button" id="unlock-button">잠금 해제</button>
+      </div>
+    </header>
+    <main id="screen" tabindex="-1"></main>
+  </div>
+</div>
+
+<dialog id="dialog">
+  <form method="dialog" id="dialog-form">
+    <h2 id="dialog-title"></h2>
+    <div id="dialog-body"></div>
+    <p id="dialog-error" class="error hidden"></p>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="dialog-cancel">닫기</button>
+      <button type="submit" id="dialog-ok">확인</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>

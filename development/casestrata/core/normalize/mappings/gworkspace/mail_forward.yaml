@@ -1,0 +1,7 @@
+schema: 1
+source: 'Google Workspace Admin SDK Reports API activities, user_accounts and gmail settings: email_forwarding_change, CREATE_EMAIL_MONITOR'
+match: {artifact: gworkspace, event_code: ["email_forwarding_change", "email_forwarding_out_of_domain", "CREATE_EMAIL_MONITOR", "CREATE_GMAIL_SETTING"]}
+event_type: mail_rule_changed
+evidence: configuration
+attack: [T1114.003]
+summary: "Workspace 메일 전달·감시 {cloud_action} {actor_account}"

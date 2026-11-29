@@ -1,0 +1,34 @@
+mapping: mappings/uac_live/interface.yaml
+artifact: uac_live
+cases:
+- name: interface
+  record:
+    kind: interface
+    interface: eth0
+    ip: 10.0.0.5
+    prefix: 24
+    command: ip
+    text: '    inet 10.0.0.5/24 brd 10.0.0.255 scope global eth0'
+    collected_at: '2022-10-22T10:11:12'
+    host: web01
+  expect:
+    host: web01
+    channel: ip
+    event_code: interface
+    lane: network
+    event_type: interface_listed
+    columns:
+      event_code: interface
+      event_type: interface_listed
+    attrs:
+      message: inet 10.0.0.5/24 brd 10.0.0.255 scope global eth0
+      interface_name: eth0
+      interface_ip: 10.0.0.5
+      ip_prefix: 24
+    summary: 수집 때 인터페이스 eth0 10.0.0.5/24 -
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

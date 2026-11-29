@@ -1,0 +1,41 @@
+mapping: mappings/suricata/dhcp.yaml
+artifact: suricata
+cases:
+- name: dhcp
+  record:
+    timestamp: 2022-10-22T10:11:12.000000+0000
+    event_type: dhcp
+    src_ip: 10.0.0.5
+    src_port: 51514
+    dest_ip: 10.0.0.7
+    dest_port: 88
+    proto: TCP
+    dhcp:
+      assigned_ip: 10.0.0.50
+      client_mac: 00:11:22:33:44:55
+      hostname: evil
+  expect:
+    host: null
+    channel: dhcp
+    event_code: dhcp
+    lane: network
+    event_type: dhcp_lease
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 88
+      event_code: dhcp
+      event_type: dhcp_lease
+    attrs:
+      protocol: tcp
+      interface_ip: 10.0.0.50
+      mac_address: 00:11:22:33:44:55
+      workstation: evil
+    summary: DHCP 임대 10.0.0.50 evil 00:11:22:33:44:55
+    times:
+    - - timestamp
+      - event
+      - 2022-10-22T10:11:12.000000+0000
+      - auto
+    issues: []

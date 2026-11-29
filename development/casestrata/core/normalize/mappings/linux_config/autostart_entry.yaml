@@ -1,0 +1,15 @@
+schema: 1
+source: 'XDG Desktop Application Autostart Specification: .desktop files in /etc/xdg/autostart and ~/.config/autostart (Exec, Name, Hidden, X-GNOME-Autostart-enabled)'
+match: {artifact: linux_config, event_code: ["autostart_entry"]}
+lane: process
+event_type: autorun_configured
+evidence: configuration
+attack: [T1547.013]
+fields:
+  command_line: {from: command}
+  actor_account: {from: user, transform: account}
+attrs:
+  autorun_name: {from: name}
+  hidden: {from: hidden}
+  enabled: {from: enabled}
+summary: "데스크톱 자동 시작 {autorun_name} 계정 {actor_account}: {command_line}"

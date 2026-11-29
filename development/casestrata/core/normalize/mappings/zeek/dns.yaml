@@ -1,0 +1,8 @@
+schema: 1
+source: "Zeek documentation, dns.log (query, qtype_name, rcode_name, answers)"
+match: {artifact: zeek, event_code: ["dns"]}
+event_type: dns_query
+evidence: network
+fields:
+  domain: {from: query}
+summary: "DNS 질의 {domain} 출발 {src_ip}"

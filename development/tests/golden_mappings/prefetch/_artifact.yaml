@@ -1,0 +1,81 @@
+mapping: mappings/prefetch/_artifact.yaml
+artifact: prefetch
+cases:
+- name: Windows 10, compressed, two last runs
+  record:
+    version: 30
+    executable: CMD.EXE
+    prefetch_hash: 0BD30981
+    run_count: 12
+    last_runs:
+    - 134394736001234567
+    - 134384736000000000
+    files:
+    - \VOLUME{01d9}\WINDOWS\SYSTEM32\NTDLL.DLL
+    - \VOLUME{01d9}\WINDOWS\SYSTEM32\CMD.EXE
+    executable_path: \VOLUME{01d9}\WINDOWS\SYSTEM32\CMD.EXE
+    volumes:
+    - path: \VOLUME{01d9-abcd}
+      serial: A1B2C3D4
+      created: 133444736000000000
+    compressed: true
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: process
+    event_type: process_executed
+    columns:
+      process_name: CMD.EXE
+      process_path: \VOLUME{01d9}\WINDOWS\SYSTEM32\CMD.EXE
+      event_type: process_executed
+    attrs:
+      run_count: 12
+      prefetch_hash: 0bd30981
+    summary: 프로그램 실행 CMD.EXE 실행 횟수 12
+    times:
+    - - last_runs.0
+      - executed
+      - 134394736001234567
+      - filetime
+    - - last_runs.1
+      - executed
+      - 134384736000000000
+      - filetime
+    issues: []
+- name: Windows XP, one last run
+  record:
+    version: 17
+    executable: NC.EXE
+    prefetch_hash: 1A2B3C4D
+    run_count: 1
+    last_runs:
+    - 127444736000000000
+    files:
+    - \DEVICE\HARDDISKVOLUME1\TEMP\NC.EXE
+    executable_path: \DEVICE\HARDDISKVOLUME1\TEMP\NC.EXE
+    volumes:
+    - path: \VOLUME{01d9-abcd}
+      serial: A1B2C3D4
+      created: 133444736000000000
+    compressed: false
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: process
+    event_type: process_executed
+    columns:
+      process_name: NC.EXE
+      process_path: \DEVICE\HARDDISKVOLUME1\TEMP\NC.EXE
+      event_type: process_executed
+    attrs:
+      run_count: 1
+      prefetch_hash: 1a2b3c4d
+    summary: 프로그램 실행 NC.EXE 실행 횟수 1
+    times:
+    - - last_runs.0
+      - executed
+      - 127444736000000000
+      - filetime
+    issues: []

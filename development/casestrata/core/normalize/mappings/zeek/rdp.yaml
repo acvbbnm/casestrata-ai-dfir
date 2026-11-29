@@ -1,0 +1,14 @@
+schema: 1
+source: 'Zeek documentation, rdp.log (cookie, result, security_protocol, client_name)'
+match: {artifact: zeek, event_code: ["rdp"]}
+lane: auth
+event_type: remote_logon
+evidence: logon
+attack: [T1021.001]
+fields:
+  target_account: {from: cookie}
+attrs:
+  workstation: {from: client_name}
+  status: {from: result}
+  auth_package: {from: security_protocol}
+summary: "RDP 연결 {target_account} {workstation} {src_ip} -> {dst_ip} 결과 {status}"

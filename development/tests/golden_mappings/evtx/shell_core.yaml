@@ -1,0 +1,39 @@
+mapping: mappings/evtx/shell_core.yaml
+artifact: evtx
+cases:
+- name: event 9707
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 9707
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Shell-Core/Operational
+        Computer: WS01.corp.example
+      EventData:
+        ProcessId: '4242'
+        Command: C:\x\evil.exe /silent
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Shell-Core/Operational
+    event_code: '9707'
+    lane: process
+    event_type: startup_command_run
+    columns:
+      command_line: C:\x\evil.exe /silent
+      pid: 4242
+      event_code: '9707'
+      event_type: startup_command_run
+    attrs:
+      record_id: 17
+      provider: p
+    summary: 시작 명령 실행 9707 C:\x\evil.exe /silent
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

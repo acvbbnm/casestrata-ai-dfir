@@ -1,0 +1,17 @@
+schema: 1
+source: 'As the journal keeps it in MESSAGE: ufw(8) logging ([UFW BLOCK], [UFW ALLOW]) and the iptables LOG target (IN= OUT= SRC= DST= PROTO= SPT= DPT=)'
+match: {artifact: journald, event_code: ["firewall_log"]}
+lane: network
+event_type: network_connect
+evidence: network
+fields:
+  src_ip: {from: cs_src_ip, transform: ip}
+  dst_ip: {from: cs_dst_ip, transform: ip}
+  src_port: {from: cs_src_port}
+  dst_port: {from: cs_dst_port}
+  outcome: {from: cs_outcome}
+attrs:
+  protocol: {from: cs_protocol}
+  rule_name: {from: cs_prefix}
+  interface_name: {from: cs_in}
+summary: "방화벽 {rule_name} {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

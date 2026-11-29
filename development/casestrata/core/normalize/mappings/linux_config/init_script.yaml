@@ -1,0 +1,13 @@
+schema: 1
+source: 'LSB Init Scripts (Linux Standard Base Core Specification, comment conventions: Provides, Short-Description); chkconfig description; /etc/init.d and /etc/rc?.d'
+match: {artifact: linux_config, event_code: ["init_script"]}
+lane: process
+event_type: autorun_configured
+evidence: configuration
+attack: [T1037.004]
+fields:
+  command_line: {from: command}
+attrs:
+  autorun_name: {from: name}
+  description: {from: description}
+summary: "init 스크립트 {autorun_name} ({autorun_location}) {description} {command_line}"

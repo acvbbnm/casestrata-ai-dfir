@@ -1,0 +1,32 @@
+mapping: mappings/launchd/_artifact.yaml
+artifact: launchd
+cases:
+- name: a daemon run at load
+  record:
+    kind: launchd_job
+    label: com.evil.updater
+    program: /tmp/.x/payload
+    arguments: /tmp/.x/payload -d
+    run_at_load: 'true'
+    disabled: 'false'
+    scope: daemon
+    file: '[root]/library/launchdaemons/com.evil.updater.plist'
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: system
+    event_type: autorun_configured
+    columns:
+      process_path: /tmp/.x/payload
+      process_name: payload
+      command_line: /tmp/.x/payload -d
+      event_type: autorun_configured
+    attrs:
+      autorun_name: com.evil.updater
+      autorun_location: '[root]/library/launchdaemons/com.evil.updater.plist'
+      run_at_load: 'true'
+      enabled: 'true'
+    summary: 'launchd com.evil.updater 시작 시 실행 true: /tmp/.x/payload -d'
+    times: []
+    issues: []

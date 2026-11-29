@@ -1,0 +1,25 @@
+mapping: mappings/dotnet_usage/program.yaml
+artifact: dotnet_usage
+cases:
+- name: the program
+  record:
+    kind: program
+    program: SharpHound.exe
+    user: bob
+    assembly: System
+  expect:
+    host: null
+    channel: ''
+    event_code: program
+    lane: process
+    event_type: process_executed
+    columns:
+      process_name: SharpHound.exe
+      actor_account: bob
+      event_code: program
+      event_type: process_executed
+    attrs:
+      message: System
+    summary: .NET 프로그램 실행 SharpHound.exe 계정 bob
+    times: []
+    issues: []

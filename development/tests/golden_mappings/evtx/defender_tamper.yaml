@@ -1,0 +1,43 @@
+mapping: mappings/evtx/defender_tamper.yaml
+artifact: evtx
+cases:
+- name: event 5001
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 5001
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Windows Defender/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Old Value: HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\x
+          = 0x0
+        New Value: HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\temp
+          = 0x0
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Windows Defender/Operational
+    event_code: '5001'
+    lane: system
+    event_type: antivirus_changed
+    columns:
+      event_code: '5001'
+      event_type: antivirus_changed
+    attrs:
+      provider: p
+      record_id: 17
+      registry_value: HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\temp
+        = 0x0
+      comment: HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\x = 0x0
+    summary: Defender 설정 변경 5001 HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\temp
+      = 0x0
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

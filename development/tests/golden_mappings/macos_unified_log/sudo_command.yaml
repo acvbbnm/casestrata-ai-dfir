@@ -1,0 +1,46 @@
+mapping: mappings/macos_unified_log/sudo_command.yaml
+artifact: macos_unified_log
+cases:
+- name: sudo
+  record:
+    kind: entry
+    process: /usr/bin/sudo
+    program: sudo
+    message: '   bob : TTY=ttys000 ; PWD=/Users/bob ; USER=root ; COMMAND=/bin/cat
+      /etc/master.passwd'
+    pid: 4242
+    level: Default
+    entry_type: logEvent
+    ts: '2022-10-22T10:11:12.345678+09:00'
+    event: sudo_command
+    user: bob
+    run_as: root
+    command: /bin/cat /etc/master.passwd
+    cwd: /Users/bob
+  expect:
+    host: null
+    channel: ''
+    event_code: sudo_command
+    lane: process
+    event_type: privileged_command
+    columns:
+      process_path: /usr/bin/sudo
+      process_name: sudo
+      pid: 4242
+      actor_account: bob
+      target_account: root
+      command_line: /bin/cat /etc/master.passwd
+      event_code: sudo_command
+      event_type: privileged_command
+    attrs:
+      severity: default
+      message: 'bob : TTY=ttys000 ; PWD=/Users/bob ; USER=root ; COMMAND=/bin/cat
+        /etc/master.passwd'
+      working_dir: /Users/bob
+    summary: sudo bob -> root /bin/cat /etc/master.passwd
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12.345678+09:00'
+      - auto
+    issues: []

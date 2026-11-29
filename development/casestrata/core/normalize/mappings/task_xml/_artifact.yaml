@@ -1,0 +1,20 @@
+# A scheduled task's XML (System32\Tasks, core/parsers/windows_more.py). The registration date is
+# local time without an offset: it is kept without a zone until the host's zone is known.
+schema: 1
+source: 'Microsoft Learn, Task Scheduler Schema (RegistrationInfo Date, Author, URI; Principal UserId, RunLevel; Actions Exec Command and Arguments; Settings Hidden, Enabled)'
+artifact: task_xml
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.005]
+time:
+  - {field: registered, kind: created, format: iso}
+fields:
+  command_line: {from: command}
+  actor_account: {from: userid, transform: account}
+attrs:
+  task_name: {from: task}
+  task_content: {from: description}
+  enabled: {from: enabled}
+  status: {from: hidden}
+summary: "예약 작업 {task_name} 명령 {command_line} 계정 {actor_account}"

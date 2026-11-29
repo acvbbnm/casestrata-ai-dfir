@@ -1,0 +1,12 @@
+schema: 1
+source: 'SentinelOne Deep Visibility event types: IP Connect'
+match: {artifact: sentinelone, event_code: ["IP Connect"]}
+lane: network
+event_type: network_connect
+evidence: network
+fields:
+  src_ip: {from: src.ip.address, transform: ip}
+  dst_ip: {from: dst.ip.address, transform: ip}
+  src_port: {from: src.port.number}
+  dst_port: {from: dst.port.number}
+summary: "연결(S1) {process_name} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

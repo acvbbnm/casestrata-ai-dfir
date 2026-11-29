@@ -1,0 +1,25 @@
+mapping: mappings/ntfs_boot/_artifact.yaml
+artifact: ntfs_boot
+cases:
+- name: a volume
+  record:
+    kind: volume
+    serial: '1122334455667788'
+    volume_serial: 5566-7788
+    cluster_size: 4096
+    total_sectors: 0
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: file
+    event_type: volume_info
+    columns:
+      event_type: volume_info
+    attrs:
+      volume_serial: 5566-7788
+      description: '1122334455667788'
+      file_size: 4096
+    summary: NTFS 볼륨 일련번호 5566-7788
+    times: []
+    issues: []

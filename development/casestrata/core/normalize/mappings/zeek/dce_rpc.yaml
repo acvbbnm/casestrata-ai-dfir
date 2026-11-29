@@ -1,0 +1,10 @@
+schema: 1
+source: 'Zeek documentation, dce_rpc.log (endpoint, operation, named_pipe)'
+match: {artifact: zeek, event_code: ["dce_rpc"]}
+event_type: rpc_call
+evidence: network
+attrs:
+  program: {from: endpoint}
+  operation_type: {from: operation}
+  object_name: {from: named_pipe}
+summary: "RPC {program} {operation_type} {src_ip} -> {dst_ip}"

@@ -1,0 +1,77 @@
+mapping: mappings/syslog/ssh_failed.yaml
+artifact: syslog
+cases:
+- name: failed password for an invalid user
+  record:
+    ts: Nov 21 09:00:01
+    host: web-01
+    program: sshd
+    pid: 101
+    message: Failed password for invalid user admin from 203.0.113.7 port 51022 ssh2
+    log: auth.log
+    event: ssh_failed
+    user: admin
+    src_ip: 203.0.113.7
+    src_port: '51022'
+    auth_method: password
+  expect:
+    host: web-01
+    channel: auth.log
+    event_code: ssh_failed
+    lane: auth
+    event_type: logon
+    columns:
+      pid: 101
+      target_account: admin
+      src_ip: 203.0.113.7
+      src_port: 51022
+      outcome: failure
+      event_code: ssh_failed
+      event_type: logon
+    attrs:
+      program: sshd
+      message: Failed password for invalid user admin from 203.0.113.7 port 51022 ssh2
+      auth_package: password
+    summary: SSH 로그온 실패 admin 출발 203.0.113.7
+    times:
+    - - ts
+      - event
+      - Nov 21 09:00:01
+      - auto
+    issues: []
+- name: invalid user
+  record:
+    ts: Nov 21 09:00:00
+    host: web-01
+    program: sshd
+    pid: 100
+    message: Invalid user admin from 203.0.113.7 port 51021
+    log: secure
+    event: ssh_invalid_user
+    user: admin
+    src_ip: 203.0.113.7
+    src_port: '51021'
+  expect:
+    host: web-01
+    channel: secure
+    event_code: ssh_invalid_user
+    lane: auth
+    event_type: logon
+    columns:
+      pid: 100
+      target_account: admin
+      src_ip: 203.0.113.7
+      src_port: 51021
+      outcome: failure
+      event_code: ssh_invalid_user
+      event_type: logon
+    attrs:
+      program: sshd
+      message: Invalid user admin from 203.0.113.7 port 51021
+    summary: SSH 로그온 실패 admin 출발 203.0.113.7
+    times:
+    - - ts
+      - event
+      - Nov 21 09:00:00
+      - auto
+    issues: []

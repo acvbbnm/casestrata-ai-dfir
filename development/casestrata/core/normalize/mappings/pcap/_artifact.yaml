@@ -1,0 +1,28 @@
+schema: 1
+source: "MS-NLMP 2.2.1.3 AUTHENTICATE_MESSAGE, MS-SMB2 2.2.9 TREE_CONNECT, MS-RDPBCGR 2.2.1.1 routing token, RFC 4253 4.2; tcpdump.org pcap-savefile(5) and IETF draft-ietf-opsawg-pcapng (timestamps); RFC 9110 request line and Host; RFC 6066 server_name"
+artifact: pcap
+lane: network
+event_type: network_flow
+evidence: network
+time:
+  - {field: first_ts, kind: first_seen, format: epoch}
+fields:
+  src_ip: {from: src}
+  src_port: {from: sport}
+  dst_ip: {from: dst}
+  dst_port: {from: dport}
+  domain: {from: [http_host, tls_sni, dns_query]}
+  target_account: {from: [ntlm_user, rdp_cookie]}
+attrs:
+  protocol: {from: proto}
+  bytes_out: {from: bytes_out}
+  bytes_in: {from: bytes_in}
+  duration_ms: {from: duration_ms}
+  http_method: {from: http_method}
+  url: {from: http_uri}
+  user_agent: {from: [http_user_agent, ssh_client]}
+  product: {from: ssh_server}
+  share_name: {from: smb_tree}
+  group_domain: {from: ntlm_domain}
+  workstation: {from: ntlm_workstation}
+summary: "플로우 {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {domain} {target_account} {share_name}"

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-label="프로세스와 DB 권한">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="20.0" y="20.0" width="200.0" height="64.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="30.0" y="38.0" class="ta" text-anchor="start">브라우저 · 데스크톱 앱</text>
+<text x="30.0" y="52.4" class="s" text-anchor="start">사람이 쓰는 화면</text>
+<rect x="380.0" y="20.0" width="200.0" height="64.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="390.0" y="38.0" class="t" text-anchor="start">AI 클라이언트</text>
+<text x="390.0" y="52.4" class="s" text-anchor="start">Claude Code · Claude 앱 등</text>
+<rect x="740.0" y="20.0" width="200.0" height="64.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="750.0" y="38.0" class="t" text-anchor="start">CLI  casestrata …</text>
+<text x="750.0" y="52.4" class="s" text-anchor="start">init · root add · ingest</text>
+<text x="750.0" y="66.8" class="s" text-anchor="start">verify-seals · export</text>
+<rect x="20.0" y="140.0" width="200.0" height="70.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="30.0" y="158.0" class="ta" text-anchor="start">뷰어</text>
+<text x="30.0" y="172.4" class="s" text-anchor="start">HTTP, Host·Origin 검사</text>
+<text x="30.0" y="186.8" class="s" text-anchor="start">X-CS-Unlock 헤더 토큰</text>
+<rect x="380.0" y="140.0" width="200.0" height="70.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="390.0" y="158.0" class="t" text-anchor="start">MCP 서버</text>
+<text x="390.0" y="172.4" class="s" text-anchor="start">mcp 역할 연결만</text>
+<text x="390.0" y="186.8" class="s" text-anchor="start">AI 표만 쓰기 가능</text>
+<rect x="740.0" y="140.0" width="200.0" height="70.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="750.0" y="158.0" class="t" text-anchor="start">엔진 + 파서 워커</text>
+<text x="750.0" y="172.4" class="s" text-anchor="start">engine.lock으로 사건당 하나</text>
+<text x="750.0" y="186.8" class="s" text-anchor="start">워커는 DB에 접근 못 함</text>
+<rect x="20.0" y="300.0" width="260.0" height="76.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="30.0" y="318.0" class="t" text-anchor="start">analysis.sqlite</text>
+<text x="30.0" y="332.4" class="s" text-anchor="start">뷰어: 읽기·쓰기(사람 판정)</text>
+<text x="30.0" y="346.8" class="s" text-anchor="start">MCP: AI 표만 쓰기</text>
+<text x="30.0" y="361.2" class="s" text-anchor="start">엔진: 읽기만</text>
+<rect x="350.0" y="300.0" width="260.0" height="76.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="360.0" y="318.0" class="t" text-anchor="start">evidence.sqlite</text>
+<text x="360.0" y="332.4" class="s" text-anchor="start">엔진: 유일한 writer</text>
+<text x="360.0" y="346.8" class="s" text-anchor="start">뷰어·MCP: 읽기 전용(mode=ro)</text>
+<rect x="680.0" y="300.0" width="260.0" height="76.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="690.0" y="318.0" class="t" text-anchor="start">control.sqlite</text>
+<text x="690.0" y="332.4" class="s" text-anchor="start">뷰어·MCP·CLI: 작업 요청</text>
+<text x="690.0" y="346.8" class="s" text-anchor="start">엔진: 상태 전이</text>
+<path d="M120.0 84.0 L120.0 140.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<rect x="140.0" y="102.0" width="32.8" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="156.4" y="112.5" class="la" text-anchor="middle">HTTP</text>
+<path d="M480.0 84.0 L480.0 140.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="490.0" y="102.0" width="94.8" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="537.4" y="112.5" class="l" text-anchor="middle">stdio JSON-RPC</text>
+<path d="M840.0 84.0 L840.0 140.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="850.0" y="102.0" width="57.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="878.8" y="112.5" class="l" text-anchor="middle">작업 요청</text>
+<path d="M100.0 210.0 L100.0 300.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<rect x="110.0" y="246.0" width="57.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="138.8" y="256.5" class="la" text-anchor="middle">읽기·쓰기</text>
+<path d="M180.0 210.0 L180.0 250.0 L430.0 250.0 L430.0 300.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="290.1" y="234.0" width="29.7" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="305.0" y="244.5" class="l" text-anchor="middle">읽기</text>
+<path d="M440.0 210.0 L440.0 240.0 L230.0 240.0 L230.0 300.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="297.3" y="224.0" width="65.3" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="330.0" y="234.5" class="l" text-anchor="middle">AI 표 쓰기</text>
+<path d="M520.0 210.0 L520.0 300.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="525.1" y="246.0" width="29.7" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="540.0" y="256.5" class="l" text-anchor="middle">읽기</text>
+<path d="M560.0 210.0 L560.0 270.0 L720.0 270.0 L720.0 300.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="625.1" y="254.0" width="29.7" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="640.0" y="264.5" class="l" text-anchor="middle">요청</text>
+<path d="M780.0 210.0 L780.0 280.0 L560.0 280.0 L560.0 300.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="628.0" y="280.0" width="84.0" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="670.0" y="290.5" class="l" text-anchor="middle">유일한 writer</text>
+<path d="M880.0 300.0 L880.0 210.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="900.0" y="246.0" width="29.7" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="914.9" y="256.5" class="l" text-anchor="middle">작업</text>
+</svg>

@@ -1,0 +1,50 @@
+mapping: mappings/fortigate/threat.yaml
+artifact: fortigate
+cases:
+- name: threat
+  record:
+    date: '2022-10-22'
+    time: '10:11:12'
+    devname: FG100E
+    devid: FG
+    logid: '0000000013'
+    srcip: 10.0.0.5
+    srcport: '51514'
+    dstip: 203.0.113.9
+    dstport: '443'
+    user: bob
+    type: utm
+    subtype: ips
+    action: dropped
+    attack: Apache.Log4j.Error.Log.Remote.Code.Execution
+    kind: threat
+    ts: '2022-10-22T10:11:12'
+    cs_src: 10.0.0.5
+    cs_dst: 203.0.113.9
+    cs_outcome: failure
+  expect:
+    host: fg100e
+    channel: utm
+    event_code: threat
+    lane: network
+    event_type: ids_alert
+    columns:
+      src_ip: 10.0.0.5
+      dst_ip: 203.0.113.9
+      src_port: 51514
+      dst_port: 443
+      actor_account: bob
+      outcome: failure
+      event_code: threat
+      event_type: ids_alert
+    attrs:
+      status: dropped
+      rule_name: Apache.Log4j.Error.Log.Remote.Code.Execution
+    summary: FortiGate 위협 Apache.Log4j.Error.Log.Remote.Code.Execution 10.0.0.5 ->
+      203.0.113.9
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

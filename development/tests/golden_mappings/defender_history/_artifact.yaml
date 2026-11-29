@@ -1,0 +1,24 @@
+mapping: mappings/defender_history/_artifact.yaml
+artifact: defender_history
+cases:
+- name: a detection carved
+  record:
+    kind: detection
+    threat: Trojan:Win32/Evil!ml
+    resource: C:\x\evil.exe
+    resources: file:_C:\x\evil.exe
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: system
+    event_type: malware_detected
+    columns:
+      file_path: C:\x\evil.exe
+      event_type: malware_detected
+    attrs:
+      rule_name: Trojan:Win32/Evil!ml
+      message: file:_C:\x\evil.exe
+    summary: Defender 탐지 기록 Trojan:Win32/Evil!ml C:\x\evil.exe
+    times: []
+    issues: []

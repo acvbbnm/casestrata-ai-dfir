@@ -1,0 +1,34 @@
+mapping: mappings/syslog/user_modified.yaml
+artifact: syslog
+cases:
+- name: user_modified
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: usermod
+    pid: 4242
+    message: lock user 'bob' password
+    log: auth.log
+    event: user_modified
+    user: bob
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: user_modified
+    lane: auth
+    event_type: account_changed
+    columns:
+      pid: 4242
+      target_account: bob
+      event_code: user_modified
+      event_type: account_changed
+    attrs:
+      program: usermod
+      message: lock user 'bob' password
+    summary: '계정 변경 bob: lock user ''bob'' password'
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

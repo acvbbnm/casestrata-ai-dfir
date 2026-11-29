@@ -1,0 +1,9 @@
+# VMware Carbon Black EDR (Response) events as its event forwarder writes them, JSON lines (F15).
+schema: 1
+name: carbonblack_edr
+source: "VMware Carbon Black EDR Event Forwarder, raw sensor events (type ingress.event.procstart, netconn, filemod, regmod; computer_name, timestamp)"
+detect: {format: jsonl, keys: [type, computer_name, timestamp, sensor_id]}
+artifact: carbonblack
+keep: true
+record:
+  _table: {const: edr}

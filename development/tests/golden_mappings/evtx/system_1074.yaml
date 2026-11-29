@@ -1,0 +1,47 @@
+mapping: mappings/evtx/system_1074.yaml
+artifact: evtx
+cases:
+- name: restart requested by a user's process
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 1074
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 21
+        Channel: System
+        Computer: WS01.corp.example
+      EventData:
+        param1: C:\Windows\System32\RuntimeBroker.exe (WS01)
+        param2: WS01
+        param3: Other (Unplanned)
+        param4: '0x0'
+        param5: restart
+        param6: ''
+        param7: CORP\alice
+  expect:
+    host: ws01
+    channel: System
+    event_code: '1074'
+    lane: system
+    event_type: shutdown_requested
+    columns:
+      actor_account: corp\alice
+      event_code: '1074'
+      event_type: shutdown_requested
+    attrs:
+      record_id: 21
+      provider: p
+      requested_by: C:\Windows\System32\RuntimeBroker.exe (WS01)
+      reason: Other (Unplanned)
+      reason_code: '0x0'
+      shutdown_type: restart
+    summary: 종료·재시작 요청 restart 요청자 corp\alice 프로세스 C:\Windows\System32\RuntimeBroker.exe (WS01) 사유 Other (Unplanned)
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

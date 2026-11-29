@@ -1,0 +1,83 @@
+mapping: mappings/suricata/dns.yaml
+artifact: suricata
+cases:
+- name: a DNS query, version 2
+  record:
+    timestamp: 2026-11-21T09:00:01.123456+0000
+    flow_id: 1234567
+    in_iface: eth0
+    src_ip: 10.0.0.5
+    src_port: 49152
+    dest_ip: 198.51.100.9
+    dest_port: 53
+    proto: UDP
+    event_type: dns
+    dns:
+      type: query
+      rrname: evil.example
+      rrtype: A
+  expect:
+    host: null
+    channel: dns
+    event_code: dns
+    lane: network
+    event_type: dns_query
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49152
+      dst_ip: 198.51.100.9
+      dst_port: 53
+      domain: evil.example
+      event_code: dns
+      event_type: dns_query
+    attrs:
+      protocol: udp
+      flow_uid: '1234567'
+    summary: DNS evil.example 출발 10.0.0.5
+    times:
+    - - timestamp
+      - event
+      - 2026-11-21T09:00:01.123456+0000
+      - auto
+    issues: []
+- name: a DNS query, version 3
+  record:
+    timestamp: 2026-11-21T09:00:01.123456+0000
+    flow_id: 1234567
+    in_iface: eth0
+    src_ip: 10.0.0.5
+    src_port: 49152
+    dest_ip: 198.51.100.9
+    dest_port: 53
+    proto: UDP
+    event_type: dns
+    dns:
+      version: 3
+      type: request
+      queries:
+      - rrname: c2.example
+        rrtype: A
+  expect:
+    host: null
+    channel: dns
+    event_code: dns
+    lane: network
+    event_type: dns_query
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49152
+      dst_ip: 198.51.100.9
+      dst_port: 53
+      domain: c2.example
+      event_code: dns
+      event_type: dns_query
+    attrs:
+      protocol: udp
+      flow_uid: '1234567'
+    summary: DNS c2.example 출발 10.0.0.5
+    times:
+    - - timestamp
+      - event
+      - 2026-11-21T09:00:01.123456+0000
+      - auto
+    issues: []

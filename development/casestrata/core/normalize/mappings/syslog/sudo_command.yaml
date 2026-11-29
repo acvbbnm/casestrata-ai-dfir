@@ -1,0 +1,14 @@
+schema: 1
+source: "sudo(8) and sudoers(5) logging: <user> : TTY=... ; PWD=... ; USER=<runas> ; COMMAND=<command>"
+match: {artifact: syslog, event_code: ["sudo_command"]}
+lane: process
+event_type: privileged_command
+evidence: execution
+attack: [T1548.003]
+fields:
+  actor_account: {from: user}
+  target_account: {from: run_as}
+  command_line: {from: command}
+attrs:
+  working_dir: {from: cwd}
+summary: "sudo {actor_account} -> {target_account} {command_line}"

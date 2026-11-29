@@ -1,0 +1,41 @@
+mapping: mappings/journald/ssh.yaml
+artifact: journald
+cases:
+- name: accepted password
+  record:
+    __REALTIME_TIMESTAMP: '1795251605000001'
+    _HOSTNAME: web-01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: sshd
+    _PID: '101'
+    MESSAGE: Accepted password for bob from 198.51.100.2 port 2222 ssh2
+    cs_event: ssh_accepted
+    cs_user: bob
+    cs_src_ip: 198.51.100.2
+    cs_src_port: '2222'
+    cs_auth_method: password
+  expect:
+    host: web-01
+    channel: syslog
+    event_code: ssh_accepted
+    lane: auth
+    event_type: logon
+    columns:
+      pid: 101
+      target_account: bob
+      src_ip: 198.51.100.2
+      src_port: 2222
+      outcome: success
+      event_code: ssh_accepted
+      event_type: logon
+    attrs:
+      program: sshd
+      message: Accepted password for bob from 198.51.100.2 port 2222 ssh2
+      auth_package: password
+    summary: SSH 로그온 success bob 출발 198.51.100.2
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1795251605000001'
+      - epoch_us
+    issues: []

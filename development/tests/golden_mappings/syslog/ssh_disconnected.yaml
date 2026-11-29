@@ -1,0 +1,38 @@
+mapping: mappings/syslog/ssh_disconnected.yaml
+artifact: syslog
+cases:
+- name: ssh_disconnected
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: sshd
+    pid: 4242
+    message: Disconnected from user bob 203.0.113.9 port 51514
+    log: auth.log
+    event: ssh_disconnected
+    user: bob
+    src_ip: 203.0.113.9
+    src_port: '51514'
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: ssh_disconnected
+    lane: auth
+    event_type: logoff
+    columns:
+      pid: 4242
+      target_account: bob
+      src_ip: 203.0.113.9
+      src_port: 51514
+      event_code: ssh_disconnected
+      event_type: logoff
+    attrs:
+      program: sshd
+      message: Disconnected from user bob 203.0.113.9 port 51514
+    summary: SSH 연결 끊김 bob 출발 203.0.113.9
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

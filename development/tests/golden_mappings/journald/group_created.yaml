@@ -1,0 +1,35 @@
+mapping: mappings/journald/group_created.yaml
+artifact: journald
+cases:
+- name: group_created
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: groupadd
+    _PID: '4242'
+    MESSAGE: 'new group: name=evil, GID=1001'
+    cs_event: group_created
+    cs_group: evil
+  expect:
+    host: web01
+    channel: syslog
+    event_code: group_created
+    lane: auth
+    event_type: group_changed
+    columns:
+      pid: 4242
+      event_code: group_created
+      event_type: group_changed
+    attrs:
+      program: groupadd
+      message: 'new group: name=evil, GID=1001'
+      group_name: evil
+      operation_type: add
+    summary: 그룹 생성 evil
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []

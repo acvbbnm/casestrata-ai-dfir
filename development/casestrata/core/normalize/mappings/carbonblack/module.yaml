@@ -1,0 +1,9 @@
+schema: 1
+source: 'Carbon Black EDR raw event types: ingress.event.moduleload'
+match: {artifact: carbonblack, event_code: ["ingress.event.moduleload"]}
+lane: process
+event_type: image_loaded
+evidence: execution
+attrs:
+  image_loaded: {from: path}
+summary: "DLL 적재(CB) {image_loaded}"

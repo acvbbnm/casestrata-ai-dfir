@@ -1,0 +1,63 @@
+mapping: mappings/linux_config/shadow.yaml
+artifact: linux_config
+cases:
+- name: an empty password
+  record:
+    kind: shadow
+    user: toor
+    locked: 'false'
+    no_password: 'true'
+    file: '[root]/etc/shadow'
+    password_changed: 1641772800
+  expect:
+    host: null
+    channel: ''
+    event_code: shadow
+    lane: auth
+    event_type: local_account
+    columns:
+      target_account: toor
+      event_code: shadow
+      event_type: local_account
+    attrs:
+      autorun_location: '[root]/etc/shadow'
+      account_disabled: 'false'
+      no_password: 'true'
+    summary: 계정 암호 toor 잠김 false 빈 암호 true 방식 -
+    times:
+    - - password_changed
+      - changed
+      - 1641772800
+      - epoch
+    issues: []
+- name: a sha512crypt password
+  record:
+    kind: shadow
+    user: root
+    locked: 'false'
+    no_password: 'false'
+    scheme: '6'
+    file: '[root]/etc/shadow'
+    password_changed: 1641600000
+  expect:
+    host: null
+    channel: ''
+    event_code: shadow
+    lane: auth
+    event_type: local_account
+    columns:
+      target_account: root
+      event_code: shadow
+      event_type: local_account
+    attrs:
+      autorun_location: '[root]/etc/shadow'
+      account_disabled: 'false'
+      no_password: 'false'
+      hash_scheme: '6'
+    summary: 계정 암호 root 잠김 false 빈 암호 false 방식 6
+    times:
+    - - password_changed
+      - changed
+      - 1641600000
+      - epoch
+    issues: []

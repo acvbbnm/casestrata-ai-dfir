@@ -1,0 +1,74 @@
+mapping: mappings/browser/autofill.yaml
+artifact: browser
+cases:
+- name: an autofill value
+  record:
+    kind: autofill
+    user: bob
+    browser: chrome
+    name: q
+    value: mimikatz download
+    date_created: 1666430000
+    date_last_used: 1666430600
+    count: 2
+  expect:
+    host: null
+    channel: ''
+    event_code: autofill
+    lane: web
+    event_type: form_value_saved
+    columns:
+      actor_account: bob
+      event_code: autofill
+      event_type: form_value_saved
+    attrs:
+      program: chrome
+      list_name: q
+      entry: mimikatz download
+    summary: '양식 입력값 q: mimikatz download'
+    times:
+    - - date_created
+      - created
+      - 1666430000
+      - epoch
+    - - date_last_used
+      - last_seen
+      - 1666430600
+      - epoch
+    issues: []
+- name: a Firefox form value
+  record:
+    kind: form_history
+    user: bob
+    browser: firefox
+    id: 1
+    fieldname: searchbar-history
+    value: psexec
+    timesUsed: 1
+    firstUsed: 1666430000000000
+    lastUsed: 1666430600000000
+  expect:
+    host: null
+    channel: ''
+    event_code: form_history
+    lane: web
+    event_type: form_value_saved
+    columns:
+      actor_account: bob
+      event_code: form_history
+      event_type: form_value_saved
+    attrs:
+      program: firefox
+      list_name: searchbar-history
+      entry: psexec
+    summary: '양식 입력값 searchbar-history: psexec'
+    times:
+    - - firstUsed
+      - created
+      - 1666430000000000
+      - epoch_us
+    - - lastUsed
+      - last_seen
+      - 1666430600000000
+      - epoch_us
+    issues: []

@@ -1,0 +1,14 @@
+schema: 1
+source: "Velociraptor artifact reference: Windows.System.Pslist, Windows.Network.Netstat, Windows.System.Services, Windows.Sys.Users, Windows.System.TaskScheduler, Windows.Sys.StartupItems and their Linux and macOS kin (row columns as the artifacts define them)"
+match: {artifact: velociraptor, event_code: ["autorun"]}
+lane: system
+event_type: autorun_configured
+evidence: configuration
+attack: [T1547.001]
+untimed: "시작 항목 목록은 수집 시점의 설정이다. 행에 시각이 없다"
+fields:
+  command_line: {from: cs_command}
+attrs:
+  autorun_name: {from: cs_name}
+  autorun_location: {from: cs_location}
+summary: "자동 실행(Velociraptor) {autorun_name} {autorun_location}: {command_line}"

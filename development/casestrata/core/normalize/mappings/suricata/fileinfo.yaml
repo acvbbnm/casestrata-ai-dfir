@@ -1,0 +1,12 @@
+schema: 1
+source: 'Suricata documentation, EVE JSON Format: fileinfo (filename, sha256, size, magic)'
+match: {artifact: suricata, event_code: ["fileinfo"]}
+event_type: file_transfer
+evidence: network
+fields:
+  file_hash: {from: fileinfo.sha256}
+attrs:
+  object_name: {from: fileinfo.filename}
+  file_size: {from: fileinfo.size}
+  item_type: {from: fileinfo.magic}
+summary: "파일 전송 {object_name} {file_size} {src_ip} -> {dst_ip}"

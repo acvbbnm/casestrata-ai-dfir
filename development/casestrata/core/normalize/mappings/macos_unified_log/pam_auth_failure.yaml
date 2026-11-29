@@ -1,0 +1,14 @@
+schema: 1
+source: "macOS unified log (log show) messages of Linux-PAM pam_unix(8) auth log messages: [pam_unix(<service>:auth): ]authentication failure; logname= uid= euid= tty= ruser= rhost=<host> user=<user>"
+match: {artifact: macos_unified_log, event_code: ["pam_auth_failure"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: user}
+  src_ip: {from: src_ip}
+  outcome: {const: failure}
+attrs:
+  workstation: {from: remote_host}
+  logon_process: {from: service}
+summary: "인증 실패 {target_account} 출발 {src_ip}"

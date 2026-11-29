@@ -1,0 +1,16 @@
+schema: 1
+source: "Microsoft Learn, DeviceLogonEvents table (ActionType LogonSuccess/LogonFailed, LogonType, AccountDomain, AccountName, RemoteIP, RemotePort, FailureReason, Protocol)"
+match: {artifact: mde, channel: DeviceLogonEvents}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: [AccountDomain, AccountName], transform: account_join}
+  src_ip: {from: RemoteIP}
+  src_port: {from: RemotePort}
+  outcome: {from: ActionType, map: {logonsuccess: success, logonfailed: failure}}
+attrs:
+  logon_kind: {from: LogonType}
+  failure_reason: {from: FailureReason}
+  auth_package: {from: Protocol}
+summary: "로그온(MDE) {outcome} {target_account} 출발 {src_ip}"

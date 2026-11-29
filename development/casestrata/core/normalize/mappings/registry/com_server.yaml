@@ -1,0 +1,12 @@
+schema: 1
+source: 'Microsoft Learn: InprocServer32 and LocalServer32 of a CLSID; one under HKCU\Software\Classes takes precedence for the user'
+match: {artifact: registry, event_code: ["com_server"]}
+lane: system
+event_type: com_server_registered
+evidence: configuration
+fields:
+  file_path: {from: server}
+attrs:
+  clsid: {from: clsid}
+  item_type: {from: server_kind}
+summary: "사용자 COM 서버 {clsid}: {file_path}"

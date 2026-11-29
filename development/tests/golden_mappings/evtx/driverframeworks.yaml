@@ -1,0 +1,41 @@
+mapping: mappings/evtx/driverframeworks.yaml
+artifact: evtx
+cases:
+- name: event 2003
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 2003
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-DriverFrameworks-UserMode/Operational
+        Computer: WS01.corp.example
+      EventData: {}
+      UserData:
+        UMDFHostDeviceArrivalBegin:
+          InstanceId: USB\VID_0781&PID_5581\4C530001
+        UMDFHostDeviceRequest:
+          InstanceId: USB\VID_0781&PID_5581\4C530001
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-DriverFrameworks-UserMode/Operational
+    event_code: '2003'
+    lane: system
+    event_type: device_connected
+    columns:
+      event_code: '2003'
+      event_type: device_connected
+    attrs:
+      record_id: 17
+      provider: p
+      device_id: USB\VID_0781&PID_5581\4C530001
+    summary: 장치 연결 2003 USB\VID_0781&PID_5581\4C530001
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

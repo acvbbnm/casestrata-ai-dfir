@@ -1,0 +1,34 @@
+mapping: mappings/container_log/_artifact.yaml
+artifact: container_log
+cases:
+- name: a container's output
+  record:
+    kind: output
+    time: '2022-10-22T10:11:12.345678901Z'
+    stream: stdout
+    partial: false
+    log: GET /shell.php 200
+    namespace: prod
+    pod: web-7d4
+    container: nginx
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: system
+    event_type: container_output
+    columns:
+      event_type: container_output
+    attrs:
+      message: GET /shell.php 200
+      output_stream: stdout
+      container_name: nginx
+      pod_name: web-7d4
+      k8s_namespace: prod
+    summary: '컨테이너 prod/web-7d4/nginx stdout: GET /shell.php 200'
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:11:12.345678901Z'
+      - auto
+    issues: []

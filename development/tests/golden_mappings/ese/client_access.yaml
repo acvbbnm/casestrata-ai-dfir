@@ -1,0 +1,39 @@
+mapping: mappings/ese/client_access.yaml
+artifact: ese
+cases:
+- name: a client of a server role
+  record:
+    db: ual
+    code: client_access
+    role: 10a9226f-50ee-49d8-a393-9a501d47ce04
+    user: corp\bob
+    ip: 203.0.113.9
+    first: '2022-10-22T10:00:00.000000'
+    last: '2022-10-22T10:00:00.000000'
+    accesses: 42
+  expect:
+    host: null
+    channel: ual
+    event_code: client_access
+    lane: auth
+    event_type: server_access_recorded
+    columns:
+      target_account: corp\bob
+      src_ip: 203.0.113.9
+      event_code: client_access
+      event_type: server_access_recorded
+    attrs:
+      service_name: 10a9226f-50ee-49d8-a393-9a501d47ce04
+      logon_count: 42
+    summary: UAL 접속 corp\bob 출발 203.0.113.9 역할 10a9226f-50ee-49d8-a393-9a501d47ce04
+      횟수 42
+    times:
+    - - first
+      - first_seen
+      - '2022-10-22T10:00:00.000000'
+      - utc
+    - - last
+      - last_seen
+      - '2022-10-22T10:00:00.000000'
+      - utc
+    issues: []

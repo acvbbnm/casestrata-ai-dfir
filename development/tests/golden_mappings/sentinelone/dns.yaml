@@ -1,0 +1,43 @@
+mapping: mappings/sentinelone/dns.yaml
+artifact: sentinelone
+cases:
+- name: DNS Resolved
+  record:
+    event.type: DNS Resolved
+    event.time: '2022-10-22T10:11:12.345Z'
+    endpoint.name: WS01
+    src.process.name: explorer.exe
+    src.process.user: CORP\bob
+    tgt.process.name: powershell.exe
+    tgt.process.cmdline: powershell -enc AA==
+    tgt.process.pid: 4242
+    src.ip.address: 10.0.0.5
+    dst.ip.address: 203.0.113.9
+    dst.port.number: 443
+    event.dns.request: evil.example
+    tgt.file.path: C:\x\evil.exe
+    registry.keyPath: HKLM\SOFTWARE\Run
+    event.login.userName: bob
+    event.login.loginIsSuccessful: true
+    task.name: \Updater
+    _table: deep_visibility
+  expect:
+    host: ws01
+    channel: deep_visibility
+    event_code: DNS Resolved
+    lane: network
+    event_type: dns_query
+    columns:
+      process_name: explorer.exe
+      actor_account: corp\bob
+      domain: evil.example
+      event_code: DNS Resolved
+      event_type: dns_query
+    attrs: {}
+    summary: DNS(S1) explorer.exe evil.example
+    times:
+    - - event.time
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

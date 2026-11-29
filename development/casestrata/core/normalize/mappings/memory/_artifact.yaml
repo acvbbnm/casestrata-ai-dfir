@@ -1,0 +1,10 @@
+# Rows of a memory analysis tool's output (core/parsers/memory_tools.py): the tool is the channel, the
+# plugin the code. The cs_ values are the row's, named the same whatever the tool called them.
+schema: 1
+source: "Volatility 3 plugin columns (windows.pslist, pstree, psscan, cmdline, netscan, malfind, svcscan, dlllist; linux.pslist, linux.bash), Volatility 2 plugin columns, MemProcFS forensic CSV (process.csv, net.csv, timeline_*.csv)"
+artifact: memory
+lane: process
+catch_all: true
+channel: {from: tool}
+event_code: {from: plugin}
+summary: "{channel} {event_code}"

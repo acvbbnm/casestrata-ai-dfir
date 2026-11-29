@@ -1,0 +1,13 @@
+# setupapi.dev.log (core/parsers/windows_more.py): device install sections with their start time,
+# written in local time (device_install.yaml), and the other lines of the log, which stay untyped.
+schema: 1
+source: 'Microsoft Learn, SetupAPI Device Installation Log Entries (section header and Section start time stamp)'
+artifact: setupapi
+lane: system
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: started, kind: event, format: auto}
+attrs:
+  message: {from: [section, text]}
+summary: "setupapi {message}"

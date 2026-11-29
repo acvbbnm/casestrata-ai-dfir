@@ -1,0 +1,6 @@
+schema: 1
+source: 'PAN-OS traffic log'
+match: {artifact: panos, event_code: ["traffic"]}
+event_type: network_connect
+evidence: network
+summary: "PAN-OS 통신 {status} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {program} 규칙 {rule_name}"

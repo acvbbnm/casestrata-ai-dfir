@@ -1,0 +1,30 @@
+mapping: mappings/registry/mount_point.yaml
+artifact: registry
+cases:
+- name: a mount point
+  record:
+    hive: ntuser
+    key: \Software\Microsoft\Windows\CurrentVersion\Explorer\MountPoints2\##fs01#loot
+    kind: mount_point
+    last_write: 133137663984140288
+    mount: '##fs01#loot'
+    when: 133137663984140288
+  expect:
+    host: null
+    channel: ntuser
+    event_code: mount_point
+    lane: system
+    event_type: volume_mounted
+    columns:
+      registry_key: \Software\Microsoft\Windows\CurrentVersion\Explorer\MountPoints2\##fs01#loot
+      event_code: mount_point
+      event_type: volume_mounted
+    attrs:
+      mount_point: '##fs01#loot'
+    summary: '사용자가 연 볼륨 ##fs01#loot'
+    times:
+    - - when
+      - last_seen
+      - 133137663984140288
+      - filetime
+    issues: []

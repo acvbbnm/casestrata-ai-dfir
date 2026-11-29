@@ -1,0 +1,36 @@
+mapping: mappings/m365/consent.yaml
+artifact: m365
+cases:
+- name: a consent to an application
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: Consent to application.
+    OrganizationId: org1
+    UserId: bob@contoso.com
+    Workload: AzureActiveDirectory
+    ClientIP: 203.0.113.9:51514
+    ObjectId: EvilApp
+    cs_ip: 203.0.113.9
+    cs_operation: Consent to application.
+  expect:
+    host: org1
+    channel: AzureActiveDirectory
+    event_code: Consent to application.
+    lane: auth
+    event_type: app_consented
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      event_code: Consent to application.
+      event_type: app_consented
+    attrs:
+      cloud_action: consent to application.
+      object_name: EvilApp
+    summary: 앱 권한 동의 consent to application. EvilApp 계정 bob@contoso.com
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues: []

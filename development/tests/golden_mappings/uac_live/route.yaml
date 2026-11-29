@@ -1,0 +1,34 @@
+mapping: mappings/uac_live/route.yaml
+artifact: uac_live
+cases:
+- name: route
+  record:
+    kind: route
+    destination: default
+    gateway: 10.0.0.1
+    interface: eth0
+    command: ip
+    text: default via 10.0.0.1 dev eth0 proto dhcp metric 100
+    collected_at: '2022-10-22T10:11:12'
+    host: web01
+  expect:
+    host: web01
+    channel: ip
+    event_code: route
+    lane: network
+    event_type: route_listed
+    columns:
+      event_code: route
+      event_type: route_listed
+    attrs:
+      message: default via 10.0.0.1 dev eth0 proto dhcp metric 100
+      route_destination: default
+      route_gateway: 10.0.0.1
+      interface_name: eth0
+    summary: 수집 때 경로 default via 10.0.0.1 eth0
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

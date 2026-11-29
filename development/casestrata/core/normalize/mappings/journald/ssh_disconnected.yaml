@@ -1,0 +1,11 @@
+schema: 1
+source: 'As the journal keeps it in MESSAGE: OpenSSH sshd(8): Disconnected from user <user> <address> port <port>, Received disconnect from, Connection closed by'
+match: {artifact: journald, event_code: ["ssh_disconnected"]}
+lane: auth
+event_type: logoff
+evidence: logon
+fields:
+  target_account: {from: cs_user}
+  src_ip: {from: cs_src_ip}
+  src_port: {from: cs_src_port}
+summary: "SSH 연결 끊김 {target_account} 출발 {src_ip}"

@@ -1,0 +1,21 @@
+# macOS LaunchAgents and LaunchDaemons (core/parsers/linux_more.py): what launchd starts, and when.
+schema: 1
+source: "launchd.plist(5): Label, Program, ProgramArguments, RunAtLoad, KeepAlive, Disabled, UserName"
+artifact: launchd
+lane: system
+event_type: autorun_configured
+evidence: configuration
+attack: [T1543.001, T1543.004]
+untimed: "property list는 시각을 적지 않는다. 파일이 바뀐 시각은 파일 시스템 기록에 있다"
+fields:
+  process_path: {from: program}
+  process_name: {from: program, transform: basename}
+  command_line: {from: arguments}
+  actor_account: {from: run_as, transform: account}
+attrs:
+  autorun_name: {from: label}
+  autorun_location: {from: file}
+  run_at_load: {from: run_at_load}
+  keep_alive: {from: keep_alive}
+  enabled: {from: disabled, map: {"true": "false", "false": "true"}}
+summary: "launchd {autorun_name} 시작 시 실행 {run_at_load}: {command_line}"

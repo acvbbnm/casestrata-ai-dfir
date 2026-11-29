@@ -1,0 +1,14 @@
+schema: 1
+source: "OpenSSH sshd(8) auth messages, as the journal keeps them in MESSAGE"
+match: {artifact: journald, event_code: ["ssh_accepted", "ssh_failed", "ssh_invalid_user"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: cs_user}
+  src_ip: {from: cs_src_ip}
+  src_port: {from: cs_src_port}
+  outcome: {from: cs_event, map: {ssh_accepted: success, ssh_failed: failure, ssh_invalid_user: failure}}
+attrs:
+  auth_package: {from: cs_auth_method}
+summary: "SSH 로그온 {outcome} {target_account} 출발 {src_ip}"

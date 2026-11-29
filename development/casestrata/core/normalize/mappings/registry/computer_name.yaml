@@ -1,0 +1,9 @@
+schema: 1
+source: 'Microsoft Learn: SYSTEM Control\ComputerName\ComputerName holds the NetBIOS name'
+match: {artifact: registry, event_code: ["computer_name"]}
+lane: system
+event_type: host_identity
+evidence: configuration
+attrs:
+  workstation: {from: name}
+summary: "컴퓨터 이름 {workstation}"

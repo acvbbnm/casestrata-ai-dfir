@@ -1,0 +1,47 @@
+mapping: mappings/okta/policy.yaml
+artifact: okta
+cases:
+- name: policy.lifecycle.update
+  record:
+    uuid: u1
+    published: '2022-10-22T10:11:12.345Z'
+    eventType: policy.lifecycle.update
+    actor:
+      alternateId: bob@corp.example
+    client:
+      ipAddress: 203.0.113.9
+    outcome:
+      result: SUCCESS
+    displayMessage: policy.lifecycle.update
+    target:
+    - alternateId: alice@corp.example
+      type: User
+    cs_user: bob@corp.example
+    cs_ip: 203.0.113.9
+    cs_user_agent: null
+    cs_outcome: success
+    cs_reason: null
+    cs_target: alice@corp.example
+    cs_target_type: User
+  expect:
+    host: null
+    channel: ''
+    event_code: policy.lifecycle.update
+    lane: auth
+    event_type: identity_policy_changed
+    columns:
+      actor_account: bob@corp.example
+      src_ip: 203.0.113.9
+      outcome: success
+      target_account: alice@corp.example
+      event_code: policy.lifecycle.update
+      event_type: identity_policy_changed
+    attrs:
+      message: policy.lifecycle.update
+    summary: Okta 정책 변경 policy.lifecycle.update 수행 bob@corp.example
+    times:
+    - - published
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

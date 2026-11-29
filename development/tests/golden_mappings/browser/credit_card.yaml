@@ -1,0 +1,39 @@
+mapping: mappings/browser/credit_card.yaml
+artifact: browser
+cases:
+- name: a saved card
+  record:
+    kind: credit_card
+    user: bob
+    browser: chrome
+    guid: g
+    name_on_card: BOB KIM
+    expiration_year: 2027
+    card_number_encrypted: '763130'
+    date_modified: 1666430000
+    use_date: 1666430600
+  expect:
+    host: null
+    channel: ''
+    event_code: credit_card
+    lane: web
+    event_type: payment_card_saved
+    columns:
+      actor_account: bob
+      event_code: credit_card
+      event_type: payment_card_saved
+    attrs:
+      program: chrome
+      display_name: BOB KIM
+      comment: '2027'
+    summary: 저장된 결제 카드 BOB KIM 만료 2027
+    times:
+    - - date_modified
+      - changed
+      - 1666430000
+      - epoch
+    - - use_date
+      - last_seen
+      - 1666430600
+      - epoch
+    issues: []

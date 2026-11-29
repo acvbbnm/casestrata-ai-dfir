@@ -1,0 +1,349 @@
+"""The investigation map (Phase E, docs/design/PRODUCT_FLOW_AND_UI.md 2.A): what the AI looked at, where
+it went from there, which hypotheses it weighed and dropped, what a person adopted, and the kill chain
+that came of it, as one answer for the screen.
+
+Points:
+- evidence: a citation key (``ev:``/``fs:``/``usn:``) the AI started from, or a board item cites;
+- entity: a value the AI started from (``ip:``, ``account:``, ``host:`` ...);
+- hypothesis: ``inv_hypotheses``;
+- dead end: a look into the evidence that found nothing (one per step).
+
+States (colour and line on the screen): ``adopted`` (a person adopted or made it), ``ai`` (the AI found
+grounds for it), ``hypothesis`` (weighed, no grounds yet), ``closed`` (looked at and dropped).
+
+The axis is order only: ``order`` is the point's time in microseconds (UTC) or the time of the points
+next to it; points whose only time has no zone (``tz_conf = ambiguous``) go to ``undated``. A tool call
+is not a point: the many calls of a session collapse into the clues they started from and found.
+
+This module reads the analysis database and asks ``store.query`` for the evidence (rule 1).
+"""
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from typing import Any
+
+from casestrata.core import actors as actors_mod
+from casestrata.core import digest, ids, timeliner
+from casestrata.core.errors import CaseStrataError
+from casestrata.core.store import query as store_query
+
+STATES = ("adopted", "ai", "hypothesis", "closed")
+# kill chain stages (MITRE ATT&CK tactics, in order); a step's free-text stage is read into one of them
+STAGES = ("reconnaissance", "initial_access", "execution", "persistence", "privilege_escalation", "defense_evasion",
+          "credential_access", "discovery", "lateral_movement", "collection", "command_and_control", "exfiltration",
+          "impact")
+STAGE_WORDS = {
+    "reconnaissance": ("recon", "정찰", "스캔"),
+    "initial_access": ("initial", "침투", "최초", "phish", "피싱", "access"),
+    "execution": ("execut", "실행"),
+    "persistence": ("persist", "지속", "상주"),
+    "privilege_escalation": ("privilege", "escalat", "권한"),
+    "defense_evasion": ("evasion", "회피", "삭제", "clear"),
+    "credential_access": ("credential", "자격", "계정 탈취", "dump"),
+    "discovery": ("discover", "탐색", "정보 수집"),
+    "lateral_movement": ("lateral", "횡이동", "측면"),
+    "collection": ("collect", "수집"),
+    "command_and_control": ("command", "c2", "명령", "제어"),
+    "exfiltration": ("exfil", "유출"),
+    "impact": ("impact", "ransom", "랜섬", "암호화", "파괴", "영향"),
+}
+EVIDENCE_KINDS = ("ev", "fs", "usn")
+LABEL_MAX = 120
+
+
+def stage_of(text: str | None) -> str | None:
+    """A step's stage as one of ``STAGES``; None when the words name none of them."""
+    if not text:
+        return None
+    low = text.lower().replace("-", "_").replace(" ", "_")
+    if low in STAGES:
+        return low
+    low = text.lower()
+    for stage, words in STAGE_WORDS.items():
+        if any(word in low for word in words):
+            return stage
+    return None
+
+
+def _kind(ref: str) -> str:
+    return ref.split(":", 1)[0]
+
+
+def _json(text: str | None) -> list[str]:
+    try:
+        found = json.loads(text or "[]")
+    except ValueError:
+        return []
+    return [r for r in found if isinstance(r, str)] if isinstance(found, list) else []
+
+
+def _short(text: Any, limit: int = LABEL_MAX) -> str:
+    text = " ".join(str(text or "").split())
+    return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
+def _evidence_time(evidence: Any, ref: str) -> dict[str, Any] | None:
+    """Time, zone confidence, host and a label of a citation; None when it is gone."""
+    try:
+        kind = ids.parse_cite(ref).kind
+        row = store_query.get_event(evidence, ref) if kind == "ev" else (
+            store_query.get_file(evidence, ref) if kind == "fs" else None)
+    except CaseStrataError:
+        return None
+    if row is None:
+        return None
+    if kind == "ev":
+        # the record wrote no year: whatever year the time has was the file's date or a person's, and said
+        no_year = timeliner.yearless(row.get("ts_raw")) is not None
+        return {"ts_us": row.get("ts_us"), "ts_naive_us": row.get("ts_naive_us"), "tz_conf": row.get("tz_conf"),
+                "tz_basis": row.get("tz_basis"), "host": row.get("host") or None, "no_year": no_year,
+                "label": _short(row.get("summary") or row.get("artifact") or ref)}
+    times = [v for k, v in row.items() if k.endswith("_us") and isinstance(v, int)]
+    return {"ts_us": min(times) if times else None, "ts_naive_us": None, "tz_conf": "exact" if times else None,
+            "tz_basis": None, "host": row.get("host") or None, "label": _short(row.get("name") or row.get("path") or ref)}
+
+
+def _latest_decisions(analysis: Any) -> dict[tuple[str, str], tuple[str, str]]:
+    """(target kind, id) -> (decision, approval uid) of its latest approval that is not revoked."""
+    revoked = {r[0] for r in analysis.execute(
+        "SELECT json_extract(digest_input, '$.proposal.revokes') FROM approvals WHERE decision = 'revoke'") if r[0]}
+    out: dict[tuple[str, str], tuple[str, str]] = {}
+    for kind, target, decision, uid in analysis.execute(
+            "SELECT target_kind, target_id, decision, approval_uid FROM approvals ORDER BY seq"):
+        if decision == "revoke":
+            out.pop((kind, target), None)
+        elif uid not in revoked:
+            out[(kind, target)] = (decision, uid)
+    return out
+
+
+def version(analysis: Any, evidence: Any = None) -> str:
+    """A token that changes whenever something the map shows changes (the screen polls it, E5). The
+    evidence side counts too: a host's time zone moves points off the undated lane (E9)."""
+    ev = "" if evidence is None else ".".join(str(v) for v in evidence.execute(
+        "SELECT (SELECT value FROM meta WHERE key = 'generation'), "
+        "(SELECT coalesce(max(rev), 0) || '.' || count(finished_at) FROM interp_revisions), "
+        "(SELECT count(*) FROM streams WHERE sealed = 1)").fetchone())
+    parts = analysis.execute(
+        "SELECT (SELECT coalesce(max(step_id), 0) FROM explore_steps), (SELECT coalesce(max(seq), 0) FROM approvals), "
+        "(SELECT coalesce(max(updated_at), '') FROM inv_hypotheses), (SELECT count(*) FROM inv_hypotheses), "
+        "(SELECT coalesce(sum(rev), 0) || '.' || count(*) FROM chain_steps), "
+        "(SELECT coalesce(sum(rev), 0) || '.' || count(*) FROM chain_links), "
+        "(SELECT coalesce(sum(rev), 0) || '.' || count(*) FROM pins), "
+        "(SELECT coalesce(max(updated_at), '') || '.' || count(*) FROM actors), (SELECT count(*) FROM actor_members), "
+        "(SELECT coalesce(max(updated_at), '') FROM focus_state), (SELECT count(*) FROM review_notes)").fetchone()
+    return ":".join([*(str(p) for p in parts), ev])
+
+
+def build(evidence: Any, analysis: Any) -> dict[str, Any]:
+    latest = _latest_decisions(analysis)
+    decisions = {k: v[0] for k, v in latest.items()}
+
+    def item(kind: str, uid: str) -> dict[str, Any]:
+        """A record behind a point or line, with the approval a person would revoke."""
+        found = latest.get((kind, uid))
+        return {"kind": kind, "id": uid, "decision": found[0] if found else None,
+                "approval_uid": found[1] if found else None}
+    points: dict[str, dict[str, Any]] = {}
+    lines: list[dict[str, Any]] = []
+    first_seen: dict[str, int] = {}
+
+    def point(ref: str, kind: str, seen: int | None = None, **fields: Any) -> dict[str, Any]:
+        found = points.get(ref)
+        if found is None:
+            found = points[ref] = {"id": ref, "kind": kind, "label": fields.pop("label", ref), "state": "ai",
+                                   "order": None, "time": None, "star": False, "actors": [], "evidence_count": 0,
+                                   "why": {}, "steps": []}
+        found.update({k: v for k, v in fields.items() if v is not None})
+        if seen is not None and ref not in first_seen:
+            first_seen[ref] = seen
+        return found
+
+    # 1. the AI's steps: the clues it started from are points; what it found joins them when it is a point
+    steps = analysis.execute("SELECT step_id, tool_name, from_refs, because, found_refs, found_count, dead_end "
+                             "FROM explore_steps ORDER BY step_id").fetchall()
+    starts = {ref for row in steps for ref in _json(row[2])}
+    for step_id, tool, from_text, because, found_text, count, dead in steps:
+        froms, found = _json(from_text), _json(found_text)
+        for ref in froms:
+            point(ref, "evidence" if _kind(ref) in EVIDENCE_KINDS else "entity", step_id)["steps"].append(step_id)
+        made = [r for r in found if _kind(r) == "hyp" or r in starts]
+        for ref in made:
+            point(ref, "hypothesis" if _kind(ref) == "hyp" else (
+                "evidence" if _kind(ref) in EVIDENCE_KINDS else "entity"), step_id)
+            if _kind(ref) == "hyp" and because:
+                points[ref]["why"].setdefault("considered", because)
+        for source in froms:
+            for target in made:
+                if target != source:
+                    lines.append({"from": source, "to": target, "kind": "explore", "tool": tool, "because": because,
+                                  "state": "ai", "step": step_id})
+            if dead:
+                end = f"dead:{step_id}"
+                point(end, "dead_end", step_id, label=_short(because or tool), state="closed")
+                lines.append({"from": source, "to": end, "kind": "explore", "tool": tool, "because": because,
+                              "state": "closed", "step": step_id})
+        if froms and not dead and count and not made:
+            for source in froms:
+                points[source]["evidence_count"] += count
+
+    # 2. hypotheses: open, supported by the AI, dropped, or accepted by a person
+    for uid, title, status, reason, parent in analysis.execute(
+            "SELECT h.hypothesis_uid, h.title, h.status, h.status_reason, p.hypothesis_uid FROM inv_hypotheses h "
+            "LEFT JOIN inv_hypotheses p ON p.hypothesis_id = h.parent_id ORDER BY h.hypothesis_id"):
+        ref = f"hyp:{uid}"
+        found = point(ref, "hypothesis", label=_short(title))
+        found.setdefault("items", []).append(item("hypothesis", uid))
+        decision = decisions.get(("hypothesis", uid))
+        found["state"] = ("adopted" if decision == "accept" else "closed" if decision == "reject" or status in (
+            "refuted", "inconclusive") else "ai" if status == "supported" else "hypothesis")
+        if status in ("refuted", "inconclusive") and reason:
+            found["why"]["closed"] = reason
+        if parent:
+            lines.append({"from": f"hyp:{parent}", "to": ref, "kind": "hypothesis", "state": found["state"]})
+    for target_id, cite_key, stance in analysis.execute(
+            "SELECT target_id, cite, stance FROM inv_citations WHERE target_kind = 'hypothesis'"):
+        ref = f"hyp:{target_id}"
+        if ref in points:
+            point(cite_key, "evidence")
+            lines.append({"from": cite_key, "to": ref, "kind": "hypothesis", "stance": stance,
+                          "state": points[ref]["state"]})
+
+    # 3. the board: pins and chain steps are evidence points; chain links are lines with a basis
+    for uid, cite_key, title, origin in analysis.execute("SELECT pin_uid, cite, title, origin FROM pins"):
+        found = point(cite_key, "evidence", label=_short(title))
+        if origin == "human" or decisions.get(("pin", uid)) == "adopt":
+            found["state"] = "adopted"
+        found.setdefault("items", []).append(item("pin", uid))
+    step_of: dict[str, str] = {}
+    band_rows: list[tuple[str, str, str | None, str]] = []
+    for uid, cite_key, title, stage, origin in analysis.execute(
+            "SELECT step_uid, cite, title, stage, origin FROM chain_steps ORDER BY chain_id, position"):
+        found = point(cite_key, "evidence", label=_short(title))
+        adopted = origin == "human" or decisions.get(("chain_step", uid)) == "adopt"
+        if adopted:
+            found["state"] = "adopted"
+        found.setdefault("items", []).append(item("chain_step", uid))
+        step_of[uid] = cite_key
+        band_rows.append((uid, cite_key, stage_of(stage) or stage_of(title), "adopted" if adopted else "ai"))
+    for uid, source, target, basis, rationale, origin in analysis.execute(
+            "SELECT l.link_uid, f.step_uid, t.step_uid, l.basis, l.rationale, l.origin FROM chain_links l "
+            "JOIN chain_steps f ON f.step_id = l.from_step_id JOIN chain_steps t ON t.step_id = l.to_step_id"):
+        adopted = origin == "human" or decisions.get(("chain_link", uid)) == "adopt"
+        lines.append({"from": step_of[source], "to": step_of[target], "kind": "chain", "link": uid, "basis": basis,
+                      "because": rationale, "state": "adopted" if adopted else "ai", "item": item("chain_link", uid)})
+
+    # 4. time: evidence points carry their own; the rest take the time of the points next to them
+    undated: list[str] = []
+    for ref, found in points.items():
+        if found["kind"] != "evidence":
+            continue
+        time = _evidence_time(evidence, ref)
+        if time is None:
+            found["missing"] = True
+            continue
+        found["time"] = time
+        if found["label"] == ref:
+            found["label"] = time["label"]
+        if time["ts_us"] is not None:
+            found["order"] = time["ts_us"]
+        elif time["tz_conf"] == "ambiguous":
+            undated.append(ref)
+    neighbours: dict[str, set[str]] = defaultdict(set)
+    for line in lines:
+        neighbours[line["from"]].add(line["to"])
+        neighbours[line["to"]].add(line["from"])
+    for _ in range(3):   # a hypothesis next to an entity next to evidence: a few rounds reach it
+        for ref, found in points.items():
+            if found["order"] is None and ref not in undated:
+                near = [points[n]["order"] for n in neighbours[ref] if n in points and points[n]["order"] is not None]
+                if near:
+                    found["order"] = min(near)
+
+    # 5. attackers, and the observation points (the first clue of each connected part)
+    listed = actors_mod.listing(analysis)
+    for actor in listed:
+        decision = decisions.get(("actor", actor["actor_uid"]))
+        actor["state"] = "adopted" if decision == "adopt" else "ai"
+        actor["item"] = item("actor", actor["actor_uid"])
+        if decision == "adopt":
+            state = digest.state_of(evidence, analysis, "actor", actor["actor_uid"])
+            actor["stale"] = bool(state and state["stale"])
+        for member in actor["members"]:
+            refs = [member, step_of.get(member[5:])] if member.startswith("step:") else [member]
+            for ref in refs:
+                if ref in points and actor["actor_uid"] not in points[ref]["actors"]:
+                    points[ref]["actors"].append(actor["actor_uid"])
+    parent = {ref: ref for ref in points}
+
+    def root(ref: str) -> str:
+        while parent[ref] != ref:
+            parent[ref] = parent[parent[ref]]
+            ref = parent[ref]
+        return ref
+    for line in lines:
+        if line["from"] in parent and line["to"] in parent:
+            parent[root(line["from"])] = root(line["to"])
+    parts: dict[str, list[str]] = defaultdict(list)
+    for ref in points:
+        if points[ref]["kind"] != "dead_end":
+            parts[root(ref)].append(ref)
+    for members in parts.values():
+        seen = [r for r in members if r in first_seen]
+        star = min(seen, key=lambda r: first_seen[r]) if seen else min(
+            members, key=lambda r: (points[r]["order"] is None, points[r]["order"] or 0, r))
+        points[star]["star"] = True
+
+    # 6. the kill chain band of each attacker (and one of points no attacker holds)
+    bands: dict[str | None, list[dict[str, Any]]] = defaultdict(list)
+    for uid, cite_key, stage, state in band_rows:
+        owners = points[cite_key]["actors"] or [None]
+        for owner in owners:
+            bands[owner].append({"stage": stage, "step": uid, "ref": cite_key, "state": state,
+                                 "order": points[cite_key]["order"]})
+    return {
+        "points": list(points.values()),
+        "lines": lines,
+        "actors": listed,
+        "bands": [{"actor": owner, "stages": sorted(rows, key=lambda r: (r["order"] is None, r["order"] or 0))}
+                  for owner, rows in bands.items()],
+        "stages": list(STAGES),
+        "undated": undated,
+        "version": version(analysis, evidence),
+    }
+
+
+def record(evidence: Any, analysis: Any) -> dict[str, Any]:
+    """What a person has fixed of the investigation, in canonical order: the adopted points, the adopted
+    lines between them, the adopted attackers, and the evidence behind the points (its stream). A report
+    seal stores this and its hash (Phase E, E10a); when it changes after the seal, the seal is stale."""
+    found = build(evidence, analysis)
+    points = sorted(({"id": p["id"], "kind": p["kind"], "label": p["label"], "order": p["order"],
+                      "actors": sorted(p["actors"])} for p in found["points"] if p["state"] == "adopted"),
+                    key=lambda p: (p["order"] is None, p["order"] or 0, p["id"]))
+    kept = {p["id"] for p in points}
+    lines = sorted(({"from": l["from"], "to": l["to"], "basis": l.get("basis")} for l in found["lines"]
+                    if l["kind"] == "chain" and l["state"] == "adopted" and l["from"] in kept and l["to"] in kept),
+                   key=lambda l: (l["from"], l["to"]))
+    actors = sorted(({"actor_uid": a["actor_uid"], "name": a["name"], "members": sorted(a["members"])}
+                     for a in found["actors"] if a["state"] == "adopted"), key=lambda a: a["actor_uid"])
+    evidence_rows = []
+    for p in points:
+        if p["kind"] != "evidence" or not p["id"].startswith("ev:"):
+            continue
+        row = store_query.get_event(evidence, p["id"])
+        if row is not None:
+            evidence_rows.append({"cite": p["id"], "stream": row.get("stream"), "host": row.get("host") or None,
+                                  "ts_us": row.get("ts_us"), "tz_conf": row.get("tz_conf")})
+    bands = [{"actor": b["actor"], "stages": [{"stage": c["stage"], "ref": c["ref"], "order": c["order"]}
+                                               for c in b["stages"] if c["state"] == "adopted"]}
+             for b in found["bands"]]
+    bands = sorted((b for b in bands if b["stages"]), key=lambda b: b["actor"] or "")
+    latest = _latest_decisions(analysis)
+    iocs = sorted(({"type": t, "value": v, "cite": c} for uid, t, v, c, origin in analysis.execute(
+        "SELECT annotation_uid, ioc_type, ioc_value, cite, origin FROM annotations WHERE ioc_type IS NOT NULL")
+        if origin == "human" or latest.get(("annotation", uid), ("",))[0] == "adopt"),
+        key=lambda i: (i["type"], i["value"], i["cite"] or ""))
+    return {"points": points, "lines": lines, "actors": actors, "evidence": evidence_rows, "bands": bands,
+            "iocs": iocs}

@@ -1,0 +1,36 @@
+mapping: mappings/syslog/cron_command.yaml
+artifact: syslog
+cases:
+- name: cron_command
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: CRON
+    pid: 4242
+    message: (root) CMD (/tmp/.x/run.sh)
+    log: auth.log
+    event: cron_command
+    user: root
+    command: /tmp/.x/run.sh
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: cron_command
+    lane: process
+    event_type: scheduled_task_run
+    columns:
+      pid: 4242
+      actor_account: root
+      command_line: /tmp/.x/run.sh
+      event_code: cron_command
+      event_type: scheduled_task_run
+    attrs:
+      program: cron
+      message: (root) CMD (/tmp/.x/run.sh)
+    summary: 'cron 실행 root: /tmp/.x/run.sh'
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

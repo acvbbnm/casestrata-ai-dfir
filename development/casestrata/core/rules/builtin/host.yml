@@ -1,0 +1,184 @@
+# CaseStrata builtin rules over host artifacts (PHASE_F_PLAN F16), written for this project in the Sigma format.
+# The logsource categories are this project's (core/rules LOGSOURCES): an event type a mapping gives, on the
+# artifacts that give it. A rule here says what to look at first; it decides nothing.
+title: Autorun pointing into a user-writable folder
+id: cs-0101-autorun-user-writable
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: windows, category: autorun}
+detection:
+  writable:
+    command_line|contains: ['\AppData\', '\Temp\', '\ProgramData\', '\Users\Public\', '%TEMP%', '%APPDATA%', '%PUBLIC%']
+  condition: writable
+---
+title: Autorun running encoded or downloaded PowerShell
+id: cs-0102-autorun-powershell
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: windows, category: autorun}
+detection:
+  shell:
+    command_line|contains: ['powershell', 'pwsh']
+  encoded:
+    command_line|contains: [' -enc ', ' -e ', '-encodedcommand', 'FromBase64String', 'DownloadString', 'IEX']
+  condition: shell and encoded
+---
+title: Service binary in a user-writable folder or run through a shell
+id: cs-0103-service-suspicious-path
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: windows, category: service_config}
+detection:
+  writable:
+    service_path|contains: ['\AppData\', '\Temp\', '\ProgramData\', '\Users\Public\']
+  shell:
+    service_path|contains: ['cmd.exe /c', 'cmd /c', 'powershell', 'rundll32', 'mshta']
+  condition: writable or shell
+---
+title: Image File Execution Options debugger set
+id: cs-0104-ifeo-debugger
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: windows, category: autorun}
+detection:
+  ifeo:
+    autorun_location|contains: 'Image File Execution Options'
+    autorun_name: 'Debugger'
+  condition: ifeo
+---
+title: Winlogon Shell, Userinit or Taskman set to something else
+id: cs-0105-winlogon-changed
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: windows, category: autorun}
+detection:
+  winlogon:
+    autorun_location|endswith: '\Winlogon'
+    autorun_name: ['Shell', 'Userinit', 'Taskman']
+  stock:
+    command_line: ['explorer.exe', 'C:\Windows\system32\userinit.exe,', 'C:\Windows\system32\userinit.exe', 'userinit.exe']
+  condition: winlogon and not stock
+---
+title: Defender exclusion or real-time protection turned off
+id: cs-0106-defender-weakened
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: windows, category: antivirus_config}
+detection:
+  exclusion:
+    event_code: 'defender_exclusion'
+  disabled:
+    event_code: 'defender_setting'
+    registry_value: ['DisableRealtimeMonitoring', 'DisableAntiSpyware', 'DisableBehaviorMonitoring', 'DisableIOAVProtection']
+    status: '1'
+  condition: exclusion or disabled
+---
+title: WDigest keeps logon credentials in memory
+id: cs-0107-wdigest-on
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: windows, category: credential_config}
+detection:
+  wdigest:
+    event_code: 'wdigest'
+    enabled: '1'
+  condition: wdigest
+---
+title: Scheduled task that decodes or downloads
+id: cs-0108-task-download
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: windows, category: scheduled_task}
+detection:
+  command:
+    command_line|contains: ['-enc', 'FromBase64String', 'DownloadString', 'DownloadFile', 'Invoke-WebRequest', 'certutil',
+                            'bitsadmin', 'http://', 'https://', 'mshta']
+  condition: command
+---
+title: WMI subscription that runs a command
+id: cs-0109-wmi-command
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: windows, category: wmi_event}
+detection:
+  command:
+    command_line|re: '.+'
+  condition: command
+---
+title: Remote control tool installed
+id: cs-0110-remote-tool-installed
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: windows, category: software_install}
+detection:
+  tool:
+    program|contains: ['AnyDesk', 'TeamViewer', 'ScreenConnect', 'ConnectWise Control', 'Splashtop', 'RustDesk', 'Atera',
+                       'NetSupport', 'Radmin', 'LogMeIn', 'Remote Utilities']
+  condition: tool
+---
+title: Remote control tool session
+id: cs-0111-remote-tool-session
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: windows, category: remote_tool}
+detection:
+  session:
+    event_type: 'remote_tool_session'
+  condition: session
+---
+title: Authorized SSH key with a forced command
+id: cs-0112-ssh-key-command
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: linux, category: configuration}
+detection:
+  key:
+    event_code: 'ssh_key'
+    key_options|contains: 'command='
+  condition: key
+---
+title: ld.so.preload names a library
+id: cs-0113-ld-preload
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: linux, category: configuration}
+detection:
+  preload:
+    event_code: 'preload_library'
+  condition: preload
+---
+title: Cron job that downloads, decodes or opens a shell
+id: cs-0114-cron-download
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: linux, category: cron}
+detection:
+  command:
+    command_line|contains: ['curl ', 'wget ', 'base64', '/dev/tcp/', 'nc -', 'ncat ', 'python -c', 'python3 -c', 'bash -i']
+  condition: command
+---
+title: sudo without a password
+id: cs-0115-sudo-nopasswd
+status: experimental
+level: low
+author: CaseStrata
+logsource: {product: linux, category: configuration}
+detection:
+  rule:
+    event_code: 'sudo_rule'
+    nopasswd: 'true'
+  condition: rule

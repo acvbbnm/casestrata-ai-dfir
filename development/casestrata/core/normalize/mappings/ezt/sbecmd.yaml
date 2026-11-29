@@ -1,0 +1,17 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): SBECmd (BagPath, Slot, AbsolutePath, ShellType, CreatedOn, ModifiedOn, AccessedOn, LastWriteTime, FirstInteracted, LastInteracted)"
+match: {artifact: ezt, channel: SBECmd}
+lane: file
+event_type: folder_opened
+evidence: access
+time:
+  - {field: LastWriteTime, kind: modified, format: utc}
+  - {field: FirstInteracted, kind: first_seen, format: utc}
+  - {field: LastInteracted, kind: last_seen, format: utc}
+  - {field: CreatedOn, kind: created, format: utc}
+  - {field: AccessedOn, kind: accessed, format: utc}
+fields:
+  file_path: {from: AbsolutePath}
+attrs:
+  item_type: {from: ShellType}
+summary: "ShellBags(SBECmd) {file_path}"

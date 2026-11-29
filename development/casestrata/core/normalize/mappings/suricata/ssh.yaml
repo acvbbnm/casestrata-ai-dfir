@@ -1,0 +1,9 @@
+schema: 1
+source: 'Suricata documentation, EVE JSON Format: ssh (client.software_version, server.software_version, proto_version)'
+match: {artifact: suricata, event_code: ["ssh"]}
+event_type: ssh_handshake
+evidence: network
+attrs:
+  user_agent: {from: ssh.client.software_version}
+  product: {from: ssh.server.software_version}
+summary: "SSH 연결 {src_ip} -> {dst_ip} 클라이언트 {user_agent}"

@@ -1,0 +1,13 @@
+schema: 1
+source: 'Microsoft Learn, Sysmon Event ID 25: ProcessTampering'
+match: {artifact: evtx, channel: 'Microsoft-Windows-Sysmon/Operational', event_code: ['25']}
+lane: process
+event_type: process_tampering
+evidence: detection
+fields:
+  process_path: {from: Event.EventData.Image}
+  process_name: {from: Event.EventData.Image, transform: basename}
+  actor_account: {from: Event.EventData.User, transform: account}
+attrs:
+  operation_type: {from: Event.EventData.Type}
+summary: '프로세스 변조 {process_name} {operation_type}'

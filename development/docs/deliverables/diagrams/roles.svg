@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" role="img" aria-label="사용자 유형별 관계도">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="20.0" y="20.0" width="292.0" height="210.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="30.0" y="38.0" class="ta" text-anchor="start">분석가 (사람)</text>
+<text x="32.0" y="52.0" class="m" text-anchor="start">하는 일</text>
+<text x="32.0" y="70.0" class="s" text-anchor="start">사건 폴더 생성, 암호구 설정</text>
+<text x="32.0" y="86.0" class="s" text-anchor="start">증거 폴더 확인(서명)</text>
+<text x="32.0" y="102.0" class="s" text-anchor="start">채택·판정·후보 처리</text>
+<text x="32.0" y="118.0" class="s" text-anchor="start">보고서 봉인·반출</text>
+<text x="32.0" y="152.0" class="m" text-anchor="start">하지 않는 일</text>
+<text x="32.0" y="170.0" class="s" text-anchor="start">증거를 직접 바꾸지 않는다</text>
+<rect x="336.0" y="20.0" width="292.0" height="210.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="346.0" y="38.0" class="t" text-anchor="start">AI 에이전트 (MCP 클라이언트)</text>
+<text x="348.0" y="52.0" class="m" text-anchor="start">하는 일</text>
+<text x="348.0" y="70.0" class="s" text-anchor="start">조회·검색·교차 확인</text>
+<text x="348.0" y="86.0" class="s" text-anchor="start">가설·킬체인·공격자 초안</text>
+<text x="348.0" y="102.0" class="s" text-anchor="start">교차 검토 의견</text>
+<text x="348.0" y="118.0" class="s" text-anchor="start">증거 폴더 제안</text>
+<text x="348.0" y="152.0" class="m" text-anchor="start">하지 않는 일</text>
+<text x="348.0" y="170.0" class="s" text-anchor="start">판정·채택·봉인 도구가 없다</text>
+<rect x="652.0" y="20.0" width="292.0" height="210.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="662.0" y="38.0" class="t" text-anchor="start">보고서 수신자 (동료·고객사)</text>
+<text x="664.0" y="52.0" class="m" text-anchor="start">하는 일</text>
+<text x="664.0" y="70.0" class="s" text-anchor="start">DOCX·CSV·HTML 보고서를 읽는다</text>
+<text x="664.0" y="86.0" class="s" text-anchor="start">verify-export로 패키지 확인</text>
+<text x="664.0" y="102.0" class="s" text-anchor="start">봉인 번호로 근거 대조</text>
+<text x="664.0" y="118.0" class="s" text-anchor="start"></text>
+<text x="664.0" y="152.0" class="m" text-anchor="start">하지 않는 일</text>
+<text x="664.0" y="170.0" class="s" text-anchor="start">CaseStrata에 로그인하지 않는다</text>
+<path d="M312.0 125.0 L336.0 125.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-start="url(#fa)" marker-end="url(#fa)"/>
+<path d="M628.0 125.0 L652.0 125.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+</svg>

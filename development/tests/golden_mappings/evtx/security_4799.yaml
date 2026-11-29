@@ -1,0 +1,52 @@
+mapping: mappings/evtx/security_4799.yaml
+artifact: evtx
+cases:
+- name: administrators enumerated
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4799
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 27
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectUserSid: S-1-5-21-1-2-3-1104
+        SubjectUserName: alice
+        SubjectDomainName: CORP
+        SubjectLogonId: '0x13069a'
+        TargetUserName: Administrators
+        TargetDomainName: Builtin
+        TargetSid: S-1-5-32-544
+        CallerProcessId: '0xf20'
+        CallerProcessName: C:\Windows\System32\net1.exe
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4799'
+    lane: auth
+    event_type: group_enumerated
+    columns:
+      actor_account: corp\alice
+      session_id: '0x13069a'
+      process_path: C:\Windows\System32\net1.exe
+      process_name: net1.exe
+      event_code: '4799'
+      event_type: group_enumerated
+    attrs:
+      record_id: 27
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-1104
+      group_name: administrators
+      group_domain: builtin
+      group_sid: s-1-5-32-544
+    summary: 그룹 구성원 조회 administrators 호출 net1.exe 주체 corp\alice
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

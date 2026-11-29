@@ -1,0 +1,47 @@
+mapping: mappings/okta/group.yaml
+artifact: okta
+cases:
+- name: group.user_membership.add
+  record:
+    uuid: u1
+    published: '2022-10-22T10:11:12.345Z'
+    eventType: group.user_membership.add
+    actor:
+      alternateId: bob@corp.example
+    client:
+      ipAddress: 203.0.113.9
+    outcome:
+      result: SUCCESS
+    displayMessage: group.user_membership.add
+    target:
+    - alternateId: alice@corp.example
+      type: User
+    cs_user: bob@corp.example
+    cs_ip: 203.0.113.9
+    cs_user_agent: null
+    cs_outcome: success
+    cs_reason: null
+    cs_target: alice@corp.example
+    cs_target_type: User
+  expect:
+    host: null
+    channel: ''
+    event_code: group.user_membership.add
+    lane: auth
+    event_type: group_member_added
+    columns:
+      actor_account: bob@corp.example
+      src_ip: 203.0.113.9
+      outcome: success
+      target_account: alice@corp.example
+      event_code: group.user_membership.add
+      event_type: group_member_added
+    attrs:
+      message: group.user_membership.add
+    summary: Okta 그룹 추가 alice@corp.example 수행 bob@corp.example
+    times:
+    - - published
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

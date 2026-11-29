@@ -1,0 +1,11 @@
+schema: 1
+source: 'cron(8) as Debian and Red Hat log it: (<user>) CMD (<command>)'
+match: {artifact: syslog, event_code: ["cron_command"]}
+lane: process
+event_type: scheduled_task_run
+evidence: execution
+attack: [T1053.003]
+fields:
+  actor_account: {from: user}
+  command_line: {from: command}
+summary: "cron 실행 {actor_account}: {command_line}"

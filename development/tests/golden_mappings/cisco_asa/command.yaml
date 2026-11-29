@@ -1,0 +1,33 @@
+mapping: mappings/cisco_asa/command.yaml
+artifact: cisco_asa
+cases:
+- name: '111008'
+  record:
+    kind: command
+    code: '111008'
+    severity: '6'
+    message: User 'admin' executed the 'configure terminal' command.
+    ts: '2022-10-22T10:11:12'
+    user: admin
+    command: configure terminal
+  expect:
+    host: null
+    channel: ''
+    event_code: '111008'
+    lane: process
+    event_type: privileged_command
+    columns:
+      actor_account: admin
+      command_line: configure terminal
+      event_code: '111008'
+      event_type: privileged_command
+    attrs:
+      severity: '6'
+      message: User 'admin' executed the 'configure terminal' command.
+    summary: 'ASA 명령 admin: configure terminal'
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

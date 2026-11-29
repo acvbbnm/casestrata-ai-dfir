@@ -1,0 +1,36 @@
+mapping: mappings/m365/sharing.yaml
+artifact: m365
+cases:
+- name: an anonymous link
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: AnonymousLinkCreated
+    OrganizationId: org1
+    UserId: bob@contoso.com
+    Workload: OneDrive
+    ClientIP: 203.0.113.9:51514
+    ObjectId: https://x/c.xlsx
+    cs_ip: 203.0.113.9
+    cs_operation: AnonymousLinkCreated
+  expect:
+    host: org1
+    channel: OneDrive
+    event_code: AnonymousLinkCreated
+    lane: cloud
+    event_type: sharing_changed
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      event_code: AnonymousLinkCreated
+      event_type: sharing_changed
+    attrs:
+      cloud_action: anonymouslinkcreated
+      object_name: https://x/c.xlsx
+    summary: 공유 anonymouslinkcreated https://x/c.xlsx 계정 bob@contoso.com
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues: []

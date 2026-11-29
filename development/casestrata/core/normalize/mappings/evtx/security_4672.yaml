@@ -1,0 +1,13 @@
+schema: 1
+source: "Microsoft Learn, 4672(S): Special privileges assigned to new logon"
+match: {artifact: evtx, channel: Security, event_code: ["4672"]}
+lane: auth
+event_type: special_privileges
+evidence: logon
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  privileges: {from: Event.EventData.PrivilegeList}
+summary: "특수 권한 부여 {actor_account} 세션 {session_id}"

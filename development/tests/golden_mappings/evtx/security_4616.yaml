@@ -1,0 +1,49 @@
+mapping: mappings/evtx/security_4616.yaml
+artifact: evtx
+cases:
+- name: event 4616
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4616
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        PreviousTime: previoustime-value
+        SubjectDomainName: CORP
+        ProcessName: C:\Windows\System32\cmd.exe
+        SubjectUserSid: S-1-5-21-1-2-3-1001
+        NewTime: newtime-value
+        SubjectUserName: bob
+        SubjectLogonId: '0x3e7'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4616'
+    lane: system
+    event_type: system_time_changed
+    columns:
+      actor_account: corp\bob
+      session_id: '0x3e7'
+      process_path: C:\Windows\System32\cmd.exe
+      process_name: cmd.exe
+      event_code: '4616'
+      event_type: system_time_changed
+    attrs:
+      record_id: 17
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-1001
+      previous_time: previoustime-value
+      new_time: newtime-value
+    summary: 시스템 시각 변경 previoustime-value -> newtime-value 계정 corp\bob
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

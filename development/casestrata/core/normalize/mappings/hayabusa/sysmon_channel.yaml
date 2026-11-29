@@ -1,0 +1,4 @@
+schema: 1
+source: "Hayabusa README, Output (CSV and JSON timeline columns: Timestamp, RuleTitle, Level, Computer, Channel, EventID, RecordID, Details); Microsoft Learn, Sysmon events (the full channel name)"
+match: {artifact: hayabusa, channel: Microsoft-Windows-Sysmon/Operational}
+lane: process

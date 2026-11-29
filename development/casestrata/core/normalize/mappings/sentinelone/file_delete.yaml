@@ -1,0 +1,10 @@
+schema: 1
+source: 'SentinelOne Deep Visibility event types: File Deletion'
+match: {artifact: sentinelone, event_code: ["File Deletion"]}
+lane: file
+event_type: file_deleted
+evidence: deletion
+attack: [T1070.004]
+fields:
+  file_path: {from: tgt.file.path}
+summary: "파일 삭제(S1) {file_path} {process_name}"

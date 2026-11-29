@@ -1,0 +1,44 @@
+mapping: mappings/crowdstrike/task.yaml
+artifact: crowdstrike
+cases:
+- name: ScheduledTaskRegistered
+  record:
+    event_simpleName: ScheduledTaskRegistered
+    aid: a1b2
+    ComputerName: WS01
+    timestamp: '1666433472123'
+    ImageFileName: \Device\HarddiskVolume3\Windows\System32\cmd.exe
+    CommandLine: cmd.exe /c whoami
+    RawProcessId: '4242'
+    UserName: bob
+    LocalAddressIP4: 10.0.0.5
+    LocalPort: '51514'
+    RemoteAddressIP4: 203.0.113.9
+    RemotePort: '443'
+    DomainName: evil.example
+    LogonType: '10'
+    TargetFileName: \Device\HarddiskVolume3\Users\bob\x.exe
+    TaskName: \Updater
+    TaskExecCommand: C:\x\evil.exe
+    RegObjectName: \REGISTRY\MACHINE\SOFTWARE\Run
+    RegValueName: evil
+    _table: fdr
+  expect:
+    host: ws01
+    channel: fdr
+    event_code: ScheduledTaskRegistered
+    lane: process
+    event_type: task_registered
+    columns:
+      command_line: C:\x\evil.exe
+      event_code: ScheduledTaskRegistered
+      event_type: task_registered
+    attrs:
+      task_name: \Updater
+    summary: 예약 작업(Falcon) \Updater C:\x\evil.exe
+    times:
+    - - timestamp
+      - event
+      - '1666433472123'
+      - epoch_ms
+    issues: []

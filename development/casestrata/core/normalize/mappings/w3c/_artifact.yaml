@@ -1,0 +1,21 @@
+# W3C extended log format (IIS, core/parsers/windows_more.py). IIS writes date and time in UTC.
+schema: 1
+source: 'W3C Working Draft WD-logfile-960323 Extended Log File Format; Microsoft Learn, W3C Logging (IIS writes UTC)'
+artifact: w3c
+lane: web
+event_type: web_request
+evidence: network
+time:
+  - {field: timestamp, kind: event, format: utc}
+fields:
+  src_ip: {from: c-ip, transform: ip}
+  dst_ip: {from: s-ip, transform: ip}
+  dst_port: {from: s-port, transform: port}
+  actor_account: {from: cs-username, transform: account}
+attrs:
+  http_method: {from: cs-method}
+  url: {from: cs-uri-stem}
+  comment: {from: cs-uri-query}
+  status: {from: sc-status}
+  user_agent: {from: cs(User-Agent)}
+summary: "웹 요청 {http_method} {url} 상태 {status} 출발 {src_ip}"

@@ -1,0 +1,10 @@
+schema: 1
+source: "Suricata documentation, EVE JSON Format: Event type: Alert (alert.signature, alert.signature_id, alert.severity, alert.category)"
+match: {artifact: suricata, event_code: ["alert"]}
+event_type: ids_alert
+evidence: detection
+attrs:
+  rule_name: {from: alert.signature}
+  signature_id: {from: alert.signature_id}
+  severity: {from: alert.severity}
+summary: "IDS 경보 {rule_name} {src_ip} -> {dst_ip}:{dst_port}"

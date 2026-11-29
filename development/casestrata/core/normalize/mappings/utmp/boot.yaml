@@ -1,0 +1,7 @@
+schema: 1
+source: "utmp(5): BOOT_TIME (2) is the time of system boot"
+match: {artifact: utmp, event_code: ["boot"]}
+lane: system
+event_type: system_startup
+evidence: other
+summary: "부팅"

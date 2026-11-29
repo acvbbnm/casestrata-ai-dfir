@@ -1,0 +1,13 @@
+schema: 1
+source: "dpkg(1) install/upgrade/remove/purge lines; apt history.log Install/Upgrade/Remove/Purge; yum.log Installed/Updated/Erased; dnf.rpm.log Installed/Upgraded/Erase"
+match: {artifact: package_log, event_code: ["package_change"]}
+event_type: package_changed
+evidence: configuration
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  package: {from: package}
+  package_version: {from: version}
+  package_action: {from: action}
+  message: {from: packages}
+summary: "패키지 {package_action} {package} {package_version} {message}"

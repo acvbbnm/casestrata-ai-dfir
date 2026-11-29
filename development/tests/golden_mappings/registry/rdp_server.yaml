@@ -1,0 +1,32 @@
+mapping: mappings/registry/rdp_server.yaml
+artifact: registry
+cases:
+- name: a rdp server
+  record:
+    hive: ntuser
+    key: \Software\Microsoft\Terminal Server Client\Servers\10.0.0.20
+    kind: rdp_server
+    last_write: 133137663984140288
+    server: 10.0.0.20
+    user: CORP\admin
+    when: 133137663984140288
+  expect:
+    host: null
+    channel: ntuser
+    event_code: rdp_server
+    lane: network
+    event_type: rdp_client_connect
+    columns:
+      registry_key: \Software\Microsoft\Terminal Server Client\Servers\10.0.0.20
+      domain: 10.0.0.20
+      target_account: corp\admin
+      event_code: rdp_server
+      event_type: rdp_client_connect
+    attrs: {}
+    summary: 나가는 RDP 대상 10.0.0.20 계정 corp\admin
+    times:
+    - - when
+      - last_seen
+      - 133137663984140288
+      - filetime
+    issues: []

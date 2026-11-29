@@ -1,0 +1,29 @@
+mapping: mappings/registry/shutdown.yaml
+artifact: registry
+cases:
+- name: the last shutdown
+  record:
+    hive: system
+    key: \ControlSet001\X
+    kind: shutdown
+    last_write: 133000000000000000
+    shutdown: 133000036000000000
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: shutdown
+    lane: system
+    event_type: system_shutdown
+    columns:
+      registry_key: \ControlSet001\X
+      event_code: shutdown
+      event_type: system_shutdown
+    attrs: {}
+    summary: 마지막 종료 기록
+    times:
+    - - shutdown
+      - event
+      - 133000036000000000
+      - filetime
+    issues: []

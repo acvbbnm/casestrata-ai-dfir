@@ -1,0 +1,46 @@
+mapping: mappings/evtx/security_4720.yaml
+artifact: evtx
+cases:
+- name: user account created
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4720
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 6
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectUserSid: S-1-5-21-1-2-3-500
+        SubjectUserName: Admin
+        SubjectDomainName: CORP
+        SubjectLogonId: '0x3E7A1'
+        TargetUserName: backdoor
+        TargetDomainName: WS01
+        TargetSid: S-1-5-21-1-2-3-1009
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4720'
+    lane: auth
+    event_type: account_created
+    columns:
+      actor_account: corp\admin
+      target_account: ws01\backdoor
+      event_code: '4720'
+      event_type: account_created
+    attrs:
+      record_id: 6
+      provider: p
+      target_sid: s-1-5-21-1-2-3-1009
+      actor_sid: s-1-5-21-1-2-3-500
+    summary: 계정 생성 ws01\backdoor 생성자 corp\admin
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

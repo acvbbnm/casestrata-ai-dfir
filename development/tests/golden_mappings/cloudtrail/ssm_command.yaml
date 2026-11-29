@@ -1,0 +1,39 @@
+mapping: mappings/cloudtrail/ssm_command.yaml
+artifact: cloudtrail
+cases:
+- name: SendCommand
+  record:
+    eventTime: '2022-10-22T10:11:12Z'
+    eventSource: x.amazonaws.com
+    eventName: SendCommand
+    awsRegion: us-east-1
+    sourceIPAddress: 203.0.113.9
+    userIdentity:
+      arn: arn:aws:iam::111122223333:user/eve
+    recipientAccountId: '111122223333'
+    requestParameters:
+      documentName: AWS-RunShellScript
+  expect:
+    host: '111122223333'
+    channel: us-east-1
+    event_code: SendCommand
+    lane: process
+    event_type: cloud_remote_command
+    columns:
+      actor_account: arn:aws:iam::111122223333:user/eve
+      src_ip: 203.0.113.9
+      event_code: SendCommand
+      event_type: cloud_remote_command
+    attrs:
+      cloud_service: x.amazonaws.com
+      cloud_action: sendcommand
+      cloud_region: us-east-1
+      object_name: AWS-RunShellScript
+    summary: 원격 명령 sendcommand AWS-RunShellScript 수행 arn:aws:iam::111122223333:user/eve
+      출발 203.0.113.9
+    times:
+    - - eventTime
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

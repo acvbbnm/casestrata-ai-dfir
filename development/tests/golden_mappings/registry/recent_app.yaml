@@ -1,0 +1,35 @@
+mapping: mappings/registry/recent_app.yaml
+artifact: registry
+cases:
+- name: a recent app
+  record:
+    hive: ntuser
+    key: \Software\Microsoft\Windows\CurrentVersion\Search\RecentApps\{11111111-2222-3333-4444-555555555555}
+    kind: recent_app
+    last_write: 133137663984140288
+    app: evil.exe
+    path: C:\x\evil.exe
+    run_count: 3
+    last_run: 133000000000000000
+  expect:
+    host: null
+    channel: ntuser
+    event_code: recent_app
+    lane: process
+    event_type: process_executed
+    columns:
+      registry_key: \Software\Microsoft\Windows\CurrentVersion\Search\RecentApps\{11111111-2222-3333-4444-555555555555}
+      process_path: C:\x\evil.exe
+      process_name: evil.exe
+      event_code: recent_app
+      event_type: process_executed
+    attrs:
+      program: evil.exe
+      run_count: 3
+    summary: RecentApps evil.exe 실행 3회
+    times:
+    - - last_run
+      - executed
+      - 133000000000000000
+      - filetime
+    issues: []

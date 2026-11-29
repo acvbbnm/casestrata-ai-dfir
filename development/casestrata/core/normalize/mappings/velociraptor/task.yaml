@@ -1,0 +1,15 @@
+schema: 1
+source: "Velociraptor artifact reference: Windows.System.Pslist, Windows.Network.Netstat, Windows.System.Services, Windows.Sys.Users, Windows.System.TaskScheduler, Windows.Sys.StartupItems and their Linux and macOS kin (row columns as the artifacts define them)"
+match: {artifact: velociraptor, event_code: ["task"]}
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.005]
+untimed: "예약 작업 목록은 수집 시점의 설정이다. 시작 경계 시각은 일정이지 등록 시각이 아니다"
+fields:
+  command_line: {from: cs_command}
+  actor_account: {from: cs_user, transform: account}
+attrs:
+  task_name: {from: cs_task}
+  schedule: {from: cs_schedule}
+summary: "예약 작업(Velociraptor) {task_name} 계정 {actor_account}: {command_line}"

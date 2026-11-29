@@ -1,0 +1,33 @@
+mapping: mappings/registry/com_server.yaml
+artifact: registry
+cases:
+- name: a com server
+  record:
+    hive: ntuser
+    key: \Software\Classes\CLSID\{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}\InprocServer32
+    kind: com_server
+    last_write: 133137663984140288
+    clsid: '{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}'
+    server: C:\x\hijack.dll
+    server_kind: inprocserver32
+  expect:
+    host: null
+    channel: ntuser
+    event_code: com_server
+    lane: system
+    event_type: com_server_registered
+    columns:
+      registry_key: \Software\Classes\CLSID\{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}\InprocServer32
+      file_path: C:\x\hijack.dll
+      event_code: com_server
+      event_type: com_server_registered
+    attrs:
+      clsid: '{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}'
+      item_type: inprocserver32
+    summary: '사용자 COM 서버 {aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}: C:\x\hijack.dll'
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

@@ -1,0 +1,38 @@
+mapping: mappings/cloudtrail/security_tooling.yaml
+artifact: cloudtrail
+cases:
+- name: DeleteDetector
+  record:
+    eventTime: '2022-10-22T10:11:12Z'
+    eventSource: x.amazonaws.com
+    eventName: DeleteDetector
+    awsRegion: us-east-1
+    sourceIPAddress: 203.0.113.9
+    userIdentity:
+      arn: arn:aws:iam::111122223333:user/eve
+    recipientAccountId: '111122223333'
+    requestParameters:
+      detectorId: d1
+  expect:
+    host: '111122223333'
+    channel: us-east-1
+    event_code: DeleteDetector
+    lane: cloud
+    event_type: logging_stopped
+    columns:
+      actor_account: arn:aws:iam::111122223333:user/eve
+      src_ip: 203.0.113.9
+      event_code: DeleteDetector
+      event_type: logging_stopped
+    attrs:
+      cloud_service: x.amazonaws.com
+      cloud_action: deletedetector
+      cloud_region: us-east-1
+      object_name: d1
+    summary: 보안 기록 끔 deletedetector d1 수행 arn:aws:iam::111122223333:user/eve 출발 203.0.113.9
+    times:
+    - - eventTime
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

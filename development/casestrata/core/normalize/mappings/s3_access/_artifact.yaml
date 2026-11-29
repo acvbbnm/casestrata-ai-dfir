@@ -1,0 +1,20 @@
+schema: 1
+source: 'Amazon S3 server access log format (bucket owner, bucket, time, remote IP, requester, request ID, operation, key, request URI, status, ...)'
+artifact: s3_access
+lane: cloud
+catch_all: true
+channel: {from: bucket}
+event_code: {from: operation}
+time:
+  - {field: ts, kind: event, format: auto}
+fields:
+  src_ip: {from: cs_ip, transform: ip}
+  actor_account: {from: requester}
+attrs:
+  url: {from: request_uri}
+  status: {from: status, transform: str}
+  user_agent: {from: user_agent}
+  object_name: {from: key}
+  file_size: {from: object_size}
+  cloud_action: {from: operation}
+summary: "S3 {cloud_action} {object_name} {actor_account} 출발 {src_ip} {status}"

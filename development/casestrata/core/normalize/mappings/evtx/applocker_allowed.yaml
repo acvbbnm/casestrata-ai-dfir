@@ -1,0 +1,12 @@
+schema: 1
+source: "Microsoft Learn, Microsoft Learn, AppLocker events: 8002 (an .exe or .dll was allowed to run), 8005 (a script or .msi was allowed)"
+match: {artifact: evtx, channel: 'Microsoft-Windows-AppLocker/EXE and DLL', event_code: ['8002']}
+lane: process
+event_type: app_control_allowed
+evidence: execution
+fields:
+  file_path: {from: [Event.EventData.FullFilePath, Event.EventData.FilePath]}
+  actor_account: {from: Event.EventData.TargetUser}
+attrs:
+  rule_name: {from: Event.EventData.PolicyName}
+summary: "AppLocker 허용 {file_path} 계정 {actor_account}"

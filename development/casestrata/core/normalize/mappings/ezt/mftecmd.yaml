@@ -1,0 +1,14 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): MFTECmd $MFT (EntryNumber, SequenceNumber, ParentPath, FileName, Created0x10, LastModified0x10, LastRecordChange0x10, LastAccess0x10)"
+match: {artifact: ezt, channel: MFTECmd}
+lane: file
+event_type: file_times
+evidence: presence
+time:
+  - {field: Created0x10, kind: created, format: utc}
+  - {field: LastModified0x10, kind: modified, format: utc}
+  - {field: LastRecordChange0x10, kind: changed, format: utc}
+  - {field: LastAccess0x10, kind: accessed, format: utc}
+fields:
+  file_path: {from: [FullPath, FileName]}  # FullPath: ParentPath and FileName (the parser)
+summary: "파일 시각(MFTECmd) {file_path}"

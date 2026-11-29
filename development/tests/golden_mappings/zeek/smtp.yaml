@@ -1,0 +1,40 @@
+mapping: mappings/zeek/smtp.yaml
+artifact: zeek
+cases:
+- name: smtp
+  record:
+    ts: 1666430400.5
+    uid: C1
+    id.orig_h: 10.0.0.5
+    id.orig_p: 51514
+    id.resp_h: 10.0.0.7
+    id.resp_p: 445
+    _path: smtp
+    mailfrom: eve@evil.example
+    rcptto:
+    - bob@corp.example
+    subject: Invoice
+  expect:
+    host: null
+    channel: smtp
+    event_code: smtp
+    lane: network
+    event_type: mail_tracked
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 445
+      event_code: smtp
+      event_type: mail_tracked
+    attrs:
+      flow_uid: C1
+      sender: eve@evil.example
+      subject: Invoice
+    summary: 메일 eve@evil.example Invoice 10.0.0.5 -> 10.0.0.7
+    times:
+    - - ts
+      - event
+      - 1666430400.5
+      - epoch
+    issues: []

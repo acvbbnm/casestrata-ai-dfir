@@ -1,0 +1,45 @@
+mapping: mappings/evtx/security_rdp_session.yaml
+artifact: evtx
+cases:
+- name: event 4778
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4778
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        AccountName: bob
+        AccountDomain: CORP
+        LogonID: '0x1a2b'
+        SessionName: RDP-Tcp#3
+        ClientName: ATTACKER
+        ClientAddress: 203.0.113.9
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4778'
+    lane: auth
+    event_type: remote_session
+    columns:
+      target_account: corp\bob
+      session_id: '0x1a2b'
+      src_ip: 203.0.113.9
+      event_code: '4778'
+      event_type: remote_session
+    attrs:
+      record_id: 17
+      provider: p
+      workstation: attacker
+    summary: 원격 세션 4778 corp\bob 출발 203.0.113.9
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,33 @@
+mapping: mappings/dhcp_server/lease.yaml
+artifact: dhcp_server
+cases:
+- name: a new lease
+  record:
+    kind: lease
+    event_id: '10'
+    description: Assign
+    ip: 10.0.0.50
+    host: EVIL-LAPTOP.corp.example
+    mac: '001122334455'
+    time: '2022-10-22T10:11:12'
+  expect:
+    host: null
+    channel: ''
+    event_code: '10'
+    lane: network
+    event_type: dhcp_lease
+    columns:
+      event_code: '10'
+      event_type: dhcp_lease
+    attrs:
+      message: Assign
+      interface_ip: 10.0.0.50
+      workstation: evil-laptop.corp.example
+      device_id: '001122334455'
+    summary: DHCP 임대 10 10.0.0.50 evil-laptop.corp.example 001122334455
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

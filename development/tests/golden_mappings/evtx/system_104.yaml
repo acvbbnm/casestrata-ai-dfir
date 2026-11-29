@@ -1,0 +1,42 @@
+mapping: mappings/evtx/system_104.yaml
+artifact: evtx
+cases:
+- name: system log cleared
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 104
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 12
+        Channel: System
+        Computer: WS01.corp.example
+      UserData:
+        LogFileCleared:
+          SubjectUserName: Admin
+          SubjectDomainName: CORP
+          Channel: System
+          BackupPath: ''
+  expect:
+    host: ws01
+    channel: System
+    event_code: '104'
+    lane: system
+    event_type: log_cleared
+    columns:
+      actor_account: corp\admin
+      event_code: '104'
+      event_type: log_cleared
+    attrs:
+      record_id: 12
+      provider: p
+      message: System
+    summary: 로그 삭제 System 계정 corp\admin
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

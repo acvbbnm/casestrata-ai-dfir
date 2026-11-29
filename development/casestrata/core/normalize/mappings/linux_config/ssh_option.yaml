@@ -1,0 +1,13 @@
+schema: 1
+source: 'ssh_config(5): keyword and arguments, by Host or Match block (ProxyCommand, LocalForward, RemoteForward, DynamicForward, IdentityFile, User)'
+match: {artifact: linux_config, event_code: ["ssh_option"]}
+lane: network
+event_type: ssh_client_option
+evidence: configuration
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  option_name: {from: option}
+  option_value: {from: value}
+  option_block: {from: block}
+summary: "SSH 클라이언트 설정 {option_block} {option_name} {option_value}"

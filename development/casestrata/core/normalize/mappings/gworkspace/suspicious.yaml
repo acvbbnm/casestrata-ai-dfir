@@ -1,0 +1,8 @@
+schema: 1
+source: 'Google Workspace Admin SDK Reports API activities, login application: suspicious_login, suspicious_login_less_secure_app, account_disabled_hijacked'
+match: {artifact: gworkspace, event_code: ["suspicious_login", "suspicious_login_less_secure_app", "suspicious_programmatic_login", "account_disabled_hijacked", "gov_attack_warning"]}
+event_type: security_alert
+evidence: detection
+attrs:
+  rule_name: {from: cs_event}
+summary: "Workspace 경고 {rule_name} {actor_account} 출발 {src_ip}"

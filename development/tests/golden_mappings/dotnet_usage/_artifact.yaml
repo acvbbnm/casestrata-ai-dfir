@@ -1,0 +1,23 @@
+mapping: mappings/dotnet_usage/_artifact.yaml
+artifact: dotnet_usage
+cases:
+- name: an assembly
+  record:
+    kind: assembly
+    program: SharpHound.exe
+    user: bob
+    assembly: System.Core
+  expect:
+    host: null
+    channel: ''
+    event_code: assembly
+    lane: process
+    event_type: null
+    columns:
+      event_code: assembly
+    attrs:
+      message: System.Core
+    summary: .NET 사용 assembly System.Core
+    times: []
+    issues:
+    - no_mapping:assembly

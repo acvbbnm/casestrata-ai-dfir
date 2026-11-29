@@ -1,0 +1,11 @@
+schema: 1
+source: 'Microsoft Learn: Microsoft Defender Antivirus exclusions (Exclusions\Paths, Extensions, Processes, IpAddresses)'
+match: {artifact: registry, event_code: ["defender_exclusion"]}
+lane: system
+event_type: antivirus_changed
+evidence: configuration
+attack: [T1562.001]
+attrs:
+  item_type: {from: list}
+  object_name: {from: exclusion}
+summary: "Defender 예외 {item_type} {object_name}"

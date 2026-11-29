@@ -1,0 +1,12 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: USER_CHAUTHTOK (a password changed), USER_MGMT, ACCT_LOCK, ACCT_UNLOCK'
+match: {artifact: auditd, event_code: ["USER_CHAUTHTOK", "USER_MGMT", "ACCT_LOCK", "ACCT_UNLOCK"]}
+lane: auth
+event_type: account_changed
+evidence: account
+fields:
+  target_account: {from: account, empty: ["(unknown)", "?"]}
+  outcome: {from: outcome}
+attrs:
+  operation_type: {from: data.op}
+summary: "계정 변경 {event_code} {target_account} {operation_type} 결과 {outcome}"

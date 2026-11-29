@@ -1,0 +1,61 @@
+mapping: mappings/evtx/security_4688.yaml
+artifact: evtx
+cases:
+- name: process creation
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4688
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 5
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectUserSid: S-1-5-21-1-2-3-500
+        SubjectUserName: Admin
+        SubjectDomainName: CORP
+        SubjectLogonId: '0x3E7A1'
+        NewProcessId: '0x1f40'
+        NewProcessName: C:\Windows\System32\cmd.exe
+        TokenElevationType: '%%1936'
+        ProcessId: '0x1a4'
+        CommandLine: cmd.exe /c "whoami /all"
+        TargetUserSid: S-1-0-0
+        TargetUserName: '-'
+        TargetDomainName: '-'
+        TargetLogonId: '0x0'
+        ParentProcessName: C:\Windows\explorer.exe
+        MandatoryLabel: S-1-16-12288
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4688'
+    lane: process
+    event_type: process_start
+    columns:
+      actor_account: corp\admin
+      session_id: '0x3e7a1'
+      process_path: C:\Windows\System32\cmd.exe
+      process_name: cmd.exe
+      pid: 8000
+      command_line: cmd.exe /c "whoami /all"
+      parent_pid: 420
+      parent_name: explorer.exe
+      event_code: '4688'
+      event_type: process_start
+    attrs:
+      record_id: 5
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-500
+      parent_path: C:\Windows\explorer.exe
+      integrity_level: s-1-16-12288
+    summary: 프로세스 생성 cmd.exe 부모 explorer.exe 계정 corp\admin
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,51 @@
+mapping: mappings/mde/powershell.yaml
+artifact: mde
+cases:
+- name: powershell
+  record:
+    Timestamp: '2022-10-22T10:11:12.1234567Z'
+    DeviceId: d1
+    DeviceName: ws01
+    ActionType: PowerShellCommand
+    FileName: evil.exe
+    FolderPath: C:\x\evil.exe
+    SHA1: ''
+    SHA256: ''
+    MD5: ''
+    AccountDomain: ''
+    AccountName: ''
+    RemoteDeviceName: ''
+    ProcessId: ''
+    ProcessCommandLine: ''
+    RegistryKey: ''
+    RegistryValueName: ''
+    RemoteIP: ''
+    RemotePort: ''
+    LocalIP: ''
+    LocalPort: ''
+    InitiatingProcessFileName: explorer.exe
+    InitiatingProcessAccountDomain: corp
+    InitiatingProcessAccountName: bob
+    AdditionalFields: '{"Command":"Invoke-Mimikatz"}'
+    ReportId: '1'
+    _table: DeviceEvents
+  expect:
+    host: ws01
+    channel: DeviceEvents
+    event_code: PowerShellCommand
+    lane: process
+    event_type: powershell_pipeline
+    columns:
+      process_name: explorer.exe
+      actor_account: corp\bob
+      command_line: Invoke-Mimikatz
+      event_code: PowerShellCommand
+      event_type: powershell_pipeline
+    attrs: {}
+    summary: PowerShell 명령(MDE) Invoke-Mimikatz
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:12.1234567Z'
+      - auto
+    issues: []

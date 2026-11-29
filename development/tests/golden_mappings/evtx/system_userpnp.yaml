@@ -1,0 +1,40 @@
+mapping: mappings/evtx/system_userpnp.yaml
+artifact: evtx
+cases:
+- name: event 20001
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 20001
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: System
+        Computer: WS01.corp.example
+      EventData:
+        DriverName: drivername-value
+        DeviceInstanceId: deviceinstanceid-value
+        DeviceInstanceID: deviceinstanceid-value
+  expect:
+    host: ws01
+    channel: System
+    event_code: '20001'
+    lane: system
+    event_type: device_installed
+    columns:
+      event_code: '20001'
+      event_type: device_installed
+    attrs:
+      record_id: 17
+      provider: p
+      device_id: deviceinstanceid-value
+      service_name: drivername-value
+    summary: 장치 드라이버 설치 deviceinstanceid-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

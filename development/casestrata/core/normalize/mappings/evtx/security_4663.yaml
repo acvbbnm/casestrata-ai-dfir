@@ -1,0 +1,17 @@
+schema: 1
+source: "Microsoft Learn, 4663(S): An attempt was made to access an object"
+match: {artifact: evtx, channel: 'Security', event_code: ['4663']}
+lane: file
+event_type: object_operation
+evidence: access
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+  process_path: {from: Event.EventData.ProcessName, empty: ["-"]}
+  process_name: {from: Event.EventData.ProcessName, transform: basename, empty: ["-"]}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  object_type: {from: Event.EventData.ObjectType}
+  object_name: {from: Event.EventData.ObjectName}
+  access_mask: {from: Event.EventData.AccessMask}
+summary: "객체 접근 {object_type} {object_name} 계정 {actor_account}"

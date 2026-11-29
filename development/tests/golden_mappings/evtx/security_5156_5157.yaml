@@ -1,0 +1,53 @@
+mapping: mappings/evtx/security_5156_5157.yaml
+artifact: evtx
+cases:
+- name: event 5156
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 5156
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        DestPort: '445'
+        Direction: direction-value
+        DestAddress: 203.0.113.9
+        SourcePort: '49712'
+        ProcessID: '4242'
+        Protocol: protocol-value
+        Application: \device\harddiskvolume3\x\evil.exe
+        SourceAddress: 10.0.0.5
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '5156'
+    lane: network
+    event_type: network_connect
+    columns:
+      pid: 4242
+      process_path: \device\harddiskvolume3\x\evil.exe
+      process_name: evil.exe
+      src_ip: 10.0.0.5
+      src_port: 49712
+      dst_ip: 203.0.113.9
+      dst_port: 445
+      outcome: success
+      event_code: '5156'
+      event_type: network_connect
+    attrs:
+      record_id: 17
+      provider: p
+      protocol: protocol-value
+      initiated: direction-value
+    summary: WFP 연결 5156 evil.exe 10.0.0.5:49712 -> 203.0.113.9:445
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

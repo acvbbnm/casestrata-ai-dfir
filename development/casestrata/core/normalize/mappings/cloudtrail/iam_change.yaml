@@ -1,0 +1,12 @@
+schema: 1
+source: "AWS IAM API Reference (CreateUser, DeleteUser, CreateAccessKey, CreateLoginProfile, AttachUserPolicy, PutUserPolicy, AddUserToGroup) as logged by CloudTrail"
+match: {artifact: cloudtrail, event_code: ["CreateUser", "DeleteUser", "CreateAccessKey", "CreateLoginProfile",
+                                           "UpdateLoginProfile", "AttachUserPolicy", "PutUserPolicy", "AddUserToGroup"]}
+lane: auth
+event_type: account_changed
+evidence: account
+fields:
+  target_account: {from: requestParameters.userName}
+attrs:
+  group_name: {from: requestParameters.groupName}
+summary: "IAM {cloud_action} {target_account} 수행 {actor_account}"

@@ -1,0 +1,23 @@
+mapping: mappings/linux_config/hostname.yaml
+artifact: linux_config
+cases:
+- name: the host name
+  record:
+    kind: hostname
+    name: web01
+    file: '[root]/etc/hostname'
+  expect:
+    host: null
+    channel: ''
+    event_code: hostname
+    lane: system
+    event_type: host_identity
+    columns:
+      event_code: hostname
+      event_type: host_identity
+    attrs:
+      autorun_location: '[root]/etc/hostname'
+      workstation: web01
+    summary: 호스트 이름 web01
+    times: []
+    issues: []

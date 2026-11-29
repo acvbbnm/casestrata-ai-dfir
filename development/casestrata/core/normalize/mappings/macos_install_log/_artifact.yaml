@@ -1,0 +1,15 @@
+schema: 1
+source: 'macOS /var/log/install.log: time with its UTC offset, host, process[pid]: message'
+artifact: macos_install_log
+lane: system
+catch_all: true
+host: {from: host}
+event_code: {from: kind}
+time:
+  - {field: ts, kind: event, format: auto}
+fields:
+  pid: {from: pid}
+attrs:
+  program: {from: program}
+  message: {from: message}
+summary: "{program} {message}"

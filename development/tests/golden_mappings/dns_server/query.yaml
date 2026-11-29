@@ -1,0 +1,35 @@
+mapping: mappings/dns_server/query.yaml
+artifact: dns_server
+cases:
+- name: a received query
+  record:
+    kind: query
+    time: '2022-10-22T10:11:12'
+    direction: Rcv
+    ip: 10.0.0.5
+    proto: UDP
+    type: A
+    name: evil.example.net
+    flags: 0001   D   NOERROR
+  expect:
+    host: null
+    channel: ''
+    event_code: query
+    lane: network
+    event_type: dns_query
+    columns:
+      src_ip: 10.0.0.5
+      domain: evil.example.net
+      event_code: query
+      event_type: dns_query
+    attrs:
+      protocol: udp
+      item_type: a
+      initiated: rcv
+    summary: DNS 서버 query evil.example.net a 10.0.0.5
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

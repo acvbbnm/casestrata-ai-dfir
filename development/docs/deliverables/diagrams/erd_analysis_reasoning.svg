@@ -1,0 +1,369 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 990" role="img" aria-label="분석 DB: AI 추론 원장과 탐색">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="16.0" y="207.0" width="230.0" height="109.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="16.0" y="207.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="24.0" y="224.0" class="t" text-anchor="start">agent_sessions</text>
+<text x="238.0" y="224.0" class="m" text-anchor="end">AI 세션</text>
+<text x="24.0" y="245.0" class="m" text-anchor="start">PK</text>
+<text x="46.0" y="245.0" class="c" text-anchor="start">session_id</text>
+<text x="238.0" y="245.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="260.0" class="c" text-anchor="start">client</text>
+<text x="238.0" y="260.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="275.0" class="c" text-anchor="start">transport</text>
+<text x="238.0" y="275.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="290.0" class="c" text-anchor="start">started_at</text>
+<text x="238.0" y="290.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="305.0" class="c" text-anchor="start">ended_at</text>
+<text x="238.0" y="305.0" class="m" text-anchor="end">text</text>
+<rect x="292.0" y="117.0" width="230.0" height="214.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="117.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="134.0" class="t" text-anchor="start">inv_hypotheses</text>
+<text x="514.0" y="134.0" class="m" text-anchor="end">가설</text>
+<text x="300.0" y="155.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="155.0" class="c" text-anchor="start">hypothesis_id</text>
+<text x="514.0" y="155.0" class="m" text-anchor="end">integer</text>
+<text x="300.0" y="170.0" class="m" text-anchor="start">UK</text>
+<text x="322.0" y="170.0" class="c" text-anchor="start">hypothesis_uid</text>
+<text x="514.0" y="170.0" class="m" text-anchor="end">text</text>
+<text x="300.0" y="185.0" class="m" text-anchor="start">FK</text>
+<text x="322.0" y="185.0" class="c" text-anchor="start">session_id</text>
+<text x="514.0" y="185.0" class="la" text-anchor="end">→ agent_sessions</text>
+<text x="300.0" y="200.0" class="m" text-anchor="start">FK</text>
+<text x="322.0" y="200.0" class="c" text-anchor="start">parent_id</text>
+<text x="514.0" y="200.0" class="la" text-anchor="end">→ inv_hypotheses</text>
+<text x="322.0" y="215.0" class="c" text-anchor="start">title</text>
+<text x="514.0" y="215.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="230.0" class="c" text-anchor="start">statement</text>
+<text x="514.0" y="230.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="245.0" class="c" text-anchor="start">rev</text>
+<text x="514.0" y="245.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="260.0" class="c" text-anchor="start">status</text>
+<text x="514.0" y="260.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="275.0" class="c" text-anchor="start">status_reason</text>
+<text x="514.0" y="275.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="290.0" class="c" text-anchor="start">origin</text>
+<text x="514.0" y="290.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="305.0" class="c" text-anchor="start">created_at</text>
+<text x="514.0" y="305.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="320.0" class="c" text-anchor="start">updated_at</text>
+<text x="514.0" y="320.0" class="m" text-anchor="end">text</text>
+<rect x="568.0" y="16.0" width="230.0" height="184.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="568.0" y="16.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="576.0" y="33.0" class="t" text-anchor="start">inv_expectations</text>
+<text x="790.0" y="33.0" class="m" text-anchor="end">기대 증거</text>
+<text x="576.0" y="54.0" class="m" text-anchor="start">PK</text>
+<text x="598.0" y="54.0" class="c" text-anchor="start">expectation_id</text>
+<text x="790.0" y="54.0" class="m" text-anchor="end">integer</text>
+<text x="576.0" y="69.0" class="m" text-anchor="start">UK</text>
+<text x="598.0" y="69.0" class="c" text-anchor="start">expectation_uid</text>
+<text x="790.0" y="69.0" class="m" text-anchor="end">text</text>
+<text x="576.0" y="84.0" class="m" text-anchor="start">FK</text>
+<text x="598.0" y="84.0" class="c" text-anchor="start">hypothesis_id</text>
+<text x="790.0" y="84.0" class="la" text-anchor="end">→ inv_hypotheses</text>
+<text x="598.0" y="99.0" class="c" text-anchor="start">description</text>
+<text x="790.0" y="99.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="114.0" class="c" text-anchor="start">polarity</text>
+<text x="790.0" y="114.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="129.0" class="c" text-anchor="start">template_id</text>
+<text x="790.0" y="129.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="144.0" class="c" text-anchor="start">params_json</text>
+<text x="790.0" y="144.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="159.0" class="c" text-anchor="start">predicate_json</text>
+<text x="790.0" y="159.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="174.0" class="c" text-anchor="start">origin</text>
+<text x="790.0" y="174.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="189.0" class="c" text-anchor="start">created_at</text>
+<text x="790.0" y="189.0" class="m" text-anchor="end">text</text>
+<rect x="844.0" y="16.0" width="230.0" height="214.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="844.0" y="16.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="852.0" y="33.0" class="t" text-anchor="start">inv_expectation_runs</text>
+<text x="1066.0" y="33.0" class="m" text-anchor="end">기대 증거 검사 결과</text>
+<text x="852.0" y="54.0" class="m" text-anchor="start">PK</text>
+<text x="874.0" y="54.0" class="c" text-anchor="start">run_id</text>
+<text x="1066.0" y="54.0" class="m" text-anchor="end">integer</text>
+<text x="852.0" y="69.0" class="m" text-anchor="start">FK</text>
+<text x="874.0" y="69.0" class="c" text-anchor="start">expectation_id</text>
+<text x="1066.0" y="69.0" class="la" text-anchor="end">→ inv_expectations</text>
+<text x="874.0" y="84.0" class="c" text-anchor="start">result</text>
+<text x="1066.0" y="84.0" class="m" text-anchor="end">text</text>
+<text x="874.0" y="99.0" class="c" text-anchor="start">reasons_json</text>
+<text x="1066.0" y="99.0" class="m" text-anchor="end">text</text>
+<text x="874.0" y="114.0" class="c" text-anchor="start">hits_total</text>
+<text x="1066.0" y="114.0" class="m" text-anchor="end">integer</text>
+<text x="874.0" y="129.0" class="c" text-anchor="start">scan_complete</text>
+<text x="1066.0" y="129.0" class="m" text-anchor="end">integer</text>
+<text x="874.0" y="144.0" class="c" text-anchor="start">coverage_basis</text>
+<text x="1066.0" y="144.0" class="m" text-anchor="end">text</text>
+<text x="874.0" y="159.0" class="c" text-anchor="start">coverage_json</text>
+<text x="1066.0" y="159.0" class="m" text-anchor="end">text</text>
+<text x="874.0" y="174.0" class="c" text-anchor="start">policy_hash</text>
+<text x="1066.0" y="174.0" class="m" text-anchor="end">blob</text>
+<text x="874.0" y="189.0" class="c" text-anchor="start">policy_origin</text>
+<text x="1066.0" y="189.0" class="m" text-anchor="end">text</text>
+<text x="874.0" y="204.0" class="c" text-anchor="start">generation</text>
+<text x="1066.0" y="204.0" class="m" text-anchor="end">integer</text>
+<text x="874.0" y="219.0" class="c" text-anchor="start">checked_at</text>
+<text x="1066.0" y="219.0" class="m" text-anchor="end">text</text>
+<rect x="568.0" y="222.0" width="230.0" height="184.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="568.0" y="222.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="576.0" y="239.0" class="t" text-anchor="start">inv_decisions</text>
+<text x="790.0" y="239.0" class="m" text-anchor="end">분기 판단</text>
+<text x="576.0" y="260.0" class="m" text-anchor="start">PK</text>
+<text x="598.0" y="260.0" class="c" text-anchor="start">decision_id</text>
+<text x="790.0" y="260.0" class="m" text-anchor="end">integer</text>
+<text x="576.0" y="275.0" class="m" text-anchor="start">FK</text>
+<text x="598.0" y="275.0" class="c" text-anchor="start">session_id</text>
+<text x="790.0" y="275.0" class="la" text-anchor="end">→ agent_sessions</text>
+<text x="576.0" y="290.0" class="m" text-anchor="start">FK</text>
+<text x="598.0" y="290.0" class="c" text-anchor="start">hypothesis_id</text>
+<text x="790.0" y="290.0" class="la" text-anchor="end">→ inv_hypotheses</text>
+<text x="598.0" y="305.0" class="c" text-anchor="start">step_num</text>
+<text x="790.0" y="305.0" class="m" text-anchor="end">integer</text>
+<text x="598.0" y="320.0" class="c" text-anchor="start">question</text>
+<text x="790.0" y="320.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="335.0" class="c" text-anchor="start">options_json</text>
+<text x="790.0" y="335.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="350.0" class="c" text-anchor="start">chosen</text>
+<text x="790.0" y="350.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="365.0" class="c" text-anchor="start">rationale</text>
+<text x="790.0" y="365.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="380.0" class="c" text-anchor="start">origin</text>
+<text x="790.0" y="380.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="395.0" class="c" text-anchor="start">created_at</text>
+<text x="790.0" y="395.0" class="m" text-anchor="end">text</text>
+<rect x="568.0" y="634.0" width="230.0" height="154.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="568.0" y="634.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="576.0" y="651.0" class="t" text-anchor="start">inv_gaps</text>
+<text x="790.0" y="651.0" class="m" text-anchor="end">확인 불가 공백</text>
+<text x="576.0" y="672.0" class="m" text-anchor="start">PK</text>
+<text x="598.0" y="672.0" class="c" text-anchor="start">gap_id</text>
+<text x="790.0" y="672.0" class="m" text-anchor="end">integer</text>
+<text x="576.0" y="687.0" class="m" text-anchor="start">FK</text>
+<text x="598.0" y="687.0" class="c" text-anchor="start">hypothesis_id</text>
+<text x="790.0" y="687.0" class="la" text-anchor="end">→ inv_hypotheses</text>
+<text x="576.0" y="702.0" class="m" text-anchor="start">FK</text>
+<text x="598.0" y="702.0" class="c" text-anchor="start">session_id</text>
+<text x="790.0" y="702.0" class="la" text-anchor="end">→ agent_sessions</text>
+<text x="598.0" y="717.0" class="c" text-anchor="start">description</text>
+<text x="790.0" y="717.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="732.0" class="c" text-anchor="start">reason</text>
+<text x="790.0" y="732.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="747.0" class="c" text-anchor="start">coverage_json</text>
+<text x="790.0" y="747.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="762.0" class="c" text-anchor="start">origin</text>
+<text x="790.0" y="762.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="777.0" class="c" text-anchor="start">created_at</text>
+<text x="790.0" y="777.0" class="m" text-anchor="end">text</text>
+<rect x="292.0" y="589.0" width="230.0" height="199.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="589.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="606.0" class="t" text-anchor="start">inv_checks</text>
+<text x="514.0" y="606.0" class="m" text-anchor="end">체인 검증 기록</text>
+<text x="300.0" y="627.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="627.0" class="c" text-anchor="start">check_id</text>
+<text x="514.0" y="627.0" class="m" text-anchor="end">integer</text>
+<text x="300.0" y="642.0" class="m" text-anchor="start">FK</text>
+<text x="322.0" y="642.0" class="c" text-anchor="start">session_id</text>
+<text x="514.0" y="642.0" class="la" text-anchor="end">→ agent_sessions</text>
+<text x="322.0" y="657.0" class="c" text-anchor="start">target_kind</text>
+<text x="514.0" y="657.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="672.0" class="c" text-anchor="start">target_id</text>
+<text x="514.0" y="672.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="687.0" class="c" text-anchor="start">check_kind</text>
+<text x="514.0" y="687.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="702.0" class="c" text-anchor="start">result</text>
+<text x="514.0" y="702.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="717.0" class="c" text-anchor="start">detail</text>
+<text x="514.0" y="717.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="732.0" class="c" text-anchor="start">cites_json</text>
+<text x="514.0" y="732.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="747.0" class="c" text-anchor="start">origin</text>
+<text x="514.0" y="747.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="762.0" class="c" text-anchor="start">generation</text>
+<text x="514.0" y="762.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="777.0" class="c" text-anchor="start">created_at</text>
+<text x="514.0" y="777.0" class="m" text-anchor="end">text</text>
+<rect x="16.0" y="16.0" width="230.0" height="169.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="16.0" y="16.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="24.0" y="33.0" class="t" text-anchor="start">inv_citations</text>
+<text x="238.0" y="33.0" class="m" text-anchor="end">인용</text>
+<text x="24.0" y="54.0" class="m" text-anchor="start">PK</text>
+<text x="46.0" y="54.0" class="c" text-anchor="start">citation_id</text>
+<text x="238.0" y="54.0" class="m" text-anchor="end">integer</text>
+<text x="46.0" y="69.0" class="c" text-anchor="start">target_kind</text>
+<text x="238.0" y="69.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="84.0" class="c" text-anchor="start">target_id</text>
+<text x="238.0" y="84.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="99.0" class="c" text-anchor="start">cite</text>
+<text x="238.0" y="99.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="114.0" class="c" text-anchor="start">cite_rev</text>
+<text x="238.0" y="114.0" class="m" text-anchor="end">integer</text>
+<text x="46.0" y="129.0" class="c" text-anchor="start">stance</text>
+<text x="238.0" y="129.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="144.0" class="c" text-anchor="start">note</text>
+<text x="238.0" y="144.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="159.0" class="c" text-anchor="start">origin</text>
+<text x="238.0" y="159.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="174.0" class="c" text-anchor="start">created_at</text>
+<text x="238.0" y="174.0" class="m" text-anchor="end">text</text>
+<rect x="292.0" y="353.0" width="230.0" height="214.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="353.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="370.0" class="t" text-anchor="start">tool_runs</text>
+<text x="514.0" y="370.0" class="m" text-anchor="end">도구 호출 기록</text>
+<text x="300.0" y="391.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="391.0" class="c" text-anchor="start">run_id</text>
+<text x="514.0" y="391.0" class="m" text-anchor="end">integer</text>
+<text x="300.0" y="406.0" class="m" text-anchor="start">FK</text>
+<text x="322.0" y="406.0" class="c" text-anchor="start">session_id</text>
+<text x="514.0" y="406.0" class="la" text-anchor="end">→ agent_sessions</text>
+<text x="322.0" y="421.0" class="c" text-anchor="start">actor</text>
+<text x="514.0" y="421.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="436.0" class="c" text-anchor="start">tool_name</text>
+<text x="514.0" y="436.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="451.0" class="c" text-anchor="start">params_json</text>
+<text x="514.0" y="451.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="466.0" class="c" text-anchor="start">generation</text>
+<text x="514.0" y="466.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="481.0" class="c" text-anchor="start">total</text>
+<text x="514.0" y="481.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="496.0" class="c" text-anchor="start">total_kind</text>
+<text x="514.0" y="496.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="511.0" class="c" text-anchor="start">scan_complete</text>
+<text x="514.0" y="511.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="526.0" class="c" text-anchor="start">error_code</text>
+<text x="514.0" y="526.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="541.0" class="c" text-anchor="start">started_at</text>
+<text x="514.0" y="541.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="556.0" class="c" text-anchor="start">finished_at</text>
+<text x="514.0" y="556.0" class="m" text-anchor="end">text</text>
+<rect x="292.0" y="16.0" width="230.0" height="79.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="16.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="33.0" class="t" text-anchor="start">focus_state</text>
+<text x="514.0" y="33.0" class="m" text-anchor="end">공유 시야</text>
+<text x="300.0" y="54.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="54.0" class="c" text-anchor="start">slot</text>
+<text x="514.0" y="54.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="69.0" class="c" text-anchor="start">payload</text>
+<text x="514.0" y="69.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="84.0" class="c" text-anchor="start">updated_at</text>
+<text x="514.0" y="84.0" class="m" text-anchor="end">text</text>
+<rect x="568.0" y="428.0" width="230.0" height="184.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="568.0" y="428.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="576.0" y="445.0" class="t" text-anchor="start">explore_steps</text>
+<text x="790.0" y="445.0" class="m" text-anchor="end">AI 탐색 단계</text>
+<text x="576.0" y="466.0" class="m" text-anchor="start">PK</text>
+<text x="598.0" y="466.0" class="c" text-anchor="start">step_id</text>
+<text x="790.0" y="466.0" class="m" text-anchor="end">integer</text>
+<text x="576.0" y="481.0" class="m" text-anchor="start">FK</text>
+<text x="598.0" y="481.0" class="c" text-anchor="start">session_id</text>
+<text x="790.0" y="481.0" class="la" text-anchor="end">→ agent_sessions</text>
+<text x="576.0" y="496.0" class="m" text-anchor="start">FK</text>
+<text x="598.0" y="496.0" class="c" text-anchor="start">run_id</text>
+<text x="790.0" y="496.0" class="la" text-anchor="end">→ tool_runs</text>
+<text x="598.0" y="511.0" class="c" text-anchor="start">tool_name</text>
+<text x="790.0" y="511.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="526.0" class="c" text-anchor="start">from_refs</text>
+<text x="790.0" y="526.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="541.0" class="c" text-anchor="start">because</text>
+<text x="790.0" y="541.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="556.0" class="c" text-anchor="start">found_refs</text>
+<text x="790.0" y="556.0" class="m" text-anchor="end">text</text>
+<text x="598.0" y="571.0" class="c" text-anchor="start">found_count</text>
+<text x="790.0" y="571.0" class="m" text-anchor="end">integer</text>
+<text x="598.0" y="586.0" class="c" text-anchor="start">dead_end</text>
+<text x="790.0" y="586.0" class="m" text-anchor="end">integer</text>
+<text x="598.0" y="601.0" class="c" text-anchor="start">created_at</text>
+<text x="790.0" y="601.0" class="m" text-anchor="end">text</text>
+<rect x="292.0" y="810.0" width="230.0" height="154.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="810.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="827.0" class="t" text-anchor="start">review_notes</text>
+<text x="514.0" y="827.0" class="m" text-anchor="end">AI 교차 검토 의견</text>
+<text x="300.0" y="848.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="848.0" class="c" text-anchor="start">note_id</text>
+<text x="514.0" y="848.0" class="m" text-anchor="end">integer</text>
+<text x="300.0" y="863.0" class="m" text-anchor="start">UK</text>
+<text x="322.0" y="863.0" class="c" text-anchor="start">note_uid</text>
+<text x="514.0" y="863.0" class="m" text-anchor="end">text</text>
+<text x="300.0" y="878.0" class="m" text-anchor="start">FK</text>
+<text x="322.0" y="878.0" class="c" text-anchor="start">session_id</text>
+<text x="514.0" y="878.0" class="la" text-anchor="end">→ agent_sessions</text>
+<text x="322.0" y="893.0" class="c" text-anchor="start">target_ref</text>
+<text x="514.0" y="893.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="908.0" class="c" text-anchor="start">kind</text>
+<text x="514.0" y="908.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="923.0" class="c" text-anchor="start">body</text>
+<text x="514.0" y="923.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="938.0" class="c" text-anchor="start">cites</text>
+<text x="514.0" y="938.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="953.0" class="c" text-anchor="start">created_at</text>
+<text x="514.0" y="953.0" class="m" text-anchor="end">text</text>
+<path d="M280 182 H282 V243 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M251.0 238.0 L251.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M255.0 238.0 L255.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M246.0 243.0 L258.0 243.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M282 182 L292 177 M282 182 L292 182 M282 182 L292 187" stroke="#334155" stroke-width="1" fill="none"/>
+<circle cx="276" cy="182" r="3" fill="#ffffff" stroke="#334155"/>
+<path d="M556 81 H558 V153 H534" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M527.0 148.0 L527.0 158.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M531.0 148.0 L531.0 158.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M522.0 153.0 L534.0 153.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M558 81 L568 76 M558 81 L568 81 M558 81 L568 86" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M554.0 76.0 L554.0 86.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M832 66 H834 V52 H810" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M803.0 47.0 L803.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M807.0 47.0 L807.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M798.0 52.0 L810.0 52.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M834 66 L844 61 M834 66 L844 66 M834 66 L844 71" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M830.0 61.0 L830.0 71.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M556 287 H552 V153 H534" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M527.0 148.0 L527.0 158.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M531.0 148.0 L531.0 158.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M522.0 153.0 L534.0 153.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M558 287 L568 282 M558 287 L568 287 M558 287 L568 292" stroke="#334155" stroke-width="1" fill="none"/>
+<circle cx="552" cy="287" r="3" fill="#ffffff" stroke="#334155"/>
+<path d="M556 684 H546 V153 H534" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M527.0 148.0 L527.0 158.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M531.0 148.0 L531.0 158.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M522.0 153.0 L534.0 153.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M558 684 L568 679 M558 684 L568 684 M558 684 L568 689" stroke="#334155" stroke-width="1" fill="none"/>
+<circle cx="552" cy="684" r="3" fill="#ffffff" stroke="#334155"/>
+<path d="M280 639 H276 V243 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M251.0 238.0 L251.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M255.0 238.0 L255.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M246.0 243.0 L258.0 243.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M282 639 L292 634 M282 639 L292 639 M282 639 L292 644" stroke="#334155" stroke-width="1" fill="none"/>
+<circle cx="276" cy="639" r="3" fill="#ffffff" stroke="#334155"/>
+<path d="M280 403 H270 V243 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M251.0 238.0 L251.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M255.0 238.0 L255.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M246.0 243.0 L258.0 243.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M282 403 L292 398 M282 403 L292 403 M282 403 L292 408" stroke="#334155" stroke-width="1" fill="none"/>
+<circle cx="276" cy="403" r="3" fill="#ffffff" stroke="#334155"/>
+<path d="M556 493 H540 V389 H534" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M527.0 384.0 L527.0 394.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M531.0 384.0 L531.0 394.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M522.0 389.0 L534.0 389.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M563.0 488.0 L563.0 498.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M559.0 488.0 L559.0 498.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M556.0 493.0 L568.0 493.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M280 875 H264 V243 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M251.0 238.0 L251.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M255.0 238.0 L255.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M246.0 243.0 L258.0 243.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M282 875 L292 870 M282 875 L292 875 M282 875 L292 880" stroke="#334155" stroke-width="1" fill="none"/>
+<circle cx="276" cy="875" r="3" fill="#ffffff" stroke="#334155"/>
+</svg>

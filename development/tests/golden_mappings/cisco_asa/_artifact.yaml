@@ -1,0 +1,29 @@
+mapping: mappings/cisco_asa/_artifact.yaml
+artifact: cisco_asa
+cases:
+- name: a code of no mapping (999999)
+  record:
+    kind: message
+    code: '999999'
+    severity: '6'
+    message: Something else happened
+    ts: '2022-10-22T10:11:12'
+  expect:
+    host: null
+    channel: ''
+    event_code: '999999'
+    lane: network
+    event_type: null
+    columns:
+      event_code: '999999'
+    attrs:
+      severity: '6'
+      message: Something else happened
+    summary: ASA 999999 Something else happened
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues:
+    - no_mapping:999999

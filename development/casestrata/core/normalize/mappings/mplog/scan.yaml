@@ -1,0 +1,6 @@
+schema: 1
+source: 'MPLog scan start and end lines'
+match: {artifact: mplog, event_code: ["scan"]}
+event_type: antivirus_scan
+evidence: other
+summary: "Defender 검사 {message}"

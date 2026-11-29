@@ -1,0 +1,51 @@
+mapping: mappings/fortigate/login.yaml
+artifact: fortigate
+cases:
+- name: login
+  record:
+    date: '2022-10-22'
+    time: '10:11:12'
+    devname: FG100E
+    devid: FG
+    logid: '0000000013'
+    srcip: 10.0.0.5
+    srcport: '51514'
+    dstip: 203.0.113.9
+    dstport: '443'
+    user: bob
+    type: event
+    subtype: system
+    action: login
+    logdesc: Admin login successful
+    status: success
+    kind: login
+    ts: '2022-10-22T10:11:12'
+    cs_src: 10.0.0.5
+    cs_dst: 203.0.113.9
+    cs_outcome: success
+  expect:
+    host: fg100e
+    channel: event
+    event_code: login
+    lane: auth
+    event_type: logon
+    columns:
+      src_ip: 10.0.0.5
+      dst_ip: 203.0.113.9
+      src_port: 51514
+      dst_port: 443
+      actor_account: bob
+      outcome: success
+      target_account: bob
+      event_code: login
+      event_type: logon
+    attrs:
+      message: Admin login successful
+      status: login
+    summary: FortiGate 로그인 login bob 출발 10.0.0.5
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

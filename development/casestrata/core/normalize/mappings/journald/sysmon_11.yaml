@@ -1,0 +1,17 @@
+schema: 1
+source: "Sysinternals SysmonForLinux (the event XML written to syslog), as Microsoft Learn, Sysmon Event ID 11: FileCreate"
+match: {artifact: journald, event_code: ["sysmon_11"]}
+lane: file
+event_type: file_create
+evidence: change
+time:
+  - {field: cs_Event.System.TimeCreated.SystemTime, kind: event, format: utc}
+fields:
+  actor_account: {from: cs_Event.EventData.User, transform: account}
+  process_path: {from: cs_Event.EventData.Image}
+  process_name: {from: cs_Event.EventData.Image, transform: basename}
+  pid: {from: cs_Event.EventData.ProcessId}
+  file_path: {from: cs_Event.EventData.TargetFilename}
+attrs:
+  process_guid: {from: cs_Event.EventData.ProcessGuid}
+summary: "파일 생성 {file_path} 프로세스 {process_name}"

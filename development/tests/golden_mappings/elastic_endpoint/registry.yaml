@@ -1,0 +1,61 @@
+mapping: mappings/elastic_endpoint/registry.yaml
+artifact: elastic_endpoint
+cases:
+- name: endpoint.events.registry modification
+  record:
+    '@timestamp': '2022-10-22T10:11:12.345Z'
+    event:
+      action: modification
+      outcome: success
+    host:
+      hostname: ws01
+    data_stream:
+      dataset: endpoint.events.registry
+    process:
+      name: rundll32.exe
+      executable: C:\Windows\System32\rundll32.exe
+      pid: 4242
+      command_line: rundll32 x.dll,Run
+      parent:
+        name: winword.exe
+        pid: 100
+    user:
+      name: bob
+    source:
+      ip: 10.0.0.5
+      port: 51514
+    destination:
+      ip: 203.0.113.9
+      port: 443
+    dns:
+      question:
+        name: evil.example
+    file:
+      path: C:\x\evil.exe
+    registry:
+      path: HKLM\SOFTWARE\Run\evil
+    dll:
+      path: C:\x\evil.dll
+    _table: endpoint.events.registry
+  expect:
+    host: ws01
+    channel: endpoint.events.registry
+    event_code: modification
+    lane: registry
+    event_type: registry_set
+    columns:
+      process_name: rundll32.exe
+      process_path: C:\Windows\System32\rundll32.exe
+      pid: 4242
+      actor_account: bob
+      registry_key: HKLM\SOFTWARE\Run\evil
+      event_code: modification
+      event_type: registry_set
+    attrs: {}
+    summary: 레지스트리(Elastic) HKLM\SOFTWARE\Run\evil rundll32.exe
+    times:
+    - - '@timestamp'
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

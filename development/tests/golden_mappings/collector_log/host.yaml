@@ -1,0 +1,62 @@
+mapping: mappings/collector_log/host.yaml
+artifact: collector_log
+cases:
+- name: Velociraptor's client
+  record:
+    kind: client
+    tool: velociraptor
+    hostname: WS01
+    host: WS01
+    fqdn: ws01.corp.example
+    os: windows Microsoft Windows 10 Pro
+    client_id: C.1234
+  expect:
+    host: ws01
+    channel: velociraptor
+    event_code: client
+    lane: system
+    event_type: collector_host
+    columns:
+      event_code: client
+      event_type: collector_host
+    attrs:
+      program: velociraptor
+      workstation: ws01
+      product: windows Microsoft Windows 10 Pro
+      machine_id: c.1234
+    summary: 수집 도구가 적은 호스트 ws01 windows Microsoft Windows 10 Pro (velociraptor)
+    times: []
+    issues: []
+- name: UAC's host name
+  record:
+    kind: hostname
+    ts: '2022-10-22T10:11:12+09:00'
+    level: INFO
+    message: 'Hostname: web01'
+    tool: uac
+    host: web01
+    collected_at: '2022-10-22T10:11:12'
+    key: Hostname
+    value: web01
+    hostname: web01
+  expect:
+    host: web01
+    channel: uac
+    event_code: hostname
+    lane: system
+    event_type: collector_host
+    columns:
+      event_code: hostname
+      event_type: collector_host
+    attrs:
+      program: uac
+      message: 'Hostname: web01'
+      severity: info
+      workstation: web01
+    summary: 수집 도구가 적은 호스트 web01 - (uac)
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12+09:00'
+      - auto
+    issues: []

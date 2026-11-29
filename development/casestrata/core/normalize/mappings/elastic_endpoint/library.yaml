@@ -1,0 +1,9 @@
+schema: 1
+source: 'Elastic Defend exported fields (ECS: event.action, process.*, user.name, host.hostname, source.*, destination.*, file.path, registry.path, dns.question.name): endpoint.events.library load'
+match: {artifact: elastic_endpoint, channel: endpoint.events.library, event_code: ["load"]}
+lane: process
+event_type: image_loaded
+evidence: execution
+attrs:
+  image_loaded: {from: dll.path}
+summary: "DLL 적재(Elastic) {image_loaded} {process_name}"

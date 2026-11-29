@@ -1,0 +1,11 @@
+schema: 1
+source: "Microsoft Learn, Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational 140 (a connection failed: the user name or password is not correct)"
+match: {artifact: evtx, channel: 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational', event_code: ['140']}
+lane: auth
+event_type: remote_logon
+evidence: logon
+attack: [T1021.001]
+fields:
+  src_ip: {from: Event.EventData.IPString, transform: ip}
+  outcome: {const: failure}
+summary: "RDP 인증 실패 출발 {src_ip}"

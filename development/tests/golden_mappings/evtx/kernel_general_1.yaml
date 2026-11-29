@@ -1,0 +1,42 @@
+mapping: mappings/evtx/kernel_general_1.yaml
+artifact: evtx
+cases:
+- name: event 1 from Kernel-General, the clock set back
+  record:
+    Event:
+      System:
+        Channel: System
+        EventID: '1'
+        Computer: WS01.corp.local
+        Provider:
+          Name: Microsoft-Windows-Kernel-General
+          Guid: '{00000000-0000-0000-0000-000000000000}'
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:00.000000Z'
+        EventRecordID: 7
+      EventData:
+        NewTime: '2026-11-21T09:00:00.0000000Z'
+        OldTime: '2026-11-21T10:00:00.0000000Z'
+        Reason: '2'
+  expect:
+    host: ws01
+    channel: System
+    event_code: '1'
+    lane: system
+    event_type: system_time_changed
+    columns:
+      event_code: '1'
+      event_type: system_time_changed
+    attrs:
+      record_id: 7
+      provider: Microsoft-Windows-Kernel-General
+      previous_time: '2026-11-21T10:00:00.0000000Z'
+      new_time: '2026-11-21T09:00:00.0000000Z'
+      reason_code: '2'
+    summary: 시스템 시각 변경 2026-11-21T10:00:00.0000000Z -> 2026-11-21T09:00:00.0000000Z 이유 2
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:00.000000Z'
+      - utc
+    issues: []

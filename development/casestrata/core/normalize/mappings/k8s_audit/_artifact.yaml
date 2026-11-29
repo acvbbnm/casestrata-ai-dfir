@@ -1,0 +1,24 @@
+# The Kubernetes API server's audit log (core/parsers/linux_logs.py). A request is written at each stage;
+# only ResponseComplete (and Panic) is typed, so that a request is one typed event.
+schema: 1
+source: 'Kubernetes documentation, Auditing (audit.k8s.io/v1 Event: auditID, stage, verb, user, sourceIPs, userAgent, objectRef, responseStatus, requestReceivedTimestamp)'
+artifact: k8s_audit
+lane: cloud
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: received, kind: event, format: auto}
+fields:
+  actor_account: {from: user, transform: account}
+  src_ip: {from: source_ip, transform: ip}
+attrs:
+  cloud_action: {from: verb}
+  object_type: {from: resource}
+  k8s_subresource: {from: subresource}
+  k8s_namespace: {from: namespace}
+  object_name: {from: name}
+  status: {from: code, transform: str}
+  url: {from: uri}
+  user_agent: {from: user_agent}
+  group_name: {from: groups}
+summary: "Kubernetes {cloud_action} {object_type} {k8s_namespace}/{object_name} {actor_account} 출발 {src_ip} {status}"

@@ -1,0 +1,8 @@
+schema: 1
+source: 'Google Cloud, Cloud Audit Logs (AuditLog in protoPayload): SetIamPolicy, google.iam.admin.v1.CreateRole, google.iam.admin.v1.UpdateRole, google.iam.admin.v1.CreateServiceAccount, google.iam.v1.IAMPolicy.SetIamPolicy'
+match: {artifact: gcp_audit, event_code: ["SetIamPolicy", "google.iam.admin.v1.CreateRole", "google.iam.admin.v1.UpdateRole", "google.iam.admin.v1.CreateServiceAccount", "google.iam.v1.IAMPolicy.SetIamPolicy"]}
+lane: auth
+event_type: iam_policy_changed
+evidence: account
+attack: [T1098.003]
+summary: "GCP 권한 변경 {cloud_action} {object_name} 수행 {actor_account} 출발 {src_ip}"

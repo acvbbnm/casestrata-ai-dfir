@@ -1,0 +1,55 @@
+mapping: mappings/macos_plist/login_item.yaml
+artifact: macos_plist
+cases:
+- name: a login item
+  record:
+    kind: login_item
+    item: Updater
+    item_kind: name
+    source: loginitems
+    domain: com.apple.loginitems
+    user: bob
+  expect:
+    host: null
+    channel: ''
+    event_code: login_item
+    lane: process
+    event_type: autorun_configured
+    columns:
+      actor_account: bob
+      event_code: login_item
+      event_type: autorun_configured
+    attrs:
+      plist_domain: com.apple.loginitems
+      object_name: Updater
+      autorun_name: Updater
+      autorun_location: loginitems
+      list_name: name
+    summary: 로그인 항목 Updater (loginitems) 계정 bob
+    times: []
+    issues: []
+- name: a background item
+  record:
+    kind: login_item
+    item: /Applications/Evil.app
+    item_kind: path
+    source: btm
+    domain: BackgroundItems-v8.btm
+  expect:
+    host: null
+    channel: ''
+    event_code: login_item
+    lane: process
+    event_type: autorun_configured
+    columns:
+      event_code: login_item
+      event_type: autorun_configured
+    attrs:
+      plist_domain: backgrounditems-v8.btm
+      object_name: /Applications/Evil.app
+      autorun_name: /Applications/Evil.app
+      autorun_location: btm
+      list_name: path
+    summary: 로그인 항목 /Applications/Evil.app (btm) 계정 -
+    times: []
+    issues: []

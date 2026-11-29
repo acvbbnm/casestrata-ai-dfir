@@ -1,0 +1,10 @@
+schema: 1
+source: 'Velociraptor client_info.json (Hostname, Fqdn, OS, ClientId); UAC uac.log Hostname line'
+match: {artifact: collector_log, event_code: ["client", "hostname"]}
+event_type: collector_host
+evidence: collection_state
+attrs:
+  workstation: {from: hostname}
+  product: {from: os}
+  machine_id: {from: client_id}
+summary: "수집 도구가 적은 호스트 {workstation} {product} ({program})"

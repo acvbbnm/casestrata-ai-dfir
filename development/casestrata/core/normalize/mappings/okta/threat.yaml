@@ -1,0 +1,6 @@
+schema: 1
+source: 'Okta Event Types: security.threat.detected, user.account.report_suspicious_activity_by_enduser'
+match: {artifact: okta, event_code: ["security.threat.detected", "user.account.report_suspicious_activity_by_enduser"]}
+event_type: security_alert
+evidence: detection
+summary: "Okta 위협 {event_code} {actor_account} 출발 {src_ip}"

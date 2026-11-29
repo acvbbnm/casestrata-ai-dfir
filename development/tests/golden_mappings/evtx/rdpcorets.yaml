@@ -1,0 +1,39 @@
+mapping: mappings/evtx/rdpcorets.yaml
+artifact: evtx
+cases:
+- name: event 131
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 131
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational
+        Computer: WS01.corp.example
+      EventData:
+        ClientIP: 203.0.113.9:51514
+        ConnType: conntype-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational
+    event_code: '131'
+    lane: network
+    event_type: rdp_connection_accepted
+    columns:
+      src_ip: 203.0.113.9
+      event_code: '131'
+      event_type: rdp_connection_accepted
+    attrs:
+      record_id: 17
+      provider: p
+      protocol: conntype-value
+    summary: RDP 연결 받음 출발 203.0.113.9
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

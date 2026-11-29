@@ -1,0 +1,17 @@
+schema: 1
+source: 'SentinelOne Deep Visibility event types: Process Creation'
+match: {artifact: sentinelone, event_code: ["Process Creation"]}
+lane: process
+event_type: process_start
+evidence: execution
+fields:
+  process_name: {from: tgt.process.name}
+  process_path: {from: tgt.process.image.path}
+  command_line: {from: tgt.process.cmdline}
+  pid: {from: tgt.process.pid}
+  parent_name: {from: src.process.name}
+  actor_account: {from: [tgt.process.user, src.process.user]}
+  file_hash: {from: tgt.process.image.sha256}
+attrs:
+  parent_command_line: {from: src.process.cmdline}
+summary: "프로세스 생성(S1) {process_name} 부모 {parent_name} {command_line}"

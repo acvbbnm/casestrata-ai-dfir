@@ -1,0 +1,40 @@
+mapping: mappings/job/_artifact.yaml
+artifact: job
+cases:
+- name: an XP task
+  record:
+    kind: job
+    name: At1.job
+    app: C:\x\evil.exe
+    parameters: -d
+    working_dir: C:\x
+    author: CORP\bob
+    comment: update
+    last_run: '2022-10-22T10:11:12.000'
+    status: ready
+    exit_code: 0
+    triggers: daily 2022-10-22 10:00
+    command: C:\x\evil.exe -d
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: process
+    event_type: task_registered
+    columns:
+      command_line: C:\x\evil.exe -d
+      actor_account: corp\bob
+      event_type: task_registered
+    attrs:
+      task_name: At1.job
+      status: ready
+      reason_code: '0'
+      schedule: daily 2022-10-22 10:00
+      comment: update
+    summary: '예약 작업(.job) At1.job: C:\x\evil.exe -d ready'
+    times:
+    - - last_run
+      - executed
+      - '2022-10-22T10:11:12.000'
+      - auto
+    issues: []

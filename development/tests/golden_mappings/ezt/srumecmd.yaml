@@ -1,0 +1,38 @@
+mapping: mappings/ezt/srumecmd.yaml
+artifact: ezt
+cases:
+- name: network usage
+  record:
+    Id: '1'
+    Timestamp: '2026-11-21 09:00:00'
+    ExeInfo: \device\harddiskvolume3\t\rclone.exe
+    ExeInfoDescription: ''
+    SidType: LocalUser
+    Sid: S-1-5-21-1
+    UserName: CORP\alice
+    UserId: '1'
+    AppId: '2'
+    BytesReceived: '1024'
+    BytesSent: '987654321'
+    InterfaceLuid: '1'
+    tool: SrumECmd
+  expect:
+    host: null
+    channel: SrumECmd
+    event_code: null
+    lane: network
+    event_type: network_usage
+    columns:
+      process_path: \device\harddiskvolume3\t\rclone.exe
+      actor_account: corp\alice
+      event_type: network_usage
+    attrs:
+      bytes_in: 1024
+      bytes_out: 987654321
+    summary: 네트워크 사용(SRUM) \device\harddiskvolume3\t\rclone.exe 보냄 987654321 받음 1024
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21 09:00:00'
+      - utc
+    issues: []

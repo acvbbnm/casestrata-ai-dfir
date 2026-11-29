@@ -1,0 +1,14 @@
+schema: 1
+source: 'Microsoft Learn, Microsoft Defender Antivirus diagnostic data (MpSupportFiles, MPLog)'
+artifact: mplog
+lane: system
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: time, kind: event, format: auto}
+fields:
+  file_path: {from: path}
+attrs:
+  message: {from: message}
+  rule_name: {from: threat}
+summary: "Defender 기록 {event_code} {message}"

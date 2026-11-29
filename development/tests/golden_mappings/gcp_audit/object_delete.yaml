@@ -1,0 +1,57 @@
+mapping: mappings/gcp_audit/object_delete.yaml
+artifact: gcp_audit
+cases:
+- name: storage.objects.delete
+  record:
+    protoPayload:
+      '@type': type.googleapis.com/google.cloud.audit.AuditLog
+      methodName: storage.objects.delete
+      serviceName: iam.googleapis.com
+      resourceName: projects/prod-1/resource
+      authenticationInfo:
+        principalEmail: eve@evil.example
+      requestMetadata:
+        callerIp: 203.0.113.9
+        callerSuppliedUserAgent: gcloud
+    insertId: x1
+    resource:
+      type: project
+      labels:
+        project_id: prod-1
+    timestamp: '2022-10-22T10:11:12.345Z'
+    severity: NOTICE
+    logName: projects/prod-1/logs/cloudaudit.googleapis.com%2Factivity
+    cs_time: '2022-10-22T10:11:12.345Z'
+    cs_user: eve@evil.example
+    cs_ip: 203.0.113.9
+    cs_user_agent: gcloud
+    cs_method: storage.objects.delete
+    cs_service: iam.googleapis.com
+    cs_resource: projects/prod-1/resource
+    cs_log: activity
+    cs_outcome: success
+    cs_project: prod-1
+  expect:
+    host: prod-1
+    channel: activity
+    event_code: storage.objects.delete
+    lane: cloud
+    event_type: cloud_object_deleted
+    columns:
+      actor_account: eve@evil.example
+      src_ip: 203.0.113.9
+      outcome: success
+      event_code: storage.objects.delete
+      event_type: cloud_object_deleted
+    attrs:
+      cloud_service: iam.googleapis.com
+      cloud_action: storage.objects.delete
+      object_name: projects/prod-1/resource
+      user_agent: gcloud
+    summary: GCP 객체 삭제 projects/prod-1/resource 수행 eve@evil.example
+    times:
+    - - cs_time
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

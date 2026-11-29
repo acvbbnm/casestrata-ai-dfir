@@ -1,0 +1,41 @@
+mapping: mappings/evtx/system_service_state.yaml
+artifact: evtx
+cases:
+- name: event 7034
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 7034
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: System
+        Computer: WS01.corp.example
+      EventData:
+        Data_1: data_1-value
+        param1: param1-value
+        Data_0: data_0-value
+        param2: param2-value
+  expect:
+    host: ws01
+    channel: System
+    event_code: '7034'
+    lane: system
+    event_type: service_state_changed
+    columns:
+      event_code: '7034'
+      event_type: service_state_changed
+    attrs:
+      record_id: 17
+      provider: p
+      service_name: param1-value
+      status: param2-value
+    summary: 서비스 상태 param1-value param2-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

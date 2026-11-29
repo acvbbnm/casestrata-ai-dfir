@@ -1,0 +1,66 @@
+mapping: mappings/journald/sysmon_11.yaml
+artifact: journald
+cases:
+- name: sysmon 11
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: sysmon
+    _PID: '4242'
+    MESSAGE: <Event><System><Provider Name="Linux-Sysmon" Guid="{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"/><EventID>11</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated
+      SystemTime="2022-10-22T10:11:12.345678000Z"/><EventRecordID>12</EventRecordID><Correlation/><Execution
+      ProcessID="1234" ThreadID="1234"/><Channel>Linux-Sysmon/Operational</Channel><Computer>web01</Computer><Security
+      UserId="0"/></System><EventData><Data Name="Image">/usr/bin/curl</Data><Data
+      Name="TargetFilename">/tmp/x.sh</Data></EventData></Event>
+    cs_event: sysmon_11
+    cs_Event:
+      System:
+        Provider:
+          Name: Linux-Sysmon
+        EventID: '11'
+        Version: '5'
+        Level: '4'
+        Task: '1'
+        Opcode: '0'
+        Keywords: '0x8000000000000000'
+        TimeCreated:
+          SystemTime: '2022-10-22T10:11:12.345678000Z'
+        EventRecordID: '12'
+        Correlation: ''
+        Execution:
+          ProcessID: '1234'
+          ThreadID: '1234'
+        Channel: Linux-Sysmon/Operational
+        Computer: web01
+        Security:
+          UserId: '0'
+      EventData:
+        Image: /usr/bin/curl
+        TargetFilename: /tmp/x.sh
+  expect:
+    host: web01
+    channel: syslog
+    event_code: sysmon_11
+    lane: file
+    event_type: file_create
+    columns:
+      process_path: /usr/bin/curl
+      process_name: curl
+      file_path: /tmp/x.sh
+      event_code: sysmon_11
+      event_type: file_create
+    attrs:
+      program: sysmon
+      message: <Event><System><Provider Name="Linux-Sysmon" Guid="{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"/><EventID>11</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated
+        SystemTime="2022-10-22T10:11:12.345678000Z"/><EventRecordID>12</EventRecordID><Correlation/><Execution
+        ProcessID="1234" ThreadID="1234"/><Channel>Linux-Sysmon/Operational</Channel><Computer>web01</Computer><Security
+        UserId="0"/></System><EventData><Data Name="Image">/usr/bin/curl</Data><Data
+        Name="TargetFilename">/tmp/x.sh</Data></EventData></Event>
+    summary: 파일 생성 /tmp/x.sh 프로세스 curl
+    times:
+    - - cs_Event.System.TimeCreated.SystemTime
+      - event
+      - '2022-10-22T10:11:12.345678000Z'
+      - utc
+    issues: []

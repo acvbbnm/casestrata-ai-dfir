@@ -1,0 +1,15 @@
+# Entra ID sign-in and audit logs (core/parsers/cloud_more.py): cs_kind says which; the times are UTC
+# with their Z.
+schema: 1
+source: "Microsoft Graph signIn resource (createdDateTime, userPrincipalName, ipAddress, appDisplayName, clientAppUsed, status.errorCode, status.failureReason) and directoryAudit resource (activityDateTime, activityDisplayName, category, initiatedBy, targetResources, result)"
+artifact: entra
+lane: cloud
+catch_all: true
+channel: {from: cs_kind}
+event_code: {from: cs_kind}
+time:
+  - {field: cs_time, kind: event, format: auto}
+fields:
+  src_ip: {from: cs_ip, transform: ip}
+  outcome: {from: cs_outcome}
+summary: "Entra {channel}"

@@ -1,0 +1,28 @@
+mapping: mappings/package_log/_artifact.yaml
+artifact: package_log
+cases:
+- name: a dpkg status line
+  record:
+    log: dpkg.log
+    ts: '2022-10-22T10:11:12'
+    action: status
+    code: package_status
+    text: unpacked nmap:amd64 7.91
+  expect:
+    host: null
+    channel: dpkg.log
+    event_code: package_status
+    lane: system
+    event_type: null
+    columns:
+      event_code: package_status
+    attrs:
+      message: unpacked nmap:amd64 7.91
+    summary: dpkg.log unpacked nmap:amd64 7.91
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues:
+    - no_mapping:package_status

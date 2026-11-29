@@ -1,0 +1,34 @@
+mapping: mappings/knowledgec/_artifact.yaml
+artifact: knowledgec
+cases:
+- name: the device locked
+  record:
+    kind: stream
+    user: bob
+    stream: /device/isLocked
+    start: 1666430200000000
+    end: 1666430300000000
+    gmt_offset: 32400
+  expect:
+    host: null
+    channel: ''
+    event_code: stream
+    lane: process
+    event_type: null
+    columns:
+      actor_account: bob
+      event_code: stream
+    attrs:
+      stream_name: /device/islocked
+    summary: KnowledgeC /device/islocked -
+    times:
+    - - start
+      - event
+      - 1666430200000000
+      - epoch_us
+    - - end
+      - last_seen
+      - 1666430300000000
+      - epoch_us
+    issues:
+    - no_mapping:stream

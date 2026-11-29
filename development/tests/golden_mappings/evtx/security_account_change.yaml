@@ -1,0 +1,43 @@
+mapping: mappings/evtx/security_account_change.yaml
+artifact: evtx
+cases:
+- name: event 4722
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4722
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        TargetUserName: svc_backup
+        TargetDomainName: WS01
+        TargetSid: S-1-5-21-1-1005
+        SubjectUserName: bob
+        SubjectDomainName: CORP
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4722'
+    lane: auth
+    event_type: account_changed
+    columns:
+      target_account: ws01\svc_backup
+      actor_account: corp\bob
+      event_code: '4722'
+      event_type: account_changed
+    attrs:
+      record_id: 17
+      provider: p
+      target_sid: s-1-5-21-1-1005
+    summary: 계정 변경 4722 대상 ws01\svc_backup 변경자 corp\bob
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

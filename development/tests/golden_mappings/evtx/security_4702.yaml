@@ -1,0 +1,46 @@
+mapping: mappings/evtx/security_4702.yaml
+artifact: evtx
+cases:
+- name: scheduled task updated
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4702
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 26
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectUserSid: S-1-5-18
+        SubjectUserName: WS01$
+        SubjectDomainName: CORP
+        SubjectLogonId: '0x3e7'
+        TaskName: \Microsoft\Windows\UpdateOrchestrator\Reboot
+        TaskContentNew: <?xml version="1.0" encoding="UTF-16"?><Task version="1.4"></Task>
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4702'
+    lane: system
+    event_type: scheduled_task_updated
+    columns:
+      actor_account: corp\ws01$
+      session_id: '0x3e7'
+      event_code: '4702'
+      event_type: scheduled_task_updated
+    attrs:
+      record_id: 26
+      provider: p
+      actor_sid: s-1-5-18
+      task_name: \Microsoft\Windows\UpdateOrchestrator\Reboot
+      task_content: <?xml version="1.0" encoding="UTF-16"?><Task version="1.4"></Task>
+    summary: 예약 작업 변경 \Microsoft\Windows\UpdateOrchestrator\Reboot 변경자 corp\ws01$
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

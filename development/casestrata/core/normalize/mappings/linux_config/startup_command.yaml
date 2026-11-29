@@ -1,0 +1,10 @@
+schema: 1
+source: "bash(1) INVOCATION (/etc/profile, ~/.bashrc, ~/.profile are read at login or start); rc.local is run at the end of boot"
+match: {artifact: linux_config, event_code: ["startup_command"]}
+event_type: autorun_configured
+evidence: configuration
+attack: [T1546.004]
+fields:
+  command_line: {from: text}
+  actor_account: {from: user, transform: account}
+summary: "시작 명령 {autorun_location}: {command_line}"

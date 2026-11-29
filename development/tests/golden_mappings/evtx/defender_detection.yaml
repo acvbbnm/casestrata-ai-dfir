@@ -1,0 +1,47 @@
+mapping: mappings/evtx/defender_detection.yaml
+artifact: evtx
+cases:
+- name: event 1116
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 1116
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Windows Defender/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Threat Name: Trojan:Win32/Evil
+        Severity Name: Severe
+        Path: file:_C:\Users\bob\evil.exe
+        Detection User: CORP\bob
+        Process Name: C:\Windows\explorer.exe
+        Action Name: Quarantine
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Windows Defender/Operational
+    event_code: '1116'
+    lane: system
+    event_type: malware_detected
+    columns:
+      file_path: C:\Users\bob\evil.exe
+      actor_account: corp\bob
+      process_name: explorer.exe
+      event_code: '1116'
+      event_type: malware_detected
+    attrs:
+      record_id: 17
+      provider: p
+      rule_name: Trojan:Win32/Evil
+      severity: severe
+      status: quarantine
+    summary: Defender 탐지 Trojan:Win32/Evil C:\Users\bob\evil.exe 조치 quarantine
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

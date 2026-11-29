@@ -1,0 +1,63 @@
+mapping: mappings/pca/_artifact.yaml
+artifact: pca
+cases:
+- name: a launch
+  record:
+    kind: launch
+    log: pcaapplaunchdic.txt
+    path: C:\Users\bob\x\evil.exe
+    time: '2022-10-22T10:11:12.123'
+  expect:
+    host: null
+    channel: pcaapplaunchdic.txt
+    event_code: null
+    lane: process
+    event_type: process_executed
+    columns:
+      process_path: C:\Users\bob\x\evil.exe
+      process_name: evil.exe
+      event_type: process_executed
+    attrs: {}
+    summary: PCA 실행 C:\Users\bob\x\evil.exe -
+    times:
+    - - time
+      - executed
+      - '2022-10-22T10:11:12.123'
+      - utc
+    issues: []
+- name: a general row
+  record:
+    kind: general
+    log: pcageneraldb0.txt
+    time: '2022-10-22T10:11:12.123'
+    status: '2'
+    path: '%USERPROFILE%\x\evil.exe'
+    description: Evil Tool
+    vendor: Evil Inc
+    version: 1.0.0
+    program_id: 0006abc
+    exit_code: '0'
+  expect:
+    host: null
+    channel: pcageneraldb0.txt
+    event_code: null
+    lane: process
+    event_type: process_executed
+    columns:
+      process_path: '%USERPROFILE%\x\evil.exe'
+      process_name: evil.exe
+      event_type: process_executed
+    attrs:
+      description: Evil Tool
+      publisher: Evil Inc
+      file_version: 1.0.0
+      program_id: 0006abc
+      reason_code: '0'
+      status: '2'
+    summary: PCA 실행 %USERPROFILE%\x\evil.exe Evil Tool
+    times:
+    - - time
+      - executed
+      - '2022-10-22T10:11:12.123'
+      - utc
+    issues: []

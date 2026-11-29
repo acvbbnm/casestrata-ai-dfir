@@ -1,0 +1,6 @@
+schema: 1
+source: 'Okta Event Types: user.session.impersonation.initiate, user.session.impersonation.grant'
+match: {artifact: okta, event_code: ["user.session.impersonation.initiate", "user.session.impersonation.grant"]}
+event_type: user_switched
+evidence: logon
+summary: "Okta 대리 로그인 {actor_account} -> {target_account}"

@@ -1,0 +1,46 @@
+mapping: mappings/auditd/bind.yaml
+artifact: auditd
+cases:
+- name: syscall_bind
+  record:
+    node: null
+    type: SYSCALL
+    code: SYSCALL_BIND
+    ts: '1666430400.123'
+    serial: 202
+    event: 1666430400.123:202
+    data:
+      arch: c000003e
+      syscall: '49'
+      success: 'yes'
+      exit: '0'
+      pid: '900'
+      comm: nc
+      exe: /usr/bin/nc
+    command: null
+    exe: /usr/bin/nc
+    account: null
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: SYSCALL_BIND
+    lane: network
+    event_type: network_bind
+    columns:
+      process_path: /usr/bin/nc
+      pid: 900
+      outcome: success
+      event_code: SYSCALL_BIND
+      event_type: network_bind
+    attrs:
+      audit_event: 1666430400.123:202
+    summary: 소켓 바인드 시스템 콜 /usr/bin/nc pid 900
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

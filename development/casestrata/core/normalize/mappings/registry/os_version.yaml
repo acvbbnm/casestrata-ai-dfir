@@ -1,0 +1,14 @@
+schema: 1
+source: 'Microsoft Learn: SOFTWARE Microsoft\Windows NT\CurrentVersion (ProductName, CurrentBuild, DisplayVersion, InstallDate in seconds since 1970, RegisteredOwner)'
+match: {artifact: registry, event_code: ["os_version"]}
+lane: system
+event_type: os_installed
+evidence: configuration
+time:
+  - {field: install_time, kind: created, format: epoch}
+attrs:
+  product: {from: product}
+  os_build: {from: build}
+  description: {from: display_version}
+  comment: {from: owner}
+summary: "Windows {product} {description} 빌드 {os_build}"

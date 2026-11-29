@@ -1,0 +1,13 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: SOCKADDR (saddr, a struct sockaddr in hex: family, port, address)'
+match: {artifact: auditd, event_code: ["SOCKADDR"]}
+lane: network
+event_type: socket_address
+evidence: network
+fields:
+  dst_ip: {from: sock_ip, transform: ip}
+  dst_port: {from: sock_port}
+attrs:
+  protocol: {from: sock_family}
+  object_name: {from: sock_path}
+summary: "소켓 주소 {protocol} {dst_ip}:{dst_port} {object_name}"

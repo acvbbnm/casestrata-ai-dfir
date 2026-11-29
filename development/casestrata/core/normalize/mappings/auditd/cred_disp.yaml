@@ -1,0 +1,10 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: CRED_DISP (credentials disposed of)'
+match: {artifact: auditd, event_code: ["CRED_DISP"]}
+lane: auth
+event_type: credential_released
+evidence: logon
+fields:
+  target_account: {from: account, empty: ["(unknown)", "?"]}
+  src_ip: {from: addr}
+summary: "자격 증명 해제 {target_account} 출발 {src_ip}"

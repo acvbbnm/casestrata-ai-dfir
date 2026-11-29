@@ -1,0 +1,15 @@
+# A line of the Linux audit log (core/parsers/linux.py). The time is seconds since the epoch, UTC by its
+# format. The lines of one audit event share audit_event (<time>:<serial>).
+schema: 1
+source: "Red Hat, Understanding Audit Log Files (type, msg=audit(<time>:<serial>), fields); auditd(8)"
+artifact: auditd
+lane: system
+catch_all: true
+host: {from: node}
+channel: {from: log}
+event_code: {from: [code, type]}  # SYSCALL_EXECVE for execve, else the type
+time:
+  - {field: ts, kind: event, format: epoch}
+attrs:
+  audit_event: {from: event}
+summary: "auditd {event_code}"

@@ -1,0 +1,16 @@
+schema: 1
+source: 'Public descriptions of Amcache.hve (Root\InventoryApplicationFile, InventoryApplication, InventoryDriverBinary, Root\File): FileId is 0000 and the SHA-1'
+match: {artifact: registry, event_code: ["amcache_app"]}
+lane: system
+event_type: program_installed
+evidence: presence
+time:
+  - {field: last_write, kind: first_seen, format: filetime}
+attrs:
+  program: {from: program}
+  publisher: {from: publisher}
+  file_version: {from: version}
+  install_date: {from: install_date}
+  install_location: {from: location}
+  source_name: {from: source}
+summary: "Amcache 설치 프로그램 {program}"

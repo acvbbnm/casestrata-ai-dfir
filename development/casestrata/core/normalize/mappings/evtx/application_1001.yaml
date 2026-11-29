@@ -1,0 +1,14 @@
+schema: 1
+source: "Microsoft, Windows Error Reporting event 1001: Data 0 bucket, 1 bucket type, 2 event name (APPCRASH, AppHangB1, BEX64, BlueScreen ...), 3 response, 4 cab ID, 5-14 the parameters P1-P10 (for a program fault P1 is the program, P4 the module), 15 attached files, 16 where the report is, 19 report ID"
+match: {artifact: evtx, channel: Application, event_code: ["1001"], provider: Windows Error Reporting}
+lane: system
+event_type: error_report
+evidence: other
+fields:
+  process_name: {from: Event.EventData.Data_5, empty: [""]}
+  file_path: {from: Event.EventData.Data_16, empty: [""]}
+attrs:
+  report_name: {from: Event.EventData.Data_2, empty: [""]}
+  module_name: {from: Event.EventData.Data_8, empty: [""]}
+  report_id: {from: Event.EventData.Data_19, empty: [""]}
+summary: "오류 보고 {report_name} P1 {process_name} P4 {module_name}"

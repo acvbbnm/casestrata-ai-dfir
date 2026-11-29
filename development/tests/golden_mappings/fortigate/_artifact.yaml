@@ -1,0 +1,48 @@
+mapping: mappings/fortigate/_artifact.yaml
+artifact: fortigate
+cases:
+- name: a code of no mapping (event)
+  record:
+    date: '2022-10-22'
+    time: '10:11:12'
+    devname: FG100E
+    devid: FG
+    logid: '0000000013'
+    srcip: 10.0.0.5
+    srcport: '51514'
+    dstip: 203.0.113.9
+    dstport: '443'
+    user: bob
+    type: event
+    subtype: system
+    action: update
+    msg: Firmware update
+    kind: event
+    ts: '2022-10-22T10:11:12'
+    cs_src: 10.0.0.5
+    cs_dst: 203.0.113.9
+  expect:
+    host: fg100e
+    channel: event
+    event_code: event
+    lane: network
+    event_type: null
+    columns:
+      src_ip: 10.0.0.5
+      dst_ip: 203.0.113.9
+      src_port: 51514
+      dst_port: 443
+      actor_account: bob
+      event_code: event
+    attrs:
+      message: Firmware update
+      status: update
+    summary: FortiGate event update 10.0.0.5:51514 -> 203.0.113.9:443 bob Firmware
+      update
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues:
+    - no_mapping:event

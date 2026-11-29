@@ -1,0 +1,12 @@
+schema: 1
+source: 'UAC (tclahr/uac) live_response collectors: ip neigh (address dev interface lladdr mac state), arp -a (name (address) at mac on interface)'
+match: {artifact: uac_live, event_code: ["neighbor"]}
+lane: network
+event_type: neighbor_listed
+evidence: collection_state
+fields:
+  dst_ip: {from: ip, transform: ip}
+attrs:
+  mac_address: {from: mac}
+  interface_name: {from: interface}
+summary: "수집 때 이웃 {dst_ip} {mac_address} {interface_name}"

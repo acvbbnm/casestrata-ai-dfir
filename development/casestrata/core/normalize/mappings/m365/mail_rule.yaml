@@ -1,0 +1,7 @@
+schema: 1
+source: "Microsoft Learn, Office 365 Management Activity API schema (CreationTime UTC, Id, Operation, OrganizationId, RecordType, UserId, Workload, ClientIP, ObjectId); Purview audit log search export (CreationDate, UserIds, Operations, AuditData); Exchange admin and mailbox audit: New-InboxRule, Set-InboxRule, UpdateInboxRules, Set-Mailbox (forwarding), transport rules"
+match: {artifact: m365, event_code: ["New-InboxRule", "Set-InboxRule", "Enable-InboxRule", "UpdateInboxRules", "Set-Mailbox", "New-TransportRule", "Set-TransportRule"]}
+event_type: mail_rule_changed
+evidence: configuration
+attack: [T1114.003]
+summary: "메일 규칙 {cloud_action} 계정 {actor_account} 대상 {object_name}"

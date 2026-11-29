@@ -1,0 +1,8 @@
+schema: 1
+source: 'systemd(1) unit messages: Started, Stopped, Failed to start, <unit>: Failed with result'
+match: {artifact: syslog, event_code: ["service_started", "service_stopped", "service_failed"]}
+event_type: service_state_changed
+evidence: other
+attrs:
+  service_name: {from: service}
+summary: "서비스 {event_code} {service_name}"

@@ -1,0 +1,37 @@
+mapping: mappings/cloudtrail/ec2_change.yaml
+artifact: cloudtrail
+cases:
+- name: RunInstances
+  record:
+    eventTime: '2022-10-22T10:11:12Z'
+    eventSource: x.amazonaws.com
+    eventName: RunInstances
+    awsRegion: us-east-1
+    sourceIPAddress: 203.0.113.9
+    userIdentity:
+      arn: arn:aws:iam::111122223333:user/eve
+    recipientAccountId: '111122223333'
+    requestParameters:
+      instanceType: p3.16xlarge
+  expect:
+    host: '111122223333'
+    channel: us-east-1
+    event_code: RunInstances
+    lane: cloud
+    event_type: cloud_resource_changed
+    columns:
+      actor_account: arn:aws:iam::111122223333:user/eve
+      src_ip: 203.0.113.9
+      event_code: RunInstances
+      event_type: cloud_resource_changed
+    attrs:
+      cloud_service: x.amazonaws.com
+      cloud_action: runinstances
+      cloud_region: us-east-1
+    summary: 자원 변경 runinstances - 수행 arn:aws:iam::111122223333:user/eve 출발 203.0.113.9
+    times:
+    - - eventTime
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

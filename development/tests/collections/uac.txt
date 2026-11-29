@@ -1,0 +1,67 @@
+# What a UAC collection with the ir_triage profile holds (tclahr/uac, Apache-2.0: the artifact
+# files under artifacts/), as the files sit in the output: the copied file system under [root]/,
+# the command results under live_response/, the timeline under bodyfile/, and UAC's own log.
+# Linux first, then the macOS files the same profile collects. Written from the profile as known on
+# 2026-11-29; check against the repository when the profile changes.
+uac.log
+bodyfile/bodyfile.txt
+hash_executables/hash_executables.md5
+live_response/process/ps_-ef.txt
+live_response/network/ss_-tanp.txt
+live_response/system/lsmod.txt
+live_response/packages/dpkg_-l.txt
+live_response/storage/df.txt
+[root]/var/log/auth.log
+[root]/var/log/syslog.1
+[root]/var/log/secure
+[root]/var/log/kern.log
+[root]/var/log/audit/audit.log
+[root]/var/log/wtmp
+[root]/var/log/btmp
+[root]/var/run/utmp
+[root]/var/log/lastlog
+[root]/var/log/journal/0123456789abcdef0123456789abcdef/system.journal
+[root]/var/log/dpkg.log
+[root]/var/log/apt/history.log
+[root]/var/log/nginx/access.log
+[root]/var/log/nginx/error.log
+[root]/var/log/apache2/access.log.1
+[root]/var/lib/docker/containers/0a1b2c/0a1b2c-json.log
+[root]/etc/passwd
+[root]/etc/group
+[root]/etc/shadow
+[root]/etc/sudoers
+[root]/etc/sudoers.d/90-cloud-init-users
+[root]/etc/crontab
+[root]/etc/cron.d/backdoor
+[root]/var/spool/cron/crontabs/root
+[root]/var/spool/cron/atjobs/a0001401a2b3c4
+[root]/etc/systemd/system/evil.service
+[root]/etc/rc.local
+[root]/etc/ld.so.preload
+[root]/etc/init.d/evil
+[root]/etc/xdg/autostart/updater.desktop
+[root]/etc/profile
+[root]/etc/hostname
+[root]/etc/os-release
+[root]/etc/timezone
+[root]/etc/localtime
+[root]/etc/hosts
+[root]/etc/ssh/sshd_config
+[root]/etc/pam.d/sshd
+[root]/root/.bash_history
+[root]/root/.viminfo
+[root]/home/bob/.bash_history
+[root]/home/bob/.zsh_history
+[root]/home/bob/.ssh/authorized_keys
+[root]/home/bob/.ssh/known_hosts
+[root]/Library/LaunchDaemons/com.evil.updater.plist
+[root]/Users/bob/Library/LaunchAgents/com.evil.agent.plist
+[root]/private/var/log/system.log
+[root]/private/var/db/diagnostics/Persist/0000000000000001.tracev3
+[root]/.fseventsd/0000000000000001
+[root]/Users/bob/Library/Application Support/Knowledge/knowledgeC.db
+[root]/Users/bob/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2
+[root]/Library/Application Support/com.apple.TCC/TCC.db
+[root]/Users/bob/Library/Safari/History.db
+[root]/Library/Receipts/InstallHistory.plist

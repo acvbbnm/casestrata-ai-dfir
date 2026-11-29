@@ -1,0 +1,32 @@
+mapping: mappings/recycle_bin/_artifact.yaml
+artifact: recycle_bin
+cases:
+- name: a deleted file
+  record:
+    kind: recycled
+    path: C:\Users\bob\plan.docx
+    size: 2048
+    deleted: 133000000000000000
+    version: 2
+    content_file: $RAB12CD.docx
+    sid: S-1-5-21-1-1001
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: file
+    event_type: file_deleted
+    columns:
+      file_path: C:\Users\bob\plan.docx
+      event_type: file_deleted
+    attrs:
+      file_size: 2048
+      target_path: $RAB12CD.docx
+      actor_sid: s-1-5-21-1-1001
+    summary: 휴지통으로 삭제 C:\Users\bob\plan.docx 크기 2048
+    times:
+    - - deleted
+      - changed
+      - 133000000000000000
+      - filetime
+    issues: []

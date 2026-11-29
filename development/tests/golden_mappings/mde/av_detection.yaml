@@ -1,0 +1,51 @@
+mapping: mappings/mde/av_detection.yaml
+artifact: mde
+cases:
+- name: av detection
+  record:
+    Timestamp: '2022-10-22T10:11:12.1234567Z'
+    DeviceId: d1
+    DeviceName: ws01
+    ActionType: AntivirusDetection
+    FileName: evil.exe
+    FolderPath: C:\x\evil.exe
+    SHA1: ''
+    SHA256: ''
+    MD5: ''
+    AccountDomain: ''
+    AccountName: ''
+    RemoteDeviceName: ''
+    ProcessId: ''
+    ProcessCommandLine: ''
+    RegistryKey: ''
+    RegistryValueName: ''
+    RemoteIP: ''
+    RemotePort: ''
+    LocalIP: ''
+    LocalPort: ''
+    InitiatingProcessFileName: explorer.exe
+    InitiatingProcessAccountDomain: corp
+    InitiatingProcessAccountName: bob
+    AdditionalFields: '{"ThreatName":"Trojan:Win32/Evil!ml","WasRemediated":true}'
+    ReportId: '1'
+    _table: DeviceEvents
+  expect:
+    host: ws01
+    channel: DeviceEvents
+    event_code: AntivirusDetection
+    lane: other
+    event_type: malware_detected
+    columns:
+      file_path: C:\x\evil.exe
+      process_name: explorer.exe
+      event_code: AntivirusDetection
+      event_type: malware_detected
+    attrs:
+      rule_name: Trojan:Win32/Evil!ml
+    summary: 백신 탐지(MDE) Trojan:Win32/Evil!ml C:\x\evil.exe
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:12.1234567Z'
+      - auto
+    issues: []

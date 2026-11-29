@@ -1,0 +1,6 @@
+schema: 1
+source: 'FortiOS traffic logs (type=traffic)'
+match: {artifact: fortigate, event_code: ["traffic"]}
+event_type: network_connect
+evidence: network
+summary: "FortiGate 통신 {status} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {service_name}"

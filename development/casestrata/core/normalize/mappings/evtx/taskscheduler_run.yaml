@@ -1,0 +1,14 @@
+schema: 1
+source: 'Microsoft Learn, Task Scheduler operational events 200 (action started), 201 (action completed)'
+match: {artifact: evtx, channel: 'Microsoft-Windows-TaskScheduler/Operational', event_code: ['200', '201']}
+lane: process
+event_type: scheduled_task_run
+evidence: execution
+attack: [T1053.005]
+fields:
+  process_path: {from: Event.EventData.ActionName}
+  process_name: {from: Event.EventData.ActionName, transform: basename}
+attrs:
+  task_name: {from: Event.EventData.TaskName}
+  reason_code: {from: Event.EventData.ResultCode}
+summary: '예약 작업 실행 {event_code} {task_name} 동작 {process_path}'

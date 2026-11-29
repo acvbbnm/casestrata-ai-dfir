@@ -1,0 +1,42 @@
+mapping: mappings/mde/registry_set.yaml
+artifact: mde
+cases:
+- name: registry set
+  record:
+    Timestamp: '2022-10-22T10:11:12Z'
+    DeviceId: d1
+    DeviceName: ws01
+    ActionType: RegistryValueSet
+    RegistryKey: HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    RegistryValueType: String
+    RegistryValueName: evil
+    RegistryValueData: C:\x\evil.exe
+    PreviousRegistryKey: ''
+    InitiatingProcessFileName: reg.exe
+    InitiatingProcessAccountDomain: corp
+    InitiatingProcessAccountName: bob
+    ReportId: '4'
+    _table: DeviceRegistryEvents
+  expect:
+    host: ws01
+    channel: DeviceRegistryEvents
+    event_code: RegistryValueSet
+    lane: registry
+    event_type: registry_set
+    columns:
+      process_name: reg.exe
+      actor_account: corp\bob
+      registry_key: HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+      event_code: RegistryValueSet
+      event_type: registry_set
+    attrs:
+      registry_value: evil
+      message: C:\x\evil.exe
+    summary: 레지스트리 RegistryValueSet(MDE) HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+      evil
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

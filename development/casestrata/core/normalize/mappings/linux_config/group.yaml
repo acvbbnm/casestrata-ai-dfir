@@ -1,0 +1,11 @@
+schema: 1
+source: "group(5): group_name:password:GID:user_list"
+match: {artifact: linux_config, event_code: ["group"]}
+lane: auth
+event_type: local_group
+evidence: account
+attrs:
+  group_name: {from: group}
+  gid: {from: gid}
+  members: {from: members}
+summary: "로컬 그룹 {group_name} gid {gid}: {members}"

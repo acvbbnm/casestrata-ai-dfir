@@ -1,0 +1,29 @@
+mapping: mappings/wmi_repository/_artifact.yaml
+artifact: wmi_repository
+cases:
+- name: a consumer
+  record:
+    kind: wmi_consumer
+    class: CommandLineEventConsumer
+    strings:
+    - EvilConsumer
+    - powershell.exe -nop
+    command: powershell.exe -nop
+    name: EvilConsumer
+    default: false
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: system
+    event_type: wmi_subscription
+    columns:
+      command_line: powershell.exe -nop
+      event_type: wmi_subscription
+    attrs:
+      object_type: commandlineeventconsumer
+      object_name: EvilConsumer
+      comment: 'false'
+    summary: WMI 구독 commandlineeventconsumer EvilConsumer 명령 powershell.exe -nop
+    times: []
+    issues: []

@@ -1,0 +1,41 @@
+mapping: mappings/w3c/_artifact.yaml
+artifact: w3c
+cases:
+- name: a request
+  record:
+    kind: w3c
+    date: '2022-03-02'
+    time: '15:09:30'
+    s-ip: 10.0.0.5
+    cs-method: POST
+    cs-uri-stem: /upload.aspx
+    cs-uri-query: null
+    s-port: '443'
+    cs-username: null
+    c-ip: 203.0.113.9
+    cs(User-Agent): Mozilla/5.0 (X)
+    sc-status: '200'
+    timestamp: '2022-03-02T15:09:30Z'
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: web
+    event_type: web_request
+    columns:
+      src_ip: 203.0.113.9
+      dst_ip: 10.0.0.5
+      dst_port: 443
+      event_type: web_request
+    attrs:
+      http_method: post
+      url: /upload.aspx
+      status: '200'
+      user_agent: Mozilla/5.0 (X)
+    summary: 웹 요청 post /upload.aspx 상태 200 출발 203.0.113.9
+    times:
+    - - timestamp
+      - event
+      - '2022-03-02T15:09:30Z'
+      - utc
+    issues: []

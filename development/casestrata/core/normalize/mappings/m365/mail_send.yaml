@@ -1,0 +1,6 @@
+schema: 1
+source: "Microsoft Learn, Office 365 Management Activity API schema (CreationTime UTC, Id, Operation, OrganizationId, RecordType, UserId, Workload, ClientIP, ObjectId); Purview audit log search export (CreationDate, UserIds, Operations, AuditData); mailbox auditing Send, SendAs, SendOnBehalf"
+match: {artifact: m365, event_code: ["Send", "SendAs", "SendOnBehalf"]}
+event_type: mail_sent
+evidence: network
+summary: "메일 발송 {cloud_action} 계정 {actor_account}"

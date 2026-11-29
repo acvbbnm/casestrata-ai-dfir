@@ -1,0 +1,18 @@
+schema: 1
+source: 'Okta System Log API (eventType, actor.alternateId, client.ipAddress, outcome.result, target, displayMessage, published)'
+artifact: okta
+lane: auth
+catch_all: true
+event_code: {from: eventType}
+time:
+  - {field: published, kind: event, format: auto}
+fields:
+  actor_account: {from: cs_user}
+  src_ip: {from: cs_ip, transform: ip}
+  outcome: {from: cs_outcome}
+  target_account: {from: cs_target}
+attrs:
+  user_agent: {from: cs_user_agent}
+  failure_reason: {from: cs_reason}
+  message: {from: displayMessage}
+summary: "Okta {event_code} {actor_account} 출발 {src_ip} {outcome}"

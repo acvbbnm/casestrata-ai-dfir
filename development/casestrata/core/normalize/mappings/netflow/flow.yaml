@@ -1,0 +1,6 @@
+schema: 1
+source: 'nfdump CSV: a flow line'
+match: {artifact: netflow, event_code: ["flow"]}
+event_type: network_flow
+evidence: network
+summary: "NetFlow {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {bytes_out}바이트"

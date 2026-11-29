@@ -1,0 +1,27 @@
+mapping: mappings/teamviewer/_artifact.yaml
+artifact: teamviewer
+cases:
+- name: a log line
+  record:
+    kind: log
+    ts: '2022-10-22T10:11:12.345'
+    pid: '4242'
+    message: S0   CPersistentParticipantManager::AddParticipant
+  expect:
+    host: null
+    channel: ''
+    event_code: log
+    lane: auth
+    event_type: null
+    columns:
+      event_code: log
+    attrs:
+      message: S0   CPersistentParticipantManager::AddParticipant
+    summary: TeamViewer S0   CPersistentParticipantManager::AddParticipant
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12.345'
+      - auto
+    issues:
+    - no_mapping:log

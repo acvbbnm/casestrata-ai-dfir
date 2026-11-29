@@ -1,0 +1,13 @@
+schema: 1
+source: 'UAC (tclahr/uac) live_response collectors: crontab -l (-u user): five time fields or @reboot and the command'
+match: {artifact: uac_live, event_code: ["cron_job"]}
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.003]
+fields:
+  command_line: {from: cron_command}
+  actor_account: {from: user, transform: account}
+attrs:
+  schedule: {from: schedule}
+summary: "수집 때 crontab {actor_account} {schedule}: {command_line}"

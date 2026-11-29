@@ -1,0 +1,32 @@
+mapping: mappings/registry/network_signature.yaml
+artifact: registry
+cases:
+- name: a gateway
+  record:
+    hive: software
+    key: \ControlSet001\X
+    kind: network_signature
+    last_write: 133000000000000000
+    profile_id: '{2222}'
+    description: CoffeeShop
+    gateway_mac: 00:11:22:33:44:55
+  expect:
+    host: null
+    channel: software
+    event_code: network_signature
+    lane: network
+    event_type: network_joined
+    columns:
+      registry_key: \ControlSet001\X
+      event_code: network_signature
+      event_type: network_joined
+    attrs:
+      gateway_mac: 00:11:22:33:44:55
+      description: CoffeeShop
+    summary: 네트워크 CoffeeShop 게이트웨이 00:11:22:33:44:55
+    times:
+    - - last_write
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []

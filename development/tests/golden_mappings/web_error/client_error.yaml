@@ -1,0 +1,42 @@
+mapping: mappings/web_error/client_error.yaml
+artifact: web_error
+cases:
+- name: a client's request failed
+  record:
+    kind: client_error
+    server_program: nginx
+    ts: '2022-10-22T10:11:12'
+    level: error
+    pid: 1234
+    message: 'open() "/var/www/html/shell.php" failed (2: No such file or directory)'
+    src_ip: 203.0.113.9
+    request: GET /shell.php HTTP/1.1
+    host: web01.corp.example
+    method: GET
+    url: /shell.php
+  expect:
+    host: null
+    channel: ''
+    event_code: client_error
+    lane: web
+    event_type: web_server_error
+    columns:
+      pid: 1234
+      src_ip: 203.0.113.9
+      domain: web01.corp.example
+      event_code: client_error
+      event_type: web_server_error
+    attrs:
+      program: nginx
+      severity: error
+      message: 'open() "/var/www/html/shell.php" failed (2: No such file or directory)'
+      url: /shell.php
+      http_method: get
+    summary: '웹 오류 nginx error 203.0.113.9 get /shell.php: open() "/var/www/html/shell.php"
+      failed (2: No such file or directory)'
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

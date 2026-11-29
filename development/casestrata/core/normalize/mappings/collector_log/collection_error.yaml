@@ -1,0 +1,6 @@
+schema: 1
+source: 'Velociraptor log.json level ERROR; UAC uac.log ERROR and WARNING lines'
+match: {artifact: collector_log, event_code: ["collection_error"]}
+event_type: collection_error
+evidence: collection_state
+summary: "수집 중 오류 ({program}): {message}"

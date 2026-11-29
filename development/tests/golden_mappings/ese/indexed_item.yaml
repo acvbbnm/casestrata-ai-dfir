@@ -1,0 +1,27 @@
+mapping: mappings/ese/indexed_item.yaml
+artifact: ese
+cases:
+- name: an indexed document
+  record:
+    db: search
+    code: indexed_item
+    path: C:\Users\bob\Documents\secret.docx
+    modified: '2022-10-22T00:00:00.000000'
+  expect:
+    host: null
+    channel: search
+    event_code: indexed_item
+    lane: file
+    event_type: file_indexed
+    columns:
+      file_path: C:\Users\bob\Documents\secret.docx
+      event_code: indexed_item
+      event_type: file_indexed
+    attrs: {}
+    summary: 검색 색인 항목 C:\Users\bob\Documents\secret.docx
+    times:
+    - - modified
+      - modified
+      - '2022-10-22T00:00:00.000000'
+      - utc
+    issues: []

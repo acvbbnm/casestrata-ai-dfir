@@ -1,0 +1,41 @@
+mapping: mappings/evtx/dns_client.yaml
+artifact: evtx
+cases:
+- name: event 3008
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 3008
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-DNS-Client/Operational
+        Computer: WS01.corp.example
+      EventData:
+        QueryResults: queryresults-value
+        QueryName: evil.example.net
+        QueryStatus: querystatus-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-DNS-Client/Operational
+    event_code: '3008'
+    lane: network
+    event_type: dns_query
+    columns:
+      domain: evil.example.net
+      event_code: '3008'
+      event_type: dns_query
+    attrs:
+      record_id: 17
+      provider: p
+      status: querystatus-value
+      comment: queryresults-value
+    summary: DNS 질의 evil.example.net 상태 querystatus-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

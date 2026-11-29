@@ -1,0 +1,89 @@
+mapping: mappings/mde/network.yaml
+artifact: mde
+cases:
+- name: a connection out
+  record:
+    Timestamp: '2026-11-21T09:00:03Z'
+    DeviceId: d1
+    DeviceName: ws01.corp.example
+    ActionType: ConnectionSuccess
+    RemoteIP: 198.51.100.9
+    RemotePort: '443'
+    RemoteUrl: c2.example
+    LocalIP: 10.0.0.5
+    LocalPort: '49152'
+    Protocol: Tcp
+    InitiatingProcessFileName: rclone.exe
+    ReportId: '13'
+    _table: DeviceNetworkEvents
+    _src_ip: 10.0.0.5
+    _src_port: '49152'
+    _dst_ip: 198.51.100.9
+    _dst_port: '443'
+  expect:
+    host: ws01
+    channel: DeviceNetworkEvents
+    event_code: ConnectionSuccess
+    lane: network
+    event_type: network_connect
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49152
+      dst_ip: 198.51.100.9
+      dst_port: 443
+      process_name: rclone.exe
+      event_code: ConnectionSuccess
+      event_type: network_connect
+    attrs:
+      url: c2.example
+      protocol: tcp
+    summary: 연결(MDE) rclone.exe 10.0.0.5:49152 -> 198.51.100.9:443 c2.example
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21T09:00:03Z'
+      - auto
+    issues: []
+- name: 'an accepted connection in: the remote side opened it'
+  record:
+    Timestamp: '2026-11-21T09:00:03Z'
+    DeviceId: d1
+    DeviceName: ws01.corp.example
+    ActionType: InboundConnectionAccepted
+    RemoteIP: 203.0.113.7
+    RemotePort: '50000'
+    RemoteUrl: c2.example
+    LocalIP: 10.0.0.5
+    LocalPort: '3389'
+    Protocol: Tcp
+    InitiatingProcessFileName: rclone.exe
+    ReportId: '13'
+    _table: DeviceNetworkEvents
+    _src_ip: 203.0.113.7
+    _src_port: '50000'
+    _dst_ip: 10.0.0.5
+    _dst_port: '3389'
+  expect:
+    host: ws01
+    channel: DeviceNetworkEvents
+    event_code: InboundConnectionAccepted
+    lane: network
+    event_type: network_connect
+    columns:
+      src_ip: 203.0.113.7
+      src_port: 50000
+      dst_ip: 10.0.0.5
+      dst_port: 3389
+      process_name: rclone.exe
+      event_code: InboundConnectionAccepted
+      event_type: network_connect
+    attrs:
+      url: c2.example
+      protocol: tcp
+    summary: 연결(MDE) rclone.exe 203.0.113.7:50000 -> 10.0.0.5:3389 c2.example
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21T09:00:03Z'
+      - auto
+    issues: []

@@ -1,0 +1,13 @@
+schema: 1
+source: "Microsoft Learn, 4634(S): An account was logged off; 4647(S): User initiated logoff"
+match: {artifact: evtx, channel: Security, event_code: ["4634", "4647"]}
+lane: auth
+event_type: logoff
+evidence: logon
+fields:
+  target_account: {from: [Event.EventData.TargetDomainName, Event.EventData.TargetUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.TargetLogonId}
+  logon_type: {from: Event.EventData.LogonType}
+attrs:
+  target_sid: {from: Event.EventData.TargetUserSid}
+summary: "로그오프 {target_account} 세션 {session_id}"

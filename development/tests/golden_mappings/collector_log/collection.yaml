@@ -1,0 +1,94 @@
+mapping: mappings/collector_log/collection.yaml
+artifact: collector_log
+cases:
+- name: KAPE's command line
+  record:
+    kind: collection
+    message: 'Command line: --tsource C: --tdest D:\out --target KapeTriage'
+    tool: kape
+    collected_at: '2026-11-22T10:10:10'
+    targets: KapeTriage
+    source: 'C:'
+  expect:
+    host: null
+    channel: kape
+    event_code: collection
+    lane: system
+    event_type: collection_recorded
+    columns:
+      file_path: 'C:'
+      event_code: collection
+      event_type: collection_recorded
+    attrs:
+      program: kape
+      message: KapeTriage
+    summary: 수집 kape - KapeTriage
+    times:
+    - - collected_at
+      - collected
+      - '2026-11-22T10:10:10'
+      - auto
+    issues: []
+- name: Velociraptor's collection
+  record:
+    kind: collection
+    tool: velociraptor
+    session_id: F.1
+    time_us: 1669111810123456
+    state: FINISHED
+    artifacts: Windows.KapeFiles.Targets/All File Metadata
+  expect:
+    host: null
+    channel: velociraptor
+    event_code: collection
+    lane: system
+    event_type: collection_recorded
+    columns:
+      event_code: collection
+      event_type: collection_recorded
+    attrs:
+      program: velociraptor
+      message: Windows.KapeFiles.Targets/All File Metadata
+      status: finished
+    summary: 수집 velociraptor - Windows.KapeFiles.Targets/All File Metadata
+    times:
+    - - time_us
+      - event
+      - 1669111810123456
+      - epoch_us
+    issues: []
+- name: UAC's start
+  record:
+    kind: collection
+    ts: '2022-10-22T10:11:12+09:00'
+    level: INFO
+    message: UAC (Unix-like Artifacts Collector) 2.7.0
+    tool: uac
+    host: web01
+    collected_at: '2022-10-22T10:11:12'
+    tool_version: 2.7.0
+  expect:
+    host: web01
+    channel: uac
+    event_code: collection
+    lane: system
+    event_type: collection_recorded
+    columns:
+      event_code: collection
+      event_type: collection_recorded
+    attrs:
+      program: uac
+      message: UAC (Unix-like Artifacts Collector) 2.7.0
+      severity: info
+      tool_version: 2.7.0
+    summary: 수집 uac 2.7.0 UAC (Unix-like Artifacts Collector) 2.7.0
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12+09:00'
+      - auto
+    - - collected_at
+      - collected
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

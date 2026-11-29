@@ -1,0 +1,36 @@
+mapping: mappings/memory/process.yaml
+artifact: memory
+cases:
+- name: a process of pslist
+  record:
+    PID: 4242
+    PPID: 4
+    ImageFileName: evil.exe
+    CreateTime: '2022-10-22T10:11:12+00:00'
+    TreeDepth: 0
+    plugin: process
+    cs_pid: 4242
+    cs_ppid: 4
+    cs_name: evil.exe
+    cs_created: '2022-10-22T10:11:12+00:00'
+    tool: volatility
+  expect:
+    host: null
+    channel: volatility
+    event_code: process
+    lane: process
+    event_type: process_listed
+    columns:
+      pid: 4242
+      parent_pid: 4
+      process_name: evil.exe
+      event_code: process
+      event_type: process_listed
+    attrs: {}
+    summary: 메모리의 프로세스 evil.exe pid 4242 부모 4
+    times:
+    - - cs_created
+      - created
+      - '2022-10-22T10:11:12+00:00'
+      - auto
+    issues: []

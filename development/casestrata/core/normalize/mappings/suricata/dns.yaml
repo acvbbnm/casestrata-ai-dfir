@@ -1,0 +1,8 @@
+schema: 1
+source: "Suricata documentation, EVE JSON Format: Event type: DNS (dns.rrname; dns.queries[].rrname in version 3)"
+match: {artifact: suricata, event_code: ["dns"]}
+event_type: dns_query
+evidence: network
+fields:
+  domain: {from: [dns.rrname, dns.queries.0.rrname]}
+summary: "DNS {domain} 출발 {src_ip}"

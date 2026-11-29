@@ -1,0 +1,32 @@
+mapping: mappings/linux_config/account.yaml
+artifact: linux_config
+cases:
+- name: a second uid 0
+  record:
+    kind: account
+    user: toor
+    uid: 0
+    gid: 0
+    gecos: null
+    home: /root
+    shell: /bin/sh
+    file: '[root]/etc/passwd'
+  expect:
+    host: null
+    channel: ''
+    event_code: account
+    lane: auth
+    event_type: local_account
+    columns:
+      target_account: toor
+      event_code: account
+      event_type: local_account
+    attrs:
+      autorun_location: '[root]/etc/passwd'
+      uid: 0
+      gid: 0
+      home_dir: /root
+      login_shell: /bin/sh
+    summary: 로컬 계정 toor uid 0 셸 /bin/sh
+    times: []
+    issues: []

@@ -1,0 +1,68 @@
+mapping: mappings/browser/visit.yaml
+artifact: browser
+cases:
+- name: a chromium visit
+  record:
+    kind: visit
+    user: bob
+    browser: chrome
+    id: 1
+    visit_time: 13290000000000000
+    url: https://exfil.example.net/upload
+    title: Upload
+    transition: 805306369
+    transition_core: 1
+  expect:
+    host: null
+    channel: ''
+    event_code: visit
+    lane: web
+    event_type: web_visit
+    columns:
+      actor_account: bob
+      domain: exfil.example.net
+      event_code: visit
+      event_type: web_visit
+    attrs:
+      program: chrome
+      url: https://exfil.example.net/upload
+      comment: Upload
+      reason_code: '805306369'
+    summary: 웹 방문 https://exfil.example.net/upload 브라우저 chrome 사용자 bob
+    times:
+    - - visit_time
+      - event
+      - 13290000000000000
+      - webkit
+    issues: []
+- name: a firefox visit
+  record:
+    kind: visit
+    user: bob
+    browser: firefox
+    id: 1
+    visit_date: 1645526400000000
+    url: http://203.0.113.9/tool.exe
+    transition: 7
+  expect:
+    host: null
+    channel: ''
+    event_code: visit
+    lane: web
+    event_type: web_visit
+    columns:
+      actor_account: bob
+      domain: 203.0.113.9
+      event_code: visit
+      event_type: web_visit
+    attrs:
+      program: firefox
+      url: http://203.0.113.9/tool.exe
+      reason_code: '7'
+    summary: 웹 방문 http://203.0.113.9/tool.exe 브라우저 firefox 사용자 bob
+    times:
+    - - visit_date
+      - event
+      - 1645526400000000
+      - epoch_us
+    issues: []

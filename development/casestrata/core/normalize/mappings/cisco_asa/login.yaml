@@ -1,0 +1,7 @@
+schema: 1
+source: 'Cisco ASA syslog messages 113004, 113005, 113012, 113015, 611101, 611102, 605004, 605005'
+match: {artifact: cisco_asa, event_code: ["113004", "113005", "113012", "113015", "611101", "611102", "605004", "605005"]}
+lane: auth
+event_type: logon
+evidence: logon
+summary: "ASA 인증 {outcome} {actor_account} 출발 {src_ip}"

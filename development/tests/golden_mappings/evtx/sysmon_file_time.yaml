@@ -1,0 +1,46 @@
+mapping: mappings/evtx/sysmon_file_time.yaml
+artifact: evtx
+cases:
+- name: event 2
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 2
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Image: C:\x\timestomp.exe
+        TargetFilename: C:\x\evil.exe
+        User: CORP\bob
+        CreationUtcTime: '2019-01-01 00:00:00.000'
+        PreviousCreationUtcTime: '2022-03-02 15:09:30.123'
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '2'
+    lane: file
+    event_type: file_time_changed
+    columns:
+      process_path: C:\x\timestomp.exe
+      process_name: timestomp.exe
+      file_path: C:\x\evil.exe
+      actor_account: corp\bob
+      event_code: '2'
+      event_type: file_time_changed
+    attrs:
+      record_id: 17
+      provider: p
+      comment: '2022-03-02 15:09:30.123'
+      time_desc: '2019-01-01 00:00:00.000'
+    summary: 파일 만든 시각 변경 C:\x\evil.exe 프로세스 timestomp.exe
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

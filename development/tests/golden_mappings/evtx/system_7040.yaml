@@ -1,0 +1,44 @@
+mapping: mappings/evtx/system_7040.yaml
+artifact: evtx
+cases:
+- name: event 7040
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 7040
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: System
+        Computer: WS01.corp.example
+      EventData:
+        Data_1: data_1-value
+        param1: param1-value
+        param2: param2-value
+        Data_0: data_0-value
+        param3: param3-value
+        Data_2: data_2-value
+  expect:
+    host: ws01
+    channel: System
+    event_code: '7040'
+    lane: system
+    event_type: service_configured
+    columns:
+      event_code: '7040'
+      event_type: service_configured
+    attrs:
+      record_id: 17
+      provider: p
+      service_name: param1-value
+      previous_time: param2-value
+      start_type: param3-value
+    summary: 서비스 시작 유형 변경 param1-value param2-value -> param3-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

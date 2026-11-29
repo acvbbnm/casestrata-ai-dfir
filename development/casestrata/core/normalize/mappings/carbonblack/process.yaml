@@ -1,0 +1,16 @@
+schema: 1
+source: 'Carbon Black EDR raw event types: ingress.event.procstart'
+match: {artifact: carbonblack, event_code: ["ingress.event.procstart"]}
+lane: process
+event_type: process_start
+evidence: execution
+fields:
+  process_path: {from: path}
+  process_name: {from: path, transform: basename}
+  command_line: {from: command_line}
+  pid: {from: pid}
+  parent_name: {from: parent_path, transform: basename}
+  file_hash: {from: sha256}
+attrs:
+  md5: {from: md5}
+summary: "프로세스 생성(CB) {process_name} {command_line}"

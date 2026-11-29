@@ -1,0 +1,11 @@
+schema: 1
+source: "Red Hat, Audit Record Types: ADD_USER (acct, id)"
+match: {artifact: auditd, event_code: ["ADD_USER"]}
+lane: auth
+event_type: account_created
+evidence: account
+attack: [T1136]
+fields:
+  target_account: {from: account, empty: ["(unknown)", "?"]}
+  outcome: {from: outcome}
+summary: "계정 생성 {target_account}"

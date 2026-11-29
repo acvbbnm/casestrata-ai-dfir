@@ -1,0 +1,13 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: ADD_GROUP, DEL_GROUP, GRP_MGMT, GRP_CHAUTHTOK'
+match: {artifact: auditd, event_code: ["ADD_GROUP", "DEL_GROUP", "GRP_MGMT", "GRP_CHAUTHTOK"]}
+lane: auth
+event_type: group_changed
+evidence: account
+fields:
+  actor_account: {from: data.auid_text}
+  outcome: {from: outcome}
+attrs:
+  group_name: {from: [data.grp, data.id, account]}
+  operation_type: {from: data.op}
+summary: "그룹 변경 {event_code} {group_name} 수행 {actor_account} 결과 {outcome}"

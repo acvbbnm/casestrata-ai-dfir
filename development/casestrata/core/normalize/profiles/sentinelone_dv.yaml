@@ -1,0 +1,9 @@
+# SentinelOne Deep Visibility (Singularity Data Lake) events exported as JSON lines (F15).
+schema: 1
+name: sentinelone_dv
+source: "SentinelOne Deep Visibility query fields (event.type, event.time, endpoint.name, src.process.*, tgt.process.*, tgt.file.path, dst.ip.address, event.dns.request, registry.keyPath)"
+detect: {format: jsonl, keys: [event.type, endpoint.name, event.time]}
+artifact: sentinelone
+keep: true
+record:
+  _table: {const: deep_visibility}

@@ -1,0 +1,6 @@
+schema: 1
+source: 'Check Point firewall logs (action Accept, Drop, Reject)'
+match: {artifact: checkpoint, event_code: ["traffic"]}
+event_type: network_connect
+evidence: network
+summary: "Check Point {status} {src_ip}:{src_port} -> {dst_ip}:{dst_port} 규칙 {rule_name}"

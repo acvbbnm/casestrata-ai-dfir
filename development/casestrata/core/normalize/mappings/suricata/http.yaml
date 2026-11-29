@@ -1,0 +1,14 @@
+schema: 1
+source: "Suricata documentation, EVE JSON Format: Event type: HTTP (hostname, url, http_method, http_user_agent, status)"
+match: {artifact: suricata, event_code: ["http"]}
+lane: web
+event_type: http_request
+evidence: network
+fields:
+  domain: {from: http.hostname}
+attrs:
+  url: {from: http.url}
+  http_method: {from: http.http_method}
+  user_agent: {from: http.http_user_agent}
+  status: {from: http.status}
+summary: "HTTP {http_method} {domain}{url} 출발 {src_ip}"

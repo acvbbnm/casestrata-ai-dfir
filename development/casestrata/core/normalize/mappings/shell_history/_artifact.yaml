@@ -1,0 +1,19 @@
+# bash and zsh history (core/parsers/linux_more.py): one command a line. A time is there only when
+# the shell wrote one: bash with HISTTIMEFORMAT (a #<epoch> line before the command), zsh with
+# EXTENDED_HISTORY (": <epoch>:<seconds>;<command>"). The user is the home the file is in.
+schema: 1
+source: "bash(1) HISTORY and HISTTIMEFORMAT (timestamps written as #<epoch> lines); zshoptions(1) EXTENDED_HISTORY (: <beginning time>:<elapsed seconds>;<command>)"
+artifact: shell_history
+lane: process
+event_type: shell_command
+evidence: execution
+attack: [T1059.004]
+time:
+  - {field: ts, kind: executed, format: epoch}
+fields:
+  command_line: {from: command}
+  actor_account: {from: user, transform: account}
+attrs:
+  program: {from: shell}
+  duration_ms: {from: duration_ms}
+summary: "셸 명령 {actor_account} ({program}): {command_line}"

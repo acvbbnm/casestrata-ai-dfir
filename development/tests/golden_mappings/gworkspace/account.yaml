@@ -1,0 +1,55 @@
+mapping: mappings/gworkspace/account.yaml
+artifact: gworkspace
+cases:
+- name: CHANGE_PASSWORD
+  record:
+    kind: admin#reports#activity
+    id:
+      time: '2022-10-22T10:11:12.000Z'
+      applicationName: login
+    actor:
+      email: bob@corp.example
+    ipAddress: 203.0.113.9
+    events:
+    - type: x
+      name: CHANGE_PASSWORD
+      parameters:
+      - name: login_type
+        value: google_password
+      - name: USER_EMAIL
+        value: alice@corp.example
+      - name: doc_title
+        value: payroll.xlsx
+    cs_param_login_type: google_password
+    cs_param_USER_EMAIL: alice@corp.example
+    cs_param_doc_title: payroll.xlsx
+    cs_time: '2022-10-22T10:11:12.000Z'
+    cs_app: login
+    cs_user: bob@corp.example
+    cs_ip: 203.0.113.9
+    cs_event: CHANGE_PASSWORD
+    cs_event_type: x
+    cs_events: CHANGE_PASSWORD
+  expect:
+    host: null
+    channel: login
+    event_code: CHANGE_PASSWORD
+    lane: auth
+    event_type: account_changed
+    columns:
+      actor_account: bob@corp.example
+      src_ip: 203.0.113.9
+      target_account: alice@corp.example
+      event_code: CHANGE_PASSWORD
+      event_type: account_changed
+    attrs:
+      cloud_service: login
+      cloud_action: change_password
+      message: CHANGE_PASSWORD
+    summary: Workspace 계정 변경 change_password alice@corp.example 수행 bob@corp.example
+    times:
+    - - cs_time
+      - event
+      - '2022-10-22T10:11:12.000Z'
+      - auto
+    issues: []

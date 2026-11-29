@@ -1,0 +1,36 @@
+mapping: mappings/registry/key.yaml
+artifact: registry
+cases:
+- name: a key of a SYSTEM hive
+  record:
+    hive: system
+    key: \Select
+    last_write: 134394736001234567
+    values:
+    - name: Current
+      type: REG_DWORD
+      data: 1
+    value_count: 1
+    subkey_count: 0
+    kind: key
+    host: WIN-LAB01
+  expect:
+    host: win-lab01
+    channel: system
+    event_code: key
+    lane: registry
+    event_type: registry_key_written
+    columns:
+      registry_key: \Select
+      event_code: key
+      event_type: registry_key_written
+    attrs:
+      value_count: 1
+      subkey_count: 0
+    summary: 레지스트리 키 \Select 마지막 기록
+    times:
+    - - last_write
+      - modified
+      - 134394736001234567
+      - filetime
+    issues: []

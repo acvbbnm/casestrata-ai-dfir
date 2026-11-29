@@ -1,0 +1,31 @@
+mapping: mappings/windows_notifications/_artifact.yaml
+artifact: windows_notifications
+cases:
+- name: a toast
+  record:
+    kind: notification
+    user: bob
+    app: Microsoft.Office.OUTLOOK.EXE.15
+    type: toast
+    payload: <toast>Invoice due</toast>
+    arrival: 133108704000000000
+    expiry: 0
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: other
+    event_type: notification_received
+    columns:
+      actor_account: bob
+      event_type: notification_received
+    attrs:
+      program: microsoft.office.outlook.exe.15
+      message: <toast>Invoice due</toast>
+    summary: 알림 microsoft.office.outlook.exe.15
+    times:
+    - - arrival
+      - event
+      - 133108704000000000
+      - filetime
+    issues: []

@@ -1,0 +1,17 @@
+schema: 1
+source: 'Chromium History visits.visit_time (WebKit time) and urls; Mozilla moz_historyvisits.visit_date (PRTime) and moz_places'
+match: {artifact: browser, event_code: ["visit"]}
+event_type: web_visit
+evidence: access
+time:
+  - {field: visit_time, kind: event, format: webkit}
+  - {field: visit_date, kind: event, format: epoch_us}
+fields:
+  actor_account: {from: user, transform: account}
+  domain: {from: url, pattern: '^[a-zA-Z][a-zA-Z0-9+.-]*://([^/:?#]+)'}
+attrs:
+  url: {from: url}
+  comment: {from: title}
+  program: {from: browser}
+  reason_code: {from: transition, transform: str}
+summary: "웹 방문 {url} 브라우저 {program} 사용자 {actor_account}"

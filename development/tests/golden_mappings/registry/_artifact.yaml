@@ -1,0 +1,29 @@
+mapping: mappings/registry/_artifact.yaml
+artifact: registry
+cases:
+- name: 'a key without a kind: the artifact''s own mapping, no host'
+  record:
+    hive: software
+    key: \Microsoft
+    last_write: 133137663984140288
+    values: []
+    value_count: 0
+    subkey_count: 0
+  expect:
+    host: null
+    channel: software
+    event_code: null
+    lane: registry
+    event_type: null
+    columns:
+      registry_key: \Microsoft
+    attrs:
+      value_count: 0
+      subkey_count: 0
+    summary: 레지스트리 키 \Microsoft 마지막 기록
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

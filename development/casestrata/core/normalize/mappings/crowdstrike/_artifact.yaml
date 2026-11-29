@@ -1,0 +1,11 @@
+schema: 1
+source: 'CrowdStrike Falcon Data Replicator events (event_simpleName, aid, ComputerName, timestamp in milliseconds)'
+artifact: crowdstrike
+lane: other
+catch_all: true
+host: {from: [ComputerName, aid]}
+channel: {from: _table}
+event_code: {from: event_simpleName}
+time:
+  - {field: timestamp, kind: event, format: epoch_ms}
+summary: "Falcon {event_code}"

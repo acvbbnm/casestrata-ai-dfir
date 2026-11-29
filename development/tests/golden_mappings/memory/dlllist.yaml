@@ -1,0 +1,39 @@
+mapping: mappings/memory/dlllist.yaml
+artifact: memory
+cases:
+- name: a module of a process
+  record:
+    PID: 4242
+    Process: evil.exe
+    Base: '0x1'
+    Size: '0x2'
+    Name: x.dll
+    Path: C:\x\x.dll
+    LoadTime: '2022-10-22T10:11:13+00:00'
+    TreeDepth: 0
+    plugin: dlllist
+    cs_pid: 4242
+    cs_name: evil.exe
+    cs_created: '2022-10-22T10:11:13+00:00'
+    cs_path: C:\x\x.dll
+    tool: volatility
+  expect:
+    host: null
+    channel: volatility
+    event_code: dlllist
+    lane: process
+    event_type: module_listed
+    columns:
+      pid: 4242
+      process_name: evil.exe
+      file_path: C:\x\x.dll
+      event_code: dlllist
+      event_type: module_listed
+    attrs: {}
+    summary: '메모리의 모듈 evil.exe pid 4242: C:\x\x.dll'
+    times:
+    - - cs_created
+      - other
+      - '2022-10-22T10:11:13+00:00'
+      - auto
+    issues: []

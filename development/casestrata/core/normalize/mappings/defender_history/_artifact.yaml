@@ -1,0 +1,14 @@
+schema: 1
+source: 'Microsoft Defender DetectionHistory files: no public layout; threat names (Family:Platform/Name), resources (file:_, regkey:_ ...) and SIDs are carved from their UTF-16 text'
+artifact: defender_history
+lane: system
+event_type: malware_detected
+evidence: detection
+untimed: '탐지 기록의 시각 필드는 구조가 공개되지 않아 읽지 않는다. 같은 탐지의 시각은 Defender EVTX 1116·1117에 있다'
+fields:
+  file_path: {from: resource}
+attrs:
+  rule_name: {from: threat}
+  actor_sid: {from: sid}
+  message: {from: resources}
+summary: "Defender 탐지 기록 {rule_name} {file_path}"

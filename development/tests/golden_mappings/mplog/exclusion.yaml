@@ -1,0 +1,26 @@
+mapping: mappings/mplog/exclusion.yaml
+artifact: mplog
+cases:
+- name: exclusion
+  record:
+    kind: exclusion
+    time: '2022-10-22T10:11:13.000Z'
+    message: 'Exclusion added: C:\x'
+  expect:
+    host: null
+    channel: ''
+    event_code: exclusion
+    lane: system
+    event_type: antivirus_changed
+    columns:
+      event_code: exclusion
+      event_type: antivirus_changed
+    attrs:
+      message: 'Exclusion added: C:\x'
+    summary: 'Defender 예외 Exclusion added: C:\x'
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:11:13.000Z'
+      - auto
+    issues: []

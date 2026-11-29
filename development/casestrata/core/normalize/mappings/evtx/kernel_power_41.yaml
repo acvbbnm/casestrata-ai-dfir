@@ -1,0 +1,9 @@
+schema: 1
+source: "Microsoft-Windows-Kernel-Power event 41: the system rebooted without cleanly shutting down first (BugcheckCode, PowerButtonTimestamp)"
+match: {artifact: evtx, channel: System, event_code: ["41"], provider: Microsoft-Windows-Kernel-Power}
+lane: system
+event_type: unexpected_shutdown
+evidence: other
+attrs:
+  bugcheck_code: {from: Event.EventData.BugcheckCode}
+summary: "정상 종료 없이 재시작 버그체크 {bugcheck_code}"

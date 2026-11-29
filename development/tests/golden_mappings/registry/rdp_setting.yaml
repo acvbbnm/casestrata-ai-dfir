@@ -1,0 +1,30 @@
+mapping: mappings/registry/rdp_setting.yaml
+artifact: registry
+cases:
+- name: a rdp setting
+  record:
+    hive: system
+    key: \ControlSet001\Control\Terminal Server
+    kind: rdp_setting
+    last_write: 133137663984140288
+    rdp_allowed: 'true'
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: rdp_setting
+    lane: system
+    event_type: remote_access_setting
+    columns:
+      registry_key: \ControlSet001\Control\Terminal Server
+      event_code: rdp_setting
+      event_type: remote_access_setting
+    attrs:
+      enabled: 'true'
+    summary: 원격 데스크톱 허용 true
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

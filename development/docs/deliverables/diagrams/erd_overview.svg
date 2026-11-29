@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-label="세 DB와 DB 사이 참조">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="20.0" y="30.0" width="280.0" height="200.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="30.0" y="48.0" class="t" text-anchor="start">evidence.sqlite  표 28개</text>
+<text x="30.0" y="62.4" class="s" text-anchor="start">계보: evidence_roots·streams·imports</text>
+<text x="30.0" y="76.8" class="s" text-anchor="start">커버리지: hosts·log_units·unit_gaps</text>
+<text x="30.0" y="91.2" class="s" text-anchor="start">이벤트: events·records_raw·raw_fts</text>
+<text x="30.0" y="105.6" class="s" text-anchor="start">파일시스템: fs_rows·usn_rows</text>
+<text x="30.0" y="120.0" class="s" text-anchor="start">파생: nodes·edges·rules·detections</text>
+<text x="30.0" y="134.4" class="s" text-anchor="start">candidates·derive_runs</text>
+<rect x="340.0" y="30.0" width="280.0" height="200.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="350.0" y="48.0" class="ta" text-anchor="start">analysis.sqlite  표 33개</text>
+<text x="350.0" y="62.4" class="s" text-anchor="start">승인: seal_keys·approvals</text>
+<text x="350.0" y="76.8" class="s" text-anchor="start">추론: inv_hypotheses·inv_citations…</text>
+<text x="350.0" y="91.2" class="s" text-anchor="start">탐색: tool_runs·explore_steps</text>
+<text x="350.0" y="105.6" class="s" text-anchor="start">보드: causal_chains·chain_steps·pins</text>
+<text x="350.0" y="120.0" class="s" text-anchor="start">공격자: actors·actor_members</text>
+<text x="350.0" y="134.4" class="s" text-anchor="start">검토·보고서: review_notes·report_*</text>
+<rect x="660.0" y="30.0" width="280.0" height="200.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="670.0" y="48.0" class="t" text-anchor="start">control.sqlite  표 4개</text>
+<text x="670.0" y="62.4" class="s" text-anchor="start">jobs: 작업 큐</text>
+<text x="670.0" y="76.8" class="s" text-anchor="start">job_events: 진행 로그</text>
+<text x="670.0" y="91.2" class="s" text-anchor="start">inflight_streams: 처리 중 스트림</text>
+<text x="670.0" y="105.6" class="s" text-anchor="start">engine_state: 엔진 정보</text>
+<path d="M340.0 130.0 L300.0 130.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="242.4" y="112.0" width="155.2" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="320.0" y="122.5" class="l" text-anchor="middle">인용 문자열(ev: fs: usn:)</text>
+<path d="M660.0 130.0 L620.0 130.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="598.8" y="112.0" width="82.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="640.0" y="122.5" class="l" text-anchor="middle">approval_uid</text>
+<rect x="20.0" y="250.0" width="920.0" height="36.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="30.0" y="268.0" class="s" text-anchor="start">DB 사이에는 FK가 없다. 분석 DB는 증거를 정수 키가 아니라 결정론 인용 키로 가리키고, 제어 DB의 작업은 승인 ID로 사람 서명을 가리킨다.</text>
+</svg>

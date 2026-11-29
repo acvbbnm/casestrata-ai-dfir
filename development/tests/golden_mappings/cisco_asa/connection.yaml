@@ -1,0 +1,47 @@
+mapping: mappings/cisco_asa/connection.yaml
+artifact: cisco_asa
+cases:
+- name: '302013'
+  record:
+    kind: connection
+    code: '302013'
+    severity: '6'
+    message: Built inbound TCP connection 123 for outside:203.0.113.9/51514 (203.0.113.9/51514)
+      to inside:10.0.0.5/443 (10.0.0.5/443)
+    ts: '2022-10-22T10:11:12'
+    protocol: TCP
+    cs_src: 203.0.113.9
+    src_port: '51514'
+    cs_dst: 10.0.0.5
+    dst_port: '443'
+    src_if: outside
+    dst_if: inside
+    direction: inbound
+    cs_outcome: success
+  expect:
+    host: null
+    channel: ''
+    event_code: '302013'
+    lane: network
+    event_type: network_connect
+    columns:
+      src_ip: 203.0.113.9
+      dst_ip: 10.0.0.5
+      src_port: 51514
+      dst_port: 443
+      outcome: success
+      event_code: '302013'
+      event_type: network_connect
+    attrs:
+      protocol: tcp
+      severity: '6'
+      message: Built inbound TCP connection 123 for outside:203.0.113.9/51514 (203.0.113.9/51514)
+        to inside:10.0.0.5/443 (10.0.0.5/443)
+      interface_name: outside
+    summary: ASA 연결 tcp 203.0.113.9:51514 -> 10.0.0.5:443
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

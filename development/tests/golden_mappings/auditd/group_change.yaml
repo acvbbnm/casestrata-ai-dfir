@@ -1,0 +1,46 @@
+mapping: mappings/auditd/group_change.yaml
+artifact: auditd
+cases:
+- name: add_group
+  record:
+    node: null
+    type: ADD_GROUP
+    code: ADD_GROUP
+    ts: '1666430400.123'
+    serial: 102
+    event: 1666430400.123:102
+    data:
+      pid: '1'
+      uid: '0'
+      auid: '1000'
+      op: add-group
+      id: '1001'
+      exe: /usr/sbin/groupadd
+      res: success
+    command: null
+    exe: /usr/sbin/groupadd
+    account: '1001'
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: ADD_GROUP
+    lane: auth
+    event_type: group_changed
+    columns:
+      outcome: success
+      event_code: ADD_GROUP
+      event_type: group_changed
+    attrs:
+      audit_event: 1666430400.123:102
+      group_name: '1001'
+      operation_type: add-group
+    summary: 그룹 변경 ADD_GROUP 1001 수행 - 결과 success
+    times:
+    - - ts
+      - event
+      - '1666430400.123'
+      - epoch
+    issues: []

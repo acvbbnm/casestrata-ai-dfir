@@ -1,0 +1,16 @@
+schema: 1
+source: "Microsoft Learn, 5136(S): A directory service object was modified; 5137(S): created; 5141(S): deleted"
+match: {artifact: evtx, channel: 'Security', event_code: ['5136', '5137', '5141']}
+lane: auth
+event_type: directory_changed
+evidence: account
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  object_name: {from: Event.EventData.ObjectDN}
+  cloud_action: {from: Event.EventData.AttributeLDAPDisplayName}
+  message: {from: Event.EventData.AttributeValue}
+  operation_type: {from: Event.EventData.OperationType}
+summary: "디렉터리 객체 {event_code} {object_name} {cloud_action} 계정 {actor_account}"

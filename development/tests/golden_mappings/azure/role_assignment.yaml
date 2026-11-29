@@ -1,0 +1,51 @@
+mapping: mappings/azure/role_assignment.yaml
+artifact: azure
+cases:
+- name: a role assignment
+  record:
+    eventTimestamp: '2022-10-22T10:30:00.1234567Z'
+    caller: bob@contoso.com
+    operationName:
+      value: Microsoft.Authorization/roleAssignments/write
+    status:
+      value: Succeeded
+    resourceId: /subscriptions/s1/resourceGroups/rg/providers/x
+    subscriptionId: s1
+    category:
+      value: Administrative
+    httpRequest:
+      clientIpAddress: 203.0.113.9
+    cs_time: '2022-10-22T10:30:00.1234567Z'
+    cs_operation: microsoft.authorization/roleassignments/write
+    cs_operation_text: Microsoft.Authorization/roleAssignments/write
+    cs_caller: bob@contoso.com
+    cs_ip: 203.0.113.9
+    cs_status: Succeeded
+    cs_outcome: success
+    cs_resource: /subscriptions/s1/resourceGroups/rg/providers/x
+    cs_category: Administrative
+    cs_subscription: s1
+  expect:
+    host: s1
+    channel: Administrative
+    event_code: microsoft.authorization/roleassignments/write
+    lane: auth
+    event_type: account_changed
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      outcome: success
+      event_code: microsoft.authorization/roleassignments/write
+      event_type: account_changed
+    attrs:
+      cloud_action: microsoft.authorization/roleassignments/write
+      object_name: /subscriptions/s1/resourceGroups/rg/providers/x
+      status: succeeded
+    summary: Azure 역할 할당 microsoft.authorization/roleassignments/write 계정 bob@contoso.com
+      대상 /subscriptions/s1/resourceGroups/rg/providers/x
+    times:
+    - - cs_time
+      - event
+      - '2022-10-22T10:30:00.1234567Z'
+      - auto
+    issues: []

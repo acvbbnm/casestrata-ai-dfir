@@ -1,0 +1,48 @@
+mapping: mappings/evtx/security_group_member.yaml
+artifact: evtx
+cases:
+- name: member added to a local group
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4732
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 7
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectUserSid: S-1-5-21-1-2-3-500
+        SubjectUserName: Admin
+        SubjectDomainName: CORP
+        SubjectLogonId: '0x3E7A1'
+        MemberName: '-'
+        MemberSid: S-1-5-21-1-2-3-1009
+        TargetUserName: Administrators
+        TargetDomainName: Builtin
+        TargetSid: S-1-5-32-544
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4732'
+    lane: auth
+    event_type: group_member_added
+    columns:
+      actor_account: corp\admin
+      event_code: '4732'
+      event_type: group_member_added
+    attrs:
+      record_id: 7
+      provider: p
+      target_sid: s-1-5-21-1-2-3-1009
+      group_name: administrators
+      actor_sid: s-1-5-21-1-2-3-500
+    summary: 그룹 구성원 추가 administrators 구성원 s-1-5-21-1-2-3-1009 변경자 corp\admin
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,43 @@
+mapping: mappings/k8s_audit/exec.yaml
+artifact: k8s_audit
+cases:
+- name: kubectl exec
+  record:
+    kind: exec
+    audit_id: a1
+    stage: ResponseComplete
+    verb: create
+    user: system:serviceaccount:prod:default
+    source_ip: 203.0.113.9
+    resource: pods
+    subresource: exec
+    namespace: prod
+    name: web-7d4
+    code: 201
+    received: '2022-10-22T10:11:12.000000Z'
+  expect:
+    host: null
+    channel: ''
+    event_code: exec
+    lane: process
+    event_type: container_exec
+    columns:
+      actor_account: system:serviceaccount:prod:default
+      src_ip: 203.0.113.9
+      event_code: exec
+      event_type: container_exec
+    attrs:
+      cloud_action: create
+      object_type: pods
+      k8s_subresource: exec
+      k8s_namespace: prod
+      object_name: web-7d4
+      status: '201'
+    summary: Kubernetes 컨테이너 exec prod/web-7d4 system:serviceaccount:prod:default
+      출발 203.0.113.9 결과 201
+    times:
+    - - received
+      - event
+      - '2022-10-22T10:11:12.000000Z'
+      - auto
+    issues: []

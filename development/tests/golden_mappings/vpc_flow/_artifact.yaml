@@ -1,0 +1,30 @@
+mapping: mappings/vpc_flow/_artifact.yaml
+artifact: vpc_flow
+cases:
+- name: no data
+  record:
+    version: '2'
+    account_id: '123456789010'
+    interface_id: eni-1
+    start: '1418530010'
+    end: '1418530070'
+    log_status: NODATA
+    kind: nodata
+  expect:
+    host: '123456789010'
+    channel: eni-1
+    event_code: nodata
+    lane: network
+    event_type: null
+    columns:
+      event_code: nodata
+    attrs:
+      status: nodata
+    summary: VPC 흐름 - -:- -> -:- -
+    times:
+    - - start
+      - event
+      - '1418530010'
+      - epoch
+    issues:
+    - no_mapping:nodata

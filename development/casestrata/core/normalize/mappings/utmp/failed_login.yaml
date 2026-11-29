@@ -1,0 +1,8 @@
+schema: 1
+source: "lastb(1): btmp records the failed login attempts, in the utmp format"
+match: {artifact: utmp, event_code: ["failed_login"]}
+event_type: logon
+evidence: logon
+fields:
+  outcome: {const: failure}
+summary: "로그온 실패 {target_account} {tty} 출발 {workstation}"

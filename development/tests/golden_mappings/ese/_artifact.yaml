@@ -1,0 +1,20 @@
+mapping: mappings/ese/_artifact.yaml
+artifact: ese
+cases:
+- name: a row of no mapping
+  record:
+    db: srum
+    code: other
+  expect:
+    host: null
+    channel: srum
+    event_code: other
+    lane: system
+    event_type: null
+    columns:
+      event_code: other
+    attrs: {}
+    summary: srum other
+    times: []
+    issues:
+    - no_mapping:other

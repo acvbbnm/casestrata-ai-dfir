@@ -1,0 +1,23 @@
+# The macOS unified log as tools write it (core/parsers/macos.py): log show --style ndjson or json, and
+# Mandiant's unifiedlog_iterator. The subsystem is the channel. Messages whose meaning a mapping needs are
+# read as syslog's are (sshd, sudo, PAM).
+schema: 1
+source: 'log(1) show --style ndjson (timestamp, eventMessage, processImagePath, processID, subsystem, category, messageType, eventType, userID, bootUUID); unifiedlog_iterator JSON lines (time in nanoseconds, message, process, pid, subsystem, category, log_type)'
+artifact: macos_unified_log
+lane: system
+catch_all: true
+channel: {from: subsystem}
+event_code: {from: event}
+time:
+  - {field: ts, kind: event, format: auto}
+  - {field: ts_us, kind: event, format: epoch_us}
+fields:
+  process_path: {from: process}
+  process_name: {from: program}
+  pid: {from: pid}
+attrs:
+  subsystem: {from: subsystem}
+  category: {from: category}
+  severity: {from: level}
+  message: {from: message}
+summary: "{process_name} {subsystem} {message}"

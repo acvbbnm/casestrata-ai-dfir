@@ -1,0 +1,29 @@
+# Windows event log records collected by NXLog (im_msvistalog) and exported as flat JSON lines, as the
+# OTRF Security-Datasets (Mordor) Windows datasets are. The event's own fields sit at the top level next
+# to NXLog's envelope; they go under Event.EventData so the evtx mapping files apply as they are.
+# Time: EventTime is the host's wall clock without a zone, which the evtx mapping cannot take (it reads
+# SystemTime as UTC). Sysmon writes UtcTime, the event's time in UTC: it is used where it is there.
+# Elsewhere @timestamp, in UTC, is when the collector took the record in, seconds (at most about a
+# minute) after the event; the time stays external_tool, assumed.
+# A Security channel forwarded by WEF can be named in lower case; it is the Security channel.
+schema: 1
+name: nxlog_winlog
+source: "NXLog Reference Manual, im_msvistalog fields (EventTime, Hostname, Channel, EventID, RecordNumber, SourceName, UserID); OTRF Security-Datasets APT29 evals day1 host dataset"
+detect: {format: jsonl, keys: [EventTime, Hostname, Channel, EventID, SourceModuleType]}
+artifact: evtx
+record:
+  Event.System.Computer: {from: Hostname}
+  Event.System.Channel:
+    - {when: {Channel: [security]}, const: Security}
+    - {from: Channel}
+  Event.System.EventID: {from: EventID}
+  Event.System.EventRecordID: {from: RecordNumber}
+  Event.System.Provider.Name: {from: SourceName}
+  Event.System.Security.UserID: {from: UserID}
+  Event.System.TimeCreated.SystemTime: {from: [UtcTime, "@timestamp"]}
+rest:
+  into: Event.EventData
+  except: [EventTime, EventReceivedTime, "@timestamp", "@version", Hostname, host, port, tags, Channel, EventID,
+           RecordNumber, SourceName, ProviderGuid, SourceModuleName, SourceModuleType, Severity, SeverityValue,
+           EventType, Keywords, Task, Category, Opcode, OpcodeValue, Version, ThreadID, ExecutionProcessID,
+           ActivityID, RelatedActivityID, UserID, AccountName, AccountType, Domain, Message, ERROR_EVT_UNRESOLVED]

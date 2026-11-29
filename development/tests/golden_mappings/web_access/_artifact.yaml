@@ -1,0 +1,38 @@
+mapping: mappings/web_access/_artifact.yaml
+artifact: web_access
+cases:
+- name: a combined log line
+  record:
+    kind: request
+    client: 203.0.113.9
+    ts: 22/Oct/2022:10:11:12 +0900
+    method: GET
+    uri: /uploads/shell.php?c=id
+    protocol: HTTP/1.1
+    status: '200'
+    bytes: 512
+    agent: curl/7.68.0
+    log: access.log
+  expect:
+    host: null
+    channel: access.log
+    event_code: null
+    lane: web
+    event_type: web_request
+    columns:
+      src_ip: 203.0.113.9
+      event_type: web_request
+    attrs:
+      http_method: get
+      url: /uploads/shell.php?c=id
+      protocol: http/1.1
+      status: '200'
+      bytes_out: 512
+      user_agent: curl/7.68.0
+    summary: 웹 요청 get /uploads/shell.php?c=id 상태 200 출발 203.0.113.9
+    times:
+    - - ts
+      - event
+      - 22/Oct/2022:10:11:12 +0900
+      - auto
+    issues: []

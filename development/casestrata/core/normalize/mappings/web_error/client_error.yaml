@@ -1,0 +1,14 @@
+schema: 1
+source: 'nginx error_log client, request, host, referrer; Apache error log [client ip:port]'
+match: {artifact: web_error, event_code: ["client_error"]}
+event_type: web_server_error
+evidence: network
+fields:
+  src_ip: {from: src_ip, transform: ip}
+  src_port: {from: src_port}
+  domain: {from: host}
+attrs:
+  url: {from: url}
+  http_method: {from: method}
+  referer: {from: referrer}
+summary: "웹 오류 {program} {severity} {src_ip} {http_method} {url}: {message}"

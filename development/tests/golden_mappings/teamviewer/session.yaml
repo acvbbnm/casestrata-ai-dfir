@@ -1,0 +1,38 @@
+mapping: mappings/teamviewer/session.yaml
+artifact: teamviewer
+cases:
+- name: an incoming connection
+  record:
+    kind: connection
+    remote_id: '123456789'
+    remote_name: EVIL-PC
+    start: '2022-10-22T10:11:12'
+    end: '2022-10-22T10:40:00'
+    user: bob
+    type: RemoteControl
+    session: '{guid}'
+  expect:
+    host: null
+    channel: ''
+    event_code: connection
+    lane: auth
+    event_type: remote_tool_session
+    columns:
+      target_account: bob
+      event_code: connection
+      event_type: remote_tool_session
+    attrs:
+      remote_tool_id: '123456789'
+      workstation: evil-pc
+      logon_kind: remotecontrol
+    summary: TeamViewer 세션 상대 123456789 evil-pc 계정 bob
+    times:
+    - - start
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    - - end
+      - other
+      - '2022-10-22T10:40:00'
+      - auto
+    issues: []

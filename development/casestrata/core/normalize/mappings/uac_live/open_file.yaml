@@ -1,0 +1,14 @@
+schema: 1
+source: "lsof(8): COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME"
+match: {artifact: uac_live, event_code: ["open_file"]}
+lane: file
+event_type: open_file_listed
+evidence: collection_state
+fields:
+  process_name: {from: process}
+  pid: {from: pid}
+  actor_account: {from: user, transform: account}
+  file_path: {from: name}
+attrs:
+  object_type: {from: type}
+summary: "수집 때 열린 파일 {process_name} pid {pid}: {file_path}"

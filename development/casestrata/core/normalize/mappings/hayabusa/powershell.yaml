@@ -1,0 +1,4 @@
+schema: 1
+source: "Hayabusa README, Output (CSV and JSON timeline columns: Timestamp, RuleTitle, Level, Computer, Channel, EventID, RecordID, Details); Microsoft Learn, about_Logging_Windows (PowerShell Operational)"
+match: {artifact: hayabusa, channel: PwSh}
+lane: process

@@ -1,0 +1,11 @@
+schema: 1
+source: 'Microsoft Learn (Windows Server 2003 security events): 592 a new process has been created (%1 new process ID, %2 image file name, %3 creator process ID, %4 user, %5 domain)'
+match: {artifact: evt, channel: Security, event_code: ['592']}
+lane: process
+event_type: process_start
+evidence: execution
+fields:
+  process_path: {from: s1}
+  process_name: {from: s1, transform: basename}
+  actor_account: {from: [s4, s3], transform: account_join}
+summary: "프로세스 생성(XP) {process_path} 계정 {actor_account}"

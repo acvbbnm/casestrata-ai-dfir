@@ -1,0 +1,12 @@
+schema: 1
+source: "Microsoft Learn, Eventlog event 104: The log file was cleared"
+match: {artifact: evtx, channel: System, event_code: ["104"]}
+lane: system
+event_type: log_cleared
+evidence: log_integrity
+attack: [T1070.001]
+fields:
+  actor_account: {from: [Event.UserData.LogFileCleared.SubjectDomainName, Event.UserData.LogFileCleared.SubjectUserName], transform: account_join, empty: ["-"]}
+attrs:
+  message: {from: Event.UserData.LogFileCleared.Channel}
+summary: "로그 삭제 {message} 계정 {actor_account}"

@@ -1,0 +1,34 @@
+mapping: mappings/m365/audit_config.yaml
+artifact: m365
+cases:
+- name: the admin audit log changed
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: Set-AdminAuditLogConfig
+    OrganizationId: org1
+    UserId: bob@contoso.com
+    Workload: Exchange
+    ClientIP: 203.0.113.9:51514
+    cs_ip: 203.0.113.9
+    cs_operation: Set-AdminAuditLogConfig
+  expect:
+    host: org1
+    channel: Exchange
+    event_code: Set-AdminAuditLogConfig
+    lane: system
+    event_type: audit_policy_changed
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      event_code: Set-AdminAuditLogConfig
+      event_type: audit_policy_changed
+    attrs:
+      cloud_action: set-adminauditlogconfig
+    summary: 감사 설정 변경 set-adminauditlogconfig 계정 bob@contoso.com
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues: []

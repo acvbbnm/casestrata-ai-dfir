@@ -1,0 +1,40 @@
+mapping: mappings/registry/firewall_rule.yaml
+artifact: registry
+cases:
+- name: a firewall rule
+  record:
+    hive: system
+    key: \ControlSet001\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules
+    kind: firewall_rule
+    last_write: 133137663984140288
+    rule_id: '{rule-1}'
+    rule: Evil
+    action: Allow
+    direction: In
+    active: 'TRUE'
+    app: C:\x\evil.exe
+    port: '4444'
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: firewall_rule
+    lane: system
+    event_type: firewall_rule_configured
+    columns:
+      registry_key: \ControlSet001\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules
+      process_path: C:\x\evil.exe
+      event_code: firewall_rule
+      event_type: firewall_rule_configured
+    attrs:
+      rule_name: Evil
+      status: allow
+      comment: In
+      enabled: 'true'
+    summary: 방화벽 규칙 Evil allow In C:\x\evil.exe
+    times:
+    - - last_write
+      - modified
+      - 133137663984140288
+      - filetime
+    issues: []

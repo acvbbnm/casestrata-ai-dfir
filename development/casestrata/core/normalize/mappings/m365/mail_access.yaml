@@ -1,0 +1,6 @@
+schema: 1
+source: "Microsoft Learn, Office 365 Management Activity API schema (CreationTime UTC, Id, Operation, OrganizationId, RecordType, UserId, Workload, ClientIP, ObjectId); Purview audit log search export (CreationDate, UserIds, Operations, AuditData); mailbox auditing MailItemsAccessed, SearchQueryInitiatedExchange"
+match: {artifact: m365, event_code: ["MailItemsAccessed", "SearchQueryInitiatedExchange"]}
+event_type: mail_accessed
+evidence: access
+summary: "메일 접근 {cloud_action} 계정 {actor_account} 출발 {src_ip}"

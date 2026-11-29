@@ -1,0 +1,20 @@
+schema: 1
+source: 'Google Cloud, Cloud Audit Logs (AuditLog in protoPayload): methodName, serviceName, resourceName, authenticationInfo.principalEmail, requestMetadata.callerIp, status'
+artifact: gcp_audit
+lane: cloud
+catch_all: true
+host: {from: cs_project}
+channel: {from: cs_log}
+event_code: {from: cs_method}
+time:
+  - {field: cs_time, kind: event, format: auto}
+fields:
+  actor_account: {from: cs_user}
+  src_ip: {from: cs_ip, transform: ip}
+  outcome: {from: cs_outcome}
+attrs:
+  cloud_service: {from: cs_service}
+  cloud_action: {from: cs_method}
+  object_name: {from: cs_resource}
+  user_agent: {from: cs_user_agent}
+summary: "GCP {cloud_service} {cloud_action} {object_name} {actor_account} 출발 {src_ip} {outcome}"

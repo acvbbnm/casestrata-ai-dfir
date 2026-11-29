@@ -1,0 +1,15 @@
+# Docker's json-file logging driver (core/parsers/linux_more.py): one JSON object a line, what the
+# container wrote, on which stream, and when (RFC 3339, UTC).
+schema: 1
+source: "Docker documentation, JSON File logging driver: log, stream (stdout or stderr), time (RFC 3339)"
+artifact: docker
+lane: system
+event_type: container_output
+evidence: other
+time:
+  - {field: time, kind: event, format: auto}
+attrs:
+  message: {from: log}
+  output_stream: {from: stream}
+  container_id: {from: container}
+summary: "컨테이너 {container_id} {output_stream}: {message}"

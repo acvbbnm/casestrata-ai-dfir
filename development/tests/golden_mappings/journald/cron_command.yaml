@@ -1,0 +1,36 @@
+mapping: mappings/journald/cron_command.yaml
+artifact: journald
+cases:
+- name: cron_command
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: CRON
+    _PID: '4242'
+    MESSAGE: (root) CMD (/tmp/.x/run.sh)
+    cs_event: cron_command
+    cs_user: root
+    cs_command: /tmp/.x/run.sh
+  expect:
+    host: web01
+    channel: syslog
+    event_code: cron_command
+    lane: process
+    event_type: scheduled_task_run
+    columns:
+      pid: 4242
+      actor_account: root
+      command_line: /tmp/.x/run.sh
+      event_code: cron_command
+      event_type: scheduled_task_run
+    attrs:
+      program: cron
+      message: (root) CMD (/tmp/.x/run.sh)
+    summary: 'cron 실행 root: /tmp/.x/run.sh'
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []

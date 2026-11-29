@@ -1,0 +1,42 @@
+mapping: mappings/evtx/sysmon_9.yaml
+artifact: evtx
+cases:
+- name: event 9
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 9
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Sysmon/Operational
+        Computer: WS01.corp.example
+      EventData:
+        Image: C:\x\evil.exe
+        ProcessId: '4242'
+        Device: device-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Sysmon/Operational
+    event_code: '9'
+    lane: file
+    event_type: raw_disk_read
+    columns:
+      process_path: C:\x\evil.exe
+      process_name: evil.exe
+      pid: 4242
+      event_code: '9'
+      event_type: raw_disk_read
+    attrs:
+      record_id: 17
+      provider: p
+      object_name: device-value
+    summary: 디스크 직접 읽기 evil.exe device-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

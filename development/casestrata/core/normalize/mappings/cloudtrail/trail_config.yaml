@@ -1,0 +1,8 @@
+schema: 1
+source: "AWS CloudTrail API Reference (UpdateTrail, PutEventSelectors)"
+match: {artifact: cloudtrail, event_code: ["UpdateTrail", "PutEventSelectors"]}
+lane: system
+event_type: audit_policy_changed
+evidence: log_integrity
+attack: [T1562.008]
+summary: "CloudTrail 설정 변경 {cloud_action} 수행 {actor_account}"

@@ -1,0 +1,8 @@
+schema: 1
+name: mde_logon
+source: "Microsoft Learn, DeviceLogonEvents table in the advanced hunting schema"
+detect: {format: csv, keys: [Timestamp, DeviceName, ActionType, LogonType, AccountName]}
+artifact: mde
+keep: true
+record:
+  _table: {const: DeviceLogonEvents}

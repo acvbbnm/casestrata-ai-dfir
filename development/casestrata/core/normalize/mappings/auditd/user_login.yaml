@@ -1,0 +1,12 @@
+schema: 1
+source: "Red Hat, Audit Record Types: USER_LOGIN, USER_AUTH (acct, addr, res)"
+match: {artifact: auditd, event_code: ["USER_LOGIN", "USER_AUTH"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: account, empty: ["(unknown)", "?"]}
+  src_ip: {from: addr}
+  outcome: {from: outcome}
+  pid: {from: data.pid}
+summary: "로그온 {target_account} 결과 {outcome} 출발 {src_ip}"

@@ -1,0 +1,25 @@
+mapping: mappings/evtx/_artifact.yaml
+artifact: evtx
+cases:
+  - name: a code without a mapping keeps the common fields and says so
+    record:
+      Event:
+        System:
+          EventID: 9999
+          TimeCreated: {SystemTime: "2026-11-21T10:00:00Z"}
+          EventRecordID: 7
+          Channel: Application
+          Computer: SRV-02.Example.
+        EventData: {Data_0: something}
+    expect:
+      host: srv-02
+      channel: Application
+      event_code: "9999"
+      lane: system
+      event_type: null
+      columns: {event_code: "9999"}
+      attrs: {record_id: 7}
+      summary: "Application 9999"
+      times:
+        - [Event.System.TimeCreated.SystemTime, event, "2026-11-21T10:00:00Z", utc]
+      issues: ["no_mapping:9999"]

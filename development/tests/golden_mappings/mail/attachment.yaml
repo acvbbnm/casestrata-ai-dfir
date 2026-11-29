@@ -1,0 +1,38 @@
+mapping: mappings/mail/attachment.yaml
+artifact: mail
+cases:
+- name: its attachment
+  record:
+    kind: attachment
+    file_name: invoice.xlsm
+    content_type: application/vnd.ms-excel
+    size: 4
+    sha256: 8dcc7e601606217f3b754766511182a916b17e9a26a94c9d887104eba92e9bb2
+    message_id: <abc@evil.example>
+    subject: Invoice 2022-10
+    sender: Billing <billing@evil.example>
+    date: '2022-10-22T10:11:12+09:00'
+  expect:
+    host: null
+    channel: ''
+    event_code: attachment
+    lane: file
+    event_type: mail_attachment
+    columns:
+      file_hash: 8dcc7e601606217f3b754766511182a916b17e9a26a94c9d887104eba92e9bb2
+      event_code: attachment
+      event_type: mail_attachment
+    attrs:
+      sender: Billing <billing@evil.example>
+      subject: Invoice 2022-10
+      object_name: invoice.xlsm
+      item_type: application/vnd.ms-excel
+      file_size: 4
+    summary: 메일 첨부 invoice.xlsm application/vnd.ms-excel 4바이트 보낸 사람 Billing <billing@evil.example>
+      제목 Invoice 2022-10
+    times:
+    - - date
+      - event
+      - '2022-10-22T10:11:12+09:00'
+      - auto
+    issues: []

@@ -1,0 +1,8 @@
+schema: 1
+source: "AWS CloudTrail API Reference (StopLogging, DeleteTrail)"
+match: {artifact: cloudtrail, event_code: ["StopLogging", "DeleteTrail"]}
+lane: system
+event_type: logging_stopped
+evidence: log_integrity
+attack: [T1562.008]
+summary: "CloudTrail 기록 중지 {cloud_action} 수행 {actor_account}"

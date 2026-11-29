@@ -1,0 +1,43 @@
+mapping: mappings/evtx/security_1102.yaml
+artifact: evtx
+cases:
+- name: audit log cleared
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 1102
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 8
+        Channel: Security
+        Computer: WS01.corp.example
+      UserData:
+        LogFileCleared:
+          SubjectUserSid: S-1-5-21-1-2-3-500
+          SubjectUserName: Admin
+          SubjectDomainName: CORP
+          SubjectLogonId: '0x3E7A1'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '1102'
+    lane: system
+    event_type: log_cleared
+    columns:
+      actor_account: corp\admin
+      session_id: '0x3e7a1'
+      event_code: '1102'
+      event_type: log_cleared
+    attrs:
+      record_id: 8
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-500
+    summary: 보안 로그 삭제 corp\admin
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

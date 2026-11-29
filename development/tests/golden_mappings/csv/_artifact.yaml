@@ -1,0 +1,19 @@
+mapping: mappings/csv/_artifact.yaml
+artifact: csv
+cases:
+- name: a row of an unknown CSV
+  record:
+    user: alice
+    ip: 203.0.113.7
+    when: yesterday
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: other
+    event_type: null
+    columns: {}
+    attrs: {}
+    summary: null
+    times: []
+    issues: []

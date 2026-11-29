@@ -1,0 +1,55 @@
+mapping: mappings/guardduty/_artifact.yaml
+artifact: guardduty
+cases:
+- name: an EC2 finding
+  record:
+    detail-type: GuardDuty Finding
+    source: aws.guardduty
+    detail:
+      accountId: '111122223333'
+      type: UnauthorizedAccess:EC2/SSHBruteForce
+      severity: 5
+      title: SSH brute force
+      createdAt: '2022-10-22T10:11:12Z'
+      updatedAt: '2022-10-22T10:20:00Z'
+      resource:
+        resourceType: Instance
+        instanceDetails:
+          instanceId: i-1
+      service:
+        action:
+          networkConnectionAction:
+            remoteIpDetails:
+              ipAddressV4: 203.0.113.9
+    cs_time: '2022-10-22T10:20:00Z'
+    cs_type: UnauthorizedAccess:EC2/SSHBruteForce
+    cs_severity: 5
+    cs_title: SSH brute force
+    cs_resource: Instance
+    cs_instance: i-1
+    cs_user: null
+    cs_ip: 203.0.113.9
+    cs_account: '111122223333'
+  expect:
+    host: '111122223333'
+    channel: ''
+    event_code: null
+    lane: cloud
+    event_type: security_alert
+    columns:
+      src_ip: 203.0.113.9
+      event_type: security_alert
+    attrs:
+      rule_name: UnauthorizedAccess:EC2/SSHBruteForce
+      severity: '5'
+      description: SSH brute force
+      object_type: instance
+      object_name: i-1
+    summary: GuardDuty UnauthorizedAccess:EC2/SSHBruteForce 심각도 5 instance i-1 출발
+      203.0.113.9
+    times:
+    - - cs_time
+      - event
+      - '2022-10-22T10:20:00Z'
+      - auto
+    issues: []

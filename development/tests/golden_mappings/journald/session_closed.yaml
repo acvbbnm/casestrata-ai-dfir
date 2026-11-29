@@ -1,0 +1,37 @@
+mapping: mappings/journald/session_closed.yaml
+artifact: journald
+cases:
+- name: session_closed
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: sshd
+    _PID: '4242'
+    MESSAGE: 'pam_unix(sshd:session): session closed for user bob'
+    cs_event: session_closed
+    cs_user: bob
+    cs_service: sshd
+    cs_by: null
+  expect:
+    host: web01
+    channel: syslog
+    event_code: session_closed
+    lane: auth
+    event_type: logoff
+    columns:
+      pid: 4242
+      target_account: bob
+      event_code: session_closed
+      event_type: logoff
+    attrs:
+      program: sshd
+      message: 'pam_unix(sshd:session): session closed for user bob'
+      service_name: sshd
+    summary: 세션 끝 bob (sshd)
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []

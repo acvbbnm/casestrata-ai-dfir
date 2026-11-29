@@ -1,0 +1,11 @@
+schema: 1
+source: 'Carbon Black EDR raw event types: ingress.event.filemod'
+match: {artifact: carbonblack, event_code: ["ingress.event.filemod"]}
+lane: file
+event_type: file_modified
+evidence: change
+fields:
+  file_path: {from: path}
+attrs:
+  operation_type: {from: action, transform: str}
+summary: "파일 변경(CB) {file_path} {operation_type}"

@@ -1,0 +1,39 @@
+mapping: mappings/utmp/failed_login.yaml
+artifact: utmp
+cases:
+- name: a failed login in btmp
+  record:
+    code: failed_login
+    log: btmp
+    type: 6
+    pid: 4242
+    tty: ssh:notty
+    user: root
+    remote: 198.51.100.7
+    session: 7
+    ip: 198.51.100.7
+    time_us: 1667000000000005
+  expect:
+    host: null
+    channel: btmp
+    event_code: failed_login
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: root
+      src_ip: 198.51.100.7
+      pid: 4242
+      session_id: '7'
+      outcome: failure
+      event_code: failed_login
+      event_type: logon
+    attrs:
+      tty: ssh:notty
+      workstation: 198.51.100.7
+    summary: 로그온 실패 root ssh:notty 출발 198.51.100.7
+    times:
+    - - time_us
+      - event
+      - 1667000000000005
+      - epoch_us
+    issues: []

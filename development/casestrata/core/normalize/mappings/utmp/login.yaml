@@ -1,0 +1,8 @@
+schema: 1
+source: "utmp(5): USER_PROCESS (7) is a normal process, a user logged in on ut_line from ut_host"
+match: {artifact: utmp, event_code: ["login"]}
+event_type: logon
+evidence: logon
+fields:
+  outcome: {const: success}
+summary: "로그온 {target_account} {tty} 출발 {workstation}"

@@ -1,0 +1,13 @@
+schema: 1
+source: 'Public descriptions of ShellBags (BagMRU) and the shell item (ITEMIDLIST) layout; Microsoft Learn, KNOWNFOLDERID'
+match: {artifact: registry, event_code: ["shellbag"]}
+lane: file
+event_type: folder_opened
+evidence: access
+time:
+  - {field: when, kind: modified, format: filetime}
+fields:
+  file_path: {from: path}
+attrs:
+  item_type: {from: item_type}
+summary: "폴더 열람 흔적 {file_path}"

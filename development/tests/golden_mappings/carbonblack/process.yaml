@@ -1,0 +1,44 @@
+mapping: mappings/carbonblack/process.yaml
+artifact: carbonblack
+cases:
+- name: ingress.event.procstart
+  record:
+    type: ingress.event.procstart
+    computer_name: WS01
+    timestamp: 1666433472.5
+    sensor_id: 7
+    path: c:\x\evil.exe
+    command_line: evil.exe -run
+    pid: 4242
+    username: CORP\bob
+    parent_path: c:\windows\explorer.exe
+    local_ip: 10.0.0.5
+    local_port: 51514
+    remote_ip: 203.0.113.9
+    remote_port: 443
+    direction: outbound
+    action: 1
+    _table: edr
+  expect:
+    host: ws01
+    channel: edr
+    event_code: ingress.event.procstart
+    lane: process
+    event_type: process_start
+    columns:
+      actor_account: corp\bob
+      process_path: c:\x\evil.exe
+      process_name: evil.exe
+      command_line: evil.exe -run
+      pid: 4242
+      parent_name: explorer.exe
+      event_code: ingress.event.procstart
+      event_type: process_start
+    attrs: {}
+    summary: 프로세스 생성(CB) evil.exe evil.exe -run
+    times:
+    - - timestamp
+      - event
+      - 1666433472.5
+      - epoch
+    issues: []

@@ -1,0 +1,43 @@
+mapping: mappings/evtx/security_4776.yaml
+artifact: evtx
+cases:
+- name: event 4776
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4776
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        PackageName: MICROSOFT_AUTHENTICATION_PACKAGE_V1_0
+        TargetUserName: bob
+        Workstation: WS02
+        Status: '0x0'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4776'
+    lane: auth
+    event_type: credential_validation
+    columns:
+      target_account: bob
+      event_code: '4776'
+      event_type: credential_validation
+    attrs:
+      record_id: 17
+      provider: p
+      workstation: ws02
+      auth_package: microsoft_authentication_package_v1_0
+      status: '0x0'
+    summary: 자격 증명 확인 bob 출발 ws02 상태 0x0
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

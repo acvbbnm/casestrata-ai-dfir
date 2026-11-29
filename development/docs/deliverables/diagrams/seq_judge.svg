@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 490" role="img" aria-label="판정: 본 것과 서명하는 것의 일치">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="28.0" y="14.0" width="168.0" height="32.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="112.0" y="34.0" class="ta" text-anchor="middle">분석가</text>
+<path d="M112.0 46.0 L112.0 476.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<rect x="212.0" y="14.0" width="168.0" height="32.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="296.0" y="34.0" class="t" text-anchor="middle">뷰어(화면)</text>
+<path d="M296.0 46.0 L296.0 476.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<rect x="396.0" y="14.0" width="168.0" height="32.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="480.0" y="34.0" class="t" text-anchor="middle">뷰어 서버</text>
+<path d="M480.0 46.0 L480.0 476.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<rect x="580.0" y="14.0" width="168.0" height="32.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="664.0" y="34.0" class="t" text-anchor="middle">분석 DB</text>
+<path d="M664.0 46.0 L664.0 476.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<rect x="764.0" y="14.0" width="168.0" height="32.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="848.0" y="34.0" class="t" text-anchor="middle">증거 DB</text>
+<path d="M848.0 46.0 L848.0 476.0" stroke="#c5cedc" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+<path d="M112.0 70.0 L296.0 70.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="175.2" y="54.0" width="57.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="204.0" y="64.5" class="l" text-anchor="middle">채택 버튼</text>
+<path d="M296.0 104.0 L480.0 104.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="270.9" y="88.0" width="234.3" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="388.0" y="98.5" class="l" text-anchor="middle">GET /api/review/&lt;종류&gt;/&lt;ID&gt;?decision=</text>
+<path d="M480.0 138.0 L664.0 138.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="515.3" y="122.0" width="113.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="572.0" y="132.5" class="l" text-anchor="middle">대상 본문·인용 읽기</text>
+<path d="M480.0 172.0 L848.0 172.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="584.0" y="156.0" width="159.9" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="664.0" y="166.5" class="l" text-anchor="middle">인용한 증거의 rev·로그 단위</text>
+<path d="M480.0 206.0 L296.0 206.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="266.2" y="190.0" width="243.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="388.0" y="200.5" class="l" text-anchor="middle">digest_input, view_digest, target_body</text>
+<path d="M296.0 240.0 L112.0 240.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="96.9" y="224.0" width="214.2" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="204.0" y="234.5" class="l" text-anchor="middle">판정 창(POP-02): 대상·근거·로그 단위</text>
+<path d="M112.0 274.0 L296.0 274.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="175.2" y="258.0" width="57.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="204.0" y="268.5" class="l" text-anchor="middle">결정·이유</text>
+<path d="M296.0 308.0 L480.0 308.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="253.8" y="292.0" width="268.4" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="388.0" y="302.5" class="l" text-anchor="middle">POST /api/approvals, If-Match: view_digest</text>
+<path d="M480.0 342.0 L520.0 342.0 L520.0 356.0 L482.0 356.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="526.0" y="336.0" width="195.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="623.8" y="346.5" class="l" text-anchor="middle">다이제스트를 지금 상태로 다시 계산</text>
+<path d="M480.0 382.0 L664.0 382.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="482.8" y="366.0" width="178.5" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="572.0" y="376.5" class="l" text-anchor="middle">같으면: 승인 행 서명·추가(200)</text>
+<path d="M480.0 416.0 L296.0 416.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="268.5" y="400.0" width="239.0" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="388.0" y="410.5" class="l" text-anchor="middle">다르면: 409 E_DIGEST_MISMATCH, refresh</text>
+</svg>

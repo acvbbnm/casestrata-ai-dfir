@@ -1,0 +1,13 @@
+schema: 1
+source: 'Zeek documentation, notice.log (note, msg, sub, src, dst)'
+match: {artifact: zeek, event_code: ["notice"]}
+event_type: ids_alert
+evidence: detection
+fields:
+  src_ip: {from: [src, id.orig_h]}
+  dst_ip: {from: [dst, id.resp_h]}
+attrs:
+  rule_name: {from: note}
+  message: {from: msg}
+  description: {from: sub}
+summary: "Zeek 알림 {rule_name} {src_ip} -> {dst_ip}: {message}"

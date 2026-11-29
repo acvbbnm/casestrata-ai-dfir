@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 538 428" role="img" aria-label="제어 DB: 작업 큐와 엔진 상태">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="292.0" y="16.0" width="230.0" height="124.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="16.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="33.0" class="t" text-anchor="start">engine_state</text>
+<text x="514.0" y="33.0" class="m" text-anchor="end">엔진 상태</text>
+<text x="300.0" y="54.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="54.0" class="c" text-anchor="start">id</text>
+<text x="514.0" y="54.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="69.0" class="c" text-anchor="start">pid</text>
+<text x="514.0" y="69.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="84.0" class="c" text-anchor="start">boot_token</text>
+<text x="514.0" y="84.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="99.0" class="c" text-anchor="start">engine_version</text>
+<text x="514.0" y="99.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="114.0" class="c" text-anchor="start">started_at</text>
+<text x="514.0" y="114.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="129.0" class="c" text-anchor="start">heartbeat_at</text>
+<text x="514.0" y="129.0" class="m" text-anchor="end">text</text>
+<rect x="16.0" y="16.0" width="230.0" height="259.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="16.0" y="16.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="24.0" y="33.0" class="t" text-anchor="start">jobs</text>
+<text x="238.0" y="33.0" class="m" text-anchor="end">작업 큐</text>
+<text x="24.0" y="54.0" class="m" text-anchor="start">PK</text>
+<text x="46.0" y="54.0" class="c" text-anchor="start">job_id</text>
+<text x="238.0" y="54.0" class="m" text-anchor="end">integer</text>
+<text x="24.0" y="69.0" class="m" text-anchor="start">UK</text>
+<text x="46.0" y="69.0" class="c" text-anchor="start">job_uid</text>
+<text x="238.0" y="69.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="84.0" class="c" text-anchor="start">approval_uid</text>
+<text x="238.0" y="84.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="99.0" class="c" text-anchor="start">type</text>
+<text x="238.0" y="99.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="114.0" class="c" text-anchor="start">params_json</text>
+<text x="238.0" y="114.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="129.0" class="c" text-anchor="start">requested_by</text>
+<text x="238.0" y="129.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="144.0" class="c" text-anchor="start">state</text>
+<text x="238.0" y="144.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="159.0" class="c" text-anchor="start">stage</text>
+<text x="238.0" y="159.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="174.0" class="c" text-anchor="start">cancel_requested</text>
+<text x="238.0" y="174.0" class="m" text-anchor="end">integer</text>
+<text x="46.0" y="189.0" class="c" text-anchor="start">attempts</text>
+<text x="238.0" y="189.0" class="m" text-anchor="end">integer</text>
+<text x="46.0" y="204.0" class="c" text-anchor="start">result_json</text>
+<text x="238.0" y="204.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="219.0" class="c" text-anchor="start">error_code</text>
+<text x="238.0" y="219.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="234.0" class="c" text-anchor="start">error_detail</text>
+<text x="238.0" y="234.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="249.0" class="c" text-anchor="start">created_at</text>
+<text x="238.0" y="249.0" class="m" text-anchor="end">text</text>
+<text x="46.0" y="264.0" class="m" text-anchor="start">외 2개 열</text>
+<rect x="292.0" y="162.0" width="230.0" height="109.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="162.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="179.0" class="t" text-anchor="start">job_events</text>
+<text x="514.0" y="179.0" class="m" text-anchor="end">작업 진행 로그</text>
+<text x="300.0" y="200.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="200.0" class="c" text-anchor="start">job_id</text>
+<text x="514.0" y="200.0" class="la" text-anchor="end">→ jobs</text>
+<text x="300.0" y="215.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="215.0" class="c" text-anchor="start">seq</text>
+<text x="514.0" y="215.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="230.0" class="c" text-anchor="start">at</text>
+<text x="514.0" y="230.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="245.0" class="c" text-anchor="start">level</text>
+<text x="514.0" y="245.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="260.0" class="c" text-anchor="start">message</text>
+<text x="514.0" y="260.0" class="m" text-anchor="end">text</text>
+<rect x="292.0" y="293.0" width="230.0" height="109.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="293.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="310.0" class="t" text-anchor="start">inflight_streams</text>
+<text x="514.0" y="310.0" class="m" text-anchor="end">처리 중 스트림</text>
+<text x="300.0" y="331.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="331.0" class="c" text-anchor="start">job_id</text>
+<text x="514.0" y="331.0" class="la" text-anchor="end">→ jobs</text>
+<text x="300.0" y="346.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="346.0" class="c" text-anchor="start">lineage</text>
+<text x="514.0" y="346.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="361.0" class="c" text-anchor="start">worker_pid</text>
+<text x="514.0" y="361.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="376.0" class="c" text-anchor="start">attempt</text>
+<text x="514.0" y="376.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="391.0" class="c" text-anchor="start">started_at</text>
+<text x="514.0" y="391.0" class="m" text-anchor="end">text</text>
+<path d="M280 197 H282 V52 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M251.0 47.0 L251.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M255.0 47.0 L255.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M246.0 52.0 L258.0 52.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M287.0 192.0 L287.0 202.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M283.0 192.0 L283.0 202.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M280.0 197.0 L292.0 197.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M280 328 H276 V52 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M251.0 47.0 L251.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M255.0 47.0 L255.0 57.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M246.0 52.0 L258.0 52.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M287.0 323.0 L287.0 333.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M283.0 323.0 L283.0 333.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M280.0 328.0 L292.0 328.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+</svg>

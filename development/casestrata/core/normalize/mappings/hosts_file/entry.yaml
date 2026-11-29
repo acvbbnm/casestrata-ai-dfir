@@ -1,0 +1,11 @@
+schema: 1
+source: 'hosts(5): an address, then the names it is given'
+match: {artifact: hosts_file, event_code: ["entry"]}
+event_type: hosts_entry
+evidence: configuration
+fields:
+  dst_ip: {from: ip, transform: ip}
+  domain: {from: name}
+attrs:
+  message: {from: aliases}
+summary: "hosts 항목 {domain} -> {dst_ip}"

@@ -1,0 +1,10 @@
+# Microsoft Defender XDR advanced hunting, DeviceFileEvents, exported as CSV (F14). The table is told by its
+# columns and set as the channel.
+schema: 1
+name: mde_file
+source: "Microsoft Learn, DeviceFileEvents table in the advanced hunting schema"
+detect: {format: csv, keys: [Timestamp, DeviceName, ActionType, FileName, FolderPath, PreviousFileName]}
+artifact: mde
+keep: true
+record:
+  _table: {const: DeviceFileEvents}

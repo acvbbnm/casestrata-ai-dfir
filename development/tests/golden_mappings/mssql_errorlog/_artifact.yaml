@@ -1,0 +1,28 @@
+mapping: mappings/mssql_errorlog/_artifact.yaml
+artifact: mssql_errorlog
+cases:
+- name: another line
+  record:
+    kind: line
+    ts: '2022-10-22T10:11:13.00'
+    source: spid51
+    message: Using 'xpstar.dll' version '2019.150.2000'
+  expect:
+    host: null
+    channel: ''
+    event_code: line
+    lane: system
+    event_type: null
+    columns:
+      event_code: line
+    attrs:
+      message: Using 'xpstar.dll' version '2019.150.2000'
+      program: spid51
+    summary: SQL Server spid51 Using 'xpstar.dll' version '2019.150.2000'
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:13.00'
+      - auto
+    issues:
+    - no_mapping:line

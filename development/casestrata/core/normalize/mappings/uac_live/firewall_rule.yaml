@@ -1,0 +1,11 @@
+schema: 1
+source: 'UAC (tclahr/uac) live_response collectors: iptables-save (*table, -A chain rule)'
+match: {artifact: uac_live, event_code: ["firewall_rule"]}
+lane: network
+event_type: firewall_rule_listed
+evidence: collection_state
+attrs:
+  firewall_table: {from: table}
+  firewall_chain: {from: chain}
+  message: {from: rule}
+summary: "수집 때 방화벽 규칙 {firewall_table} {firewall_chain} {message}"

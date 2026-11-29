@@ -1,0 +1,12 @@
+schema: 1
+source: "sudo(8) logging, as the journal keeps it in MESSAGE"
+match: {artifact: journald, event_code: ["sudo_command"]}
+lane: process
+event_type: privileged_command
+evidence: execution
+attack: [T1548.003]
+fields:
+  actor_account: {from: cs_user}
+  target_account: {from: cs_run_as}
+  command_line: {from: cs_command}
+summary: "sudo {actor_account} -> {target_account} {command_line}"

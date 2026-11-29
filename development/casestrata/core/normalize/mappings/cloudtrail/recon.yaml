@@ -1,0 +1,10 @@
+schema: 1
+source: 'AWS API Reference, as logged by CloudTrail: GetCallerIdentity, ListBuckets, ListUsers, ListRoles, ListPolicies, ListAccessKeys, ListAttachedUserPolicies, ListAttachedRolePolicies, ListUserPolicies, ListRolePolicies, ListGroupsForUser, GetAccountAuthorizationDetails, GetAccountSummary, DescribeInstances, DescribeSecurityGroups, DescribeRegions, DescribeVpcs, DescribeSnapshots, DescribeDBInstances, ListSecrets, ListFunctions20150331, ListKeys, DescribeTrails, GetBucketAcl, GetBucketPolicy'
+match: {artifact: cloudtrail, event_code: ["GetCallerIdentity", "ListBuckets", "ListUsers", "ListRoles", "ListPolicies", "ListAccessKeys", "ListAttachedUserPolicies", "ListAttachedRolePolicies", "ListUserPolicies", "ListRolePolicies", "ListGroupsForUser", "GetAccountAuthorizationDetails", "GetAccountSummary", "DescribeInstances", "DescribeSecurityGroups", "DescribeRegions", "DescribeVpcs", "DescribeSnapshots", "DescribeDBInstances", "ListSecrets", "ListFunctions20150331", "ListKeys", "DescribeTrails", "GetBucketAcl", "GetBucketPolicy"]}
+lane: cloud
+event_type: cloud_recon
+evidence: access
+attack: [T1580, T1526]
+attrs:
+  object_name: {from: [requestParameters.roleArn, requestParameters.roleName, requestParameters.policyArn, requestParameters.bucketName, requestParameters.keyName, requestParameters.instanceId, requestParameters.groupId, requestParameters.secretId, requestParameters.keyId, requestParameters.functionName, requestParameters.documentName, requestParameters.target, requestParameters.detectorId, requestParameters.name]}
+summary: "조회 {cloud_action} {object_name} 수행 {actor_account} 출발 {src_ip}"

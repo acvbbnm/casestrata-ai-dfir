@@ -1,0 +1,37 @@
+mapping: mappings/syslog/usb_device.yaml
+artifact: syslog
+cases:
+- name: usb_device
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: kernel
+    pid: null
+    message: '[ 1234.567890] usb 1-1: New USB device found, idVendor=0781, idProduct=5567,
+      bcdDevice= 1.00'
+    log: auth.log
+    event: usb_device
+    usb_port: 1-1
+    device: 0781:5567
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: usb_device
+    lane: system
+    event_type: usb_device_connected
+    columns:
+      event_code: usb_device
+      event_type: usb_device_connected
+    attrs:
+      program: kernel
+      message: '[ 1234.567890] usb 1-1: New USB device found, idVendor=0781, idProduct=5567,
+        bcdDevice= 1.00'
+      device_id: 0781:5567
+      device_bus: 1-1
+    summary: USB 장치 1-1 0781:5567 - -
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

@@ -1,0 +1,11 @@
+schema: 1
+source: 'pam_unix(8): session closed for user <user>'
+match: {artifact: syslog, event_code: ["session_closed"]}
+lane: auth
+event_type: logoff
+evidence: logon
+fields:
+  target_account: {from: user}
+attrs:
+  service_name: {from: service}
+summary: "세션 끝 {target_account} ({service_name})"

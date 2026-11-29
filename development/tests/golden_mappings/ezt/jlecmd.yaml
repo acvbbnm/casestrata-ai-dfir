@@ -1,0 +1,40 @@
+mapping: mappings/ezt/jlecmd.yaml
+artifact: ezt
+cases:
+- name: a jump list entry without an access time
+  record:
+    SourceFile: C:\x.automaticDestinations-ms
+    SourceCreated: '2026-11-21 09:00:00'
+    SourceModified: '2026-11-21 09:00:00'
+    SourceAccessed: '2026-11-21 09:00:00'
+    AppId: 9b9cdc69c1c24e2b
+    AppIdDescription: Notepad
+    TargetCreated: '2026-11-20 10:00:00'
+    TargetModified: '2026-11-20 11:00:00'
+    TargetAccessed: ''
+    LocalPath: C:\secrets.txt
+    MachineID: ws01
+    tool: JLECmd
+  expect:
+    host: null
+    channel: JLECmd
+    event_code: null
+    lane: file
+    event_type: jump_list_entry
+    columns:
+      file_path: C:\secrets.txt
+      event_type: jump_list_entry
+    attrs:
+      program: notepad
+      machine_id: ws01
+    summary: 점프 목록(JLECmd) notepad C:\secrets.txt
+    times:
+    - - TargetCreated
+      - created
+      - '2026-11-20 10:00:00'
+      - utc
+    - - TargetModified
+      - modified
+      - '2026-11-20 11:00:00'
+      - utc
+    issues: []

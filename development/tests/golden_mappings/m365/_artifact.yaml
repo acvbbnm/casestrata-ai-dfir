@@ -1,0 +1,34 @@
+mapping: mappings/m365/_artifact.yaml
+artifact: m365
+cases:
+- name: an operation of no mapping
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: Set-Mailbox2
+    OrganizationId: org1
+    UserId: bob@contoso.com
+    Workload: Exchange
+    ClientIP: 203.0.113.9:51514
+    cs_ip: 203.0.113.9
+    cs_operation: Set-Mailbox2
+  expect:
+    host: org1
+    channel: Exchange
+    event_code: Set-Mailbox2
+    lane: cloud
+    event_type: null
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      event_code: Set-Mailbox2
+    attrs:
+      cloud_action: set-mailbox2
+    summary: M365 Exchange set-mailbox2 계정 bob@contoso.com 출발 203.0.113.9 대상 -
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues:
+    - no_mapping:Set-Mailbox2

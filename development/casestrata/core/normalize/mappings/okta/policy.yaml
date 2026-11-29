@@ -1,0 +1,7 @@
+schema: 1
+source: 'Okta Event Types: policy.lifecycle.update, policy.lifecycle.deactivate, policy.rule.update, policy.rule.deactivate, zone.update'
+match: {artifact: okta, event_code: ["policy.lifecycle.update", "policy.lifecycle.deactivate", "policy.rule.update", "policy.rule.deactivate", "zone.update"]}
+event_type: identity_policy_changed
+evidence: configuration
+attack: [T1556]
+summary: "Okta 정책 변경 {event_code} 수행 {actor_account}"

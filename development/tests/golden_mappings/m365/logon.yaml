@@ -1,0 +1,69 @@
+mapping: mappings/m365/logon.yaml
+artifact: m365
+cases:
+- name: a login with a port after the address
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: UserLoggedIn
+    OrganizationId: org1
+    UserId: bob@contoso.com
+    Workload: AzureActiveDirectory
+    ClientIP: 203.0.113.9:51514
+    cs_ip: 203.0.113.9
+    cs_operation: UserLoggedIn
+  expect:
+    host: org1
+    channel: AzureActiveDirectory
+    event_code: UserLoggedIn
+    lane: auth
+    event_type: logon
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      target_account: bob@contoso.com
+      outcome: success
+      event_code: UserLoggedIn
+      event_type: logon
+    attrs:
+      cloud_action: userloggedin
+    summary: M365 로그온 success bob@contoso.com 출발 203.0.113.9
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues: []
+- name: a failed login
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: UserLoginFailed
+    OrganizationId: org1
+    UserId: bob@contoso.com
+    Workload: AzureActiveDirectory
+    ClientIP: 203.0.113.9:51514
+    cs_ip: 203.0.113.9
+    cs_operation: UserLoginFailed
+  expect:
+    host: org1
+    channel: AzureActiveDirectory
+    event_code: UserLoginFailed
+    lane: auth
+    event_type: logon
+    columns:
+      actor_account: bob@contoso.com
+      src_ip: 203.0.113.9
+      target_account: bob@contoso.com
+      outcome: failure
+      event_code: UserLoginFailed
+      event_type: logon
+    attrs:
+      cloud_action: userloginfailed
+    summary: M365 로그온 failure bob@contoso.com 출발 203.0.113.9
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues: []

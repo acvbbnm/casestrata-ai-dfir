@@ -1,0 +1,17 @@
+schema: 1
+source: "Microsoft Learn, 4616(S): The system time was changed"
+match: {artifact: evtx, channel: 'Security', event_code: ['4616']}
+lane: system
+event_type: system_time_changed
+evidence: log_integrity
+attack: [T1070.006]
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+  process_path: {from: Event.EventData.ProcessName, empty: ["-"]}
+  process_name: {from: Event.EventData.ProcessName, transform: basename, empty: ["-"]}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  previous_time: {from: Event.EventData.PreviousTime}
+  new_time: {from: Event.EventData.NewTime}
+summary: "시스템 시각 변경 {previous_time} -> {new_time} 계정 {actor_account}"

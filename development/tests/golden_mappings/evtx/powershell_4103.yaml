@@ -1,0 +1,41 @@
+mapping: mappings/evtx/powershell_4103.yaml
+artifact: evtx
+cases:
+- name: event 4103
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4103
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-PowerShell/Operational
+        Computer: WS01.corp.example
+      EventData:
+        ContextInfo: "        Severity = Informational\r\n        Host Application\
+          \ = powershell.exe -nop\r\n        User = CORP\\bob\r\n"
+        Payload: 'CommandInvocation(Invoke-WebRequest): "Invoke-WebRequest"'
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-PowerShell/Operational
+    event_code: '4103'
+    lane: process
+    event_type: powershell_pipeline
+    columns:
+      command_line: powershell.exe -nop
+      actor_account: corp\bob
+      event_code: '4103'
+      event_type: powershell_pipeline
+    attrs:
+      provider: p
+      record_id: 17
+      script_block: 'CommandInvocation(Invoke-WebRequest): "Invoke-WebRequest"'
+    summary: PowerShell 파이프라인 powershell.exe -nop 계정 corp\bob
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

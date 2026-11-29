@@ -1,0 +1,38 @@
+mapping: mappings/zeek/dns.yaml
+artifact: zeek
+cases:
+- name: JSON dns.log
+  record:
+    ts: 1795251601.5
+    uid: Cx2
+    id.orig_h: 10.0.0.5
+    id.orig_p: 5353
+    id.resp_h: 10.0.0.1
+    id.resp_p: 53
+    proto: udp
+    query: evil.example
+    qtype_name: A
+    _path: dns
+  expect:
+    host: null
+    channel: dns
+    event_code: dns
+    lane: network
+    event_type: dns_query
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 5353
+      dst_ip: 10.0.0.1
+      dst_port: 53
+      domain: evil.example
+      event_code: dns
+      event_type: dns_query
+    attrs:
+      flow_uid: Cx2
+    summary: DNS 질의 evil.example 출발 10.0.0.5
+    times:
+    - - ts
+      - event
+      - 1795251601.5
+      - epoch
+    issues: []

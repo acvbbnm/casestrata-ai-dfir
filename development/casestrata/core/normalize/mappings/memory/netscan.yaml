@@ -1,0 +1,19 @@
+schema: 1
+source: "Volatility 3 plugin columns (windows.pslist, pstree, psscan, cmdline, netscan, malfind, svcscan, dlllist; linux.pslist, linux.bash), Volatility 2 plugin columns, MemProcFS forensic CSV (process.csv, net.csv, timeline_*.csv)"
+match: {artifact: memory, event_code: ["netscan"]}
+lane: network
+event_type: connection_listed
+evidence: collection_state
+time:
+  - {field: cs_created, kind: created, format: auto}
+fields:
+  src_ip: {from: cs_local_ip, transform: ip}
+  src_port: {from: cs_local_port}
+  dst_ip: {from: cs_remote_ip, transform: ip}
+  dst_port: {from: cs_remote_port}
+  pid: {from: cs_pid}
+  process_name: {from: cs_name}
+attrs:
+  protocol: {from: cs_proto}
+  conn_state: {from: cs_state}
+summary: "메모리의 연결 {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {conn_state} {process_name}"

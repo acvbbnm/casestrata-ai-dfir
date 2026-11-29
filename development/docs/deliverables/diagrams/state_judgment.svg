@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 256" role="img" aria-label="판정 대상의 상태">
+<style>
+.t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
+.ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+.tw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #ffffff; }
+.s { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #334155; }
+.sw { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #dbe3f0; }
+.m { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.6px; fill: #526074; }
+.c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.4px; fill: #334155; }
+.l { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; fill: #334155; }
+.la { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.8px; font-weight: 600; fill: #1d4ed8; }
+.b { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+.wf { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10px; fill: #334155; }
+.wfm { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9px; fill: #526074; }
+.wft { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; fill: #14181f; }
+</style>
+<defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
+<rect x="20.0" y="90.0" width="170.0" height="46.0" rx="6" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="105.0" y="109.8" class="t" text-anchor="middle">AI 초안</text>
+<text x="105.0" y="124.2" class="m" text-anchor="middle">origin = ai, 판정 없음</text>
+<rect x="280.0" y="90.0" width="170.0" height="46.0" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="365.0" y="109.8" class="ta" text-anchor="middle">확정</text>
+<text x="365.0" y="124.2" class="m" text-anchor="middle">adopt · accept · apply</text>
+<rect x="540.0" y="20.0" width="170.0" height="46.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="625.0" y="39.8" class="t" text-anchor="middle">철회됨</text>
+<text x="625.0" y="54.2" class="m" text-anchor="middle">revoke(이유·서명)</text>
+<rect x="540.0" y="160.0" width="190.0" height="46.0" rx="6" fill="#14181f" stroke="#14181f" stroke-width="1.0"/>
+<text x="635.0" y="179.8" class="tw" text-anchor="middle">근거 바뀜 (stale)</text>
+<text x="635.0" y="194.2" class="sw" text-anchor="middle">인용·본문·구성원이 달라짐</text>
+<path d="M190.0 113.0 L280.0 113.0" fill="none" stroke="#1d4ed8" stroke-width="1.15" marker-end="url(#fa)"/>
+<rect x="183.7" y="95.0" width="102.5" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="235.0" y="105.5" class="la" text-anchor="middle">사람이 판정(서명)</text>
+<path d="M450.0 100.0 L500.0 100.0 L500.0 43.0 L540.0 43.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="485.1" y="60.0" width="29.7" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="500.0" y="70.5" class="l" text-anchor="middle">철회</text>
+<path d="M450.0 126.0 L500.0 126.0 L500.0 183.0 L540.0 183.0" fill="none" stroke="#526074" stroke-width="1.15" marker-end="url(#fm)"/>
+<rect x="471.2" y="148.0" width="57.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="500.0" y="158.5" class="l" text-anchor="middle">근거 변경</text>
+<path d="M730.0 183.0 L790.0 183.0 L790.0 230.0 L365.0 230.0 L365.0 136.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="551.2" y="214.0" width="57.6" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="580.0" y="224.5" class="l" text-anchor="middle">다시 판정</text>
+<path d="M625.0 20.0 L625.0 12.0 L105.0 12.0 L105.0 90.0" fill="none" stroke="#526074" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#fm)"/>
+<rect x="317.2" y="6.0" width="85.5" height="14" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="360.0" y="16.5" class="l" text-anchor="middle">다시 판정 대상</text>
+<text x="800.0" y="60.0" class="m" text-anchor="start">사람이 직접 만든 점·핀은</text>
+<text x="800.0" y="74.0" class="m" text-anchor="start">처음부터 확정이다</text>
+<text x="800.0" y="98.0" class="m" text-anchor="start">AI는 확정된 것을</text>
+<text x="800.0" y="112.0" class="m" text-anchor="start">고치거나 지울 수 없다</text>
+</svg>

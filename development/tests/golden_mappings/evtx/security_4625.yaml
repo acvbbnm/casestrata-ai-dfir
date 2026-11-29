@@ -1,0 +1,62 @@
+mapping: mappings/evtx/security_4625.yaml
+artifact: evtx
+cases:
+- name: failed network logon
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4625
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 1
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectUserSid: S-1-0-0
+        SubjectUserName: '-'
+        SubjectDomainName: '-'
+        TargetUserSid: S-1-0-0
+        TargetUserName: administrator
+        TargetDomainName: WS01
+        Status: '0xC000006D'
+        SubStatus: '0xC000006A'
+        FailureReason: '%%2313'
+        LogonType: '3'
+        LogonProcessName: 'NtLmSsp '
+        AuthenticationPackageName: NTLM
+        WorkstationName: KALI
+        ProcessName: '-'
+        IpAddress: 198.51.100.23
+        IpPort: '0'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4625'
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: ws01\administrator
+      logon_type: 3
+      src_ip: 198.51.100.23
+      outcome: failure
+      event_code: '4625'
+      event_type: logon
+    attrs:
+      record_id: 1
+      provider: p
+      target_sid: s-1-0-0
+      status: '0xc000006d'
+      sub_status: '0xc000006a'
+      failure_reason: '%%2313'
+      auth_package: ntlm
+      logon_process: ntlmssp
+      workstation: kali
+    summary: 로그온 실패 ws01\administrator 유형 3 출발 198.51.100.23 상태 0xc000006a
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

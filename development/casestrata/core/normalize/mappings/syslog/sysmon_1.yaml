@@ -1,0 +1,26 @@
+schema: 1
+source: "Sysinternals SysmonForLinux (the event XML written to syslog), as Microsoft Learn, Sysmon Event ID 1: Process creation"
+match: {artifact: syslog, event_code: ["sysmon_1"]}
+lane: process
+event_type: process_start
+evidence: execution
+time:
+  - {field: Event.System.TimeCreated.SystemTime, kind: event, format: utc}
+fields:
+  actor_account: {from: Event.EventData.User, transform: account}
+  process_path: {from: Event.EventData.Image}
+  process_name: {from: Event.EventData.Image, transform: basename}
+  pid: {from: Event.EventData.ProcessId}
+  command_line: {from: Event.EventData.CommandLine}
+  parent_pid: {from: Event.EventData.ParentProcessId}
+  parent_name: {from: Event.EventData.ParentImage, transform: basename}
+  file_hash: {from: Event.EventData.Hashes, pattern: 'SHA256=([0-9A-Fa-f]{64})'}
+attrs:
+  process_guid: {from: Event.EventData.ProcessGuid}
+  parent_guid: {from: Event.EventData.ParentProcessGuid}
+  parent_path: {from: Event.EventData.ParentImage}
+  parent_command_line: {from: Event.EventData.ParentCommandLine}
+  hashes: {from: Event.EventData.Hashes}
+  integrity_level: {from: Event.EventData.IntegrityLevel}
+  original_file_name: {from: Event.EventData.OriginalFileName, empty: ["-", "?"]}
+summary: "프로세스 생성 {process_name} 부모 {parent_name} 계정 {actor_account}"

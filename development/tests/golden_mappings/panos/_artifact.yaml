@@ -1,0 +1,35 @@
+mapping: mappings/panos/_artifact.yaml
+artifact: panos
+cases:
+- name: a system log
+  record:
+    receive_time: 2022/10/22 10:11:12
+    serial: 001801000000
+    type: SYSTEM
+    subtype: general
+    generated_time: 2022/10/22 10:11:12
+    vsys: vsys1
+    eventid: general
+    module: general
+    severity: informational
+    opaque: User admin logged in
+    kind: system
+    ts: '2022-10-22T10:11:12'
+  expect:
+    host: 001801000000
+    channel: system
+    event_code: system
+    lane: network
+    event_type: null
+    columns:
+      event_code: system
+    attrs:
+      message: User admin logged in
+    summary: PAN-OS system - -:- -> -:- - -
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues:
+    - no_mapping:system

@@ -1,0 +1,7 @@
+schema: 1
+source: "utmp(5), last(1): a RUN_LVL record with ut_user shutdown is the system going down"
+match: {artifact: utmp, event_code: ["shutdown"]}
+lane: system
+event_type: system_shutdown
+evidence: other
+summary: "종료"

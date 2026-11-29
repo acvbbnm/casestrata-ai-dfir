@@ -1,0 +1,34 @@
+mapping: mappings/registry/os_version.yaml
+artifact: registry
+cases:
+- name: a os version
+  record:
+    hive: software
+    key: \Microsoft\Windows NT\CurrentVersion
+    kind: os_version
+    last_write: 133137663984140288
+    product: Windows 10 Pro
+    build: '19045'
+    display_version: 22H2
+    install_time: 1666000000
+  expect:
+    host: null
+    channel: software
+    event_code: os_version
+    lane: system
+    event_type: os_installed
+    columns:
+      registry_key: \Microsoft\Windows NT\CurrentVersion
+      event_code: os_version
+      event_type: os_installed
+    attrs:
+      product: Windows 10 Pro
+      os_build: '19045'
+      description: 22H2
+    summary: Windows Windows 10 Pro 22H2 빌드 19045
+    times:
+    - - install_time
+      - created
+      - 1666000000
+      - epoch
+    issues: []

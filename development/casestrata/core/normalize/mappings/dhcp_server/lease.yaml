@@ -1,0 +1,10 @@
+schema: 1
+source: 'Microsoft Learn, DHCP server log event IDs 10 (new lease), 11 (renewed), 12 (released), 13 (in use), 15 (denied), 30 (DNS update)'
+match: {artifact: dhcp_server, event_code: ["10", "11", "12", "13", "15", "16", "17", "18", "30", "31", "32"]}
+event_type: dhcp_lease
+evidence: network
+attrs:
+  interface_ip: {from: ip, transform: ip}
+  workstation: {from: host}
+  device_id: {from: mac}
+summary: "DHCP 임대 {event_code} {interface_ip} {workstation} {device_id}"

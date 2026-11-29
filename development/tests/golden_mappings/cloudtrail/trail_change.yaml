@@ -1,0 +1,44 @@
+mapping: mappings/cloudtrail/trail_change.yaml
+artifact: cloudtrail
+cases:
+- name: StopLogging
+  record:
+    eventVersion: '1.08'
+    awsRegion: us-east-1
+    recipientAccountId: '123456789012'
+    userIdentity:
+      type: IAMUser
+      principalId: AIDAEXAMPLE
+      arn: arn:aws:iam::123456789012:user/alice
+      accountId: '123456789012'
+      userName: alice
+    sourceIPAddress: 203.0.113.7
+    userAgent: aws-cli/2.15
+    eventTime: '2026-11-21T09:05:00Z'
+    eventSource: cloudtrail.amazonaws.com
+    eventName: StopLogging
+    requestParameters:
+      name: main
+  expect:
+    host: '123456789012'
+    channel: us-east-1
+    event_code: StopLogging
+    lane: system
+    event_type: logging_stopped
+    columns:
+      actor_account: arn:aws:iam::123456789012:user/alice
+      src_ip: 203.0.113.7
+      event_code: StopLogging
+      event_type: logging_stopped
+    attrs:
+      cloud_service: cloudtrail.amazonaws.com
+      cloud_action: stoplogging
+      cloud_region: us-east-1
+      user_agent: aws-cli/2.15
+    summary: CloudTrail 기록 중지 stoplogging 수행 arn:aws:iam::123456789012:user/alice
+    times:
+    - - eventTime
+      - event
+      - '2026-11-21T09:05:00Z'
+      - auto
+    issues: []

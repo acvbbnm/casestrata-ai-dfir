@@ -1,0 +1,19 @@
+schema: 1
+source: "Microsoft Learn, DeviceProcessEvents table (FileName, FolderPath, ProcessCommandLine, ProcessId, AccountDomain, AccountName, InitiatingProcessFileName, InitiatingProcessCommandLine, SHA256, SHA1, MD5)"
+match: {artifact: mde, channel: DeviceProcessEvents}
+lane: process
+event_type: process_start
+evidence: execution
+fields:
+  process_name: {from: FileName}
+  process_path: {from: FolderPath}
+  command_line: {from: ProcessCommandLine}
+  pid: {from: ProcessId}
+  parent_name: {from: InitiatingProcessFileName}
+  actor_account: {from: [AccountDomain, AccountName], transform: account_join}
+  file_hash: {from: SHA256}
+attrs:
+  parent_command_line: {from: InitiatingProcessCommandLine}
+  sha1: {from: SHA1}
+  md5: {from: MD5}
+summary: "프로세스 생성(MDE) {process_name} {command_line}"

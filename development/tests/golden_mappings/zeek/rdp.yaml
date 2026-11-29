@@ -1,0 +1,40 @@
+mapping: mappings/zeek/rdp.yaml
+artifact: zeek
+cases:
+- name: rdp
+  record:
+    ts: 1666430400.5
+    uid: C1
+    id.orig_h: 10.0.0.5
+    id.orig_p: 51514
+    id.resp_h: 10.0.0.7
+    id.resp_p: 445
+    _path: rdp
+    cookie: alice
+    result: Success
+    client_name: WS01
+  expect:
+    host: null
+    channel: rdp
+    event_code: rdp
+    lane: auth
+    event_type: remote_logon
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 445
+      target_account: alice
+      event_code: rdp
+      event_type: remote_logon
+    attrs:
+      flow_uid: C1
+      workstation: ws01
+      status: success
+    summary: RDP 연결 alice ws01 10.0.0.5 -> 10.0.0.7 결과 success
+    times:
+    - - ts
+      - event
+      - 1666430400.5
+      - epoch
+    issues: []

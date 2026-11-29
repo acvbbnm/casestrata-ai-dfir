@@ -1,0 +1,47 @@
+mapping: mappings/evtx/security_4767_4781_4794.yaml
+artifact: evtx
+cases:
+- name: event 4767
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4767
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectDomainName: CORP
+        SubjectUserSid: S-1-5-21-1-2-3-1001
+        TargetDomainName: CORP
+        TargetUserName: eve
+        SubjectUserName: bob
+        NewTargetUserName: newtargetusername-value
+        SubjectLogonId: '0x3e7'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4767'
+    lane: auth
+    event_type: account_changed
+    columns:
+      actor_account: corp\bob
+      session_id: '0x3e7'
+      target_account: corp\eve
+      event_code: '4767'
+      event_type: account_changed
+    attrs:
+      record_id: 17
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-1001
+      comment: newtargetusername-value
+    summary: 계정 변경 4767 corp\eve 계정 corp\bob
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,11 @@
+schema: 1
+source: 'Linux system call tables: accept and accept4 (x86_64 43 and 288, aarch64 202 and 242)'
+match: {artifact: auditd, event_code: ["SYSCALL_ACCEPT"]}
+lane: network
+event_type: network_accept
+evidence: network
+fields:
+  process_path: {from: exe}
+  pid: {from: data.pid}
+  outcome: {from: outcome}
+summary: "연결 수락 시스템 콜 {process_path} pid {pid} 결과 {outcome}"

@@ -1,0 +1,10 @@
+# Rows of a Velociraptor offline collection's results (core/parsers/velociraptor.py): the artifact is
+# the channel, the kind of row the code. A tool's output (5.10).
+schema: 1
+source: "Velociraptor artifact reference: Windows.System.Pslist, Windows.Network.Netstat, Windows.System.Services, Windows.Sys.Users, Windows.System.TaskScheduler, Windows.Sys.StartupItems and their Linux and macOS kin (row columns as the artifacts define them)"
+artifact: velociraptor
+lane: other
+catch_all: true
+channel: {from: vr_artifact}
+event_code: {from: vr_kind}
+summary: "Velociraptor {channel}"

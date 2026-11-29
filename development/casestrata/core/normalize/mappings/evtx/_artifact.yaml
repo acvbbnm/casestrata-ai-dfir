@@ -1,0 +1,18 @@
+# Every record of a Windows event log. The EVTX parser gives the record as
+#   Event.System.<element>            (attributes merged into the element: TimeCreated.SystemTime)
+#   Event.EventData.<Data Name>       (unnamed Data items as Data_<n>)
+# The message text is not rendered (no message DLLs): the summary is the mapping's template.
+schema: 1
+source: "Microsoft Learn, Windows Event Log schema: System element (EventID, Channel, Computer, TimeCreated, EventRecordID)"
+artifact: evtx
+lane: system
+catch_all: true
+host: {from: Event.System.Computer}
+channel: {from: Event.System.Channel}
+event_code: {from: Event.System.EventID}
+time:
+  - {field: Event.System.TimeCreated.SystemTime, kind: event, format: utc}
+attrs:
+  record_id: {from: Event.System.EventRecordID}
+  provider: {from: Event.System.Provider.Name}
+summary: "{channel} {event_code}"

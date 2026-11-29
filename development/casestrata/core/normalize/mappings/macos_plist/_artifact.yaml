@@ -1,0 +1,16 @@
+# macOS preferences and the background task database (core/parsers/macos.py): one record a top-level key,
+# a login item or a recent item. A plist keeps no time of its keys.
+schema: 1
+source: 'Apple property list format (plist(5)); Library/Preferences domains; com.apple.loginitems SessionItems, com.apple.recentitems CustomListItems'
+artifact: macos_plist
+lane: system
+catch_all: true
+untimed: "plist 값에는 시각이 없다. 파일이 바뀐 시각은 FSEvents·bodyfile에 있다"
+event_code: {from: kind}
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  plist_domain: {from: domain}
+  object_name: {from: [key, item]}
+  message: {from: value}
+summary: "plist {plist_domain} {object_name}: {message}"

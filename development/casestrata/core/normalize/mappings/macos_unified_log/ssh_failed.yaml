@@ -1,0 +1,14 @@
+schema: 1
+source: "macOS unified log (log show) messages of OpenSSH sshd(8) auth log messages: Failed <method> for [invalid user] <user> from <address> port <port>; Invalid user <user> from <address>"
+match: {artifact: macos_unified_log, event_code: ["ssh_failed", "ssh_invalid_user"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: user}
+  src_ip: {from: src_ip}
+  src_port: {from: src_port}
+  outcome: {const: failure}
+attrs:
+  auth_package: {from: auth_method}
+summary: "SSH 로그온 실패 {target_account} 출발 {src_ip}"

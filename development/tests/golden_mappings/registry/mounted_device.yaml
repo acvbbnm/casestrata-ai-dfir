@@ -1,0 +1,32 @@
+mapping: mappings/registry/mounted_device.yaml
+artifact: registry
+cases:
+- name: a drive letter
+  record:
+    hive: system
+    key: \MountedDevices
+    kind: mounted_device
+    last_write: 133000000000000000
+    mount: '\DosDevices\E:'
+    device: _??_USBSTOR#Disk&Ven_SanDisk#4C53
+    host: WS01
+  expect:
+    host: ws01
+    channel: system
+    event_code: mounted_device
+    lane: system
+    event_type: volume_mounted
+    columns:
+      registry_key: \MountedDevices
+      event_code: mounted_device
+      event_type: volume_mounted
+    attrs:
+      mount_point: '\DosDevices\E:'
+      device_id: _??_USBSTOR#Disk&Ven_SanDisk#4C53
+    summary: '볼륨 \DosDevices\E: 장치 _??_USBSTOR#Disk&Ven_SanDisk#4C53'
+    times:
+    - - last_write
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []

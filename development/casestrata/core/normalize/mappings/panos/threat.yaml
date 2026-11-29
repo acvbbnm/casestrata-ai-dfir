@@ -1,0 +1,10 @@
+schema: 1
+source: 'PAN-OS threat log (threat id, category, severity)'
+match: {artifact: panos, event_code: ["threat"]}
+event_type: ids_alert
+evidence: detection
+attrs:
+  signature_id: {from: threatid}
+  category: {from: category}
+  severity: {from: severity}
+summary: "PAN-OS 위협 {signature_id} {severity} {src_ip} -> {dst_ip}"

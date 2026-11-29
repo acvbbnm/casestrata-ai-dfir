@@ -1,0 +1,66 @@
+mapping: mappings/registry/autorun.yaml
+artifact: registry
+cases:
+- name: a run key
+  record:
+    hive: software
+    key: \ControlSet001\X
+    kind: autorun
+    last_write: 133000000000000000
+    location: \Microsoft\Windows\CurrentVersion\Run
+    name: Updater
+    command: C:\Users\bob\up.exe
+  expect:
+    host: null
+    channel: software
+    event_code: autorun
+    lane: system
+    event_type: autorun_configured
+    columns:
+      registry_key: \ControlSet001\X
+      command_line: C:\Users\bob\up.exe
+      event_code: autorun
+      event_type: autorun_configured
+    attrs:
+      autorun_name: Updater
+      autorun_location: \Microsoft\Windows\CurrentVersion\Run
+    summary: 자동 실행 Updater 명령 C:\Users\bob\up.exe
+    times:
+    - - last_write
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []
+- name: an IFEO debugger
+  record:
+    hive: software
+    key: \ControlSet001\X
+    kind: autorun
+    last_write: 133000000000000000
+    location: \Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe
+    name: Debugger
+    command: cmd.exe
+    target: sethc.exe
+  expect:
+    host: null
+    channel: software
+    event_code: autorun
+    lane: system
+    event_type: autorun_configured
+    columns:
+      registry_key: \ControlSet001\X
+      command_line: cmd.exe
+      event_code: autorun
+      event_type: autorun_configured
+    attrs:
+      autorun_name: Debugger
+      autorun_location: \Microsoft\Windows NT\CurrentVersion\Image File Execution
+        Options\sethc.exe
+      autorun_target: sethc.exe
+    summary: 자동 실행 Debugger 명령 cmd.exe
+    times:
+    - - last_write
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []

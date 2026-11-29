@@ -1,0 +1,50 @@
+mapping: mappings/mde/process.yaml
+artifact: mde
+cases:
+- name: an encoded PowerShell started by cmd
+  record:
+    Timestamp: '2026-11-21T09:00:01.1234567Z'
+    DeviceId: d1
+    DeviceName: ws01.corp.example
+    ActionType: ProcessCreated
+    FileName: powershell.exe
+    FolderPath: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    SHA1: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    SHA256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    MD5: cccccccccccccccccccccccccccccccc
+    ProcessId: '4242'
+    ProcessCommandLine: powershell.exe -enc SQBFAFgA
+    AccountDomain: corp
+    AccountName: alice
+    AccountSid: S-1-5-21-1
+    InitiatingProcessFileName: cmd.exe
+    InitiatingProcessCommandLine: cmd.exe /c powershell -enc SQBFAFgA
+    ReportId: '11'
+    _table: DeviceProcessEvents
+  expect:
+    host: ws01
+    channel: DeviceProcessEvents
+    event_code: ProcessCreated
+    lane: process
+    event_type: process_start
+    columns:
+      process_name: powershell.exe
+      process_path: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      command_line: powershell.exe -enc SQBFAFgA
+      pid: 4242
+      parent_name: cmd.exe
+      actor_account: corp\alice
+      file_hash: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      event_code: ProcessCreated
+      event_type: process_start
+    attrs:
+      parent_command_line: cmd.exe /c powershell -enc SQBFAFgA
+      sha1: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      md5: cccccccccccccccccccccccccccccccc
+    summary: 프로세스 생성(MDE) powershell.exe powershell.exe -enc SQBFAFgA
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - auto
+    issues: []

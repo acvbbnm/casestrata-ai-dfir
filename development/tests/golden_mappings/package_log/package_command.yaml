@@ -1,0 +1,27 @@
+mapping: mappings/package_log/package_command.yaml
+artifact: package_log
+cases:
+- name: an apt command line
+  record:
+    log: history.log
+    ts: '2022-10-22T10:11:10'
+    code: package_command
+    command: apt-get install -y nmap
+  expect:
+    host: null
+    channel: history.log
+    event_code: package_command
+    lane: process
+    event_type: package_command
+    columns:
+      command_line: apt-get install -y nmap
+      event_code: package_command
+      event_type: package_command
+    attrs: {}
+    summary: '패키지 명령 -: apt-get install -y nmap'
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:10'
+      - auto
+    issues: []

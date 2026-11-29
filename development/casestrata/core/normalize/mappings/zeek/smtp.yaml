@@ -1,0 +1,10 @@
+schema: 1
+source: 'Zeek documentation, smtp.log (mailfrom, rcptto, subject, helo)'
+match: {artifact: zeek, event_code: ["smtp"]}
+event_type: mail_tracked
+evidence: network
+attrs:
+  sender: {from: mailfrom}
+  subject: {from: subject}
+  workstation: {from: helo}
+summary: "메일 {sender} {subject} {src_ip} -> {dst_ip}"

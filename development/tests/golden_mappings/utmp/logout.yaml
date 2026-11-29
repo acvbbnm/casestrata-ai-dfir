@@ -1,0 +1,32 @@
+mapping: mappings/utmp/logout.yaml
+artifact: utmp
+cases:
+- name: a logout
+  record:
+    code: logout
+    log: wtmp
+    type: 8
+    pid: 4242
+    tty: pts/0
+    session: 7
+    time_us: 1667000000000005
+  expect:
+    host: null
+    channel: wtmp
+    event_code: logout
+    lane: auth
+    event_type: logoff
+    columns:
+      pid: 4242
+      session_id: '7'
+      event_code: logout
+      event_type: logoff
+    attrs:
+      tty: pts/0
+    summary: 로그오프 pts/0
+    times:
+    - - time_us
+      - event
+      - 1667000000000005
+      - epoch_us
+    issues: []

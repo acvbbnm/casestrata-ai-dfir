@@ -1,0 +1,36 @@
+mapping: mappings/macos_unified_log/_artifact.yaml
+artifact: macos_unified_log
+cases:
+- name: an entry
+  record:
+    kind: entry
+    process: /usr/libexec/xpcproxy
+    program: xpcproxy
+    message: x
+    pid: 4242
+    level: Default
+    entry_type: logEvent
+    ts: '2022-10-22T10:11:12.345678+09:00'
+    event: entry
+  expect:
+    host: null
+    channel: ''
+    event_code: entry
+    lane: system
+    event_type: null
+    columns:
+      process_path: /usr/libexec/xpcproxy
+      process_name: xpcproxy
+      pid: 4242
+      event_code: entry
+    attrs:
+      severity: default
+      message: x
+    summary: xpcproxy - x
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12.345678+09:00'
+      - auto
+    issues:
+    - no_mapping:entry

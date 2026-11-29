@@ -1,0 +1,39 @@
+mapping: mappings/uac_live/open_file.yaml
+artifact: uac_live
+cases:
+- name: an open file of lsof
+  record:
+    kind: open_file
+    process: payload
+    pid: '4242'
+    user: www-data
+    fd: 3u
+    type: REG
+    name: /tmp/.x/loot.tar
+    command: lsof
+    text: payload  4242 www-data  3u  REG    8,1     5120 131074 /tmp/.x/loot.tar
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: lsof
+    event_code: open_file
+    lane: file
+    event_type: open_file_listed
+    columns:
+      process_name: payload
+      pid: 4242
+      actor_account: www-data
+      file_path: /tmp/.x/loot.tar
+      event_code: open_file
+      event_type: open_file_listed
+    attrs:
+      message: payload  4242 www-data  3u  REG    8,1     5120 131074 /tmp/.x/loot.tar
+      object_type: reg
+    summary: '수집 때 열린 파일 payload pid 4242: /tmp/.x/loot.tar'
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []

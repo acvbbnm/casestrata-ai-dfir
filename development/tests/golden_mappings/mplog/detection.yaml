@@ -1,0 +1,30 @@
+mapping: mappings/mplog/detection.yaml
+artifact: mplog
+cases:
+- name: detection
+  record:
+    kind: detection
+    time: '2022-10-22T10:11:12.345Z'
+    message: 'DETECTION_ADD Threat Name: Trojan:Win32/Evil!ml file:C:\x\evil.exe'
+    threat: Trojan:Win32/Evil!ml
+    path: C:\x\evil.exe
+  expect:
+    host: null
+    channel: ''
+    event_code: detection
+    lane: system
+    event_type: malware_detected
+    columns:
+      file_path: C:\x\evil.exe
+      event_code: detection
+      event_type: malware_detected
+    attrs:
+      message: 'DETECTION_ADD Threat Name: Trojan:Win32/Evil!ml file:C:\x\evil.exe'
+      rule_name: Trojan:Win32/Evil!ml
+    summary: Defender 탐지 Trojan:Win32/Evil!ml C:\x\evil.exe
+    times:
+    - - time
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

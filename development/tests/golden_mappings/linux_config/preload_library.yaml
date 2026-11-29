@@ -1,0 +1,25 @@
+mapping: mappings/linux_config/preload_library.yaml
+artifact: linux_config
+cases:
+- name: a preloaded library
+  record:
+    kind: preload_library
+    text: /tmp/.x/libhide.so
+    user: null
+    file: '[root]/etc/ld.so.preload'
+  expect:
+    host: null
+    channel: ''
+    event_code: preload_library
+    lane: system
+    event_type: autorun_configured
+    columns:
+      file_path: /tmp/.x/libhide.so
+      event_code: preload_library
+      event_type: autorun_configured
+    attrs:
+      message: /tmp/.x/libhide.so
+      autorun_location: '[root]/etc/ld.so.preload'
+    summary: 모든 프로그램에 먼저 적재 /tmp/.x/libhide.so
+    times: []
+    issues: []

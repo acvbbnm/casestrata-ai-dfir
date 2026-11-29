@@ -1,0 +1,16 @@
+schema: 1
+source: 'Public description of TeamViewer Connections_incoming.txt'
+match: {artifact: teamviewer, event_code: ["connection"]}
+event_type: remote_tool_session
+evidence: logon
+attack: [T1219]
+time:
+  - {field: start, kind: event, format: auto}
+  - {field: end, kind: other, format: auto}
+fields:
+  target_account: {from: user, transform: account}
+attrs:
+  remote_tool_id: {from: remote_id}
+  workstation: {from: remote_name}
+  logon_kind: {from: type}
+summary: "TeamViewer 세션 상대 {remote_tool_id} {workstation} 계정 {target_account}"

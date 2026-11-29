@@ -1,0 +1,16 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): JLECmd (SourceFile, AppId, AppIdDescription, TargetCreated, TargetModified, TargetAccessed, LocalPath)"
+match: {artifact: ezt, channel: JLECmd}
+lane: file
+event_type: jump_list_entry
+evidence: access
+time:
+  - {field: TargetCreated, kind: created, format: utc}
+  - {field: TargetModified, kind: modified, format: utc}
+  - {field: TargetAccessed, kind: accessed, format: utc}
+fields:
+  file_path: {from: LocalPath}
+attrs:
+  program: {from: AppIdDescription}
+  machine_id: {from: MachineID}
+summary: "점프 목록(JLECmd) {program} {file_path}"

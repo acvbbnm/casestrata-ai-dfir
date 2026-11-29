@@ -1,0 +1,7 @@
+schema: 1
+source: "Microsoft Learn, Office 365 Management Activity API schema (CreationTime UTC, Id, Operation, OrganizationId, RecordType, UserId, Workload, ClientIP, ObjectId); Purview audit log search export (CreationDate, UserIds, Operations, AuditData); Exchange admin audit Set-AdminAuditLogConfig, Set-MailboxAuditBypassAssociation"
+match: {artifact: m365, event_code: ["Set-AdminAuditLogConfig", "Set-MailboxAuditBypassAssociation"]}
+lane: system
+event_type: audit_policy_changed
+evidence: log_integrity
+summary: "감사 설정 변경 {cloud_action} 계정 {actor_account}"

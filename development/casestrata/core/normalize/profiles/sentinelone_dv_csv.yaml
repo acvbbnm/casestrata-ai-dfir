@@ -1,0 +1,9 @@
+# SentinelOne Deep Visibility events exported as CSV (F15): the same fields as columns.
+schema: 1
+name: sentinelone_dv_csv
+source: "SentinelOne Deep Visibility query fields as an exported CSV"
+detect: {format: csv, keys: [event.type, endpoint.name, event.time]}
+artifact: sentinelone
+keep: true
+record:
+  _table: {const: deep_visibility}

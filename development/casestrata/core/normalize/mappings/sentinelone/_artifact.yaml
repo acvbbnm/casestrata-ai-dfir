@@ -1,0 +1,14 @@
+schema: 1
+source: 'SentinelOne Deep Visibility event fields (event.type, event.time, endpoint.name, src.process.*, tgt.process.*)'
+artifact: sentinelone
+lane: other
+catch_all: true
+host: {from: endpoint.name}
+channel: {from: _table}
+event_code: {from: event.type}
+time:
+  - {field: event.time, kind: event, format: auto}
+fields:
+  process_name: {from: src.process.name}
+  actor_account: {from: src.process.user}
+summary: "SentinelOne {event_code} {process_name}"

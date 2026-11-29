@@ -1,0 +1,70 @@
+mapping: mappings/hayabusa/_artifact.yaml
+artifact: hayabusa
+cases:
+- name: a channel without a mapping of its own
+  record:
+    Timestamp: '2026-11-21 18:00:01.123 +09:00'
+    RuleTitle: Logon Failure (Wrong Password)
+    Level: low
+    Computer: WS01.corp.example
+    Channel: App
+    EventID: '4625'
+    RecordID: '1201'
+    Details: 'Type: 3 | TgtUser: admin | SrcIP: 203.0.113.7'
+    ExtraFieldInfo: 'SubStatus: 0xc000006a'
+  expect:
+    host: ws01
+    channel: App
+    event_code: '4625'
+    lane: system
+    event_type: tool_detection
+    columns:
+      event_code: '4625'
+      event_type: tool_detection
+    attrs:
+      rule_name: Logon Failure (Wrong Password)
+      severity: low
+      record_id: 1201
+      message: 'Type: 3 | TgtUser: admin | SrcIP: 203.0.113.7'
+    summary: Hayabusa low Logon Failure (Wrong Password) (App 4625)
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21 18:00:01.123 +09:00'
+      - auto
+    issues:
+    - no_mapping:4625
+- name: JSONL, details as an object
+  record:
+    Timestamp: '2026-11-21 09:00:01.123 +00:00'
+    RuleTitle: PwSh Scriptblock
+    Level: med
+    Computer: WS01
+    Channel: WMI
+    EventID: 4104
+    RecordID: 9
+    Details:
+      ScriptBlock: IEX (New-Object Net.WebClient)
+    Details_text: 'ScriptBlock: IEX (New-Object Net.WebClient)'
+  expect:
+    host: ws01
+    channel: WMI
+    event_code: '4104'
+    lane: system
+    event_type: tool_detection
+    columns:
+      event_code: '4104'
+      event_type: tool_detection
+    attrs:
+      rule_name: PwSh Scriptblock
+      severity: med
+      record_id: 9
+      message: 'ScriptBlock: IEX (New-Object Net.WebClient)'
+    summary: Hayabusa med PwSh Scriptblock (WMI 4104)
+    times:
+    - - Timestamp
+      - event
+      - '2026-11-21 09:00:01.123 +00:00'
+      - auto
+    issues:
+    - no_mapping:4104

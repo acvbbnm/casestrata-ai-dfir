@@ -1,0 +1,12 @@
+schema: 1
+source: 'RFC 5322 Internet Message Format and MIME (RFC 2045-2049); mbox (RFC 4155)'
+artifact: mail
+lane: other
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: date, kind: event, format: auto}
+attrs:
+  sender: {from: sender}
+  subject: {from: subject}
+summary: "메일 {event_code} {sender} {subject}"

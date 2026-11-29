@@ -1,0 +1,9 @@
+schema: 1
+source: 'Public descriptions of SYSTEM Control\Windows ShutdownTime (a FILETIME)'
+match: {artifact: registry, event_code: ["shutdown"]}
+lane: system
+event_type: system_shutdown
+evidence: other
+time:
+  - {field: shutdown, kind: event, format: filetime}
+summary: "마지막 종료 기록"

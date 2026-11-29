@@ -1,0 +1,43 @@
+mapping: mappings/suricata/krb5.yaml
+artifact: suricata
+cases:
+- name: krb5
+  record:
+    timestamp: 2022-10-22T10:11:12.000000+0000
+    event_type: krb5
+    src_ip: 10.0.0.5
+    src_port: 51514
+    dest_ip: 10.0.0.7
+    dest_port: 88
+    proto: TCP
+    krb5:
+      cname: alice
+      sname: krbtgt/CORP
+      msg_type: KRB_AS_REQ
+      encryption: rc4-hmac
+  expect:
+    host: null
+    channel: krb5
+    event_code: krb5
+    lane: auth
+    event_type: kerberos_ticket
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 51514
+      dst_ip: 10.0.0.7
+      dst_port: 88
+      target_account: alice
+      event_code: krb5
+      event_type: kerberos_ticket
+    attrs:
+      protocol: tcp
+      service_name: krbtgt/CORP
+      operation_type: krb_as_req
+      auth_package: rc4-hmac
+    summary: Kerberos krb_as_req alice -> krbtgt/CORP -
+    times:
+    - - timestamp
+      - event
+      - 2022-10-22T10:11:12.000000+0000
+      - auto
+    issues: []

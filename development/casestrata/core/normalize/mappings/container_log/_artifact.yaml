@@ -1,0 +1,16 @@
+schema: 1
+source: 'Kubernetes, Logging Architecture and the CRI logging format (RFC 3339 time, stream, F or P tag, message) under /var/log/pods/<namespace>_<pod>_<uid>/<container>/ and /var/log/containers/<pod>_<namespace>_<container>-<id>.log'
+artifact: container_log
+lane: system
+event_type: container_output
+evidence: other
+time:
+  - {field: time, kind: event, format: auto}
+attrs:
+  message: {from: log}
+  output_stream: {from: stream}
+  container_id: {from: container_id}
+  container_name: {from: container}
+  pod_name: {from: pod}
+  k8s_namespace: {from: namespace}
+summary: "컨테이너 {k8s_namespace}/{pod_name}/{container_name} {output_stream}: {message}"

@@ -1,0 +1,19 @@
+# A line of a Zeek log (core/parsers/network_logs.py). ts is seconds since the epoch, UTC by its format.
+# The log (conn, dns, http ...) is the channel. A Zeek sensor names no host of the case.
+schema: 1
+source: "Zeek documentation, Log Files and the ASCII/JSON writers (ts, uid, id.orig_h, id.orig_p, id.resp_h, id.resp_p)"
+artifact: zeek
+lane: network
+catch_all: true
+channel: {from: _path}
+event_code: {from: _path}
+time:
+  - {field: ts, kind: event, format: epoch}
+fields:
+  src_ip: {from: id.orig_h}
+  src_port: {from: id.orig_p}
+  dst_ip: {from: id.resp_h}
+  dst_port: {from: id.resp_p}
+attrs:
+  flow_uid: {from: uid, transform: str}
+summary: "zeek {event_code} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

@@ -1,0 +1,14 @@
+schema: 1
+source: "Microsoft Learn, 4720(S): A user account was created"
+match: {artifact: evtx, channel: Security, event_code: ["4720"]}
+lane: auth
+event_type: account_created
+evidence: account
+attack: [T1136]
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  target_account: {from: [Event.EventData.TargetDomainName, Event.EventData.TargetUserName], transform: account_join, empty: ["-"]}
+attrs:
+  target_sid: {from: Event.EventData.TargetSid}
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+summary: "계정 생성 {target_account} 생성자 {actor_account}"

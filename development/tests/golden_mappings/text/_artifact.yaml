@@ -1,0 +1,16 @@
+mapping: mappings/text/_artifact.yaml
+artifact: text
+cases:
+  - name: a line gives nothing but itself
+    record: {text: "Nov 21 09:00:01 web-01 sshd[101]: Failed password for invalid user admin"}
+    expect:
+      host: null
+      channel: ""
+      event_code: null
+      lane: other
+      event_type: null
+      columns: {}
+      attrs: {}
+      summary: null
+      times: []
+      issues: []

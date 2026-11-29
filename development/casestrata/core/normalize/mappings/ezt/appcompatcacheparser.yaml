@@ -1,0 +1,15 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): AppCompatCacheParser (ControlSet, CacheEntryPosition, Path, LastModifiedTimeUTC, Executed)"
+match: {artifact: ezt, channel: AppCompatCacheParser}
+lane: process
+event_type: file_listed_in_shimcache
+evidence: presence
+time:
+  - {field: LastModifiedTimeUTC, kind: modified, format: utc}
+fields:
+  file_path: {from: Path}
+  process_name: {from: Path, transform: basename}
+attrs:
+  position: {from: CacheEntryPosition}
+  executed_flag: {from: Executed}
+summary: "ShimCache 목록(AppCompatCacheParser) {file_path}(파일 수정 시각, 실행 증거 아님)"

@@ -1,0 +1,33 @@
+mapping: mappings/registry/shellbag.yaml
+artifact: registry
+cases:
+- name: a folder
+  record:
+    hive: usrclass
+    key: \ControlSet001\X
+    kind: shellbag
+    last_write: 133000000000000000
+    path: C:\Users\bob\Downloads
+    item_type: '0x31'
+    slot: 0
+    when: 133000000000000000
+  expect:
+    host: null
+    channel: usrclass
+    event_code: shellbag
+    lane: file
+    event_type: folder_opened
+    columns:
+      registry_key: \ControlSet001\X
+      file_path: C:\Users\bob\Downloads
+      event_code: shellbag
+      event_type: folder_opened
+    attrs:
+      item_type: '0x31'
+    summary: 폴더 열람 흔적 C:\Users\bob\Downloads
+    times:
+    - - when
+      - modified
+      - 133000000000000000
+      - filetime
+    issues: []

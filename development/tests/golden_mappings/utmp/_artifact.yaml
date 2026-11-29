@@ -1,0 +1,32 @@
+mapping: mappings/utmp/_artifact.yaml
+artifact: utmp
+cases:
+- name: an init process record
+  record:
+    code: init
+    log: wtmp
+    type: 5
+    pid: 4242
+    tty: '~'
+    session: 7
+    time_us: 1667000000000005
+  expect:
+    host: null
+    channel: wtmp
+    event_code: init
+    lane: auth
+    event_type: null
+    columns:
+      pid: 4242
+      session_id: '7'
+      event_code: init
+    attrs:
+      tty: '~'
+    summary: init - ~ -
+    times:
+    - - time_us
+      - event
+      - 1667000000000005
+      - epoch_us
+    issues:
+    - no_mapping:init

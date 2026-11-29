@@ -1,0 +1,138 @@
+{
+  "id": "kisa",
+  "name": "KISA 침해사고 원인분석 보고서 (2026 양식)",
+  "version": "2026.08",
+  "source_reference": "KISA 2026년 상반기 침해사고 원인분석 및 대응조치 서비스 동향보고서 사례 분석 구성",
+  "cover_fields": [
+    {"key": "incident_type", "label": "사고 유형", "placeholder": "예: 침해사고(계정 탈취 · 악성코드 · 랜섬웨어 · 정보 유출)"},
+    {"key": "organization", "label": "기관 · 기업명", "placeholder": "예: (주)예시기업"},
+    {"key": "reporter", "label": "신고자 · 담당자", "placeholder": "예: 보안운영팀 홍길동"},
+    {"key": "incident_status", "label": "사고 현황", "placeholder": "인지 일시, 영향 시스템, 서비스 영향 범위"},
+    {"key": "response_status", "label": "대응 현황", "placeholder": "네트워크 격리, 계정 잠금, 증거 수집 진행 현황"}
+  ],
+  "tactic_labels": {
+    "initial access": "최초 침투",
+    "initial_access": "최초 침투",
+    "execution": "악성 실행",
+    "persistence": "지속성 확보",
+    "privilege escalation": "권한 상승",
+    "privilege_escalation": "권한 상승",
+    "defense evasion": "방어 회피",
+    "defense_evasion": "방어 회피",
+    "credential access": "자격증명 획득",
+    "credential_access": "자격증명 획득",
+    "discovery": "내부 정찰",
+    "lateral movement": "내부 이동",
+    "lateral_movement": "내부 이동",
+    "collection": "정보 수집",
+    "command and control": "명령제어 거점 확보",
+    "command_and_control": "명령제어 거점 확보",
+    "exfiltration": "정보 유출",
+    "impact": "목적 달성",
+    "collection_exfiltration": "정보 유출",
+    "discovery_credential": "자격증명 획득 · 내부 정찰"
+  },
+  "sections": [
+    {
+      "id": "cover",
+      "title": "표지 · KrCERT 신고 정보",
+      "mode": "editable",
+      "optional": true,
+      "locked": false,
+      "fill": "cover_info",
+      "description": "KrCERT 침해사고 신고 항목(사고 유형, 기관·신고자, 사고 현황, 대응 현황)을 표지 정보로 기록합니다.",
+      "placeholder": "사고 유형: \n기관 · 기업명: \n신고자 · 담당자: \n사고 현황: \n대응 현황: "
+    },
+    {
+      "id": "1_overview",
+      "title": "1. 개요",
+      "mode": "editable",
+      "optional": false,
+      "locked": false,
+      "fill": "brief_and_findings",
+      "description": "사건 배경, 최초 인지 경위, 확정된 침해 경위 핵심 요약 (AI 초안 · 사람 수정).",
+      "placeholder": "사건 개요와 확정된 핵심 분석 결과를 간결하게 요약하세요."
+    },
+    {
+      "id": "bg_threat",
+      "title": "참고. 환경의 이해와 보안 위협",
+      "mode": "editable",
+      "optional": true,
+      "locked": false,
+      "fill": "optional_background",
+      "description": "동향 보고서용 배경 절(선택). 해당 인프라·서비스 구조와 주요 보안 위협 맥락을 적습니다.",
+      "placeholder": "(선택 절) 피해 시스템·클라우드·네트워크 환경 구조와 알려진 위협 동향을 적습니다."
+    },
+    {
+      "id": "2_targets",
+      "title": "2. 분석 대상",
+      "mode": "auto_with_notes",
+      "optional": false,
+      "locked": false,
+      "fill": "auto_targets_table",
+      "description": "수집 원본, 호스트 식별, 환경 분류(Windows·Linux·네트워크·클라우드)를 표로 자동 집계합니다.",
+      "placeholder": "(선택) 분석 대상 시스템의 역할·네트워크 구간·수집 특이사항 보충 설명"
+    },
+    {
+      "id": "3_timeline",
+      "title": "3. 주요 타임라인",
+      "mode": "auto_with_notes",
+      "optional": false,
+      "locked": false,
+      "fill": "auto_timeline_table",
+      "description": "공격 단계 · 상대 시각(D+일 시:분:초) · UTC · 주요 행위를 킬체인 고리 기준으로 자동 정리합니다.",
+      "placeholder": "(선택) 시간대 보정(KST/UTC) 또는 타임라인 해석 시 유의사항"
+    },
+    {
+      "id": "4_detail",
+      "title": "4. 상세 분석",
+      "mode": "auto_with_notes",
+      "optional": false,
+      "locked": false,
+      "fill": "auto_detail_branches",
+      "description": "채택된 갈래와 인용 레코드 원문 발췌를 단계별로 자동 제시하고, 분석가 상세 서술을 함께 기록합니다.",
+      "placeholder": "단계별(1, 2, 3...) 공격 행위 상세 해석과 근거 연결 설명을 작성하세요."
+    },
+    {
+      "id": "5_conclusion",
+      "title": "5. 소결",
+      "mode": "editable",
+      "optional": false,
+      "locked": false,
+      "fill": "ai_draft",
+      "description": "전체 공격 흐름, 근본 침투 원인, 피해 범위 종합 정리 (AI 초안 · 사람 수정).",
+      "placeholder": "초기 침투부터 최종 행위까지의 공격 흐름과 근본 원인을 정리하세요."
+    },
+    {
+      "id": "auto_gaps_candidates",
+      "title": "확인 불가 · 미처리 후보 (자동 고정)",
+      "mode": "auto_locked",
+      "optional": false,
+      "locked": true,
+      "undeletable": true,
+      "fill": "auto_gaps_candidates",
+      "description": "로그 미보존·공백·꺼짐 흔적(inv_gaps, 안티포렌식)과 미처리 남은 후보(candidates)를 자동 집계합니다. 이중 장치 원칙에 따라 삭제하거나 덮어쓸 수 없습니다.",
+      "placeholder": ""
+    },
+    {
+      "id": "6_remediation",
+      "title": "6. 보안 강화 및 대응방안",
+      "mode": "editable",
+      "optional": false,
+      "locked": false,
+      "fill": "ai_draft",
+      "description": "단기 긴급 조치와 중장기 재발 방지 대책을 번호 매겨 작성합니다 (AI 초안 · 사람 수정).",
+      "placeholder": "1. 단기 긴급 조치(계정·키 폐기, 악성파일·지속성 제거, 네트워크 차단)\n2. 중장기 보안 강화(로깅 보존·중앙화, MFA·최소권한, 패치·탐지 규칙)"
+    },
+    {
+      "id": "7_closing",
+      "title": "7. 마무리",
+      "mode": "editable",
+      "optional": false,
+      "locked": false,
+      "fill": "ai_draft",
+      "description": "보고서 결론 및 향후 모니터링 권고 (AI 초안 · 사람 수정).",
+      "placeholder": "최종 마무리 의견과 후속 점검 일정을 적습니다."
+    }
+  ]
+}

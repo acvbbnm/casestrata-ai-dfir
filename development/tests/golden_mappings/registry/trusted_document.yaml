@@ -1,0 +1,34 @@
+mapping: mappings/registry/trusted_document.yaml
+artifact: registry
+cases:
+- name: a trusted document
+  record:
+    hive: ntuser
+    key: \Software\Microsoft\Office\16.0\Word\Security\Trusted Documents\TrustRecords
+    kind: trusted_document
+    last_write: 133137663984140288
+    app: word
+    document: '%USERPROFILE%/Documents/invoice.docm'
+    macros_enabled: 'true'
+    trusted: 133000000000000000
+  expect:
+    host: null
+    channel: ntuser
+    event_code: trusted_document
+    lane: file
+    event_type: document_trusted
+    columns:
+      registry_key: \Software\Microsoft\Office\16.0\Word\Security\Trusted Documents\TrustRecords
+      file_path: '%USERPROFILE%/Documents/invoice.docm'
+      event_code: trusted_document
+      event_type: document_trusted
+    attrs:
+      program: word
+      macros_enabled: 'true'
+    summary: 신뢰한 문서 word %USERPROFILE%/Documents/invoice.docm 매크로 허용 true
+    times:
+    - - trusted
+      - first_seen
+      - 133000000000000000
+      - filetime
+    issues: []

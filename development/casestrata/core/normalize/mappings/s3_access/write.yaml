@@ -1,0 +1,6 @@
+schema: 1
+source: 'Amazon S3 server access log format (bucket owner, bucket, time, remote IP, requester, request ID, operation, key, request URI, status, ...): REST.PUT.OBJECT, REST.COPY.OBJECT, REST.POST.UPLOAD, REST.POST.OBJECT'
+match: {artifact: s3_access, event_code: ["REST.PUT.OBJECT", "REST.COPY.OBJECT", "REST.POST.UPLOAD", "REST.POST.OBJECT"]}
+event_type: cloud_object_written
+evidence: change
+summary: "S3 객체 쓰기 {object_name} {actor_account} 출발 {src_ip}"

@@ -1,0 +1,11 @@
+schema: 1
+source: 'usermod(8): change user, lock user, unlock user ''<user>'''
+match: {artifact: syslog, event_code: ["user_modified"]}
+lane: auth
+event_type: account_changed
+evidence: account
+fields:
+  target_account: {from: user}
+attrs:
+  message: {from: message}
+summary: "계정 변경 {target_account}: {message}"

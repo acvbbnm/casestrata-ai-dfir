@@ -1,0 +1,23 @@
+mapping: mappings/recentfilecache/_artifact.yaml
+artifact: recentfilecache
+cases:
+- name: an entry
+  record:
+    kind: recentfilecache
+    path: c:\temp\evil.exe
+    position: 0
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: process
+    event_type: file_listed_in_cache
+    columns:
+      file_path: c:\temp\evil.exe
+      process_name: evil.exe
+      event_type: file_listed_in_cache
+    attrs:
+      position: 0
+    summary: RecentFileCache 목록 c:\temp\evil.exe(시각 없음, 실행 증거 아님)
+    times: []
+    issues: []

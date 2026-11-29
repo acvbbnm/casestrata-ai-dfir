@@ -1,0 +1,9 @@
+schema: 1
+source: 'Microsoft Learn (Windows Server 2003 security events): 517 the audit log was cleared'
+match: {artifact: evt, channel: Security, event_code: ['517']}
+event_type: log_cleared
+evidence: log_integrity
+attack: [T1070.001]
+fields:
+  actor_account: {from: [s4, s3], transform: account_join}
+summary: "보안 로그 삭제(XP) 계정 {actor_account}"

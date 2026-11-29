@@ -1,0 +1,59 @@
+mapping: mappings/linux_config/pam_rule.yaml
+artifact: linux_config
+cases:
+- name: pam_unix
+  record:
+    kind: pam_rule
+    service: sshd
+    pam_type: auth
+    pam_control: '[success=1 default=ignore]'
+    module: pam_unix.so
+    arguments: nullok
+    file: '[root]/etc/pam.d/sshd'
+  expect:
+    host: null
+    channel: ''
+    event_code: pam_rule
+    lane: auth
+    event_type: pam_module
+    columns:
+      event_code: pam_rule
+      event_type: pam_module
+    attrs:
+      autorun_location: '[root]/etc/pam.d/sshd'
+      service_name: sshd
+      pam_type: auth
+      pam_control: '[success=1 default=ignore]'
+      module_name: pam_unix.so
+      module_args: nullok
+    summary: PAM sshd auth [success=1 default=ignore] pam_unix.so nullok
+    times: []
+    issues: []
+- name: pam_exec
+  record:
+    kind: pam_rule
+    service: sshd
+    pam_type: session
+    pam_control: optional
+    module: pam_exec.so
+    arguments: /tmp/.x/hook.sh
+    file: '[root]/etc/pam.d/sshd'
+  expect:
+    host: null
+    channel: ''
+    event_code: pam_rule
+    lane: auth
+    event_type: pam_module
+    columns:
+      event_code: pam_rule
+      event_type: pam_module
+    attrs:
+      autorun_location: '[root]/etc/pam.d/sshd'
+      service_name: sshd
+      pam_type: session
+      pam_control: optional
+      module_name: pam_exec.so
+      module_args: /tmp/.x/hook.sh
+    summary: PAM sshd session optional pam_exec.so /tmp/.x/hook.sh
+    times: []
+    issues: []

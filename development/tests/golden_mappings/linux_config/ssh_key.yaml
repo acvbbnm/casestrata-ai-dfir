@@ -1,0 +1,32 @@
+mapping: mappings/linux_config/ssh_key.yaml
+artifact: linux_config
+cases:
+- name: a key with options
+  record:
+    kind: ssh_key
+    user: root
+    key_type: ssh-ed25519
+    fingerprint: SHA256:kA1+hE9nbZCWfqLClOPt0EiaTUWTUEaZY6MX4R07gyM
+    comment: attacker@kali
+    options: from="203.0.113.9"
+    file: '[root]/root/.ssh/authorized_keys'
+  expect:
+    host: null
+    channel: ''
+    event_code: ssh_key
+    lane: auth
+    event_type: ssh_key_authorized
+    columns:
+      target_account: root
+      event_code: ssh_key
+      event_type: ssh_key_authorized
+    attrs:
+      autorun_location: '[root]/root/.ssh/authorized_keys'
+      key_type: ssh-ed25519
+      key_fingerprint: SHA256:kA1+hE9nbZCWfqLClOPt0EiaTUWTUEaZY6MX4R07gyM
+      comment: attacker@kali
+      key_options: from="203.0.113.9"
+    summary: SSH 허가 키 root ssh-ed25519 SHA256:kA1+hE9nbZCWfqLClOPt0EiaTUWTUEaZY6MX4R07gyM
+      attacker@kali
+    times: []
+    issues: []

@@ -1,0 +1,23 @@
+# Jump Lists (core/parsers/jumplist.py): a shell link per entry, with its target's three times
+# ([MS-SHLLINK]) and, for AutomaticDestinations, when DestList says it was last used.
+schema: 1
+source: 'Microsoft Open Specifications, [MS-CFB] and [MS-SHLLINK]; public descriptions of the AutomaticDestinations DestList entries (versions 1, 3, 4)'
+artifact: jumplist
+lane: file
+event_type: recently_used
+evidence: access
+time:
+  - {field: last_used, kind: last_seen, format: filetime}
+  - {field: target_created, kind: created, format: filetime}
+  - {field: target_modified, kind: modified, format: filetime}
+  - {field: target_accessed, kind: accessed, format: filetime}
+fields:
+  file_path: {from: [target_path, dest_path]}
+attrs:
+  link_arguments: {from: arguments}
+  program_id: {from: app_id}
+  run_count: {from: uses}
+  volume_serial: {from: drive_serial}
+  machine_id: {from: machine_id}
+  entry: {from: entry, transform: str}
+summary: "Jump List {program_id} 대상 {file_path}"

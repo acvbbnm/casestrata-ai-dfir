@@ -1,0 +1,9 @@
+schema: 1
+source: 'Elastic Defend exported fields (ECS: event.action, process.*, user.name, host.hostname, source.*, destination.*, file.path, registry.path, dns.question.name): endpoint.events.file modification, rename, overwrite'
+match: {artifact: elastic_endpoint, channel: endpoint.events.file, event_code: ["modification", "rename", "overwrite"]}
+lane: file
+event_type: file_modified
+evidence: change
+fields:
+  file_path: {from: file.path}
+summary: "파일 변경(Elastic) {file_path} {process_name}"

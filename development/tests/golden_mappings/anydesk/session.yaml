@@ -1,0 +1,31 @@
+mapping: mappings/anydesk/session.yaml
+artifact: anydesk
+cases:
+- name: a login from an address
+  record:
+    kind: remote_address
+    ts: '2022-10-22T10:11:12.345'
+    level: info
+    module: anynet.relay_conn
+    pid: '4242'
+    message: Logged in from 203.0.113.9:49812 on relay x.
+    ip: 203.0.113.9
+  expect:
+    host: null
+    channel: ''
+    event_code: remote_address
+    lane: auth
+    event_type: remote_tool_session
+    columns:
+      src_ip: 203.0.113.9
+      event_code: remote_address
+      event_type: remote_tool_session
+    attrs:
+      message: Logged in from 203.0.113.9:49812 on relay x.
+    summary: AnyDesk 세션 remote_address - 상대 - 203.0.113.9
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12.345'
+      - auto
+    issues: []

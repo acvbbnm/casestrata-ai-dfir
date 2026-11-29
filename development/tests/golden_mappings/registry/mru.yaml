@@ -1,0 +1,64 @@
+mapping: mappings/registry/mru.yaml
+artifact: registry
+cases:
+- name: the first entry
+  record:
+    hive: ntuser
+    key: \ControlSet001\X
+    kind: mru
+    last_write: 133000000000000000
+    list: runmru
+    position: 0
+    entry: powershell -nop
+    when: 133000000000000000
+  expect:
+    host: null
+    channel: ntuser
+    event_code: mru
+    lane: file
+    event_type: recently_used
+    columns:
+      registry_key: \ControlSet001\X
+      file_path: powershell -nop
+      event_code: mru
+      event_type: recently_used
+    attrs:
+      list_name: runmru
+      position: 0
+      entry: powershell -nop
+    summary: 최근 사용 runmru 0번 powershell -nop
+    times:
+    - - when
+      - last_seen
+      - 133000000000000000
+      - filetime
+    issues: []
+- name: a later entry has no time of its own
+  record:
+    hive: ntuser
+    key: \ControlSet001\X
+    kind: mru
+    last_write: 133000000000000000
+    list: recentdocs
+    position: 2
+    entry: secret.docx
+    extension: .docx
+  expect:
+    host: null
+    channel: ntuser
+    event_code: mru
+    lane: file
+    event_type: recently_used
+    columns:
+      registry_key: \ControlSet001\X
+      file_path: secret.docx
+      event_code: mru
+      event_type: recently_used
+    attrs:
+      list_name: recentdocs
+      position: 2
+      entry: secret.docx
+      extension: .docx
+    summary: 최근 사용 recentdocs 2번 secret.docx
+    times: []
+    issues: []

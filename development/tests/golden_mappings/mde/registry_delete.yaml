@@ -1,0 +1,41 @@
+mapping: mappings/mde/registry_delete.yaml
+artifact: mde
+cases:
+- name: registry delete
+  record:
+    Timestamp: '2022-10-22T10:11:13Z'
+    DeviceId: d1
+    DeviceName: ws01
+    ActionType: RegistryValueDeleted
+    RegistryKey: HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender
+    RegistryValueType: Dword
+    RegistryValueName: DisableAntiSpyware
+    RegistryValueData: ''
+    PreviousRegistryKey: ''
+    InitiatingProcessFileName: reg.exe
+    InitiatingProcessAccountDomain: corp
+    InitiatingProcessAccountName: bob
+    ReportId: '5'
+    _table: DeviceRegistryEvents
+  expect:
+    host: ws01
+    channel: DeviceRegistryEvents
+    event_code: RegistryValueDeleted
+    lane: registry
+    event_type: registry_deleted
+    columns:
+      process_name: reg.exe
+      actor_account: corp\bob
+      registry_key: HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender
+      event_code: RegistryValueDeleted
+      event_type: registry_deleted
+    attrs:
+      registry_value: DisableAntiSpyware
+    summary: 레지스트리 삭제(MDE) HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows
+      Defender DisableAntiSpyware
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:13Z'
+      - auto
+    issues: []

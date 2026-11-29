@@ -1,0 +1,13 @@
+schema: 1
+source: 'faillog(5), Linux man-pages: struct faillog (fail_cnt, fail_max, fail_line, fail_time, fail_locktime) at the place of the user id'
+artifact: faillog
+lane: auth
+event_type: failed_logon_count
+evidence: logon
+time:
+  - {field: time, kind: last_seen, format: epoch}
+attrs:
+  uid: {from: uid}
+  failed_logons: {from: count}
+  tty: {from: tty}
+summary: "로그인 실패 uid {uid} {failed_logons}회 마지막 {tty}"

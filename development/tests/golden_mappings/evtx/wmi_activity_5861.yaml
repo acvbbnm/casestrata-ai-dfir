@@ -1,0 +1,43 @@
+mapping: mappings/evtx/wmi_activity_5861.yaml
+artifact: evtx
+cases:
+- name: event 5861
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 5861
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-WMI-Activity/Operational
+        Computer: WS01.corp.example
+      UserData:
+        Operation_ESStoConsumerBinding:
+          Namespace: //./root/subscription
+          ESS: EvilFilter
+          CONSUMER: CommandLineEventConsumer="EvilConsumer"
+          PossibleCause: 'Binding EventFilter: ...'
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-WMI-Activity/Operational
+    event_code: '5861'
+    lane: system
+    event_type: wmi_subscription
+    columns:
+      event_code: '5861'
+      event_type: wmi_subscription
+    attrs:
+      record_id: 17
+      provider: p
+      object_name: CommandLineEventConsumer="EvilConsumer"
+      message: 'Binding EventFilter: ...'
+      object_type: evilfilter
+    summary: WMI 영구 구독 등록 CommandLineEventConsumer="EvilConsumer"
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

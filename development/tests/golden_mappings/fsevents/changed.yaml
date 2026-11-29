@@ -1,0 +1,30 @@
+mapping: mappings/fsevents/changed.yaml
+artifact: fsevents
+cases:
+- name: a file created
+  record:
+    kind: created
+    path: /Users/bob/Downloads/Update.dmg
+    event_id: 100
+    flags: 16809984
+    flag_names: FileEvent;Created
+    folder: 'false'
+    version: 2SLD
+    node_id: 7
+  expect:
+    host: null
+    channel: ''
+    event_code: created
+    lane: file
+    event_type: fs_event_recorded
+    columns:
+      file_path: /Users/bob/Downloads/Update.dmg
+      event_code: created
+      event_type: fs_event_recorded
+    attrs:
+      fs_flags: FileEvent;Created
+      fs_event_id: 100
+      inode: 7
+    summary: FSEvents created /Users/bob/Downloads/Update.dmg (FileEvent;Created)
+    times: []
+    issues: []

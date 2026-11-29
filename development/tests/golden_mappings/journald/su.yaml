@@ -1,0 +1,75 @@
+mapping: mappings/journald/su.yaml
+artifact: journald
+cases:
+- name: su_success
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: su
+    _PID: '4242'
+    MESSAGE: (to root) bob on pts/0
+    cs_event: su_success
+    cs_user: bob
+    cs_run_as: root
+    cs_tty: pts/0
+  expect:
+    host: web01
+    channel: syslog
+    event_code: su_success
+    lane: auth
+    event_type: user_switched
+    columns:
+      pid: 4242
+      actor_account: bob
+      target_account: root
+      outcome: success
+      event_code: su_success
+      event_type: user_switched
+    attrs:
+      program: su
+      message: (to root) bob on pts/0
+      tty: pts/0
+    summary: su bob -> root 결과 success pts/0
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []
+- name: su_failed
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: su
+    _PID: '4242'
+    MESSAGE: FAILED SU (to root) bob on pts/0
+    cs_event: su_failed
+    cs_user: bob
+    cs_run_as: root
+    cs_tty: pts/0
+  expect:
+    host: web01
+    channel: syslog
+    event_code: su_failed
+    lane: auth
+    event_type: user_switched
+    columns:
+      pid: 4242
+      actor_account: bob
+      target_account: root
+      outcome: failure
+      event_code: su_failed
+      event_type: user_switched
+    attrs:
+      program: su
+      message: FAILED SU (to root) bob on pts/0
+      tty: pts/0
+    summary: su bob -> root 결과 failure pts/0
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []

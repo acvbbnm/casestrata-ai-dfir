@@ -1,0 +1,39 @@
+mapping: mappings/syslog/sudo_command.yaml
+artifact: syslog
+cases:
+- name: sudo to root
+  record:
+    ts: Nov 21 09:01:00
+    host: web-01
+    program: sudo
+    pid: null
+    message: '   alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/bin/cat /etc/shadow'
+    log: auth.log
+    event: sudo_command
+    user: alice
+    run_as: root
+    command: /bin/cat /etc/shadow
+    cwd: /home/alice
+  expect:
+    host: web-01
+    channel: auth.log
+    event_code: sudo_command
+    lane: process
+    event_type: privileged_command
+    columns:
+      actor_account: alice
+      target_account: root
+      command_line: /bin/cat /etc/shadow
+      event_code: sudo_command
+      event_type: privileged_command
+    attrs:
+      program: sudo
+      message: 'alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/bin/cat /etc/shadow'
+      working_dir: /home/alice
+    summary: sudo alice -> root /bin/cat /etc/shadow
+    times:
+    - - ts
+      - event
+      - Nov 21 09:01:00
+      - auto
+    issues: []

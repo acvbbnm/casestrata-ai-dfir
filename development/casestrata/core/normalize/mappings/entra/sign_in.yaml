@@ -1,0 +1,14 @@
+schema: 1
+source: "Microsoft Graph signIn resource (createdDateTime, userPrincipalName, ipAddress, appDisplayName, clientAppUsed, status.errorCode, status.failureReason) and directoryAudit resource (activityDateTime, activityDisplayName, category, initiatedBy, targetResources, result)"
+match: {artifact: entra, event_code: ["sign_in"]}
+lane: auth
+event_type: logon
+evidence: logon
+fields:
+  target_account: {from: cs_user, transform: account}
+attrs:
+  cloud_service: {from: cs_app}
+  logon_process: {from: cs_client}
+  failure_reason: {from: cs_failure}
+  status: {from: cs_error}
+summary: "Entra 로그인 {outcome} {target_account} 앱 {cloud_service} 출발 {src_ip}"

@@ -1,0 +1,39 @@
+mapping: mappings/evtx/kernel_power_41.yaml
+artifact: evtx
+cases:
+- name: event 41, a restart without a clean shutdown
+  record:
+    Event:
+      System:
+        Channel: System
+        EventID: '41'
+        Computer: WS01.corp.local
+        Provider:
+          Name: Microsoft-Windows-Kernel-Power
+          Guid: '{00000000-0000-0000-0000-000000000000}'
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:00.000000Z'
+        EventRecordID: 7
+      EventData:
+        BugcheckCode: '0'
+        PowerButtonTimestamp: '0'
+  expect:
+    host: ws01
+    channel: System
+    event_code: '41'
+    lane: system
+    event_type: unexpected_shutdown
+    columns:
+      event_code: '41'
+      event_type: unexpected_shutdown
+    attrs:
+      record_id: 7
+      provider: Microsoft-Windows-Kernel-Power
+      bugcheck_code: '0'
+    summary: 정상 종료 없이 재시작 버그체크 0
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:00.000000Z'
+      - utc
+    issues: []

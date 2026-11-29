@@ -1,0 +1,19 @@
+# A detection in a Hayabusa timeline (core/parsers/tool_output.py). A tool's output: the stream is
+# tool_output, its time external_tool at best, and it holds only what Hayabusa's rules matched.
+schema: 1
+source: "Hayabusa README, Output (CSV and JSON timeline columns: Timestamp, RuleTitle, Level, Computer, Channel, EventID, RecordID, Details)"
+artifact: hayabusa
+lane: system
+event_type: tool_detection
+evidence: detection
+host: {from: Computer}
+channel: {from: Channel}
+event_code: {from: EventID}
+time:
+  - {field: Timestamp, kind: event}
+attrs:
+  rule_name: {from: RuleTitle}
+  severity: {from: Level}
+  record_id: {from: RecordID}
+  message: {from: [Details_text, Details]}
+summary: "Hayabusa {severity} {rule_name} ({channel} {event_code})"

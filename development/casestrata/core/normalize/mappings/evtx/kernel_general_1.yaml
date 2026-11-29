@@ -1,0 +1,12 @@
+schema: 1
+source: "Microsoft-Windows-Kernel-General event 1: the system time changed (NewTime, OldTime, Reason)"
+match: {artifact: evtx, channel: System, event_code: ["1"], provider: Microsoft-Windows-Kernel-General}
+lane: system
+event_type: system_time_changed
+evidence: log_integrity
+attack: [T1070.006]
+attrs:
+  previous_time: {from: Event.EventData.OldTime}
+  new_time: {from: Event.EventData.NewTime}
+  reason_code: {from: Event.EventData.Reason}
+summary: "시스템 시각 변경 {previous_time} -> {new_time} 이유 {reason_code}"

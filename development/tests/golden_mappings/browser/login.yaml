@@ -1,0 +1,76 @@
+mapping: mappings/browser/login.yaml
+artifact: browser
+cases:
+- name: a Chromium saved login
+  record:
+    kind: login
+    user: bob
+    browser: chrome
+    origin_url: https://mail.evil.example/
+    username_value: bob@evil.example
+    password_value: '763130'
+    date_created: 13290000000000000
+    date_last_used: 13290000009000000
+    times_used: 3
+  expect:
+    host: null
+    channel: ''
+    event_code: login
+    lane: auth
+    event_type: browser_credential
+    columns:
+      actor_account: bob
+      target_account: bob@evil.example
+      event_code: login
+      event_type: browser_credential
+    attrs:
+      program: chrome
+      url: https://mail.evil.example/
+      logon_count: 3
+    summary: 저장된 로그인 https://mail.evil.example/ 계정 bob@evil.example
+    times:
+    - - date_created
+      - created
+      - 13290000000000000
+      - webkit
+    - - date_last_used
+      - last_seen
+      - 13290000009000000
+      - webkit
+    issues: []
+- name: a Firefox saved login
+  record:
+    kind: login
+    browser: firefox
+    user: bob
+    origin_url: https://mail.evil.example
+    username_encrypted: MDIE
+    password_value: MEIE
+    date_created_ms: 1666430000000
+    date_last_used_ms: 1666430600000
+    times_used: 2
+  expect:
+    host: null
+    channel: ''
+    event_code: login
+    lane: auth
+    event_type: browser_credential
+    columns:
+      actor_account: bob
+      event_code: login
+      event_type: browser_credential
+    attrs:
+      program: firefox
+      url: https://mail.evil.example
+      logon_count: 2
+    summary: 저장된 로그인 https://mail.evil.example 계정 -
+    times:
+    - - date_created_ms
+      - created
+      - 1666430000000
+      - epoch_ms
+    - - date_last_used_ms
+      - last_seen
+      - 1666430600000
+      - epoch_ms
+    issues: []

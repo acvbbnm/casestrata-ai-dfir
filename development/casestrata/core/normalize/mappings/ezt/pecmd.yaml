@@ -1,0 +1,21 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): PECmd (SourceFilename, ExecutableName, Hash, RunCount, LastRun, PreviousRun0-6)"
+match: {artifact: ezt, channel: PECmd}
+lane: process
+event_type: process_executed
+evidence: execution
+time:
+  - {field: LastRun, kind: executed, format: utc}
+  - {field: PreviousRun0, kind: executed, format: utc}
+  - {field: PreviousRun1, kind: executed, format: utc}
+  - {field: PreviousRun2, kind: executed, format: utc}
+  - {field: PreviousRun3, kind: executed, format: utc}
+  - {field: PreviousRun4, kind: executed, format: utc}
+  - {field: PreviousRun5, kind: executed, format: utc}
+  - {field: PreviousRun6, kind: executed, format: utc}
+fields:
+  process_name: {from: ExecutableName}
+attrs:
+  run_count: {from: RunCount}
+  prefetch_hash: {from: Hash}
+summary: "프로그램 실행(PECmd) {process_name} 실행 횟수 {run_count}"

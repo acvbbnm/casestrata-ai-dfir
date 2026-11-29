@@ -1,0 +1,30 @@
+# What absence (docs/spec/05_DESIGN_SPEC.md 9.3) widens a window by, and what each reason asks of
+# the people around the analysis (9.6). Thresholds are here, not in a call: a caller cannot move them
+# (9.4). Changing this file changes the policy hash every result carries.
+schema: 1
+
+# Condition e: the window is widened by the clock error between hosts plus the largest time
+# uncertainty of the unit's events near it, before "nothing in it" is said.
+clock_skew_us: 120000000
+
+# Reason code -> kind of action and the skeleton of the request (9.6).
+actions:
+  not_collected:    {action: collect,       request: "그 호스트의 해당 로그를 수집한다"}
+  log_not_retained: {action: other_source,  request: "보존 기간 밖이다. VSS, 백업, SIEM 보관분을 확인한다"}
+  log_gap:          {action: other_source,  request: "같은 구간을 담은 다른 사본(전달 로그, SIEM)을 확인한다"}
+  log_cleared:      {action: other_source,  request: "같은 구간을 담은 다른 사본(전달 로그, SIEM)을 확인한다"}
+  incomplete_ingest: {action: wait_or_recollect, request: "적재 중이면 끝난 뒤 다시 검사한다. 읽기가 막혔거나 파일이 손상됐으면 다시 수집한다"}
+  parser_gap:       {action: tool,          request: "수집은 됐다. 선택 설치 파서를 넣거나 외부 도구 산출물을 더한다"}
+  not_interpreted:  {action: tool,          request: "수집은 됐지만 그 종류를 해석하지 않았다. 새 파서로 다시 적재하거나 도구 산출물을 더한다"}
+  derived_source:   {action: collect,       request: "원본 로그를 수집한다. 원본이 없으면 내보내기 조건을 선언한다"}
+  ambiguous_time:   {action: interpret,     request: "시간대 근거(SYSTEM 하이브 등)를 수집하거나 사람이 시간대를 지정한다"}
+  event_not_logged: {action: not_by_collection, request: "기록 설정이 꺼져 있었다. 다른 아티팩트의 템플릿으로 확인한다"}
+  scan_incomplete:  {action: none,          request: "검사를 다시 돌린다"}
+  free_predicate:   {action: interpret,     request: "자유 술어는 없다고 말할 수 없다. 서버 템플릿으로 다시 검사한다"}
+  memory_not_analyzed: {action: tool,       request: "메모리 이미지가 있다. Volatility(또는 MemProcFS)를 돌려 pslist, cmdline, netscan, malfind, svcscan, dlllist 결과를 넣는다"}
+  memory_plugin_missing: {action: tool,     request: "메모리 도구 결과에 이 플러그인이 없다. 그 플러그인을 돌려 결과를 더한다"}
+  locked_archive:   {action: collect,       request: "암호 걸린 아카이브나 7z·RAR이라 열지 않았다. 사람이 풀어서 다시 적재한다"}
+  collection_failed: {action: collect,       request: "수집 도구가 이 파일을 가져오지 못했거나 수집 중 오류가 났다. 같은 대상을 다시 수집한다(잠긴 파일은 원시 복사로)"}
+  collected_file_changed: {action: collect,  request: "수집 기록의 크기와 넣은 파일의 크기가 다르다. 수집 뒤 바뀌었을 수 있으니 원래 수집본을 다시 받는다"}
+  collected_file_missing: {action: collect,  request: "수집 기록에는 복사했다고 적혀 있는데 넣은 수집본에 없다. 빠진 파일을 다시 받는다"}
+  unified_log_not_exported: {action: tool,  request: "macOS 통합 로그 원본(tracev3)이 있다. 수집본의 diagnostics·uuidtext로 .logarchive를 만들어 log show --archive <logarchive> --style ndjson 결과를 넣는다"}

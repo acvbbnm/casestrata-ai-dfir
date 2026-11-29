@@ -1,0 +1,29 @@
+mapping: mappings/ezt/rbcmd.yaml
+artifact: ezt
+cases:
+- name: a recycle bin row
+  record:
+    SourceName: $IABC.zip
+    FileType: File
+    FileName: C:\loot.zip
+    FileSize: '4096'
+    DeletedOn: '2022-10-22 10:11:12'
+    tool: RBCmd
+  expect:
+    host: null
+    channel: RBCmd
+    event_code: null
+    lane: file
+    event_type: file_deleted
+    columns:
+      file_path: C:\loot.zip
+      event_type: file_deleted
+    attrs:
+      file_size: 4096
+    summary: 휴지통(RBCmd) C:\loot.zip 크기 4096
+    times:
+    - - DeletedOn
+      - changed
+      - '2022-10-22 10:11:12'
+      - utc
+    issues: []

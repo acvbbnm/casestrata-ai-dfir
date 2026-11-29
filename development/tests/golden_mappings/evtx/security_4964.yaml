@@ -1,0 +1,42 @@
+mapping: mappings/evtx/security_4964.yaml
+artifact: evtx
+cases:
+- name: event 4964
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4964
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        TargetUserName: eve
+        TargetLogonId: targetlogonid-value
+        SidList: sidlist-value
+        TargetDomainName: CORP
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4964'
+    lane: auth
+    event_type: special_privileges
+    columns:
+      target_account: corp\eve
+      session_id: targetlogonid-value
+      event_code: '4964'
+      event_type: special_privileges
+    attrs:
+      record_id: 17
+      provider: p
+      group_sid: sidlist-value
+    summary: 특수 그룹 로그온 corp\eve
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

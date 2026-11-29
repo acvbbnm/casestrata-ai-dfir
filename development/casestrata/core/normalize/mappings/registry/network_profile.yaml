@@ -1,0 +1,14 @@
+schema: 1
+source: 'Public descriptions of SOFTWARE NetworkList\Profiles (ProfileName, Category, DateCreated and DateLastConnected as local SYSTEMTIME) and Signatures (DefaultGatewayMac)'
+match: {artifact: registry, event_code: ["network_profile"]}
+lane: network
+event_type: network_joined
+evidence: network
+time:
+  - {field: first_connected, kind: first_seen, format: iso}
+  - {field: last_connected, kind: last_seen, format: iso}
+attrs:
+  network_profile: {from: profile_name}
+  network_category: {from: category}
+  description: {from: description}
+summary: "네트워크 {network_profile} 종류 {network_category}"

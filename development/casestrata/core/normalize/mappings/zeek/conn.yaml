@@ -1,0 +1,10 @@
+schema: 1
+source: "Zeek documentation, conn.log (proto, service, orig_bytes, resp_bytes, conn_state)"
+match: {artifact: zeek, event_code: ["conn"]}
+event_type: network_connect
+evidence: network
+attrs:
+  protocol: {from: proto}
+  bytes_out: {from: orig_bytes}
+  bytes_in: {from: resp_bytes}
+summary: "연결 {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

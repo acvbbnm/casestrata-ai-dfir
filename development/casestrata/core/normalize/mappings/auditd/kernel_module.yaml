@@ -1,0 +1,14 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: KERN_MODULE (name=); init_module and finit_module system calls'
+match: {artifact: auditd, event_code: ["KERN_MODULE", "SYSCALL_MODULE"]}
+lane: system
+event_type: kernel_module_loaded
+evidence: execution
+attack: [T1547.006]
+fields:
+  process_path: {from: exe}
+  pid: {from: data.pid}
+  outcome: {from: outcome}
+attrs:
+  module_name: {from: data.name}
+summary: "커널 모듈 적재 {module_name} 프로세스 {process_path}"

@@ -1,0 +1,37 @@
+mapping: mappings/registry/task_cache.yaml
+artifact: registry
+cases:
+- name: a task
+  record:
+    hive: software
+    key: \ControlSet001\X
+    kind: task_cache
+    last_write: 133000000000000000
+    task: \Updater
+    task_id: '{1111}'
+    registered: 133000000000000000
+    last_run: 133000036000000000
+  expect:
+    host: null
+    channel: software
+    event_code: task_cache
+    lane: process
+    event_type: task_registered
+    columns:
+      registry_key: \ControlSet001\X
+      event_code: task_cache
+      event_type: task_registered
+    attrs:
+      task_name: \Updater
+      task_id: '{1111}'
+    summary: 예약 작업 등록 \Updater
+    times:
+    - - registered
+      - created
+      - 133000000000000000
+      - filetime
+    - - last_run
+      - executed
+      - 133000036000000000
+      - filetime
+    issues: []

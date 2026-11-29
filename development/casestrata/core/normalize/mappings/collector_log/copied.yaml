@@ -1,0 +1,17 @@
+schema: 1
+source: 'KAPE CopyLog.csv (CopiedTimestamp, SourceFile, DestinationFile, FileSize, SourceFileSha1, CreatedOnUtc, ModifiedOnUtc, LastAccessedOnUtc); Velociraptor uploads.json (vfs_path, file_size)'
+match: {artifact: collector_log, event_code: ["copied", "upload"]}
+lane: file
+event_type: file_collected
+evidence: presence
+time:
+  - {field: copied_at, kind: collected, format: auto}
+  - {field: time_us, kind: collected, format: epoch_us}
+  - {field: created, kind: created, format: utc}
+  - {field: modified, kind: modified, format: utc}
+  - {field: accessed, kind: accessed, format: utc}
+attrs:
+  file_size: {from: size}
+  sha1: {from: sha1}
+  target_path: {from: destination}
+summary: "수집한 파일 {file_path} 크기 {file_size} ({program})"

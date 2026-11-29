@@ -1,0 +1,16 @@
+# vim's ~/.viminfo and less's ~/.lesshst (core/parsers/linux_more.py). vim 8 writes the time of each item
+# (|<type>,<kind>,<time>); less writes none. Searches, registers and plain editor commands stay untyped.
+schema: 1
+source: 'vim :help viminfo-file (history items, file marks, the History of marks within files and their * time); less(1) LESSHISTFILE (.search, .shell, .mark sections)'
+artifact: editor_history
+lane: process
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: ts, kind: event, format: epoch}
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  program: {from: program}
+  message: {from: [text, command, path]}
+summary: "{program} {event_code} {message}"

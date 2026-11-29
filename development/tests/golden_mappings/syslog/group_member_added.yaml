@@ -1,0 +1,36 @@
+mapping: mappings/syslog/group_member_added.yaml
+artifact: syslog
+cases:
+- name: group_member_added
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: usermod
+    pid: 4242
+    message: add 'bob' to group 'sudo'
+    log: auth.log
+    event: group_member_added
+    user: bob
+    group: sudo
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: group_member_added
+    lane: auth
+    event_type: group_member_added
+    columns:
+      pid: 4242
+      target_account: bob
+      event_code: group_member_added
+      event_type: group_member_added
+    attrs:
+      program: usermod
+      message: add 'bob' to group 'sudo'
+      group_name: sudo
+    summary: 그룹 추가 bob -> sudo
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

@@ -1,0 +1,12 @@
+schema: 1
+source: 'Microsoft Learn, Remote Desktop Services Local Session Manager events 21 (logon), 22 (shell start), 23 (logoff), 24 (disconnected), 25 (reconnected)'
+match: {artifact: evtx, channel: 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational', event_code: ['21', '22', '23', '24', '25']}
+lane: auth
+event_type: remote_session
+evidence: logon
+attack: [T1021.001]
+fields:
+  target_account: {from: Event.UserData.EventXML.User, transform: account}
+  session_id: {from: Event.UserData.EventXML.SessionID}
+  src_ip: {from: Event.UserData.EventXML.Address, transform: ip, empty: ["LOCAL"]}
+summary: '원격 데스크톱 세션 {event_code} {target_account} 출발 {src_ip}'

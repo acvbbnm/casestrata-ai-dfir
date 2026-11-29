@@ -1,0 +1,10 @@
+schema: 1
+source: 'Zeek documentation, smb_mapping.log (path, service, share_type)'
+match: {artifact: zeek, event_code: ["smb_mapping"]}
+event_type: share_accessed
+evidence: access
+attack: [T1021.002]
+attrs:
+  share_name: {from: path}
+  service_type: {from: share_type}
+summary: "SMB 공유 연결 {share_name} {src_ip} -> {dst_ip}"

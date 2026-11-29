@@ -1,0 +1,56 @@
+mapping: mappings/evtx/security_4648.yaml
+artifact: evtx
+cases:
+- name: explicit credentials to a server
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4648
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 3
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        SubjectUserSid: S-1-5-21-1-2-3-500
+        SubjectUserName: Admin
+        SubjectDomainName: CORP
+        SubjectLogonId: '0x3E7A1'
+        TargetUserName: svc_backup
+        TargetDomainName: CORP
+        TargetServerName: fs01.corp.example
+        ProcessId: '0x1a4'
+        ProcessName: C:\Windows\System32\runas.exe
+        IpAddress: 10.0.0.20
+        IpPort: '445'
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4648'
+    lane: auth
+    event_type: explicit_credentials
+    columns:
+      actor_account: corp\admin
+      target_account: corp\svc_backup
+      session_id: '0x3e7a1'
+      domain: fs01.corp.example
+      dst_ip: 10.0.0.20
+      dst_port: 445
+      process_path: C:\Windows\System32\runas.exe
+      process_name: runas.exe
+      pid: 420
+      event_code: '4648'
+      event_type: explicit_credentials
+    attrs:
+      record_id: 3
+      provider: p
+      actor_sid: s-1-5-21-1-2-3-500
+    summary: 명시적 자격 증명 corp\admin -> corp\svc_backup 대상 fs01.corp.example 10.0.0.20
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

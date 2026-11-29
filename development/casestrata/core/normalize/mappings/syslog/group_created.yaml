@@ -1,0 +1,10 @@
+schema: 1
+source: 'groupadd(8): new group: name=<group>, group added to /etc/group: name=<group>'
+match: {artifact: syslog, event_code: ["group_created"]}
+lane: auth
+event_type: group_changed
+evidence: account
+attrs:
+  group_name: {from: group}
+  operation_type: {const: add}
+summary: "그룹 생성 {group_name}"

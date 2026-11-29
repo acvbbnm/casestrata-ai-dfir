@@ -1,0 +1,13 @@
+schema: 1
+source: 'Microsoft Learn, DNS server debug logging: a received query (Rcv, Q) or a response (R)'
+match: {artifact: dns_server, event_code: ["query", "response"]}
+event_type: dns_query
+evidence: network
+fields:
+  src_ip: {from: ip, transform: ip}
+  domain: {from: name}
+attrs:
+  protocol: {from: proto}
+  item_type: {from: type}
+  initiated: {from: direction}
+summary: "DNS 서버 {event_code} {domain} {item_type} {src_ip}"

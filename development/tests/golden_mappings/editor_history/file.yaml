@@ -1,0 +1,31 @@
+mapping: mappings/editor_history/file.yaml
+artifact: editor_history
+cases:
+- name: a file vim opened
+  record:
+    kind: file
+    path: ~/.ssh/authorized_keys
+    ts: 1666430600
+    program: vim
+    user: root
+  expect:
+    host: null
+    channel: ''
+    event_code: file
+    lane: file
+    event_type: recently_used
+    columns:
+      actor_account: root
+      file_path: ~/.ssh/authorized_keys
+      event_code: file
+      event_type: recently_used
+    attrs:
+      program: vim
+      message: ~/.ssh/authorized_keys
+    summary: vim로 연 파일 ~/.ssh/authorized_keys 계정 root
+    times:
+    - - ts
+      - last_seen
+      - 1666430600
+      - epoch
+    issues: []

@@ -1,0 +1,21 @@
+mapping: mappings/hosts_file/_artifact.yaml
+artifact: hosts_file
+cases:
+- name: a comment
+  record:
+    kind: comment
+    text: '# comment'
+  expect:
+    host: null
+    channel: ''
+    event_code: comment
+    lane: network
+    event_type: null
+    columns:
+      event_code: comment
+    attrs:
+      message: '# comment'
+    summary: 'hosts # comment'
+    times: []
+    issues:
+    - no_mapping:comment

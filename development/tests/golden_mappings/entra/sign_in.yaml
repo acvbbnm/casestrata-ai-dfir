@@ -1,0 +1,46 @@
+mapping: mappings/entra/sign_in.yaml
+artifact: entra
+cases:
+- name: a failed sign-in
+  record:
+    createdDateTime: '2022-10-22T10:11:12Z'
+    userPrincipalName: bob@contoso.com
+    ipAddress: 203.0.113.9
+    appDisplayName: Office 365 Exchange Online
+    clientAppUsed: Browser
+    status:
+      errorCode: 50126
+      failureReason: Invalid username or password.
+    cs_kind: sign_in
+    cs_time: '2022-10-22T10:11:12Z'
+    cs_user: bob@contoso.com
+    cs_ip: 203.0.113.9
+    cs_app: Office 365 Exchange Online
+    cs_client: Browser
+    cs_outcome: failure
+    cs_failure: Invalid username or password.
+    cs_error: '50126'
+  expect:
+    host: null
+    channel: sign_in
+    event_code: sign_in
+    lane: auth
+    event_type: logon
+    columns:
+      src_ip: 203.0.113.9
+      outcome: failure
+      target_account: bob@contoso.com
+      event_code: sign_in
+      event_type: logon
+    attrs:
+      cloud_service: office 365 exchange online
+      logon_process: browser
+      failure_reason: Invalid username or password.
+      status: '50126'
+    summary: Entra 로그인 failure bob@contoso.com 앱 office 365 exchange online 출발 203.0.113.9
+    times:
+    - - cs_time
+      - event
+      - '2022-10-22T10:11:12Z'
+      - auto
+    issues: []

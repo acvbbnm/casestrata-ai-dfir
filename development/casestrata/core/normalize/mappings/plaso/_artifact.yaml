@@ -1,0 +1,18 @@
+# An event of a Plaso timeline (core/parsers/tool_output.py): psort's dynamic CSV (datetime, ISO with
+# its offset) or json_line (timestamp, microseconds since the epoch). A tool's output: external_tool.
+schema: 1
+source: "Plaso documentation, Output and formatting: psort dynamic and json_line output (datetime, timestamp, timestamp_desc, data_type, parser, message, display_name, hostname)"
+artifact: plaso
+lane: other
+event_type: tool_timeline
+evidence: other
+host: {from: hostname}
+channel: {from: parser}
+time:
+  - {field: datetime, kind: other}
+  - {field: timestamp, kind: other, format: epoch_us}
+attrs:
+  source_type: {from: [data_type, source_long]}
+  time_desc: {from: timestamp_desc}
+  message: {from: message}
+summary: "Plaso {time_desc} {message}"

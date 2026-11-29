@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" role="img" aria-label="프로세스와 데이터베이스 접근 권한">
+<style>
+  .t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 11.5px; font-weight: 600; fill: #14181f; }
+  .c { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; fill: #334155; }
+  .k { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 9.6px; font-weight: 700; fill: #14181f; }
+  .y { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #526074; }
+  .f { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 8.6px; fill: #1d4ed8; }
+  .n { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 9.4px; fill: #526074; }
+  .h { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #14181f; }
+  .a { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #1d4ed8; }
+  .r { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #8b1d1d; }
+</style>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker><marker id="arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#8b1d1d"/></marker></defs>
+<rect x="14" y="14" width="200" height="76" rx="6" fill="#ffffff" stroke="#8b1d1d"/><text x="24" y="31" class="r">분석가 (브라우저, 데스크톱 앱)</text><text x="24" y="46" class="n">판정, 채택, 봉인, 루트 등록</text><text x="24" y="59" class="n">승인 암호구는 사람만 안다</text>
+<rect x="380" y="14" width="200" height="76" rx="6" fill="#ffffff" stroke="#1d4ed8"/><text x="390" y="31" class="a">AI 에이전트</text><text x="390" y="46" class="n">Claude Code, Codex 등</text><text x="390" y="59" class="n">MCP 도구만 호출한다</text>
+<rect x="746" y="14" width="200" height="76" rx="6" fill="#ffffff" stroke="#c5cedc"/><text x="756" y="31" class="h">증거 루트 (원본)</text><text x="756" y="46" class="n">수집본, 내보내기 파일</text><text x="756" y="59" class="n">읽기만 한다</text>
+<rect x="14" y="150" width="200" height="92" rx="6" fill="#ffffff" stroke="#8b1d1d"/><text x="24" y="167" class="r">뷰어  casestrata viewer</text><text x="24" y="182" class="n">사람 전용 HTTP API</text><text x="24" y="195" class="n">잠금 해제 동안 봉인 키를 메모리에</text><text x="24" y="208" class="n">Host, Origin 검사</text>
+<rect x="380" y="150" width="200" height="92" rx="6" fill="#ffffff" stroke="#1d4ed8"/><text x="390" y="167" class="a">MCP  casestrata mcp</text><text x="390" y="182" class="n">stdio 또는 --http, 별도 프로세스</text><text x="390" y="195" class="n">승인, 루트 등록 도구 없음</text><text x="390" y="208" class="n">응답 바이트 예산</text>
+<rect x="746" y="150" width="200" height="92" rx="6" fill="#ffffff" stroke="#c5cedc"/><text x="756" y="167" class="h">엔진  casestrata engine</text><text x="756" y="182" class="n">감독자 + 단일 writer</text><text x="756" y="195" class="n">engine.lock으로 단일성</text><text x="756" y="208" class="n">스트림마다 워커를 띄운다</text>
+<rect x="746" y="280" width="200" height="60" rx="6" fill="#f1f4f8" stroke="#c5cedc"/><text x="756" y="297" class="h">파서 워커 (서브프로세스)</text><text x="756" y="312" class="n">DB 접근 없음</text><text x="756" y="325" class="n">레코드 프레임만 엔진에 보낸다</text>
+<rect x="14" y="330" width="240" height="84" rx="6" fill="#f1f4f8" stroke="#c5cedc"/><text x="24" y="347" class="h">analysis.sqlite</text><text x="24" y="362" class="n">가설, 인용, 보드, 보고서</text><text x="24" y="375" class="n">승인 체인(HMAC), 공유 시야</text><text x="24" y="388" class="n">synchronous=FULL</text>
+<rect x="300" y="330" width="240" height="84" rx="6" fill="#f1f4f8" stroke="#c5cedc"/><text x="310" y="347" class="h">evidence.sqlite</text><text x="310" y="362" class="n">계보, 이벤트, 원문, 전문 색인</text><text x="310" y="375" class="n">파일시스템 색인, 파생 그래프</text><text x="310" y="388" class="n">쓰기는 엔진만</text>
+<rect x="586" y="362" width="140" height="52" rx="6" fill="#f1f4f8" stroke="#c5cedc"/><text x="596" y="379" class="h">control.sqlite</text><text x="596" y="394" class="n">작업 큐, 엔진 상태</text>
+<path d="M114 90 V150" fill="none" stroke="#8b1d1d" stroke-width="1.1" marker-end="url(#arr-r)"/><text x="166" y="124" class="n" text-anchor="middle">HTTP 127.0.0.1</text>
+<path d="M480 90 V150" fill="none" stroke="#1d4ed8" stroke-width="1.1" marker-end="url(#arr-a)"/><text x="500" y="124" class="n" text-anchor="middle">MCP</text>
+<path d="M846 90 V150" fill="none" stroke="#526074" stroke-width="1.1" marker-end="url(#arr)"/><text x="896" y="124" class="n" text-anchor="middle">순차 1회 읽기, 스풀</text>
+<path d="M846 242 V280" fill="none" stroke="#526074" stroke-width="1.1" marker-end="url(#arr)"/>
+<path d="M100 242 V330" fill="none" stroke="#8b1d1d" stroke-width="1.1" marker-end="url(#arr-r)"/><text x="66" y="290" class="n" text-anchor="middle">읽기·쓰기</text>
+<path d="M170 242 V296 H380 V330" fill="none" stroke="#526074" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#arr)"/><text x="276" y="290" class="n" text-anchor="middle">읽기 전용</text>
+<path d="M430 242 V268 H210 V330" fill="none" stroke="#1d4ed8" stroke-width="1.1" marker-end="url(#arr-a)"/><text x="318" y="262" class="n" text-anchor="middle">AI 표만 쓰기</text>
+<path d="M500 242 V330" fill="none" stroke="#526074" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#arr)"/><text x="532" y="290" class="n" text-anchor="middle">읽기 전용</text>
+<path d="M746 190 H660 V352 H540" fill="none" stroke="#526074" stroke-width="1.1" marker-end="url(#arr)"/><text x="703" y="183" class="n" text-anchor="middle">유일한 writer</text>
+<path d="M746 226 H700 V362" fill="none" stroke="#526074" stroke-width="1.1" marker-end="url(#arr)"/>
+<path d="M560 242 V388 H586" fill="none" stroke="#1d4ed8" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#arr-a)"/><text x="600" y="304" class="n" text-anchor="middle">요청 삽입</text>
+</svg>

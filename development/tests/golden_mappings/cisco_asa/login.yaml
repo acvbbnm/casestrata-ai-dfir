@@ -1,0 +1,33 @@
+mapping: mappings/cisco_asa/login.yaml
+artifact: cisco_asa
+cases:
+- name: '113004'
+  record:
+    kind: aaa
+    code: '113004'
+    severity: '6'
+    message: 'AAA user authentication Successful : server = 10.0.0.2 : user = admin'
+    ts: '2022-10-22T10:11:12'
+    user: admin
+    cs_outcome: success
+  expect:
+    host: null
+    channel: ''
+    event_code: '113004'
+    lane: auth
+    event_type: logon
+    columns:
+      actor_account: admin
+      outcome: success
+      event_code: '113004'
+      event_type: logon
+    attrs:
+      severity: '6'
+      message: 'AAA user authentication Successful : server = 10.0.0.2 : user = admin'
+    summary: ASA 인증 success admin 출발 -
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

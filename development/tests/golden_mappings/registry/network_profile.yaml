@@ -1,0 +1,38 @@
+mapping: mappings/registry/network_profile.yaml
+artifact: registry
+cases:
+- name: a network the host joined
+  record:
+    hive: software
+    key: \ControlSet001\X
+    kind: network_profile
+    last_write: 133000000000000000
+    profile_id: '{2222}'
+    profile_name: CoffeeShop
+    category: public
+    first_connected: '2022-03-02T15:09:30.000'
+    last_connected: '2022-03-05T08:00:00.000'
+  expect:
+    host: null
+    channel: software
+    event_code: network_profile
+    lane: network
+    event_type: network_joined
+    columns:
+      registry_key: \ControlSet001\X
+      event_code: network_profile
+      event_type: network_joined
+    attrs:
+      network_profile: CoffeeShop
+      network_category: public
+    summary: 네트워크 CoffeeShop 종류 public
+    times:
+    - - first_connected
+      - first_seen
+      - '2022-03-02T15:09:30.000'
+      - iso
+    - - last_connected
+      - last_seen
+      - '2022-03-05T08:00:00.000'
+      - iso
+    issues: []

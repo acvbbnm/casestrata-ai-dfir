@@ -1,0 +1,34 @@
+mapping: mappings/evtx/system_6006.yaml
+artifact: evtx
+cases:
+- name: event log service stopped
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 6006
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 23
+        Channel: System
+        Computer: WS01.corp.example
+  expect:
+    host: ws01
+    channel: System
+    event_code: '6006'
+    lane: system
+    event_type: log_service_stopped
+    columns:
+      event_code: '6006'
+      event_type: log_service_stopped
+    attrs:
+      record_id: 23
+      provider: p
+    summary: 이벤트 로그 서비스 중지(정상 종료)
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

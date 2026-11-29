@@ -1,0 +1,9 @@
+schema: 1
+source: 'SentinelOne Deep Visibility event types: File Modification, File Rename'
+match: {artifact: sentinelone, event_code: ["File Modification", "File Rename"]}
+lane: file
+event_type: file_modified
+evidence: change
+fields:
+  file_path: {from: tgt.file.path}
+summary: "파일 변경(S1) {file_path} {process_name}"

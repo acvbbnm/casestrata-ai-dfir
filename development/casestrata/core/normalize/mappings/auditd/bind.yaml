@@ -1,0 +1,11 @@
+schema: 1
+source: 'Linux system call tables: bind (x86_64 49, aarch64 200)'
+match: {artifact: auditd, event_code: ["SYSCALL_BIND"]}
+lane: network
+event_type: network_bind
+evidence: network
+fields:
+  process_path: {from: exe}
+  pid: {from: data.pid}
+  outcome: {from: outcome}
+summary: "소켓 바인드 시스템 콜 {process_path} pid {pid}"

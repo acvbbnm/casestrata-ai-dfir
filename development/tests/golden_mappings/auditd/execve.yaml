@@ -1,0 +1,90 @@
+mapping: mappings/auditd/execve.yaml
+artifact: auditd
+cases:
+- name: execve syscall
+  record:
+    node: null
+    type: SYSCALL
+    code: SYSCALL_EXECVE
+    ts: '1795251602.000'
+    serial: 457
+    event: 1795251602.000:457
+    data:
+      arch: c000003e
+      syscall: '59'
+      success: 'yes'
+      exit: '0'
+      ppid: '100'
+      pid: '200'
+      auid: '1000'
+      uid: '0'
+      comm: bash
+      exe: /usr/bin/bash
+      key: (null)
+    command: null
+    exe: /usr/bin/bash
+    account: null
+    outcome: success
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: SYSCALL_EXECVE
+    lane: process
+    event_type: process_start
+    columns:
+      process_path: /usr/bin/bash
+      process_name: bash
+      pid: 200
+      parent_pid: 100
+      event_code: SYSCALL_EXECVE
+      event_type: process_start
+    attrs:
+      audit_event: 1795251602.000:457
+    summary: 프로그램 실행(auditd) /usr/bin/bash -
+    times:
+    - - ts
+      - event
+      - '1795251602.000'
+      - epoch
+    issues: []
+- name: execve arguments
+  record:
+    node: null
+    type: EXECVE
+    code: EXECVE
+    ts: '1795251602.000'
+    serial: 457
+    event: 1795251602.000:457
+    data:
+      argc: '3'
+      a0: bash
+      a1: -c
+      a2: '6964'
+      a2_text: id
+    command: bash -c id
+    exe: null
+    account: null
+    outcome: null
+    addr: null
+    log: audit.log
+  expect:
+    host: null
+    channel: audit.log
+    event_code: EXECVE
+    lane: process
+    event_type: process_start
+    columns:
+      command_line: bash -c id
+      event_code: EXECVE
+      event_type: process_start
+    attrs:
+      audit_event: 1795251602.000:457
+    summary: 프로그램 실행(auditd) - bash -c id
+    times:
+    - - ts
+      - event
+      - '1795251602.000'
+      - epoch
+    issues: []

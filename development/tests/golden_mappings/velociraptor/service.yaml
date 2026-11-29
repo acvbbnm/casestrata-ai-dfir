@@ -1,0 +1,38 @@
+mapping: mappings/velociraptor/service.yaml
+artifact: velociraptor
+cases:
+- name: a service
+  record:
+    Name: evilsvc
+    DisplayName: Evil
+    State: Running
+    StartMode: Auto
+    PathName: C:\x\evil.exe -k
+    UserAccount: LocalSystem
+    vr_artifact: Windows.System.Services
+    vr_kind: service
+    cs_service: evilsvc
+    cs_display: Evil
+    cs_command: C:\x\evil.exe -k
+    cs_state: Running
+    cs_start: Auto
+    cs_user: LocalSystem
+  expect:
+    host: null
+    channel: Windows.System.Services
+    event_code: service
+    lane: system
+    event_type: service_configured
+    columns:
+      command_line: C:\x\evil.exe -k
+      actor_account: localsystem
+      event_code: service
+      event_type: service_configured
+    attrs:
+      service_name: evilsvc
+      display_name: Evil
+      status: running
+      start_type: auto
+    summary: '서비스(Velociraptor) evilsvc auto running: C:\x\evil.exe -k'
+    times: []
+    issues: []

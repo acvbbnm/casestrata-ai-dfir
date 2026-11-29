@@ -1,0 +1,49 @@
+mapping: mappings/linux_config/sshd_option.yaml
+artifact: linux_config
+cases:
+- name: root may log in
+  record:
+    kind: sshd_option
+    option: PermitRootLogin
+    value: 'yes'
+    file: '[root]/etc/ssh/sshd_config'
+  expect:
+    host: null
+    channel: ''
+    event_code: sshd_option
+    lane: auth
+    event_type: sshd_option
+    columns:
+      event_code: sshd_option
+      event_type: sshd_option
+    attrs:
+      autorun_location: '[root]/etc/ssh/sshd_config'
+      option_name: permitrootlogin
+      option_value: 'yes'
+    summary: sshd 설정 - permitrootlogin yes
+    times: []
+    issues: []
+- name: a Match block
+  record:
+    kind: sshd_option
+    option: ForceCommand
+    value: /tmp/x
+    block: Match User backup
+    file: '[root]/etc/ssh/sshd_config'
+  expect:
+    host: null
+    channel: ''
+    event_code: sshd_option
+    lane: auth
+    event_type: sshd_option
+    columns:
+      event_code: sshd_option
+      event_type: sshd_option
+    attrs:
+      autorun_location: '[root]/etc/ssh/sshd_config'
+      option_name: forcecommand
+      option_value: /tmp/x
+      option_block: Match User backup
+    summary: sshd 설정 Match User backup forcecommand /tmp/x
+    times: []
+    issues: []

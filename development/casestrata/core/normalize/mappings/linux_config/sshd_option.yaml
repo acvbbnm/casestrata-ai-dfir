@@ -1,0 +1,11 @@
+schema: 1
+source: 'sshd_config(5): keyword and arguments, by Match block (PermitRootLogin, PasswordAuthentication, AuthorizedKeysFile, Port, ListenAddress, ForceCommand, Subsystem)'
+match: {artifact: linux_config, event_code: ["sshd_option"]}
+lane: auth
+event_type: sshd_option
+evidence: configuration
+attrs:
+  option_name: {from: option}
+  option_value: {from: value}
+  option_block: {from: block}
+summary: "sshd 설정 {option_block} {option_name} {option_value}"

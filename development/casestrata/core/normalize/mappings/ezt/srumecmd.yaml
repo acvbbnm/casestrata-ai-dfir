@@ -1,0 +1,15 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): SrumECmd NetworkUsages (Timestamp, ExeInfo, UserName, BytesReceived, BytesSent)"
+match: {artifact: ezt, channel: SrumECmd}
+lane: network
+event_type: network_usage
+evidence: network
+time:
+  - {field: Timestamp, kind: event, format: utc}
+fields:
+  process_path: {from: ExeInfo}
+  actor_account: {from: UserName}
+attrs:
+  bytes_in: {from: BytesReceived}
+  bytes_out: {from: BytesSent}
+summary: "네트워크 사용(SRUM) {process_path} 보냄 {bytes_out} 받음 {bytes_in}"

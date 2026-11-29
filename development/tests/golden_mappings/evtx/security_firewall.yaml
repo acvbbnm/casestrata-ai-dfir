@@ -1,0 +1,39 @@
+mapping: mappings/evtx/security_firewall.yaml
+artifact: evtx
+cases:
+- name: event 4946
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 4946
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Security
+        Computer: WS01.corp.example
+      EventData:
+        ProfileChanged: profilechanged-value
+        RuleName: rulename-value
+  expect:
+    host: ws01
+    channel: Security
+    event_code: '4946'
+    lane: system
+    event_type: firewall_changed
+    columns:
+      event_code: '4946'
+      event_type: firewall_changed
+    attrs:
+      record_id: 17
+      provider: p
+      rule_name: rulename-value
+      comment: profilechanged-value
+    summary: 방화벽 규칙 4946 rulename-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

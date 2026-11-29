@@ -1,0 +1,13 @@
+# A row of the CSV of one of Eric Zimmerman's tools (core/parsers/tool_output.py). The tool is the
+# channel; each tool's file below says which of its columns are times. A tool's output: external_tool.
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC)"
+artifact: ezt
+lane: other
+event_type: tool_row
+evidence: other
+untimed: "다른 EZ Tools 표의 행이다. 시각 열은 도구마다 달라 도구별 매핑(evtxecmd.yaml 등)이 읽는다"
+host: {from: Computer}
+channel: {from: tool}
+event_code: {from: EventId}
+summary: "{channel} 행"

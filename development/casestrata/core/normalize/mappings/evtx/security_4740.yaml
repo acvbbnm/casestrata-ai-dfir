@@ -1,0 +1,15 @@
+schema: 1
+source: "Microsoft Learn, 4740(S): A user account was locked out (TargetDomainName is the caller computer)"
+match: {artifact: evtx, channel: 'Security', event_code: ['4740']}
+lane: auth
+event_type: account_locked
+evidence: account
+fields:
+  actor_account: {from: [Event.EventData.SubjectDomainName, Event.EventData.SubjectUserName], transform: account_join, empty: ["-"]}
+  session_id: {from: Event.EventData.SubjectLogonId}
+  target_account: {from: Event.EventData.TargetUserName}
+attrs:
+  actor_sid: {from: Event.EventData.SubjectUserSid}
+  workstation: {from: Event.EventData.TargetDomainName}
+  target_sid: {from: Event.EventData.TargetSid}
+summary: "계정 잠김 {target_account} 호출 컴퓨터 {workstation}"

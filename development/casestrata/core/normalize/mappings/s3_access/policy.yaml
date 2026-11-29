@@ -1,0 +1,7 @@
+schema: 1
+source: 'Amazon S3 server access log format (bucket owner, bucket, time, remote IP, requester, request ID, operation, key, request URI, status, ...): REST.PUT.BUCKETPOLICY, REST.PUT.ACL, REST.DELETE.BUCKETPOLICY, REST.PUT.PUBLIC_ACCESS_BLOCK'
+match: {artifact: s3_access, event_code: ["REST.PUT.BUCKETPOLICY", "REST.PUT.ACL", "REST.DELETE.BUCKETPOLICY", "REST.PUT.PUBLIC_ACCESS_BLOCK"]}
+event_type: cloud_storage_policy_changed
+evidence: configuration
+attack: [T1222]
+summary: "S3 권한 변경 {cloud_action} {actor_account} 출발 {src_ip}"

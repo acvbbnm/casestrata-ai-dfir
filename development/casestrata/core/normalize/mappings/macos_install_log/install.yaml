@@ -1,0 +1,10 @@
+schema: 1
+source: 'macOS install.log: Installed "<name>" (<version>) (installd, PackageKit, softwareupdated)'
+match: {artifact: macos_install_log, event_code: ["install"]}
+event_type: package_changed
+evidence: configuration
+attrs:
+  package: {from: package}
+  package_version: {from: version}
+  package_action: {const: install}
+summary: "설치 {package} {package_version} ({program})"

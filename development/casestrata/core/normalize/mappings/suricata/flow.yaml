@@ -1,0 +1,11 @@
+schema: 1
+source: 'Suricata documentation, EVE JSON Format: flow (pkts_toserver, bytes_toserver, bytes_toclient, state)'
+match: {artifact: suricata, event_code: ["flow"]}
+event_type: network_flow
+evidence: network
+attrs:
+  bytes_out: {from: flow.bytes_toserver}
+  bytes_in: {from: flow.bytes_toclient}
+  conn_state: {from: flow.state}
+  program: {from: app_proto}
+summary: "플로우 {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port} {program}"

@@ -1,0 +1,57 @@
+mapping: mappings/panos/globalprotect.yaml
+artifact: panos
+cases:
+- name: globalprotect
+  record:
+    receive_time: 2022/10/22 10:11:12
+    serial: 001801000000
+    type: GLOBALPROTECT
+    subtype: '0'
+    generated_time: 2022/10/22 10:11:12
+    vsys: vsys1
+    eventid: gateway-auth
+    stage: login
+    auth_method: LDAP
+    tunnel_type: ssl-vpn
+    srcuser: corp\bob
+    srcregion: KR
+    machinename: LAPTOP-1
+    public_ip: 203.0.113.9
+    private_ip: 10.10.0.5
+    hostid: host1
+    client_ver: 5.2.8
+    client_os: Windows
+    client_os_ver: '10'
+    repeatcnt: '1'
+    status: success
+    login_duration: '0'
+    connect_method: user-logon
+    portal: GP-Portal
+    kind: globalprotect
+    ts: '2022-10-22T10:11:12'
+    cs_src: 203.0.113.9
+    cs_outcome: success
+  expect:
+    host: 001801000000
+    channel: globalprotect
+    event_code: globalprotect
+    lane: auth
+    event_type: vpn_session
+    columns:
+      src_ip: 203.0.113.9
+      actor_account: corp\bob
+      outcome: success
+      target_account: corp\bob
+      event_code: globalprotect
+      event_type: vpn_session
+    attrs:
+      status: success
+      workstation: laptop-1
+      operation_type: gateway-auth
+    summary: GlobalProtect gateway-auth corp\bob laptop-1 출발 203.0.113.9 success
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

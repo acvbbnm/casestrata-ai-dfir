@@ -1,0 +1,47 @@
+mapping: mappings/okta/account.yaml
+artifact: okta
+cases:
+- name: user.account.lock
+  record:
+    uuid: u1
+    published: '2022-10-22T10:11:12.345Z'
+    eventType: user.account.lock
+    actor:
+      alternateId: bob@corp.example
+    client:
+      ipAddress: 203.0.113.9
+    outcome:
+      result: SUCCESS
+    displayMessage: user.account.lock
+    target:
+    - alternateId: alice@corp.example
+      type: User
+    cs_user: bob@corp.example
+    cs_ip: 203.0.113.9
+    cs_user_agent: null
+    cs_outcome: success
+    cs_reason: null
+    cs_target: alice@corp.example
+    cs_target_type: User
+  expect:
+    host: null
+    channel: ''
+    event_code: user.account.lock
+    lane: auth
+    event_type: account_changed
+    columns:
+      actor_account: bob@corp.example
+      src_ip: 203.0.113.9
+      outcome: success
+      target_account: alice@corp.example
+      event_code: user.account.lock
+      event_type: account_changed
+    attrs:
+      message: user.account.lock
+    summary: Okta 계정 변경 user.account.lock alice@corp.example 수행 bob@corp.example
+    times:
+    - - published
+      - event
+      - '2022-10-22T10:11:12.345Z'
+      - auto
+    issues: []

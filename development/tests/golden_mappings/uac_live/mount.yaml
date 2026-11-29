@@ -1,0 +1,36 @@
+mapping: mappings/uac_live/mount.yaml
+artifact: uac_live
+cases:
+- name: mount
+  record:
+    kind: mount
+    device: /dev/sda1
+    mount_point: /
+    fs_type: ext4
+    options: rw,relatime
+    command: mount
+    text: /dev/sda1 on / type ext4 (rw,relatime)
+    collected_at: '2022-10-22T10:11:12'
+    host: web01
+  expect:
+    host: web01
+    channel: mount
+    event_code: mount
+    lane: file
+    event_type: mount_listed
+    columns:
+      event_code: mount
+      event_type: mount_listed
+    attrs:
+      message: /dev/sda1 on / type ext4 (rw,relatime)
+      device_id: /dev/sda1
+      mount_point: /
+      fs_type: ext4
+      mount_options: rw,relatime
+    summary: 수집 때 마운트 /dev/sda1 -> / ext4
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T10:11:12'
+      - auto
+    issues: []

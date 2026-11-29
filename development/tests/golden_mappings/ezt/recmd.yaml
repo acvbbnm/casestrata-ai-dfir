@@ -1,0 +1,37 @@
+mapping: mappings/ezt/recmd.yaml
+artifact: ezt
+cases:
+- name: a RECmd batch row
+  record:
+    HivePath: C:\x\NTUSER.DAT
+    HiveType: NtUser
+    Description: Run
+    Category: Persistence
+    KeyPath: Software\Microsoft\Windows\CurrentVersion\Run
+    ValueName: Updater
+    ValueType: RegSz
+    ValueData: C:\x\evil.exe
+    LastWriteTimestamp: '2022-10-22 10:11:12'
+    tool: RECmd
+  expect:
+    host: null
+    channel: RECmd
+    event_code: null
+    lane: registry
+    event_type: registry_key_written
+    columns:
+      registry_key: Software\Microsoft\Windows\CurrentVersion\Run
+      event_type: registry_key_written
+    attrs:
+      registry_value: Updater
+      description: Run
+      category: persistence
+      message: C:\x\evil.exe
+    summary: '레지스트리(RECmd) persistence Run: Software\Microsoft\Windows\CurrentVersion\Run
+      Updater'
+    times:
+    - - LastWriteTimestamp
+      - modified
+      - '2022-10-22 10:11:12'
+      - utc
+    issues: []

@@ -1,0 +1,16 @@
+schema: 1
+source: 'Chromium and Firefox profile databases (Cookies, Login Data, Web Data, cookies.sqlite, formhistory.sqlite, logins.json): an autofill or form history value: field name, value, first and last use'
+match: {artifact: browser, event_code: ["autofill", "form_history"]}
+event_type: form_value_saved
+evidence: access
+time:
+  - {field: date_created, kind: created, format: epoch}
+  - {field: date_last_used, kind: last_seen, format: epoch}
+  - {field: firstUsed, kind: created, format: epoch_us}
+  - {field: lastUsed, kind: last_seen, format: epoch_us}
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  list_name: {from: [name, fieldname]}
+  entry: {from: value}
+summary: "양식 입력값 {list_name}: {entry}"

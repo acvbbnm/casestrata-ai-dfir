@@ -1,0 +1,10 @@
+# Microsoft Defender XDR advanced hunting, AlertEvidence, exported as CSV (F14). The table is told by its
+# columns and set as the channel.
+schema: 1
+name: mde_alert_evidence
+source: "Microsoft Learn, AlertEvidence table in the advanced hunting schema"
+detect: {format: csv, keys: [Timestamp, AlertId, EntityType, EvidenceRole]}
+artifact: mde
+keep: true
+record:
+  _table: {const: AlertEvidence}

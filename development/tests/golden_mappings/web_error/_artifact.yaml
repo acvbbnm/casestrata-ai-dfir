@@ -1,0 +1,32 @@
+mapping: mappings/web_error/_artifact.yaml
+artifact: web_error
+cases:
+- name: a line of the server
+  record:
+    kind: server
+    server_program: nginx
+    ts: '2022-10-22T10:00:00'
+    level: notice
+    pid: 1
+    message: signal process started
+  expect:
+    host: null
+    channel: ''
+    event_code: server
+    lane: web
+    event_type: null
+    columns:
+      pid: 1
+      event_code: server
+    attrs:
+      program: nginx
+      severity: notice
+      message: signal process started
+    summary: nginx notice signal process started
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:00:00'
+      - auto
+    issues:
+    - no_mapping:server

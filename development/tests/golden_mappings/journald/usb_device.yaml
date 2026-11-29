@@ -1,0 +1,38 @@
+mapping: mappings/journald/usb_device.yaml
+artifact: journald
+cases:
+- name: usb_device
+  record:
+    __REALTIME_TIMESTAMP: '1666430400000000'
+    _HOSTNAME: web01
+    _TRANSPORT: syslog
+    SYSLOG_IDENTIFIER: kernel
+    _PID: '4242'
+    MESSAGE: '[ 1234.567890] usb 1-1: New USB device found, idVendor=0781, idProduct=5567,
+      bcdDevice= 1.00'
+    cs_event: usb_device
+    cs_usb_port: 1-1
+    cs_device: 0781:5567
+  expect:
+    host: web01
+    channel: syslog
+    event_code: usb_device
+    lane: system
+    event_type: usb_device_connected
+    columns:
+      pid: 4242
+      event_code: usb_device
+      event_type: usb_device_connected
+    attrs:
+      program: kernel
+      message: '[ 1234.567890] usb 1-1: New USB device found, idVendor=0781, idProduct=5567,
+        bcdDevice= 1.00'
+      device_id: 0781:5567
+      device_bus: 1-1
+    summary: USB 장치 1-1 0781:5567 - -
+    times:
+    - - __REALTIME_TIMESTAMP
+      - event
+      - '1666430400000000'
+      - epoch_us
+    issues: []

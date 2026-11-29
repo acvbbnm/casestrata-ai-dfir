@@ -1,0 +1,13 @@
+schema: 1
+source: 'As the journal keeps it in MESSAGE: Linux kernel USB core messages: usb <port>: New USB device found, idVendor=, idProduct=; Product:, Manufacturer:, SerialNumber:'
+match: {artifact: journald, event_code: ["usb_device"]}
+lane: system
+event_type: usb_device_connected
+evidence: device
+attrs:
+  device_id: {from: cs_device}
+  device_serial: {from: cs_serialnumber}
+  product: {from: cs_product}
+  maker: {from: cs_manufacturer}
+  device_bus: {from: cs_usb_port}
+summary: "USB 장치 {device_bus} {device_id} {product} {device_serial}"

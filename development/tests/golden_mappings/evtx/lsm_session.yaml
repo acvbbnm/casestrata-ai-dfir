@@ -1,0 +1,42 @@
+mapping: mappings/evtx/lsm_session.yaml
+artifact: evtx
+cases:
+- name: event 21
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 21
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-TerminalServices-LocalSessionManager/Operational
+        Computer: WS01.corp.example
+      UserData:
+        EventXML:
+          User: CORP\bob
+          SessionID: '3'
+          Address: 203.0.113.9
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-TerminalServices-LocalSessionManager/Operational
+    event_code: '21'
+    lane: auth
+    event_type: remote_session
+    columns:
+      target_account: corp\bob
+      session_id: '3'
+      src_ip: 203.0.113.9
+      event_code: '21'
+      event_type: remote_session
+    attrs:
+      record_id: 17
+      provider: p
+    summary: 원격 데스크톱 세션 21 corp\bob 출발 203.0.113.9
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

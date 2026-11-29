@@ -1,0 +1,11 @@
+schema: 1
+source: "Volatility 3 plugin columns (windows.pslist, pstree, psscan, cmdline, netscan, malfind, svcscan, dlllist; linux.pslist, linux.bash), Volatility 2 plugin columns, MemProcFS forensic CSV (process.csv, net.csv, timeline_*.csv)"
+match: {artifact: memory, event_code: ["cmdline"]}
+event_type: process_listed
+evidence: collection_state
+untimed: "명령줄 플러그인은 시각을 적지 않는다. 같은 pid의 프로세스 행에 생성 시각이 있다"
+fields:
+  pid: {from: cs_pid}
+  process_name: {from: cs_name}
+  command_line: {from: cs_command}
+summary: "메모리의 명령줄 {process_name} pid {pid}: {command_line}"

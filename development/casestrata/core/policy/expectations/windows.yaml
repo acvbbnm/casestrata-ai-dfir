@@ -1,0 +1,93 @@
+# Windows expectation templates (docs/spec/05_DESIGN_SPEC.md 9.2). One file may hold several.
+# predicate: standard fields (normalize/fields.yaml) -> a value, a list, or "$param". A parameter
+# whose type ends in "?" may be left out, and its field then does not narrow.
+# logged_by_default: whether a stock Windows records the event. When false, absence needs one of
+# logging_evidence to hold: same_unit_event_code (the unit has that event at or before the window's
+# end, so the logging was on).
+schema: 1
+templates:
+  - id: win_logon_success
+    title: "Windows 로그온 성공"
+    source: "Microsoft Learn, 4624(S): An account was successfully logged on; Audit Logon, default Success"
+    unit: {artifact: evtx, channel: Security}
+    predicate: {event_code: ["4624"], target_account: "$account", src_ip: "$ip"}
+    params: {host: host, window: time_range, account: "account?", ip: "ip?"}
+    logged_by_default: true
+
+  - id: win_logon_failure
+    title: "Windows 로그온 실패"
+    source: "Microsoft Learn, 4625(F): An account failed to log on; Audit Logon, Failure is not on in every default"
+    unit: {artifact: evtx, channel: Security}
+    predicate: {event_code: ["4625"], target_account: "$account", src_ip: "$ip"}
+    params: {host: host, window: time_range, account: "account?", ip: "ip?"}
+    logged_by_default: false
+    logging_evidence:
+      - {same_unit_event_code: "4625", min_count: 1}
+
+  - id: win_process_creation
+    title: "Windows 프로세스 생성(보안 로그)"
+    source: "Microsoft Learn, 4688(S): A new process has been created; Audit Process Creation, not configured by default"
+    unit: {artifact: evtx, channel: Security}
+    predicate: {event_code: ["4688"], process_name: "$process"}
+    params: {host: host, window: time_range, process: "keyword?"}
+    logged_by_default: false
+    logging_evidence:
+      - {same_unit_event_code: "4688", min_count: 1}
+
+  - id: win_account_created
+    title: "Windows 계정 생성"
+    source: "Microsoft Learn, 4720(S): A user account was created; Audit User Account Management"
+    unit: {artifact: evtx, channel: Security}
+    predicate: {event_code: ["4720"], target_account: "$account"}
+    params: {host: host, window: time_range, account: "account?"}
+    logged_by_default: false
+    logging_evidence:
+      - {same_unit_event_code: "4720", min_count: 1}
+
+  - id: win_scheduled_task_created
+    title: "Windows 예약 작업 생성"
+    source: "Microsoft Learn, 4698(S): A scheduled task was created; Audit Other Object Access Events, not configured by default"
+    unit: {artifact: evtx, channel: Security}
+    predicate: {event_code: ["4698"]}
+    params: {host: host, window: time_range}
+    logged_by_default: false
+    logging_evidence:
+      - {same_unit_event_code: "4698", min_count: 1}
+
+  - id: win_service_installed
+    title: "Windows 서비스 설치"
+    source: "Microsoft Learn, Service Control Manager event 7045 (A service was installed in the system), System log"
+    unit: {artifact: evtx, channel: System}
+    predicate: {event_code: ["7045"]}
+    params: {host: host, window: time_range}
+    logged_by_default: true
+
+  - id: sysmon_process_create
+    title: "Sysmon 프로세스 생성"
+    source: "Microsoft Sysinternals Sysmon, Event ID 1: Process creation (what is logged depends on the configuration)"
+    unit: {artifact: evtx, channel: Microsoft-Windows-Sysmon/Operational}
+    predicate: {event_code: ["1"], process_name: "$process"}
+    params: {host: host, window: time_range, process: "keyword?"}
+    logged_by_default: false
+    logging_evidence:
+      - {same_unit_event_code: "1", min_count: 1}
+
+  - id: sysmon_network_connect
+    title: "Sysmon 네트워크 연결"
+    source: "Microsoft Sysinternals Sysmon, Event ID 3: Network connection (off unless the configuration turns it on)"
+    unit: {artifact: evtx, channel: Microsoft-Windows-Sysmon/Operational}
+    predicate: {event_code: ["3"], dst_ip: "$ip"}
+    params: {host: host, window: time_range, ip: "ip?"}
+    logged_by_default: false
+    logging_evidence:
+      - {same_unit_event_code: "3", min_count: 1}
+
+  - id: ps_script_block
+    title: "PowerShell 스크립트 블록"
+    source: "Microsoft Learn, about_Logging_Windows: Script Block Logging (event 4104), off by default"
+    unit: {artifact: evtx, channel: Microsoft-Windows-PowerShell/Operational}
+    predicate: {event_code: ["4104"]}
+    params: {host: host, window: time_range}
+    logged_by_default: false
+    logging_evidence:
+      - {same_unit_event_code: "4104", min_count: 1}

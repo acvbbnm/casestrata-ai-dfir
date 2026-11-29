@@ -1,0 +1,19 @@
+schema: 1
+source: 'Microsoft Learn, [MS-TSCH] 2.4.1 .JOB file format (fixed-length section: status, exit code, last run time as SYSTEMTIME; then application, parameters, working directory, author, comment, triggers)'
+artifact: job
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.005]
+time:
+  - {field: last_run, kind: executed, format: auto}
+fields:
+  command_line: {from: command}
+  actor_account: {from: author, transform: account}
+attrs:
+  task_name: {from: name}
+  status: {from: status}
+  reason_code: {from: exit_code}
+  schedule: {from: triggers}
+  comment: {from: comment}
+summary: "예약 작업(.job) {task_name}: {command_line} {status}"

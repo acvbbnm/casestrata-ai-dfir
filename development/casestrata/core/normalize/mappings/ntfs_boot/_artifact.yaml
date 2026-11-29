@@ -1,0 +1,12 @@
+schema: 1
+source: 'Public description of the NTFS boot sector ($Boot: OEM ID NTFS at 3, bytes per sector at 11, sectors per cluster at 13, volume serial number at 72)'
+artifact: ntfs_boot
+lane: file
+event_type: volume_info
+evidence: configuration
+untimed: '부트 섹터에는 시각이 없다'
+attrs:
+  volume_serial: {from: volume_serial}
+  description: {from: serial}
+  file_size: {from: cluster_size}
+summary: "NTFS 볼륨 일련번호 {volume_serial}"

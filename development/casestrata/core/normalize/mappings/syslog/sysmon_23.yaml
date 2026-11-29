@@ -1,0 +1,18 @@
+schema: 1
+source: 'Sysinternals SysmonForLinux (the event XML written to syslog), as Microsoft Learn, Sysmon Event ID 23: FileDelete (archived); Event ID 26: FileDeleteDetected'
+match: {artifact: syslog, event_code: ["sysmon_23"]}
+lane: file
+event_type: file_deleted
+evidence: deletion
+attack: [T1070.004]
+time:
+  - {field: Event.System.TimeCreated.SystemTime, kind: event, format: utc}
+fields:
+  process_path: {from: Event.EventData.Image}
+  process_name: {from: Event.EventData.Image, transform: basename}
+  file_path: {from: Event.EventData.TargetFilename}
+  actor_account: {from: Event.EventData.User, transform: account}
+  file_hash: {from: Event.EventData.Hashes, pattern: 'SHA256=([0-9A-Fa-f]{64})'}
+attrs:
+  hashes: {from: Event.EventData.Hashes}
+summary: '파일 삭제 {file_path} 프로세스 {process_name}'

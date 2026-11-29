@@ -1,0 +1,83 @@
+mapping: mappings/pe/_artifact.yaml
+artifact: pe
+cases:
+- name: a console program
+  record:
+    machine: IMAGE_FILE_MACHINE_I386
+    characteristics: 258
+    is_dll: false
+    subsystem: IMAGE_SUBSYSTEM_WINDOWS_CUI
+    timestamp: 1700000000
+    md5: dc320e4e0583a1d7233fb99c1f7e7ed8
+    sha1: 4ebc9a00adbb46c956d0102dc8f53cb8895673ac
+    sha256: 4c38a1153e256d37cb741c71d311dac41a21763613b0e411d9c35ac226df984f
+    sections:
+    - name: .text
+      virtual_size: 16
+      raw_size: 512
+      entropy: 0.02
+    imports: []
+    import_count: 0
+    imphash: null
+    exports: 0
+    signed: false
+    version: {}
+    original_file_name: null
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: file
+    event_type: pe_file
+    columns:
+      file_hash: 4c38a1153e256d37cb741c71d311dac41a21763613b0e411d9c35ac226df984f
+      event_type: pe_file
+    attrs:
+      md5: dc320e4e0583a1d7233fb99c1f7e7ed8
+      sha1: 4ebc9a00adbb46c956d0102dc8f53cb8895673ac
+      signed: 'false'
+    summary: PE - 4c38a1153e256d37cb741c71d311dac41a21763613b0e411d9c35ac226df984f
+    times:
+    - - timestamp
+      - other
+      - 1700000000
+      - epoch
+    issues: []
+- name: a DLL without a linker time
+  record:
+    machine: IMAGE_FILE_MACHINE_I386
+    characteristics: 8450
+    is_dll: true
+    subsystem: IMAGE_SUBSYSTEM_WINDOWS_CUI
+    timestamp: null
+    md5: 2e694f20e9280f540c502e12a782708b
+    sha1: 91a41198458cd58ad1786d28df5ca603fd245e5f
+    sha256: ce653120b4308abddb4d3652aa6bed212ae0e24c1a1ac292f691cc524a0a60ea
+    sections:
+    - name: .text
+      virtual_size: 16
+      raw_size: 512
+      entropy: 0.02
+    imports: []
+    import_count: 0
+    imphash: null
+    exports: 0
+    signed: false
+    version: {}
+    original_file_name: null
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: file
+    event_type: pe_file
+    columns:
+      file_hash: ce653120b4308abddb4d3652aa6bed212ae0e24c1a1ac292f691cc524a0a60ea
+      event_type: pe_file
+    attrs:
+      md5: 2e694f20e9280f540c502e12a782708b
+      sha1: 91a41198458cd58ad1786d28df5ca603fd245e5f
+      signed: 'false'
+    summary: PE - ce653120b4308abddb4d3652aa6bed212ae0e24c1a1ac292f691cc524a0a60ea
+    times: []
+    issues: []

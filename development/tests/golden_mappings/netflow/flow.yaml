@@ -1,0 +1,45 @@
+mapping: mappings/netflow/flow.yaml
+artifact: netflow
+cases:
+- name: a flow
+  record:
+    ts: '2022-10-22 10:11:12'
+    te: '2022-10-22 10:11:20'
+    td: '8.000'
+    sa: 10.0.0.5
+    da: 203.0.113.9
+    sp: '51514'
+    dp: '443'
+    pr: TCP
+    flg: .AP.SF
+    ipkt: '10'
+    ibyt: '5000'
+    kind: flow
+    cs_src: 10.0.0.5
+    cs_dst: 203.0.113.9
+    protocol: tcp
+  expect:
+    host: null
+    channel: ''
+    event_code: flow
+    lane: network
+    event_type: network_flow
+    columns:
+      src_ip: 10.0.0.5
+      dst_ip: 203.0.113.9
+      src_port: 51514
+      dst_port: 443
+      event_code: flow
+      event_type: network_flow
+    attrs:
+      protocol: tcp
+      bytes_out: 5000
+      packets: 10
+      conn_state: .ap.sf
+    summary: NetFlow tcp 10.0.0.5:51514 -> 203.0.113.9:443 5000바이트
+    times:
+    - - ts
+      - event
+      - '2022-10-22 10:11:12'
+      - auto
+    issues: []

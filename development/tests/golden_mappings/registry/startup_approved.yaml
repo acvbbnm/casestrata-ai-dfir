@@ -1,0 +1,34 @@
+mapping: mappings/registry/startup_approved.yaml
+artifact: registry
+cases:
+- name: a startup approved
+  record:
+    hive: software
+    key: \Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run
+    kind: startup_approved
+    last_write: 133137663984140288
+    location: \Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run
+    name: Updater
+    enabled: 'false'
+    changed: 133000000000000000
+  expect:
+    host: null
+    channel: software
+    event_code: startup_approved
+    lane: system
+    event_type: autorun_configured
+    columns:
+      registry_key: \Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run
+      event_code: startup_approved
+      event_type: autorun_configured
+    attrs:
+      autorun_location: \Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run
+      autorun_name: Updater
+      enabled: 'false'
+    summary: 시작 항목 Updater 사용 false
+    times:
+    - - changed
+      - changed
+      - 133000000000000000
+      - filetime
+    issues: []

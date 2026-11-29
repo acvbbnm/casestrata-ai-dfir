@@ -1,0 +1,13 @@
+schema: 1
+source: 'Microsoft Learn, advanced hunting schema, DeviceImageLoadEvents (FileName, FolderPath, SHA256, InitiatingProcessFileName)'
+match: {artifact: mde, channel: DeviceImageLoadEvents}
+lane: process
+event_type: image_loaded
+evidence: execution
+fields:
+  process_name: {from: InitiatingProcessFileName}
+  actor_account: {from: [InitiatingProcessAccountDomain, InitiatingProcessAccountName], transform: account_join}
+  file_hash: {from: SHA256}
+attrs:
+  image_loaded: {from: FolderPath}
+summary: "DLL 적재(MDE) {image_loaded} 프로세스 {process_name}"

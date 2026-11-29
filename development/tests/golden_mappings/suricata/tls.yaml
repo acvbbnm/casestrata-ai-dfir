@@ -1,0 +1,41 @@
+mapping: mappings/suricata/tls.yaml
+artifact: suricata
+cases:
+- name: a TLS handshake
+  record:
+    timestamp: 2026-11-21T09:00:01.123456+0000
+    flow_id: 1234567
+    in_iface: eth0
+    src_ip: 10.0.0.5
+    src_port: 49152
+    dest_ip: 198.51.100.9
+    dest_port: 443
+    proto: TCP
+    event_type: tls
+    tls:
+      sni: c2.example
+      version: TLS 1.3
+  expect:
+    host: null
+    channel: tls
+    event_code: tls
+    lane: network
+    event_type: tls_handshake
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49152
+      dst_ip: 198.51.100.9
+      dst_port: 443
+      domain: c2.example
+      event_code: tls
+      event_type: tls_handshake
+    attrs:
+      protocol: tcp
+      flow_uid: '1234567'
+    summary: TLS c2.example 출발 10.0.0.5
+    times:
+    - - timestamp
+      - event
+      - 2026-11-21T09:00:01.123456+0000
+      - auto
+    issues: []

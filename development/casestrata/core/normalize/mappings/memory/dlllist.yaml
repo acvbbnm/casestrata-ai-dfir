@@ -1,0 +1,12 @@
+schema: 1
+source: "Volatility 3 plugin columns (windows.pslist, pstree, psscan, cmdline, netscan, malfind, svcscan, dlllist; linux.pslist, linux.bash), Volatility 2 plugin columns, MemProcFS forensic CSV (process.csv, net.csv, timeline_*.csv)"
+match: {artifact: memory, event_code: ["dlllist"]}
+event_type: module_listed
+evidence: collection_state
+time:
+  - {field: cs_created, kind: other, format: auto}
+fields:
+  pid: {from: cs_pid}
+  process_name: {from: cs_name}
+  file_path: {from: cs_path}
+summary: "메모리의 모듈 {process_name} pid {pid}: {file_path}"

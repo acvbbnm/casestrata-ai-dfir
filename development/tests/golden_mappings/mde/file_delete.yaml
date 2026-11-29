@@ -1,0 +1,42 @@
+mapping: mappings/mde/file_delete.yaml
+artifact: mde
+cases:
+- name: file delete
+  record:
+    Timestamp: '2022-10-22T10:11:12.1234567Z'
+    DeviceId: d1
+    DeviceName: ws01
+    ActionType: FileDeleted
+    FileName: Security.evtx
+    FolderPath: C:\Windows\System32\winevt\Logs\Security.evtx
+    SHA1: ''
+    SHA256: ''
+    MD5: ''
+    FileOriginUrl: ''
+    PreviousFileName: ''
+    InitiatingProcessFileName: wevtutil.exe
+    InitiatingProcessAccountDomain: corp
+    InitiatingProcessAccountName: bob
+    ReportId: '2'
+    _table: DeviceFileEvents
+  expect:
+    host: ws01
+    channel: DeviceFileEvents
+    event_code: FileDeleted
+    lane: file
+    event_type: file_deleted
+    columns:
+      file_path: C:\Windows\System32\winevt\Logs\Security.evtx
+      process_name: wevtutil.exe
+      actor_account: corp\bob
+      event_code: FileDeleted
+      event_type: file_deleted
+    attrs:
+      object_name: Security.evtx
+    summary: 파일 삭제(MDE) C:\Windows\System32\winevt\Logs\Security.evtx 프로세스 wevtutil.exe
+    times:
+    - - Timestamp
+      - event
+      - '2022-10-22T10:11:12.1234567Z'
+      - auto
+    issues: []

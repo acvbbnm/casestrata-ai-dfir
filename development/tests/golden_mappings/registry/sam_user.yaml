@@ -1,0 +1,45 @@
+mapping: mappings/registry/sam_user.yaml
+artifact: registry
+cases:
+- name: a local account
+  record:
+    hive: sam
+    key: \ControlSet001\X
+    kind: sam_user
+    last_write: 133000000000000000
+    user: bob
+    rid: 1001
+    flags: 17
+    disabled: true
+    failed_logons: 2
+    logon_count: 9
+    last_logon: 133000000000000000
+    password_set: 133000036000000000
+  expect:
+    host: null
+    channel: sam
+    event_code: sam_user
+    lane: auth
+    event_type: local_account
+    columns:
+      registry_key: \ControlSet001\X
+      target_account: bob
+      event_code: sam_user
+      event_type: local_account
+    attrs:
+      rid: 1001
+      account_flags: 17
+      account_disabled: 'true'
+      failed_logons: 2
+      logon_count: 9
+    summary: 로컬 계정 bob RID 1001 로그온 9회
+    times:
+    - - last_logon
+      - last_seen
+      - 133000000000000000
+      - filetime
+    - - password_set
+      - changed
+      - 133000036000000000
+      - filetime
+    issues: []

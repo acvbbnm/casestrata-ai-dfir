@@ -1,0 +1,25 @@
+mapping: mappings/memory/_artifact.yaml
+artifact: memory
+cases:
+- name: a row of a plugin it does not know
+  record:
+    Offset: 1
+    Name: \Device\x
+    Size: 2
+    TreeDepth: 0
+    plugin: row
+    cs_name: \Device\x
+    tool: volatility
+  expect:
+    host: null
+    channel: volatility
+    event_code: row
+    lane: process
+    event_type: null
+    columns:
+      event_code: row
+    attrs: {}
+    summary: volatility row
+    times: []
+    issues:
+    - no_mapping:row

@@ -1,0 +1,39 @@
+mapping: mappings/registry/userassist.yaml
+artifact: registry
+cases:
+- name: a program run from the start menu
+  record:
+    hive: ntuser
+    key: \ControlSet001\X
+    kind: userassist
+    last_write: 133000000000000000
+    path: System32\cmd.exe
+    list: executable
+    run_count: 7
+    focus_count: 3
+    focus_ms: 60000
+    last_run: 133000000000000000
+  expect:
+    host: null
+    channel: ntuser
+    event_code: userassist
+    lane: process
+    event_type: process_executed
+    columns:
+      registry_key: \ControlSet001\X
+      process_path: System32\cmd.exe
+      process_name: cmd.exe
+      event_code: userassist
+      event_type: process_executed
+    attrs:
+      run_count: 7
+      focus_count: 3
+      focus_ms: 60000
+      list_name: executable
+    summary: UserAssist cmd.exe 실행 횟수 7
+    times:
+    - - last_run
+      - executed
+      - 133000000000000000
+      - filetime
+    issues: []

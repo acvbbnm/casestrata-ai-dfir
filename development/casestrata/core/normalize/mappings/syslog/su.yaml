@@ -1,0 +1,13 @@
+schema: 1
+source: 'su(1) and pam_unix messages: Successful su for <to> by <by>, (to <to>) <by> on <tty>, FAILED SU'
+match: {artifact: syslog, event_code: ["su_success", "su_failed"]}
+lane: auth
+event_type: user_switched
+evidence: logon
+fields:
+  actor_account: {from: user}
+  target_account: {from: run_as}
+  outcome: {from: event, map: {su_success: success, su_failed: failure}}
+attrs:
+  tty: {from: tty}
+summary: "su {actor_account} -> {target_account} 결과 {outcome} {tty}"

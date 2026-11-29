@@ -1,0 +1,12 @@
+schema: 1
+source: 'Microsoft Learn, View the SQL Server error log (date time source message); Login succeeded and Login failed for user ... [CLIENT: address]'
+artifact: mssql_errorlog
+lane: system
+catch_all: true
+event_code: {from: kind}
+time:
+  - {field: ts, kind: event, format: auto}
+attrs:
+  message: {from: message}
+  program: {from: source}
+summary: "SQL Server {program} {message}"

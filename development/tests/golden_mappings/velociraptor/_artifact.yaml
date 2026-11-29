@@ -1,0 +1,21 @@
+mapping: mappings/velociraptor/_artifact.yaml
+artifact: velociraptor
+cases:
+- name: a row of an artifact it does not know
+  record:
+    A: 1
+    vr_artifact: Custom.Thing
+    vr_kind: row
+  expect:
+    host: null
+    channel: Custom.Thing
+    event_code: row
+    lane: other
+    event_type: null
+    columns:
+      event_code: row
+    attrs: {}
+    summary: Velociraptor Custom.Thing
+    times: []
+    issues:
+    - no_mapping:row

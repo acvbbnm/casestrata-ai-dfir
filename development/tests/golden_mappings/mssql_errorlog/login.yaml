@@ -1,0 +1,38 @@
+mapping: mappings/mssql_errorlog/login.yaml
+artifact: mssql_errorlog
+cases:
+- name: a failed login
+  record:
+    kind: login
+    ts: '2022-10-22T10:11:12.34'
+    source: Logon
+    message: 'Login failed for user ''sa''. Reason: Password did not match. [CLIENT:
+      203.0.113.9]'
+    outcome: failure
+    user: sa
+    ip: 203.0.113.9
+    reason: 'Reason: Password did not match'
+  expect:
+    host: null
+    channel: ''
+    event_code: login
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: sa
+      src_ip: 203.0.113.9
+      outcome: failure
+      event_code: login
+      event_type: logon
+    attrs:
+      message: 'Login failed for user ''sa''. Reason: Password did not match. [CLIENT:
+        203.0.113.9]'
+      program: logon
+      failure_reason: 'Reason: Password did not match'
+    summary: SQL Server 로그인 failure sa 출발 203.0.113.9
+    times:
+    - - ts
+      - event
+      - '2022-10-22T10:11:12.34'
+      - auto
+    issues: []

@@ -1,0 +1,11 @@
+schema: 1
+source: 'Sysinternals tools write Software\Sysinternals\<tool> EulaAccepted=1 when first run by the user'
+match: {artifact: registry, event_code: ["sysinternals_eula"]}
+lane: process
+event_type: tool_eula_accepted
+evidence: execution
+time:
+  - {field: when, kind: first_seen, format: filetime}
+attrs:
+  program: {from: tool}
+summary: "Sysinternals {program} 사용권 동의(처음 실행)"

@@ -1,0 +1,12 @@
+schema: 1
+source: 'MySQL general query log Query and Execute; PostgreSQL log_statement (LOG: statement: ...)'
+match: {artifact: db_server_log, event_code: ["query"]}
+lane: process
+event_type: db_query
+evidence: access
+fields:
+  actor_account: {from: user, transform: account}
+attrs:
+  statement: {from: statement}
+  object_name: {from: database}
+summary: "{program} 쿼리 {actor_account}: {statement}"

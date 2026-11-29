@@ -1,0 +1,39 @@
+mapping: mappings/evtx/codeintegrity.yaml
+artifact: evtx
+cases:
+- name: event 3033
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 3033
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-CodeIntegrity/Operational
+        Computer: WS01.corp.example
+      EventData:
+        FileNameBuffer: filenamebuffer-value
+        ProcessNameBuffer: processnamebuffer-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-CodeIntegrity/Operational
+    event_code: '3033'
+    lane: process
+    event_type: code_integrity_violation
+    columns:
+      file_path: filenamebuffer-value
+      process_path: processnamebuffer-value
+      event_code: '3033'
+      event_type: code_integrity_violation
+    attrs:
+      record_id: 17
+      provider: p
+    summary: 코드 무결성 위반 filenamebuffer-value 프로세스 processnamebuffer-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

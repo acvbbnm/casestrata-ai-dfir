@@ -1,0 +1,6 @@
+schema: 1
+source: 'Okta Event Types: user.session.end'
+match: {artifact: okta, event_code: ["user.session.end"]}
+event_type: logoff
+evidence: logon
+summary: "Okta 로그아웃 {actor_account}"

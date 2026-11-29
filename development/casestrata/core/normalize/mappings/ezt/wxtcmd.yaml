@@ -1,0 +1,14 @@
+schema: 1
+source: "Eric Zimmerman's tools documentation (CSV output columns; times are written in UTC): WxTCmd activity (ActivityType, Executable, DisplayText, StartTime, EndTime)"
+match: {artifact: ezt, channel: WxTCmd}
+lane: process
+event_type: user_activity
+evidence: access
+time:
+  - {field: StartTime, kind: event, format: utc}
+  - {field: EndTime, kind: other, format: utc}
+attrs:
+  program: {from: Executable}
+  display_name: {from: DisplayText}
+  item_type: {from: ActivityType}
+summary: "Windows Timeline(WxTCmd) {program}: {display_name}"

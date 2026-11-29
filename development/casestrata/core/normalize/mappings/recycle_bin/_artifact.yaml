@@ -1,0 +1,19 @@
+# A Recycle Bin $I file (core/parsers/windows_more.py): what was deleted, from where, when. The
+# deletion time is a FILETIME (UTC); it is kept as a change time (design spec 19, item 20).
+schema: 1
+source: 'Public descriptions of the Recycle Bin $I file (Windows Vista on): version, original size, deletion FILETIME, original path (fixed 520 bytes in version 1, counted in version 2)'
+artifact: recycle_bin
+lane: file
+event_type: file_deleted
+evidence: deletion
+attack: [T1070.004]
+time:
+  - {field: deleted, kind: changed, format: filetime}
+fields:
+  file_path: {from: path}
+attrs:
+  file_size: {from: size}
+  target_path: {from: content_file}
+  content_lineage: {from: content_lineage}
+  actor_sid: {from: sid}
+summary: "휴지통으로 삭제 {file_path} 크기 {file_size}"

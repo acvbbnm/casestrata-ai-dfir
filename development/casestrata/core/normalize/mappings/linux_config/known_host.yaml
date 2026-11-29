@@ -1,0 +1,18 @@
+schema: 1
+source: 'sshd(8) SSH_KNOWN_HOSTS FILE FORMAT: [marker] hostnames keytype base64-key [comment]; a hashed name starts with |1| (HashKnownHosts)'
+match: {artifact: linux_config, event_code: ["known_host"]}
+lane: network
+event_type: ssh_known_host
+evidence: network
+fields:
+  domain: {from: host}
+  dst_ip: {from: ip, transform: ip}
+  dst_port: {from: port}
+  actor_account: {from: user, transform: account}
+attrs:
+  key_type: {from: key_type}
+  key_fingerprint: {from: fingerprint}
+  hashed_host: {from: hashed}
+  status: {from: marker}
+  comment: {from: comment}
+summary: "SSH로 접속했던 호스트 {domain} {dst_ip} 포트 {dst_port} 계정 {actor_account} 해시 {hashed_host}"

@@ -1,0 +1,13 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: CRED_ACQ, CRED_REFR (credentials acquired or refreshed by PAM; not a logon by itself)'
+match: {artifact: auditd, event_code: ["CRED_ACQ", "CRED_REFR"]}
+lane: auth
+event_type: credential_acquired
+evidence: logon
+fields:
+  target_account: {from: account, empty: ["(unknown)", "?"]}
+  src_ip: {from: addr}
+  outcome: {from: outcome}
+attrs:
+  tty: {from: data.terminal}
+summary: "자격 증명 획득 {target_account} 출발 {src_ip} 결과 {outcome}"

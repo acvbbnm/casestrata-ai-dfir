@@ -1,0 +1,47 @@
+mapping: mappings/evtx/ntlm.yaml
+artifact: evtx
+cases:
+- name: event 8001
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 8001
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-NTLM/Operational
+        Computer: WS01.corp.example
+      EventData:
+        SChannelName: schannelname-value
+        UserName: eve
+        ProcessName: C:\Windows\System32\cmd.exe
+        DomainName: CORP
+        Workstation: workstation-value
+        TargetName: targetname-value
+        WorkstationName: workstationname-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-NTLM/Operational
+    event_code: '8001'
+    lane: auth
+    event_type: credential_validation
+    columns:
+      target_account: corp\eve
+      domain: targetname-value
+      process_name: cmd.exe
+      event_code: '8001'
+      event_type: credential_validation
+    attrs:
+      record_id: 17
+      provider: p
+      workstation: workstationname-value
+      service_name: schannelname-value
+    summary: NTLM 8001 corp\eve 대상 targetname-value 워크스테이션 workstationname-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

@@ -1,0 +1,24 @@
+# What a Velociraptor offline collection (Windows.KapeFiles.Targets, _SANS_Triage) holds, as the
+# files sit in the ZIP: the collection's own records at the top, each artifact's rows under results/
+# (JSON lines), and the collected files under uploads/ with their paths URL-encoded (auto/ for the
+# OS reader, ntfs/ for the raw NTFS reader). From the Velociraptor documentation of offline
+# collections as known on 2026-11-29. A tab and a parser name: a file whose name alone is too common
+# (log.json) and that the parser takes by its content.
+collection_context.json
+uploads.json
+log.json	velociraptor_meta
+requests.json	velociraptor_meta
+client_info.json
+results/Windows.KapeFiles.Targets%2FAll File Metadata.json
+results/Windows.KapeFiles.Targets%2FUploads.json
+uploads/auto/C%3A/Windows/System32/config/SYSTEM
+uploads/auto/C%3A/Windows/System32/config/SOFTWARE
+uploads/auto/C%3A/Users/bob/NTUSER.DAT
+uploads/auto/C%3A/Windows/AppCompat/Programs/Amcache.hve
+uploads/auto/C%3A/Windows/Prefetch/CMD.EXE-0BD30981.pf
+uploads/auto/C%3A/Windows/System32/winevt/Logs/Security.evtx
+uploads/auto/C%3A/Users/bob/AppData/Roaming/Microsoft/Windows/Recent/secret.docx.lnk
+uploads/auto/C%3A/Windows/System32/Tasks/Updater
+uploads/auto/C%3A/Windows/System32/sru/SRUDB.dat
+uploads/ntfs/%5C%5C.%5CC%3A/$MFT
+uploads/ntfs/%5C%5C.%5CC%3A/$Extend/$UsnJrnl%3A$J

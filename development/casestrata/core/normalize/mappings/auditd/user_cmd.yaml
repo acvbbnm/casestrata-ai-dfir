@@ -1,0 +1,12 @@
+schema: 1
+source: "Red Hat, Audit Record Types: USER_CMD (a command run through sudo; cmd in hex)"
+match: {artifact: auditd, event_code: ["USER_CMD"]}
+lane: process
+event_type: privileged_command
+evidence: execution
+fields:
+  command_line: {from: command}
+  pid: {from: data.pid}
+attrs:
+  working_dir: {from: data.cwd}
+summary: "sudo 명령 {command_line}"

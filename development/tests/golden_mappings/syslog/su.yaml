@@ -1,0 +1,75 @@
+mapping: mappings/syslog/su.yaml
+artifact: syslog
+cases:
+- name: su_success
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: su
+    pid: 4242
+    message: (to root) bob on pts/0
+    log: auth.log
+    event: su_success
+    user: bob
+    run_as: root
+    tty: pts/0
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: su_success
+    lane: auth
+    event_type: user_switched
+    columns:
+      pid: 4242
+      actor_account: bob
+      target_account: root
+      outcome: success
+      event_code: su_success
+      event_type: user_switched
+    attrs:
+      program: su
+      message: (to root) bob on pts/0
+      tty: pts/0
+    summary: su bob -> root 결과 success pts/0
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []
+- name: su_failed
+  record:
+    ts: Oct 22 10:11:12
+    host: web01
+    program: su
+    pid: 4242
+    message: FAILED SU (to root) bob on pts/0
+    log: auth.log
+    event: su_failed
+    user: bob
+    run_as: root
+    tty: pts/0
+  expect:
+    host: web01
+    channel: auth.log
+    event_code: su_failed
+    lane: auth
+    event_type: user_switched
+    columns:
+      pid: 4242
+      actor_account: bob
+      target_account: root
+      outcome: failure
+      event_code: su_failed
+      event_type: user_switched
+    attrs:
+      program: su
+      message: FAILED SU (to root) bob on pts/0
+      tty: pts/0
+    summary: su bob -> root 결과 failure pts/0
+    times:
+    - - ts
+      - event
+      - Oct 22 10:11:12
+      - auto
+    issues: []

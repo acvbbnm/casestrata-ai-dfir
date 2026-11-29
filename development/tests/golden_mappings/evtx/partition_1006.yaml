@@ -1,0 +1,41 @@
+mapping: mappings/evtx/partition_1006.yaml
+artifact: evtx
+cases:
+- name: event 1006
+  record:
+    Event:
+      System:
+        Provider:
+          Name: p
+        EventID: 1006
+        TimeCreated:
+          SystemTime: '2026-11-21T09:00:01.1234567Z'
+        EventRecordID: 17
+        Channel: Microsoft-Windows-Partition/Diagnostic
+        Computer: WS01.corp.example
+      EventData:
+        Model: model-value
+        Manufacturer: manufacturer-value
+        SerialNumber: serialnumber-value
+  expect:
+    host: ws01
+    channel: Microsoft-Windows-Partition/Diagnostic
+    event_code: '1006'
+    lane: system
+    event_type: device_connected
+    columns:
+      event_code: '1006'
+      event_type: device_connected
+    attrs:
+      record_id: 17
+      provider: p
+      maker: manufacturer-value
+      product: model-value
+      device_serial: serialnumber-value
+    summary: 디스크 연결 manufacturer-value model-value 일련번호 serialnumber-value
+    times:
+    - - Event.System.TimeCreated.SystemTime
+      - event
+      - '2026-11-21T09:00:01.1234567Z'
+      - utc
+    issues: []

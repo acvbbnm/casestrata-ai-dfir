@@ -1,0 +1,15 @@
+schema: 1
+source: 'Red Hat, Audit Record Types: USER_START (a PAM session opened: acct, addr, terminal, res)'
+match: {artifact: auditd, event_code: ["USER_START"]}
+lane: auth
+event_type: session_started
+evidence: logon
+fields:
+  target_account: {from: account, empty: ["(unknown)", "?"]}
+  src_ip: {from: addr}
+  outcome: {from: outcome}
+  pid: {from: data.pid}
+attrs:
+  tty: {from: data.terminal}
+  workstation: {from: data.hostname, empty: ["?"]}
+summary: "세션 시작 {target_account} 출발 {src_ip} {tty} 결과 {outcome}"

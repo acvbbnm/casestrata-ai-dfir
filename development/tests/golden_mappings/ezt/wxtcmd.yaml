@@ -1,0 +1,35 @@
+mapping: mappings/ezt/wxtcmd.yaml
+artifact: ezt
+cases:
+- name: a Timeline activity
+  record:
+    Id: '1'
+    ActivityType: ExecuteOpen
+    Executable: 7-Zip\7zFM.exe
+    DisplayText: secret.7z
+    StartTime: '2022-10-22 10:11:12'
+    EndTime: '2022-10-22 10:12:12'
+    tool: WxTCmd
+  expect:
+    host: null
+    channel: WxTCmd
+    event_code: null
+    lane: process
+    event_type: user_activity
+    columns:
+      event_type: user_activity
+    attrs:
+      program: 7-zip\7zfm.exe
+      display_name: secret.7z
+      item_type: executeopen
+    summary: 'Windows Timeline(WxTCmd) 7-zip\7zfm.exe: secret.7z'
+    times:
+    - - StartTime
+      - event
+      - '2022-10-22 10:11:12'
+      - utc
+    - - EndTime
+      - other
+      - '2022-10-22 10:12:12'
+      - utc
+    issues: []

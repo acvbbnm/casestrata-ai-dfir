@@ -1,0 +1,14 @@
+schema: 1
+source: 'Public descriptions of the Background Activity Moderator (SYSTEM Services\bam\State\UserSettings\<SID>): the first 8 bytes of each value are the last run FILETIME'
+match: {artifact: registry, event_code: ["bam", "dam"]}
+lane: process
+event_type: process_executed
+evidence: execution
+time:
+  - {field: last_run, kind: executed, format: filetime}
+fields:
+  process_path: {from: path}
+  process_name: {from: path, transform: basename}
+attrs:
+  actor_sid: {from: sid}
+summary: "프로그램 마지막 실행 {process_name} 사용자 {actor_sid}"
