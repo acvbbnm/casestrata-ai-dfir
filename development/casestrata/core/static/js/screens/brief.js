@@ -45,6 +45,7 @@ async function briefTab(root, refresh) {
 }
 
 const SCOPE = { interpreted: ["해석", "ok"], not_interpreted: ["해석 안 됨", "warn"], pending: ["읽는 중", ""],
+                untyped: ["종류 없음(검색만)", "warn"], no_records: ["기록 없음", ""],
                 lost: ["읽지 못함", "warn"], raw_only: ["원문만", ""], unsupported: ["미지원", ""], missing: ["수집 안 됨", "warn"] };
 
 function scopeBadge(status) {
@@ -59,10 +60,13 @@ function scopePanel(found) {
   for (const seen of found.collectors) for (const item of seen.missing) missing.push({ ...item, root: seen.root, collector: seen.title });
   const counts = found.counts || {};
   return h("div", { class: "panel" }, h("h2", {}, "해석 범위"),
-    h("p", { class: "meta" }, `해석 ${counts.interpreted || 0} · 해석 안 됨 ${counts.not_interpreted || 0} · 원문만 ${counts.raw_only || 0} · `
-      + `미지원 ${counts.unsupported || 0} · 분류 안 된 파일 ${found.unclassified}. 해석 안 됨과 미지원인 종류는 "없다"의 근거가 되지 않습니다.`),
+    h("p", { class: "meta" }, `해석 ${counts.interpreted || 0} · 해석 안 됨 ${counts.not_interpreted || 0} · `
+      + `종류 없음 ${counts.untyped || 0} · 기록 없음 ${counts.no_records || 0} · 원문만 ${counts.raw_only || 0} · `
+      + `미지원 ${counts.unsupported || 0} · 분류 안 된 파일 ${found.unclassified}. 해석은 증거로 인용할 종류 있는 레코드가 `
+      + `나왔다는 뜻입니다. 해석이 아닌 종류는 "없다"의 근거가 되지 않습니다.`),
     table([{ title: "호스트", key: "host" }, { title: "아티팩트", render: (i) => i.title },
-           { title: "상태", render: (i) => scopeBadge(i.status) }, { title: "파일", key: "streams" },
+           { title: "상태", render: (i) => scopeBadge(i.status) },
+           { title: "파일", render: (i) => (i.untyped ? `${i.streams} (종류 없음 ${i.untyped})` : String(i.streams)) },
            { title: "이유", render: (i) => short(i.reason || "", 80) }], rows, { empty: "수집본이 없습니다." }),
     missing.length ? h("div", {}, h("h3", {}, "수집 도구가 보통 모으는데 없는 것"),
       table([{ title: "루트", key: "root" }, { title: "도구", key: "collector" }, { title: "아티팩트", key: "title" },

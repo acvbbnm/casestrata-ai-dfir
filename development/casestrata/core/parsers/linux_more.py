@@ -10,9 +10,12 @@ Each is written from the format's public description (13.3):
                     UAC writes with stat(1): the four times of each file, in seconds
     uac_live        the command results under UAC's ``live_response/``: ps, ss, netstat, lsof, who, w and
                     last, read by their header line; and (F12) uname, uptime, lsmod, mount, dpkg -l,
-                    rpm -qa, ip addr, ip route, ip neigh, arp, iptables-save, docker ps and crontab -l.
+                    rpm -qa, ip addr, ip route, ip neigh, arp, iptables-save, docker ps and crontab -l;
+                    and (version 3) systemctl list-units and list-unit-files, env and a process's environ;
+                    and (version 4) systemctl list-timers.
                     What they show is the state at collection time; that time, and the host, come from
-                    UAC's output name (``uac-<host>-<os>-<YYYYmmddHHMMSS>``)
+                    UAC's output name (``uac-<host>-<os>-<YYYYmmddHHMMSS>``). last and lastb (version 3)
+                    are the logins wtmp and btmp held, each at its own login time
     shell_history   bash and zsh history: one command a line; bash's ``#<epoch>`` lines (HISTTIMEFORMAT)
                     and zsh's extended ``: <epoch>:<seconds>;<command>`` give the time; and the Python,
                     MySQL, PostgreSQL and SQLite shells' histories (F12)
@@ -328,9 +331,85 @@ def _ip_or_none(text: str | None) -> str | None:
         return None
 
 
+_UNIT_TYPES = r"(?:service|socket|target|timer|mount|automount|swap|path|slice|scope|device)"
+_UNIT = re.compile(rf"(?P<unit>\S+\.{_UNIT_TYPES})\s+(?P<load>\S+)\s+(?P<active>\S+)\s+(?P<sub>\S+)(?:\s+(?P<description>.*))?")
+_UNIT_FILE = re.compile(rf"(?P<unit>\S+\.{_UNIT_TYPES})\s+(?P<state>[a-z][a-z\-]*)(?:\s+(?P<preset>\S+))?")
+# systemctl list-timers: NEXT LEFT LAST PASSED UNIT ACTIVATES. A time is "Sun 2022-10-23 00:00:01 UTC"; a timer
+# that never ran or will not run again has "n/a" (older systemd) or "-" there. LEFT and PASSED are spans of
+# time: "3h 12min left" and "20h ago" up to systemd 253, "3h 12min" for LEFT from 254 on (systemctl-list-units.c:
+# TABLE_TIMESTAMP_LEFT), and "4min ago" for a LEFT that is overdue. So a cell is told by how it starts, not
+# by how it ends: a time with a weekday, a span with a number
+_TIMER_DATE = (r"[A-Z][a-z]{2} \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"
+               r"(?: (?:[A-Z][A-Za-z]{1,5}|[+-]\d{2}(?::?\d{2})?))?")
+_TIMER_NONE = r"(?:n/a|-)"
+_TIMER_SPAN = r"(?:\d[\w.µ]*|[a-z]+)(?: (?:\d[\w.µ]*|[a-z]+))*"
+_TIMER = re.compile(rf"(?P<next>{_TIMER_DATE}|{_TIMER_NONE})\s+(?P<left>{_TIMER_NONE}|{_TIMER_SPAN})\s+"
+                    rf"(?P<last>{_TIMER_DATE}|{_TIMER_NONE})\s+(?P<passed>{_TIMER_NONE}|{_TIMER_SPAN})\s+"
+                    rf"(?P<unit>\S+\.timer)(?:\s+(?P<activates>\S.*))?")
+_TIMER_AT = re.compile(r"[A-Z][a-z]{2} (?P<day>\d{4}-\d{2}-\d{2}) (?P<clock>\d{2}:\d{2}:\d{2})(?: (?P<zone>\S+))?")
+
+
+def _timer_time(text: str) -> str | None:
+    """A time of systemctl list-timers as the Timeliner reads it: with its offset when the line gives one
+    (UTC, GMT, +03), else the wall clock of the host (a zone's abbreviation names no one zone: CST, IST)."""
+    hit = _TIMER_AT.fullmatch(text)
+    if hit is None:
+        return None
+    offset = re.fullmatch(r"([+-]\d{2}):?(\d{2})?", hit["zone"] or "")
+    if offset:
+        return f"{hit['day']}T{hit['clock']}{offset[1]}:{offset[2] or '00'}"
+    return f"{hit['day']}T{hit['clock']}" + ("Z" if hit["zone"] in ("UTC", "GMT") else "")
+
+
+_ENV = re.compile(r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)=")
+_MONTH = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
+                                      "Dec"), 1)}
+_LAST_WHEN = re.compile(r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (?P<mon>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) +"
+                        r"(?P<day>\d{1,2}) (?P<hm>\d{2}:\d{2})(?::(?P<sec>\d{2}) (?P<year>\d{4}))?")
+_LAST_ENDS = ("in", "running", "logout", "down", "crash")   # the last words of a session's end, not a host
+
+
+def _last(text: str, failed: bool, host_last: bool) -> dict[str, Any] | None:
+    """A line of last(1) or lastb(1) as UAC ran them (``last``, ``last -i``, ``last -a -F``, and with ``-f``
+    on each utmp, wtmp or btmp file it found, rotated ones too): a login, a failed one, or a boot that
+    the file held. ``-a`` puts the host last; ``-F`` writes the year, without it the time is the BSD
+    syslog form and takes its year from the file's day (6.4). No login: the line that ends an output
+    (``<file name> begins <time>``: ``wtmp.1 begins``, ``btmp-20221001 begins``), a shutdown, and the
+    clock changes BSD and macOS print (``old time``, ``new time``). FreeBSD writes a boot ``boot time``."""
+    hit = _LAST_WHEN.search(text)
+    if hit is None:
+        return None
+    head, tail = text[:hit.start()].split(), text[hit.end():].strip()
+    if not head or head[0] == "shutdown" or head[1:2] == ["begins"] or head[:2] in (["old", "time"], ["new", "time"]):
+        return None
+    host = None
+    if host_last:
+        words = tail.split()
+        if words and not words[-1].startswith("(") and words[-1] not in _LAST_ENDS:
+            host, tail = words[-1], tail[: tail.rfind(words[-1])].strip()
+    length = re.search(r"\(([^)]*)\)$", tail)
+    if length:
+        tail = tail[: length.start()].strip()
+    end = (tail[1:].strip() if tail.startswith("-") else tail) or None
+    if hit["year"]:
+        at = f"{hit['year']}-{_MONTH[hit['mon']]:02d}-{int(hit['day']):02d}T{hit['hm']}:{hit['sec']}"
+    else:
+        at = f"{hit['mon']} {int(hit['day']):2d} {hit['hm']}:00"
+    if head[0] == "reboot" or head[:2] == ["boot", "time"]:
+        return {"kind": "boot", "login_at": at, "description": host or " ".join(head[3:]) or None, "session_end": end}
+    if not host_last:
+        host = head[2] if len(head) > 2 else None
+    src = _ip_or_none(host)
+    return {"kind": "login_failed" if failed else "login", "user": head[0], "tty": head[1] if len(head) > 1 else None,
+            "login_at": at, "src": src, "src_host": host if host and src is None and not host.startswith(":") else None,
+            "session_end": end, "session_length": length.group(1) if length else None}
+
+
 class UacLiveParser(LineParser):
     name = "uac_live"
-    version = "2"   # 2: system, packages, network, containers and crontab results are read (F12)
+    version = "4"   # 2: system, packages, network, containers and crontab results are read (F12); 3: systemctl
+    #                 units and unit files, environment variables, and last·lastb as logins with their times;
+    #                 4: systemctl list-timers as scheduled tasks, with the time each last ran
     artifacts = ("uac_live",)
 
     def sniff(self, head: bytes, name: str) -> float:
@@ -344,10 +423,14 @@ class UacLiveParser(LineParser):
         words = [w for w in re.split(r"[_\s]", stem) if w]
         command = re.split(r"[_.\s]", ctx.name, maxsplit=1)[0].lower()
         sub = next((w.lower() for w in words[1:] if not w.startswith("-")), "")
-        state: dict[str, Any] = {"command": command, "sub": sub, "header": None}
+        state: dict[str, Any] = {"command": command, "sub": sub, "header": None,
+                                 "options": {w for w in words[1:] if w.startswith("-")}}
         if command == "crontab":                 # crontab -l -u <user>: the user is the word after -u
             after = [w for i, w in enumerate(words) if i and words[i - 1] == "-u"]
             state["user"] = after[0] if after else None
+        process = re.search(r"/proc/(\d+)/", ctx.lineage)   # live_response/process/proc/<pid>/environ.txt
+        if process:
+            state["pid"] = process.group(1)
         hit = _UAC_NAME.search(ctx.lineage)
         if hit:
             at = hit["at"]
@@ -377,7 +460,12 @@ class UacLiveParser(LineParser):
                 return {"kind": "line", "command": command, "text": text, **base}
             row = self._row(command, state["header"], text)
             return {**row, "command": command, "text": text, **base}
-        if command in ("who", "w", "last", "lastb", "users"):
+        if command in ("last", "lastb"):
+            found = _last(text, command == "lastb", "-a" in state["options"])
+            if found is None:
+                return {"kind": "line", "command": command, "text": text, **base}
+            return {k: v for k, v in {**found, "command": command, "text": text, **base}.items() if v is not None}
+        if command in ("who", "w", "users"):
             parts = text.split()
             if not parts or (command == "w" and parts[0] == "USER") or text.startswith(("wtmp begins", "btmp begins")):
                 return {"kind": "line", "command": command, "text": text, **base}
@@ -457,6 +545,25 @@ class UacLiveParser(LineParser):
             return {"kind": "container", "container_id": cells.get("CONTAINER ID"), "image": cells.get("IMAGE"),
                     "container_command": (cells.get("COMMAND") or "").strip('"') or None, "status": cells.get("STATUS"),
                     "ports": cells.get("PORTS"), "names": cells.get("NAMES")}
+        if command == "systemctl" and sub == "list-units":
+            hit = _UNIT.fullmatch(text.strip().lstrip("●*").strip())
+            return {"kind": "unit", "unit": hit["unit"], "unit_load": hit["load"],
+                    "unit_status": f"{hit['active']} {hit['sub']}", "description": hit["description"]} if hit else None
+        if command == "systemctl" and sub == "list-unit-files":
+            hit = _UNIT_FILE.fullmatch(text.strip())
+            return {"kind": "unit_file", "unit": hit["unit"], "unit_state": hit["state"],
+                    "preset": hit["preset"]} if hit else None
+        if command == "systemctl" and sub == "list-timers":
+            hit = _TIMER.fullmatch(text.strip())
+            if hit is None:
+                return None
+            starts = hit["activates"]       # the units it starts ("a.service, b.service"); none: "n/a" or "-"
+            return {"kind": "timer", "unit": hit["unit"], "activates": starts if starts not in ("n/a", "-") else None,
+                    "last_run": _timer_time(hit["last"]),
+                    "next_run": hit["next"] if _TIMER_AT.fullmatch(hit["next"]) else None}
+        if command in ("env", "environ"):        # env.txt; process/proc/<pid>/environ.txt (strings of it)
+            hit = _ENV.match(text)
+            return {"kind": "environment", "variable": hit["name"], "pid": state.get("pid")} if hit else None
         if command == "crontab":
             stripped = text.strip()
             if not stripped or stripped.startswith("#") or _CRON_ENV.match(stripped):

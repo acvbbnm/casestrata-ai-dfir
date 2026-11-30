@@ -1006,6 +1006,44 @@ def test_closing_ends_the_workers_and_leaves_the_ledger_alone(bench):
     sup.close()
 
 
+@pytest.mark.skipif(os.name != "nt", reason="it is Windows that refuses to end what a job is already ending")
+def test_a_worker_whose_job_was_ended_is_waited_for_until_it_is_gone():
+    python = getattr(sys, "_base_executable", None) or sys.executable
+    for _ in range(5):
+        process = subprocess.Popen([python, "-c", "import time; time.sleep(120)"],
+                                   creationflags=subprocess.CREATE_NO_WINDOW | supervisor.CREATE_SUSPENDED)
+        limited, job = supervisor._confine(process, 2**31)
+        supervisor._resume(process)
+        try:
+            assert limited and job
+            supervisor._kernel32().TerminateJobObject(job, 1)
+            try:
+                process.kill()  # refused: the job is ending it
+            except OSError:
+                pass
+            # Popen now holds it to have ended, and its own wait comes back at once while the
+            # process is still going away.
+            assert supervisor._gone(process, 10) == 1
+            assert not alive(process.pid)
+        finally:
+            supervisor._kernel32().CloseHandle(job)  # ends it too, should a line above have failed
+            process.wait()
+
+
+def test_a_worker_that_is_still_there_when_the_wait_is_over_is_said_to_be():
+    python = getattr(sys, "_base_executable", None) or sys.executable
+    process = subprocess.Popen([python, "-c", "import time; time.sleep(120)"])
+    try:
+        began = time.monotonic()
+        with pytest.raises(subprocess.TimeoutExpired):
+            supervisor._gone(process, 0.3)
+        assert 0.2 < time.monotonic() - began < 10
+        assert alive(process.pid)
+    finally:
+        process.kill()
+        assert supervisor._gone(process, 10) != 0 and not alive(process.pid)
+
+
 def test_closing_frees_readers_that_wait_for_the_writer(bench, monkeypatch):
     monkeypatch.setattr(supervisor, "QUEUE_BYTES", 100)
     sup = bench.sup(parsing("""

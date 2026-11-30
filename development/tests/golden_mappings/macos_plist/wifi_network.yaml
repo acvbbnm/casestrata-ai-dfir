@@ -1,0 +1,69 @@
+mapping: mappings/macos_plist/wifi_network.yaml
+artifact: macos_plist
+cases:
+- name: known-networks
+  record:
+    kind: wifi_network
+    item: CorpGuest
+    security: WPA2 Personal
+    added: '2022-09-01T08:00:00Z'
+    joined_user: '2022-10-20T09:30:00Z'
+    joined_system: '2022-10-21T08:15:00Z'
+    domain: com.apple.wifi.known-networks
+  expect:
+    host: null
+    channel: ''
+    event_code: wifi_network
+    lane: network
+    event_type: network_joined
+    columns:
+      event_code: wifi_network
+      event_type: network_joined
+    attrs:
+      plist_domain: com.apple.wifi.known-networks
+      object_name: CorpGuest
+      network_profile: CorpGuest
+      security_type: WPA2 Personal
+    summary: Wi-Fi 네트워크 CorpGuest 보안 WPA2 Personal
+    times:
+    - - added
+      - first_seen
+      - '2022-09-01T08:00:00Z'
+      - auto
+    - - joined_user
+      - last_seen
+      - '2022-10-20T09:30:00Z'
+      - auto
+    - - joined_system
+      - last_seen
+      - '2022-10-21T08:15:00Z'
+      - auto
+    issues: []
+- name: airport preferences
+  record:
+    kind: wifi_network
+    item: CoffeeShop
+    security: Open
+    last_connected: '2022-10-19T14:00:00Z'
+    domain: com.apple.airport.preferences
+  expect:
+    host: null
+    channel: ''
+    event_code: wifi_network
+    lane: network
+    event_type: network_joined
+    columns:
+      event_code: wifi_network
+      event_type: network_joined
+    attrs:
+      plist_domain: com.apple.airport.preferences
+      object_name: CoffeeShop
+      network_profile: CoffeeShop
+      security_type: Open
+    summary: Wi-Fi 네트워크 CoffeeShop 보안 Open
+    times:
+    - - last_connected
+      - last_seen
+      - '2022-10-19T14:00:00Z'
+      - auto
+    issues: []

@@ -1,0 +1,17 @@
+schema: 1
+source: "systemctl(1) list-timers: NEXT, LEFT, LAST, PASSED, UNIT, ACTIVATES of each timer unit (LAST: the last time the timer ran; ACTIVATES: the units it starts; LEFT ends with \" left\" up to systemd 253 and has none from 254 on, systemd src/systemctl/systemctl-list-units.c); UAC (tclahr/uac) artifacts/live_response/system/systemctl.yaml runs systemctl list-timers --all into systemctl_list-timers_--all.txt"
+match: {artifact: uac_live, event_code: ["timer"]}
+lane: process
+event_type: task_registered
+evidence: configuration
+attack: [T1053.006]
+# when the timer last ran, as systemd had it (a timer that never ran has none), and when the list was taken:
+# that the timer was there is the state at collection
+time:
+  - {field: last_run, kind: executed, format: auto}
+  - {field: collected_at, kind: collected, format: auto}
+attrs:
+  task_name: {from: unit}
+  service_name: {from: activates}
+  schedule: {from: next_run}
+summary: "수집 때 systemd 타이머 {task_name}이 켜는 유닛 {service_name}, 다음 실행 {schedule}"

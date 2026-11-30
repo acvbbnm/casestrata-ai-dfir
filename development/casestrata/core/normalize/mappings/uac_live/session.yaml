@@ -1,5 +1,5 @@
 schema: 1
-source: "who(1), w(1), last(1): the user and the line of each session"
+source: "who(1), w(1), users(1): the user and the line of each session (last and lastb are logins: login.yaml)"
 match: {artifact: uac_live, event_code: ["session"]}
 lane: auth
 event_type: session_listed

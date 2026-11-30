@@ -1,0 +1,19 @@
+schema: 1
+source: "mac_apt plugin bluetooth: /Library/Preferences/com.apple.Bluetooth.plist (DeviceCache keyed by address: Name, displayName, UserNameKey, Manufacturer, LastNameUpdate, LastServicesUpdate; PairedDevices) and, macOS 12 on, /Library/Bluetooth/Library/Preferences/com.apple.MobileBluetooth.devices.plist (keyed by address: Name, UserNameKey, DefaultName, LastSeenTime read as Unix time); Velociraptor artifact exchange MacOS.Network.Bluetooth (the same file: LastSeenTime with timestamp(epoch=...))"
+match: {artifact: macos_plist, event_code: ["bluetooth_device"]}
+lane: system
+event_type: bluetooth_device_known
+evidence: device
+# last_seen: LastSeenTime of the newer file, seconds since 1970. A number that is no such time is kept as it
+# is (time_desc) and is no time
+time:
+  - {field: name_updated, kind: last_seen, format: auto}
+  - {field: services_updated, kind: last_seen, format: auto}
+  - {field: last_seen, kind: last_seen, format: auto}
+attrs:
+  device_id: {from: address}
+  manufacturer: {from: manufacturer}
+  description: {from: default_name}
+  status: {from: paired}
+  time_desc: {from: last_seen_value}
+summary: "블루투스 장치 {object_name} 주소 {device_id} 제조사 {manufacturer} 짝지음 {status}"

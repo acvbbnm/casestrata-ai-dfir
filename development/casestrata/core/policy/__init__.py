@@ -29,7 +29,8 @@ PREDICATE_FIELDS = {"event_code": "event_codes", "event_type": "event_types", "o
 EVIDENCE_KINDS = ("same_unit_event_code",)
 # reason code -> the condition of 9.3 it belongs to ("" for none)
 REASONS = {"not_collected": "a", "log_not_retained": "a", "derived_source": "a", "log_gap": "b",
-           "log_cleared": "b", "incomplete_ingest": "c", "parser_gap": "c", "not_interpreted": "c",
+           "log_cleared": "b", "incomplete_ingest": "c", "parser_gap": "c", "not_interpreted": "c", "untyped": "c",
+           "no_records": "c",
            "event_not_logged": "d",
            "ambiguous_time": "e", "scan_incomplete": "f", "free_predicate": "",
            # collection requests only (9.6, decisions 23 and 24): no absence check gives them

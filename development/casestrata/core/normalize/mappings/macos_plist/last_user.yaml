@@ -1,0 +1,11 @@
+schema: 1
+source: "mac_apt plugin basicinfo (/Library/Preferences/com.apple.loginwindow.plist: lastUserName, lastUser)"
+match: {artifact: macos_plist, event_code: ["last_user"]}
+lane: auth
+event_type: last_logged_on
+evidence: logon
+fields:
+  target_account: {from: item, transform: account}
+attrs:
+  comment: {from: action}
+summary: "로그인 화면의 마지막 사용자 {target_account} 동작 {comment}"

@@ -8,6 +8,13 @@
 #   status      interpreted  read into typed events by `reader` (parser, from version `since` on)
 #               raw_only     kept as text lines or a file: searchable, not typed
 #               unsupported  not read; `reason` says why
+#   kinds       interpreted, sharing its file with other entries (a hive): the event codes of its records.
+#               Its status is interpreted only where a stream gave a typed record of those codes
+#   along       interpreted, read with the file it belongs to (a hive's LOG1, a database's -wal): it gives
+#               nothing of its own, so being read is what it promises
+#               Without either, an interpreted entry is interpreted where a stream gave a typed event or
+#               file-system rows; read but none typed is "untyped" (searchable only), read and nothing of
+#               it in the file is "no_records" (scope.py, docs/spec/05_DESIGN_SPEC.md 6.1.2)
 #   collectors  the collection tools that usually gather it (a record for the reader: the collection
 #               requests come from each collector's `expects` above, not from this field)
 #
@@ -66,57 +73,57 @@ artifacts:
      status: interpreted, reader: {parser: registry, since: 1}, collectors: [kape, velociraptor]}
   - {id: registry_logs, title: "하이브 트랜잭션 로그(LOG1·LOG2)", os: windows,
      paths: ["*/ntuser.dat.log*", "*/usrclass.dat.log*", "*/windows/system32/config/*.log*", "*/amcache.hve.log*"],
-     status: interpreted, reader: {parser: registry, since: 1}, collectors: [kape]}
+     status: interpreted, reader: {parser: registry, since: 1}, collectors: [kape], along: true}
   - {id: shimcache, title: "ShimCache(AppCompatCache, 파일 수정 시각)", os: windows,
      paths: ["*/windows/system32/config/system"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [shimcache]}
   - {id: bam, title: "BAM·DAM(마지막 실행 시각)", os: windows, paths: ["*/windows/system32/config/system"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [bam, dam]}
   - {id: services, title: "서비스 설정(ImagePath, Start, ServiceDll)", os: windows,
      paths: ["*/windows/system32/config/system"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [service, service_dll]}
   - {id: usb_devices, title: "USB·외부 저장장치(USBSTOR, Enum\\USB, MountedDevices)", os: windows,
      paths: ["*/windows/system32/config/system"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [usb_device, usb_first_install, usb_last_arrival, usb_last_removal, mounted_device]}
   - {id: shutdown_time, title: "마지막 종료 시각(ShutdownTime)", os: windows,
      paths: ["*/windows/system32/config/system"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [shutdown]}
   - {id: autoruns_machine, title: "시스템 자동 실행(Run·RunOnce·Winlogon·IFEO·AppInit)", os: windows,
      paths: ["*/windows/system32/config/software"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [autorun]}
   - {id: task_cache, title: "예약 작업 등록(TaskCache)", os: windows, paths: ["*/windows/system32/config/software"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [task_cache]}
   - {id: network_profiles, title: "네트워크 프로필(NetworkList)", os: windows,
      paths: ["*/windows/system32/config/software"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [network_profile, network_signature]}
   - {id: installed_programs, title: "설치된 프로그램(Uninstall)", os: windows,
      paths: ["*/windows/system32/config/software"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [installed_program]}
   - {id: sam_users, title: "로컬 계정(SAM 사용자 F 값)", os: windows, paths: ["*/windows/system32/config/sam"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [sam_user]}
   - {id: userassist, title: "UserAssist(실행 횟수, 마지막 실행)", os: windows, paths: ["*/ntuser.dat"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [userassist]}
   - {id: autoruns_user, title: "사용자 자동 실행(Run·RunOnce)", os: windows, paths: ["*/ntuser.dat"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [autorun]}
   - {id: mru_lists, title: "최근 사용 목록(RecentDocs, RunMRU, TypedPaths, WordWheelQuery, OpenSave·LastVisited)",
-     os: windows, paths: ["*/ntuser.dat"], status: interpreted, reader: {parser: registry, since: 2}}
+     os: windows, paths: ["*/ntuser.dat"], status: interpreted, reader: {parser: registry, since: 2}, kinds: [mru]}
   - {id: shellbags, title: "ShellBags(폴더 열람 흔적)", os: windows, paths: ["*/usrclass.dat", "*/ntuser.dat"],
-     status: interpreted, reader: {parser: registry, since: 2}}
+     status: interpreted, reader: {parser: registry, since: 2}, kinds: [shellbag]}
   - {id: amcache, title: "Amcache(파일 존재, SHA-1)", os: windows, paths: ["*/amcache.hve"],
-     status: interpreted, reader: {parser: registry, since: 2}, collectors: [kape, velociraptor]}
+     status: interpreted, reader: {parser: registry, since: 2}, collectors: [kape, velociraptor], kinds: [amcache_app, amcache_file, amcache_driver]}
   - {id: host_identity, title: "호스트 정체(ComputerName, 인터페이스 IP·DHCP, Windows 판·설치일, 마지막 로그온 사용자)", os: windows,
      paths: ["*/windows/system32/config/system", "*/windows/system32/config/software"],
-     status: interpreted, reader: {parser: registry, since: 3}}
+     status: interpreted, reader: {parser: registry, since: 3}, kinds: [computer_name, time_zone, network_interface, os_version, last_logged_on]}
   - {id: remote_access_config, title: "원격 접근·자격 증명 설정(RDP 허용, WDigest, LSA 패키지, AppCertDlls, 인쇄 모니터, 공유, 방화벽 규칙)",
-     os: windows, paths: ["*/windows/system32/config/system"], status: interpreted, reader: {parser: registry, since: 3}}
+     os: windows, paths: ["*/windows/system32/config/system"], status: interpreted, reader: {parser: registry, since: 3}, kinds: [rdp_setting, wdigest, share, firewall_rule, autorun]}
   - {id: defender_config, title: "Defender 예외와 보호 끔 설정", os: windows, paths: ["*/windows/system32/config/software"],
-     status: interpreted, reader: {parser: registry, since: 3}}
+     status: interpreted, reader: {parser: registry, since: 3}, kinds: [defender_exclusion, defender_setting]}
   - {id: autoruns_more, title: "그 밖의 자동 실행(Active Setup, netsh 도우미, StartupApproved, PowerShell 실행 정책)", os: windows,
-     paths: ["*/windows/system32/config/software", "*/ntuser.dat"], status: interpreted, reader: {parser: registry, since: 3}}
+     paths: ["*/windows/system32/config/software", "*/ntuser.dat"], status: interpreted, reader: {parser: registry, since: 3}, kinds: [autorun, startup_approved, powershell_policy]}
   - {id: execution_more, title: "그 밖의 실행 흔적(MUICache, Compatibility Assistant Store, RecentApps, Sysinternals EULA)", os: windows,
-     paths: ["*/ntuser.dat", "*/usrclass.dat"], status: interpreted, reader: {parser: registry, since: 3}}
+     paths: ["*/ntuser.dat", "*/usrclass.dat"], status: interpreted, reader: {parser: registry, since: 3}, kinds: [muicache, pca_store, recent_app, sysinternals_eula]}
   - {id: user_activity_more, title: "그 밖의 사용자 활동(나간 RDP 대상, 네트워크 드라이브, MountPoints2, Office MRU·신뢰 문서, 사용자 COM 서버, CIDSizeMRU)",
-     os: windows, paths: ["*/ntuser.dat", "*/usrclass.dat"], status: interpreted, reader: {parser: registry, since: 3}}
+     os: windows, paths: ["*/ntuser.dat", "*/usrclass.dat"], status: interpreted, reader: {parser: registry, since: 3}, kinds: [rdp_server, mapped_drive, mount_point, office_mru, trusted_document, com_server, mru]}
   - {id: pca, title: "Program Compatibility Assistant(Windows 11, PcaAppLaunchDic·PcaGeneralDb)", os: windows,
      paths: ["*/windows/appcompat/pca/pcaapplaunchdic.txt", "*/windows/appcompat/pca/pcageneraldb?.txt"],
      status: interpreted, reader: {parser: pca, since: 1}, collectors: [kape]}
@@ -239,7 +246,7 @@ artifacts:
   - {id: sqlite_companions, title: "SQLite 동반 파일(-wal, -journal)", os: any,
      paths: ["*/history-wal", "*/history-journal", "*/places.sqlite-wal", "*/places.sqlite-journal",
              "*/activitiescache.db-wal", "*/activitiescache.db-journal"],
-     status: interpreted, reader: {parser: [chromium_history, firefox_places, activities_cache], since: 1}}
+     status: interpreted, reader: {parser: [chromium_history, firefox_places, activities_cache], since: 1}, along: true}
   - {id: browser_credentials, title: "브라우저 쿠키·저장된 로그인·자동 완성(Cookies, Login Data, Web Data, cookies.sqlite, formhistory.sqlite, logins.json)",
      os: any, paths: ["*/cookies", "*/login data", "*/web data", "*/cookies.sqlite", "*/formhistory.sqlite", "*/logins.json"],
      status: interpreted, reader: {parser: [chromium_cookies, chromium_logins, chromium_webdata, firefox_cookies, firefox_forms, firefox_logins], since: 1},
@@ -271,7 +278,7 @@ artifacts:
   - {id: bodyfile, title: "UAC bodyfile(파일 시스템 시각)", os: linux, paths: ["*/bodyfile/bodyfile.txt", "*.body"],
      status: interpreted, reader: {parser: bodyfile, since: 1}, collectors: [uac]}
   - {id: live_response, title: "UAC 라이브 응답(명령 결과 전체)", os: linux, paths: ["*/live_response/*"],
-     status: interpreted, reader: {parser: uac_live, since: 2}, collectors: [uac]}
+     status: interpreted, reader: {parser: uac_live, since: 3}, collectors: [uac]}
   - {id: uac_log, title: "UAC 수집 기록(uac.log)", os: linux, paths: ["*/uac.log"],
      status: interpreted, reader: {parser: uac_log, since: 1}, collectors: [uac]}
   - {id: hash_executables, title: "UAC 실행 파일 해시 목록(hash_executables)", os: linux,
@@ -363,9 +370,9 @@ artifacts:
      status: interpreted, reader: {parser: launchd_plist, since: 1}}
   - {id: macos_fsevents, title: "macOS FSEvents(.fseventsd)", os: macos, paths: ["*/.fseventsd/*"],
      status: interpreted, reader: {parser: macos_fsevents, since: 1}, collectors: [uac]}
-  - {id: macos_plist_other, title: "macOS 설정 plist(로그인 항목·최근 항목 포함)", os: macos,
+  - {id: macos_plist_other, title: "macOS 설정 plist(로그인 항목·최근 항목·Wi-Fi·로그인 화면·Finder·블루투스·방화벽 포함)", os: macos,
      paths: ["*/library/preferences/*.plist"],
-     status: interpreted, reader: {parser: macos_plist, since: 1}, collectors: [uac]}
+     status: interpreted, reader: {parser: macos_plist, since: 2}, collectors: [uac]}
   - {id: macos_btm, title: "macOS 백그라운드 항목(backgrounditems.btm, BackgroundItems-v*.btm)", os: macos,
      paths: ["*/backgrounditems.btm", "*/com.apple.backgroundtaskmanagement/backgrounditems-v*.btm"],
      status: interpreted, reader: {parser: macos_plist, since: 1}, collectors: [uac]}
@@ -398,7 +405,7 @@ artifacts:
      status: interpreted, reader: {parser: azure_activity, since: 1}}
   - {id: pe_files, title: "실행 파일(PE)", os: windows, parsers: [pe], status: interpreted, reader: {parser: pe, since: 1}}
   - {id: velociraptor_results, title: "Velociraptor 결과(results/*.json)", os: any,
-     paths: ["*/results/*.json"], status: interpreted, reader: {parser: velociraptor, since: 1}}
+     paths: ["*/results/*.json"], status: interpreted, reader: {parser: velociraptor, since: 3}}
   - {id: velociraptor_meta, title: "Velociraptor 수집 정보(client_info, collection_context, uploads, log, requests)", os: any,
      paths: ["*/collection_context.json", "*/uploads.json", "*/client_info.json"], parsers: [velociraptor_meta],
      status: interpreted, reader: {parser: velociraptor_meta, since: 1}, collectors: [velociraptor]}

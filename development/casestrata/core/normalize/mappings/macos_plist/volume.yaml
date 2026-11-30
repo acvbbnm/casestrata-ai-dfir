@@ -1,0 +1,10 @@
+schema: 1
+source: "mac_apt plugin recentitems (~/Library/Preferences/com.apple.finder.plist FXDesktopVolumePositions: keys <volume name>_<hex>, the hex a float of the volume's creation in seconds since 2001)"
+match: {artifact: macos_plist, event_code: ["volume"]}
+lane: system
+event_type: volume_mounted
+evidence: device
+# the time is when the volume was made, not when it was mounted
+time:
+  - {field: created_us, kind: created, format: epoch_us}
+summary: "Finder 데스크톱에 놓였던 볼륨 {object_name} 사용자 {actor_account}(시각은 볼륨을 만든 시각)"

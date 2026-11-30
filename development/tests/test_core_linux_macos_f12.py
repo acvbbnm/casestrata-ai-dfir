@@ -434,9 +434,10 @@ def test_preferences_login_items_recent_items_and_background_items():
     got, kind = typed(one.fields, "macos_plist")
     assert (got.event_type, kind, got.attrs["object_name"], got.attrs["list_name"]) == \
         ("recently_used", "access", "smb://10.0.0.7/share", "recentservers")
-    other = plistlib.dumps({"lastUserName": "bob", "autoLoginUser": "bob"})
-    found = rows(mac.MacPlistParser(), other, f"{MAC}/Library/Preferences/com.apple.loginwindow.plist")
-    assert sorted((r.fields["key"], r.fields["value"]) for r in found) == [("autoLoginUser", "bob"), ("lastUserName", "bob")]
+    # a preference file no kind reads (the login window's is read since version 2: test_core_typed_records.py)
+    other = plistlib.dumps({"autohide": True, "orientation": "left"})
+    found = rows(mac.MacPlistParser(), other, f"{MAC}/Users/bob/Library/Preferences/com.apple.dock.plist")
+    assert sorted((r.fields["key"], r.fields["value"]) for r in found) == [("autohide", "true"), ("orientation", "left")]
     assert typed(found[0].fields, "macos_plist")[0].event_type is None
     btm = plistlib.dumps({"$archiver": "NSKeyedArchiver", "$version": 100000, "$top": {"root": plistlib.UID(1)},
                           "$objects": ["$null", "/Applications/Evil.app", "com.evil.agent", "NSMutableArray",

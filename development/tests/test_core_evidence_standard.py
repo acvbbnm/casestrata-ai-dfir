@@ -43,6 +43,19 @@ def test_every_interpreted_entry_names_a_parser_that_exists_at_that_version_or_l
     assert gaps == []
 
 
+def test_the_codes_an_entry_promises_are_typed_by_the_parser_that_reads_it():
+    # an entry that shares its file (a hive) is interpreted where a stream gave a typed record of its
+    # codes (scope.py, 6.1.2): a code no mapping types would leave it untyped or without records for ever
+    rules = normalize.default()
+    artifacts_of = {p.name: p.artifacts for p in registry.PARSERS}
+    gaps = []
+    for entry in artifacts.table().entries:
+        made = {a for name in entry.readers for a in artifacts_of.get(name, ())}
+        gaps += [f"{entry.id}: {code}" for code in entry.kinds
+                 if not any(rules.event_type_for(a, "", code) for a in made)]
+    assert gaps == []
+
+
 def test_every_plan_names_a_step_of_the_phase_f_plan_and_every_decision_one_of_the_design_spec():
     steps = set(re.findall(r"^### (F\d+)\. ", PLAN.read_text(encoding="utf-8"), re.M))
     spec = (ROOT / "docs" / "spec" / "05_DESIGN_SPEC.md").read_text(encoding="utf-8")

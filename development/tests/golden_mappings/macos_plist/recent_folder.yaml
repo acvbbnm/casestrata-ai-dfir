@@ -1,0 +1,25 @@
+mapping: mappings/macos_plist/recent_folder.yaml
+artifact: macos_plist
+cases:
+- name: a recent folder of Finder
+  record:
+    kind: recent_folder
+    item: exfil
+    domain: com.apple.finder
+    user: bob
+  expect:
+    host: null
+    channel: ''
+    event_code: recent_folder
+    lane: file
+    event_type: folder_opened
+    columns:
+      actor_account: bob
+      event_code: recent_folder
+      event_type: folder_opened
+    attrs:
+      plist_domain: com.apple.finder
+      object_name: exfil
+    summary: Finder 최근 폴더 exfil 사용자 bob(경로는 북마크 안에 있고 풀지 않았다)
+    times: []
+    issues: []

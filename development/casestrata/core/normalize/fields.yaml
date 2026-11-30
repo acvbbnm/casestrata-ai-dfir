@@ -161,6 +161,10 @@ fields:
   signed_driver:   {type: keyword, storage: attr}
   # Linux and macOS host artifacts (Phase F6)
   tty:             {type: keyword, storage: attr}
+  session_end:     {type: text,    storage: attr}   # last(1): the logout time, or "still logged in", "down"
+  session_length:  {type: keyword, storage: attr}   # last(1): the session's length, "01:06"
+  security_type:   {type: text,    storage: attr}   # a Wi-Fi network's security, as the file writes it
+  manufacturer:    {type: text,    storage: attr}
   uid:             {type: int,     storage: attr}
   gid:             {type: int,     storage: attr}
   inode:           {type: int,     storage: attr}

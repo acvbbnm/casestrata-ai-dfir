@@ -1,0 +1,19 @@
+schema: 1
+source: "Velociraptor artifact reference: Generic.Collectors.File (artifacts/definitions/Generic/Collectors/File.yaml: All Matches Metadata with SourceFile, Size, Created, Changed, LastAccessed, Modified; Uploads with SourceFile, DestinationFile, FileSize, SourceFileSha256, CopiedOnTimestamp and the four file times). Windows.KapeFiles.Targets and Windows.Triage.Targets results are read so when their rows have these columns"
+match: {artifact: velociraptor, event_code: ["file"]}
+lane: file
+event_type: file_collected
+evidence: presence
+time:
+  - {field: cs_copied, kind: collected, format: auto}
+  - {field: cs_created, kind: created, format: auto}
+  - {field: cs_modified, kind: modified, format: auto}
+  - {field: cs_changed, kind: changed, format: auto}
+  - {field: cs_accessed, kind: accessed, format: auto}
+fields:
+  file_path: {from: cs_path}
+  file_hash: {from: cs_sha256}
+attrs:
+  file_size: {from: cs_size}
+  target_path: {from: cs_copy}
+summary: "수집 대상 파일(Velociraptor {channel}) {file_path} 크기 {file_size}"

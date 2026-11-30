@@ -1,0 +1,59 @@
+mapping: mappings/velociraptor/detection.yaml
+artifact: velociraptor
+cases:
+- name: a YARA hit on a file
+  record:
+    OSPath: C:\Users\bob\Downloads\evil.exe
+    Size: 1024
+    Mtime: '2023-03-14T10:20:00Z'
+    Atime: '2023-03-14T10:22:31Z'
+    Ctime: '2023-03-14T10:20:00Z'
+    Btime: '2023-03-14T10:20:00Z'
+    Rule: Mimikatz_Strings
+    Tags:
+    - hacktool
+    - credential
+    Meta: {}
+    YaraString: gentilkiwi
+    HitOffset: 4096
+    vr_artifact: Generic.Detection.Yara.Glob
+    vr_kind: detection
+    cs_rule: Mimikatz_Strings
+    cs_path: C:\Users\bob\Downloads\evil.exe
+    cs_tags: hacktool, credential
+    cs_created: '2023-03-14T10:20:00Z'
+    cs_modified: '2023-03-14T10:20:00Z'
+    cs_changed: '2023-03-14T10:20:00Z'
+    cs_accessed: '2023-03-14T10:22:31Z'
+  expect:
+    host: null
+    channel: Generic.Detection.Yara.Glob
+    event_code: detection
+    lane: file
+    event_type: security_alert
+    columns:
+      file_path: C:\Users\bob\Downloads\evil.exe
+      event_code: detection
+      event_type: security_alert
+    attrs:
+      rule_name: Mimikatz_Strings
+      comment: hacktool, credential
+    summary: 탐지(Velociraptor Generic.Detection.Yara.Glob) 규칙 Mimikatz_Strings 파일 C:\Users\bob\Downloads\evil.exe
+    times:
+    - - cs_modified
+      - modified
+      - '2023-03-14T10:20:00Z'
+      - auto
+    - - cs_changed
+      - changed
+      - '2023-03-14T10:20:00Z'
+      - auto
+    - - cs_created
+      - created
+      - '2023-03-14T10:20:00Z'
+      - auto
+    - - cs_accessed
+      - accessed
+      - '2023-03-14T10:22:31Z'
+      - auto
+    issues: []

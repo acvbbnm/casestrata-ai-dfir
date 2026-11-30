@@ -1,0 +1,26 @@
+mapping: mappings/macos_plist/last_user.yaml
+artifact: macos_plist
+cases:
+- name: the login window
+  record:
+    kind: last_user
+    item: bob
+    action: loggedIn
+    domain: com.apple.loginwindow
+  expect:
+    host: null
+    channel: ''
+    event_code: last_user
+    lane: auth
+    event_type: last_logged_on
+    columns:
+      target_account: bob
+      event_code: last_user
+      event_type: last_logged_on
+    attrs:
+      plist_domain: com.apple.loginwindow
+      object_name: bob
+      comment: loggedIn
+    summary: 로그인 화면의 마지막 사용자 bob 동작 loggedIn
+    times: []
+    issues: []

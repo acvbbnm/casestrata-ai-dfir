@@ -357,16 +357,16 @@
 | FUNC-045 | 같이 보는 화면 띄우기 | `casestrata mcp CASE [--no-viewer] [--no-browser]` | `viewer.json`의 포트에서 응답하는 뷰어가 같은 사건 ID와 같은 PID일 때만 다시 쓴다. 없으면 뷰어를 별도 프로세스로 띄우고 20초까지 기다린 뒤 브라우저로 `#map`을 연다. 승인 키는 뷰어 프로세스에만 있다 | REQ-030 |
 | FUNC-046 | MCP 응답 예산과 권한 | 모든 MCP 도구 | 응답을 24KiB 예산에 맞추고 자른 필드를 `clipped_fields`로 알린다. 쪽은 행을 줄여 다시 묻는다. 증거 문자열에 `untrusted_evidence: true`. 모르는 인자는 거부한다. 사람 전용 도구가 없다 | REQ-028, REQ-029 |
 
-## 11. 호스트 아티팩트 해석 (Phase F, 계획)
+## 11. 호스트 아티팩트 해석 (Phase F)
 
-2026-11-29에 추가한 기능이다. 아직 구현 전이고, 구현 순서는 `docs/design/PHASE_F_PLAN.md`에 있다. 설계는 설계 명세 6.1.1과 6.1.2다.
+2026-11-29에 추가해 구현한 기능이다(Phase F의 F0~F19, 2026-11-30 해석 상태 패치). 단계별 내용과 상태는 `docs/design/PHASE_F_PLAN.md`에 있다. 설계는 설계 명세 6.1.1과 6.1.2다.
 
 | 기능 ID | 기능 | 입력 | 처리와 출력 | 추적 |
 |---|---|---|---|---|
 | FUNC-048 | 기준 아티팩트 표와 해석 범위 커버리지 | `core/normalize/artifacts.yaml`, 스트림 원장, 이벤트 | 스트림의 계보를 표의 경로 패턴에 맞추고, 표가 약속한 종류의 이벤트가 나왔는지 계산한다(저장하지 않는다). 호스트별로 해석·원문만·미지원·표에 없음 목록을 커버리지 화면, 개요, MCP `coverage`에 낸다. 수집 도구의 폴더 모양을 알아보면 그 도구가 보통 모으는데 없는 항목을 추가 수집 요청 목록에 넣는다 | REQ-061 · SCR-11 |
-| FUNC-049 | 해석하지 못한 종류의 부재 판정 | 기대 증거 템플릿, FUNC-048의 해석 범위 | 템플릿이 보는 종류를 그 호스트에서 해석하지 못했으면 `unverifiable`, 사유 `not_interpreted`(조건 c, 조치 `tool`). `policy_hash`에 기준 표의 해시를 넣는다 | REQ-062 |
+| FUNC-049 | 해석하지 못한 종류의 부재 판정 | 기대 증거 템플릿, FUNC-048의 해석 범위 | 템플릿이 보는 종류의 종류 있는 레코드가 그 호스트에서 나오지 않았으면 `unverifiable`. 사유는 조건 c의 `not_interpreted`(조치 `tool`), `untyped`(조치 `tool`), `no_records`(조치 `not_by_collection`)이고, 파서가 끝까지 못 읽은 파일이면 `incomplete_ingest`다(2026-11-30). `policy_hash`에 기준 표의 해시를 넣는다 | REQ-062 |
 | FUNC-050 | Windows 호스트 아티팩트 해석 | 레지스트리 하이브, 작업 XML, WMI 저장소, Jump List, 휴지통 `$I`, 텍스트 흔적 | 하이브는 키 레코드 옆에 종류별 해석 레코드(`key:<경로>#<n>`)를 낸다. 실행은 BAM·DAM, UserAssist만 `executed`다. ShimCache는 `modified`, Amcache는 `first_seen`이다. 현지 시각 값은 `ts_naive_us`로 넣는다 | REQ-063 |
 | FUNC-051 | 증거 SQLite 읽기 | Chromium `History`, Firefox `places.sqlite`, `ActivitiesCache.db`와 그 `-wal`·`-journal` | 워커 임시 폴더의 사본을 읽기 전용으로 열고 SELECT 밖의 문장을 거부한다. 방문, 다운로드, 활동을 이벤트로 낸다. 원본과 스풀에 새 파일이 생기지 않는다 | REQ-064 |
-| FUNC-052 | Linux 수집본 해석 | wtmp·btmp·utmp·lastlog, systemd journal, UAC `bodyfile`과 `live_response`, 셸 기록, 설정 파일, 패키지·Docker·웹 로그 | 로그온 기록과 journal은 이벤트, `bodyfile`은 파일 행, 설정 파일은 수집 시점의 상태 레코드가 된다. 라이브 응답의 수집 시각은 `uac.log`에서 얻는다 | REQ-065 |
+| FUNC-052 | Linux 수집본 해석 | wtmp·btmp·utmp·lastlog, systemd journal, UAC `bodyfile`과 `live_response`, 셸 기록, 설정 파일, 패키지·Docker·웹 로그 | 로그온 기록과 journal은 이벤트, `bodyfile`은 파일 시각 이벤트(`file_times`), 설정 파일은 수집 시점의 상태 레코드가 된다. 라이브 응답의 수집 시각과 호스트는 UAC 출력 이름(`uac-<호스트>-<OS>-<YYYYmmddHHMMSS>`)에서 얻는다 | REQ-065 |
 | FUNC-053 | Velociraptor·도구 산출물·M365·Entra·Azure | Velociraptor 오프라인 수집 ZIP, EZ 도구 CSV, Volatility3 JSON, 클라우드 감사 로그 | Velociraptor 결과 JSONL은 아티팩트 이름별 프로필로, 업로드 파일은 원래 호스트 경로로 일반 파서에 넘긴다. 도구 산출물은 파생 출처(`tool_output`), 클라우드 감사 로그는 원본이다 | REQ-066 |
 

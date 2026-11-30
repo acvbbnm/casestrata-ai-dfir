@@ -1,0 +1,115 @@
+mapping: mappings/macos_plist/bluetooth_device.yaml
+artifact: macos_plist
+cases:
+- name: a paired device
+  record:
+    kind: bluetooth_device
+    address: aa-bb-cc-dd-ee-ff
+    item: Bob's Phone
+    manufacturer: Apple
+    paired: 'yes'
+    name_updated: '2022-10-20T10:00:00Z'
+    domain: com.apple.Bluetooth
+  expect:
+    host: null
+    channel: ''
+    event_code: bluetooth_device
+    lane: system
+    event_type: bluetooth_device_known
+    columns:
+      event_code: bluetooth_device
+      event_type: bluetooth_device_known
+    attrs:
+      plist_domain: com.apple.bluetooth
+      object_name: Bob's Phone
+      device_id: aa-bb-cc-dd-ee-ff
+      manufacturer: Apple
+      status: 'yes'
+    summary: 블루투스 장치 Bob's Phone 주소 aa-bb-cc-dd-ee-ff 제조사 Apple 짝지음 yes
+    times:
+    - - name_updated
+      - last_seen
+      - '2022-10-20T10:00:00Z'
+      - auto
+    issues: []
+- name: a device seen, not paired
+  record:
+    kind: bluetooth_device
+    address: 11-22-33-44-55-66
+    item: Speaker
+    paired: 'no'
+    domain: com.apple.Bluetooth
+  expect:
+    host: null
+    channel: ''
+    event_code: bluetooth_device
+    lane: system
+    event_type: bluetooth_device_known
+    columns:
+      event_code: bluetooth_device
+      event_type: bluetooth_device_known
+    attrs:
+      plist_domain: com.apple.bluetooth
+      object_name: Speaker
+      device_id: 11-22-33-44-55-66
+      status: 'no'
+    summary: 블루투스 장치 Speaker 주소 11-22-33-44-55-66 제조사 - 짝지음 no
+    times: []
+    issues: []
+- name: a device of the file of macOS 12 on, last seen at a time since 1970
+  record:
+    kind: bluetooth_device
+    address: aa:bb:cc:dd:ee:ff
+    item: Bob’s AirPods
+    default_name: AirPods Pro
+    last_seen: '2022-10-20T10:00:00Z'
+    value: '{"DefaultName":"AirPods Pro","DeviceIdProduct":8206,"DeviceIdVendor":76,"LastSeenTime":1666260000,"Name":"Bob’s AirPods"}'
+    domain: com.apple.MobileBluetooth.devices
+  expect:
+    host: null
+    channel: ''
+    event_code: bluetooth_device
+    lane: system
+    event_type: bluetooth_device_known
+    columns:
+      event_code: bluetooth_device
+      event_type: bluetooth_device_known
+    attrs:
+      plist_domain: com.apple.mobilebluetooth.devices
+      object_name: Bob’s AirPods
+      message: '{"DefaultName":"AirPods Pro","DeviceIdProduct":8206,"DeviceIdVendor":76,"LastSeenTime":1666260000,"Name":"Bob’s AirPods"}'
+      device_id: aa:bb:cc:dd:ee:ff
+      description: AirPods Pro
+    summary: 블루투스 장치 Bob’s AirPods 주소 aa:bb:cc:dd:ee:ff 제조사 - 짝지음 -
+    times:
+    - - last_seen
+      - last_seen
+      - '2022-10-20T10:00:00Z'
+      - auto
+    issues: []
+- name: a device of that file whose number is no such time
+  record:
+    kind: bluetooth_device
+    address: 22:33:44:55:66:77
+    item: Car Kit
+    last_seen_value: '687916800'
+    value: '{"LastSeenTime":687916800,"UserNameKey":"Car Kit"}'
+    domain: com.apple.MobileBluetooth.devices
+  expect:
+    host: null
+    channel: ''
+    event_code: bluetooth_device
+    lane: system
+    event_type: bluetooth_device_known
+    columns:
+      event_code: bluetooth_device
+      event_type: bluetooth_device_known
+    attrs:
+      plist_domain: com.apple.mobilebluetooth.devices
+      object_name: Car Kit
+      message: '{"LastSeenTime":687916800,"UserNameKey":"Car Kit"}'
+      device_id: 22:33:44:55:66:77
+      time_desc: '687916800'
+    summary: 블루투스 장치 Car Kit 주소 22:33:44:55:66:77 제조사 - 짝지음 -
+    times: []
+    issues: []

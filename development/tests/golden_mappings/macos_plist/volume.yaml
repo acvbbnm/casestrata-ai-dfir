@@ -1,0 +1,30 @@
+mapping: mappings/macos_plist/volume.yaml
+artifact: macos_plist
+cases:
+- name: a volume Finder kept a place for
+  record:
+    kind: volume
+    item: SANDISK
+    created_us: 1666224000000000
+    domain: com.apple.finder
+    user: bob
+  expect:
+    host: null
+    channel: ''
+    event_code: volume
+    lane: system
+    event_type: volume_mounted
+    columns:
+      actor_account: bob
+      event_code: volume
+      event_type: volume_mounted
+    attrs:
+      plist_domain: com.apple.finder
+      object_name: SANDISK
+    summary: Finder 데스크톱에 놓였던 볼륨 SANDISK 사용자 bob(시각은 볼륨을 만든 시각)
+    times:
+    - - created_us
+      - created
+      - 1666224000000000
+      - epoch_us
+    issues: []

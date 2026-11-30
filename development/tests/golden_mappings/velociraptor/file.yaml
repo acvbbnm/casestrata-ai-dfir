@@ -1,0 +1,218 @@
+mapping: mappings/velociraptor/file.yaml
+artifact: velociraptor
+cases:
+- name: a file the collector copied
+  record:
+    CopiedOnTimestamp: 1678867200
+    SourceFile: C:\Windows\System32\winevt\Logs\Security.evtx
+    DestinationFile: C/Windows/System32/winevt/Logs/Security.evtx
+    FileSize: 20975616
+    SourceFileSha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Created: '2022-01-05T03:00:00Z'
+    Changed: '2023-03-15T07:59:00Z'
+    Modified: '2023-03-15T07:59:00Z'
+    LastAccessed: '2023-03-15T07:59:00Z'
+    vr_artifact: Generic.Collectors.File/Uploads
+    vr_kind: file
+    cs_path: C:\Windows\System32\winevt\Logs\Security.evtx
+    cs_size: 20975616
+    cs_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    cs_copy: C/Windows/System32/winevt/Logs/Security.evtx
+    cs_created: '2022-01-05T03:00:00Z'
+    cs_modified: '2023-03-15T07:59:00Z'
+    cs_changed: '2023-03-15T07:59:00Z'
+    cs_accessed: '2023-03-15T07:59:00Z'
+    cs_copied: '2023-03-15T08:00:00Z'
+  expect:
+    host: null
+    channel: Generic.Collectors.File/Uploads
+    event_code: file
+    lane: file
+    event_type: file_collected
+    columns:
+      file_path: C:\Windows\System32\winevt\Logs\Security.evtx
+      file_hash: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      event_code: file
+      event_type: file_collected
+    attrs:
+      file_size: 20975616
+      target_path: C/Windows/System32/winevt/Logs/Security.evtx
+    summary: 수집 대상 파일(Velociraptor Generic.Collectors.File/Uploads) C:\Windows\System32\winevt\Logs\Security.evtx 크기 20975616
+    times:
+    - - cs_copied
+      - collected
+      - '2023-03-15T08:00:00Z'
+      - auto
+    - - cs_created
+      - created
+      - '2022-01-05T03:00:00Z'
+      - auto
+    - - cs_modified
+      - modified
+      - '2023-03-15T07:59:00Z'
+      - auto
+    - - cs_changed
+      - changed
+      - '2023-03-15T07:59:00Z'
+      - auto
+    - - cs_accessed
+      - accessed
+      - '2023-03-15T07:59:00Z'
+      - auto
+    issues: []
+- name: a file the collector matched
+  record:
+    Created: '2023-03-14T10:20:00Z'
+    Changed: '2023-03-14T10:20:00Z'
+    LastAccessed: '2023-03-14T10:22:31Z'
+    Modified: '2023-03-14T10:20:00Z'
+    Size: 1024
+    SourceFile: C:\Users\bob\Downloads\evil.exe
+    vr_artifact: Generic.Collectors.File/All Matches Metadata
+    vr_kind: file
+    cs_path: C:\Users\bob\Downloads\evil.exe
+    cs_size: 1024
+    cs_created: '2023-03-14T10:20:00Z'
+    cs_modified: '2023-03-14T10:20:00Z'
+    cs_changed: '2023-03-14T10:20:00Z'
+    cs_accessed: '2023-03-14T10:22:31Z'
+  expect:
+    host: null
+    channel: Generic.Collectors.File/All Matches Metadata
+    event_code: file
+    lane: file
+    event_type: file_collected
+    columns:
+      file_path: C:\Users\bob\Downloads\evil.exe
+      event_code: file
+      event_type: file_collected
+    attrs:
+      file_size: 1024
+    summary: 수집 대상 파일(Velociraptor Generic.Collectors.File/All Matches Metadata) C:\Users\bob\Downloads\evil.exe 크기 1024
+    times:
+    - - cs_created
+      - created
+      - '2023-03-14T10:20:00Z'
+      - auto
+    - - cs_modified
+      - modified
+      - '2023-03-14T10:20:00Z'
+      - auto
+    - - cs_changed
+      - changed
+      - '2023-03-14T10:20:00Z'
+      - auto
+    - - cs_accessed
+      - accessed
+      - '2023-03-14T10:22:31Z'
+      - auto
+    issues: []
+- name: a file a triage artifact matched
+  record:
+    Created: '2023-03-14T10:20:00Z'
+    Changed: '2023-03-14T10:20:00Z'
+    LastAccessed: '2023-03-14T10:22:31Z'
+    Modified: '2023-03-14T10:20:00Z'
+    Size: 1024
+    SourceFile: C:\Users\bob\Downloads\evil.exe
+    Type: Glob
+    Accessor: auto
+    Data: null
+    vr_artifact: Windows.Triage.Targets/All_Matches_Metadata
+    vr_kind: file
+    cs_path: C:\Users\bob\Downloads\evil.exe
+    cs_size: 1024
+    cs_created: '2023-03-14T10:20:00Z'
+    cs_modified: '2023-03-14T10:20:00Z'
+    cs_changed: '2023-03-14T10:20:00Z'
+    cs_accessed: '2023-03-14T10:22:31Z'
+  expect:
+    host: null
+    channel: Windows.Triage.Targets/All_Matches_Metadata
+    event_code: file
+    lane: file
+    event_type: file_collected
+    columns:
+      file_path: C:\Users\bob\Downloads\evil.exe
+      event_code: file
+      event_type: file_collected
+    attrs:
+      file_size: 1024
+    summary: 수집 대상 파일(Velociraptor Windows.Triage.Targets/All_Matches_Metadata) C:\Users\bob\Downloads\evil.exe 크기 1024
+    times:
+    - - cs_created
+      - created
+      - '2023-03-14T10:20:00Z'
+      - auto
+    - - cs_modified
+      - modified
+      - '2023-03-14T10:20:00Z'
+      - auto
+    - - cs_changed
+      - changed
+      - '2023-03-14T10:20:00Z'
+      - auto
+    - - cs_accessed
+      - accessed
+      - '2023-03-14T10:22:31Z'
+      - auto
+    issues: []
+- name: a file a triage artifact copied
+  record:
+    CopiedOnTimestamp: '2023-03-15T08:00:00Z'
+    SourceFile: C:\Windows\System32\winevt\Logs\Security.evtx
+    DestinationFile: C/Windows/System32/winevt/Logs/Security.evtx
+    FileSize: 20975616
+    SourceFileSha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Created: '2022-01-05T03:00:00Z'
+    Changed: '2023-03-15T07:59:00Z'
+    Modified: '2023-03-15T07:59:00Z'
+    LastAccessed: '2023-03-15T07:59:00Z'
+    vr_artifact: Windows.Triage.Targets/Uploads
+    vr_kind: file
+    cs_path: C:\Windows\System32\winevt\Logs\Security.evtx
+    cs_size: 20975616
+    cs_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    cs_copy: C/Windows/System32/winevt/Logs/Security.evtx
+    cs_created: '2022-01-05T03:00:00Z'
+    cs_modified: '2023-03-15T07:59:00Z'
+    cs_changed: '2023-03-15T07:59:00Z'
+    cs_accessed: '2023-03-15T07:59:00Z'
+    cs_copied: '2023-03-15T08:00:00Z'
+  expect:
+    host: null
+    channel: Windows.Triage.Targets/Uploads
+    event_code: file
+    lane: file
+    event_type: file_collected
+    columns:
+      file_path: C:\Windows\System32\winevt\Logs\Security.evtx
+      file_hash: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      event_code: file
+      event_type: file_collected
+    attrs:
+      file_size: 20975616
+      target_path: C/Windows/System32/winevt/Logs/Security.evtx
+    summary: 수집 대상 파일(Velociraptor Windows.Triage.Targets/Uploads) C:\Windows\System32\winevt\Logs\Security.evtx 크기 20975616
+    times:
+    - - cs_copied
+      - collected
+      - '2023-03-15T08:00:00Z'
+      - auto
+    - - cs_created
+      - created
+      - '2022-01-05T03:00:00Z'
+      - auto
+    - - cs_modified
+      - modified
+      - '2023-03-15T07:59:00Z'
+      - auto
+    - - cs_changed
+      - changed
+      - '2023-03-15T07:59:00Z'
+      - auto
+    - - cs_accessed
+      - accessed
+      - '2023-03-15T07:59:00Z'
+      - auto
+    issues: []

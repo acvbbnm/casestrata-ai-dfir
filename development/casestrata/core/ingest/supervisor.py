@@ -209,6 +209,8 @@ def _kernel32() -> Any:
     kernel32.SetInformationJobObject.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
     kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
     kernel32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+    kernel32.WaitForSingleObject.restype = wintypes.DWORD
+    kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
     kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
     return kernel32
 
@@ -304,6 +306,24 @@ def _kill(run: _Run) -> None:
         run.process.kill()
 
 
+def _gone(process: subprocess.Popen, seconds: float | None = None) -> int:
+    """The exit code of a worker, once it is gone. ``subprocess.TimeoutExpired`` when it is still
+    there after ``seconds``.
+
+    Not ``Popen.wait`` alone. Windows refuses to end a process that its job is already ending, and
+    ``Popen.kill`` then reads the exit code that is already set and holds the worker to have ended
+    while it is still going away (measured: gone 2 to 21 ms later). A wait after that comes back at
+    once, and whoever looks next may still find the worker and what it holds open."""
+    if os.name == "nt":
+        wait_timeout, infinite = 0x102, 0xFFFFFFFF
+        within = infinite if seconds is None else min(max(0, int(seconds * 1000)), infinite - 1)
+        handle = int(process._handle)  # type: ignore[attr-defined]
+        if _kernel32().WaitForSingleObject(handle, within) == wait_timeout:
+            raise subprocess.TimeoutExpired(process.args, seconds)  # type: ignore[arg-type]
+        # It ended, or Windows could not say: what Popen knows is what is left to go by.
+    return process.wait(seconds)
+
+
 class Supervisor:
     """Runs up to ``workers`` workers for the streams of one job."""
 
@@ -390,7 +410,7 @@ class Supervisor:
             _kernel32().TerminateJobObject(job, 1)
         with contextlib.suppress(OSError):
             process.kill()
-        process.wait()
+        _gone(process)
         for thread in started:  # its output ends with the process; what it queued is no stream's (poll)
             thread.join(EXIT_WAIT)
         if not any(thread.is_alive() for thread in started):
@@ -497,10 +517,10 @@ class Supervisor:
 
     def _exit_code(self, run: _Run) -> int | None:
         try:
-            return run.process.wait(EXIT_WAIT)
+            return _gone(run.process, EXIT_WAIT)
         except subprocess.TimeoutExpired:  # it closed its output and stays
             _kill(run)
-            run.process.wait()
+            _gone(run.process)
             return None
 
     def _finish(self, run: _Run) -> Done | None:
@@ -572,6 +592,6 @@ class Supervisor:
             _kill(run)
         for run in self._runs:
             with contextlib.suppress(subprocess.TimeoutExpired):
-                run.process.wait(EXIT_WAIT)
+                _gone(run.process, EXIT_WAIT)
             self._release(run)
         self._runs = []

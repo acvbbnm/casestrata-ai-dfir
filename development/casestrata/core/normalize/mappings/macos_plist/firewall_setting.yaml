@@ -1,0 +1,10 @@
+schema: 1
+source: "NIST macOS Security Compliance Project, monterey rules sysprefs_firewall_enable (defaults read /Library/Preferences/com.apple.alf globalstate: 1 or 2 is on) and sysprefs_firewall_stealth_mode_enable (stealthenabled 1 is on)"
+match: {artifact: macos_plist, event_code: ["firewall_setting"]}
+lane: system
+event_type: firewall_setting_configured
+evidence: configuration
+attack: [T1562.004]
+attrs:
+  enabled: {from: switched_on}
+summary: "응용 프로그램 방화벽 {object_name} = {message} 켜짐 {enabled}"

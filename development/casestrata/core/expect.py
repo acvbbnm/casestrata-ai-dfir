@@ -14,8 +14,9 @@ The six conditions (9.3), over the observed units of the host for the template's
     b  no gap of it meets the widened window                            log_gap, log_cleared
     c  its streams are whole, nothing in the case is unread, nothing
        of its kind failed on its host or on no known host, and what      incomplete_ingest, parser_gap,
-       the template needs (its baseline artifact table entry) was        not_interpreted
-       interpreted where it was collected (6.1.2)
+       the template needs (its baseline artifact table entry) was        not_interpreted, untyped,
+       interpreted where it was collected: typed records of it came      no_records
+       out (6.1.2)
     d  the event was being recorded (logged_by_default, or one of the
        template's logging_evidence holds)                               event_not_logged
     e  the times near the window are exact or derived                   ambiguous_time
@@ -100,6 +101,13 @@ def _reason(code: str, *, host: str = "", artifact: str = "", channel: str = "",
         out["ref"] = ref
     out.update(extra)
     return out
+
+
+def _unseen_code(status: str | None) -> str:
+    """The reason an entry the template is judged through gives when it was not made into typed records
+    (condition c, 6.1.2): read but untyped and read with none of it in the file ask different things of
+    people than a format no parser read."""
+    return status if status in ("untyped", "no_records") else "not_interpreted"
 
 
 def _param(name: str, kind: str, value: Any) -> str:
@@ -229,7 +237,7 @@ def evaluate(conn: sqlite3.Connection, template_id: str, params: Mapping[str, An
                                            hits_within="declared" if declared and spans[0] != (low, high)
                                            else "window"))
             elif unseen:
-                reasons.append(_reason("not_interpreted", host=host, artifact=template.artifact, from_us=low,
+                reasons.append(_reason(_unseen_code(held), host=host, artifact=template.artifact, from_us=low,
                                        to_us=high, entry=template.needs, status=held))
             elif held in ("pending", "lost"):
                 reasons.append(_reason("incomplete_ingest", host=host, artifact=template.artifact, from_us=low,
@@ -282,7 +290,7 @@ def evaluate(conn: sqlite3.Connection, template_id: str, params: Mapping[str, An
                                        to_us=high, ref=ids.format_cite("st", stream_uid) if stream_uid else None,
                                        why=f"unread:{state}", lineage=lineage))
             if unseen:
-                reasons.append(_reason("not_interpreted", host=host, artifact=template.artifact, from_us=low,
+                reasons.append(_reason(_unseen_code(held), host=host, artifact=template.artifact, from_us=low,
                                        to_us=high, entry=template.needs, status=held))
             elif template.needs and held is None:
                 # The unit is the artifact's (all browser databases, all of a hive kind, all syslog), the entry the
@@ -619,9 +627,9 @@ def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connecti
         memory_hosts, unified_hosts = [], []
         for host_scope in held.hosts:
             for item in host_scope.items:
-                if item.status == "not_interpreted":
+                if item.status in ("not_interpreted", "untyped"):
                     considered += 1
-                    add("not_interpreted", "scope", host_scope.host, item.id)
+                    add(item.status, "scope", host_scope.host, item.id)
                 elif item.id == "locked_archives" and item.streams:
                     considered += 1
                     add("locked_archive", "scope", host_scope.host, item.id)

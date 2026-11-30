@@ -1,0 +1,19 @@
+schema: 1
+source: "last(1) of util-linux and of BSD: a line a login that wtmp holds (user, line, host, login time, logout time, length); lastb(1) the same of btmp, the failed logins. UAC (tclahr/uac) artifacts/live_response/system/last.yaml runs last, last -i and last -a -F on Linux and last on macOS; lastb.yaml the same of lastb"
+match: {artifact: uac_live, event_code: ["login"]}
+lane: auth
+event_type: logon
+evidence: logon
+# the login time; without -F it has no year and takes the file's (year_assumed)
+time:
+  - {field: login_at, kind: event, format: auto}
+fields:
+  target_account: {from: user, transform: account}
+  src_ip: {from: src, transform: ip, empty: ["0.0.0.0"]}
+  outcome: {const: success}
+attrs:
+  tty: {from: tty}
+  workstation: {from: src_host}
+  session_end: {from: session_end}
+  session_length: {from: session_length}
+summary: "로그인(수집 때 {channel}가 읽은 wtmp) {target_account} {tty} 출발 {src_ip} {workstation} 끝 {session_end}"

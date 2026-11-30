@@ -1,0 +1,11 @@
+schema: 1
+source: "env(1): NAME=value a line; /proc/<pid>/environ (proc(5)); UAC (tclahr/uac) artifacts/live_response/system/env.yaml writes env.txt and process/procfs_information.yaml process/proc/<pid>/environ.txt"
+match: {artifact: uac_live, event_code: ["environment"]}
+lane: system
+event_type: environment_listed
+evidence: collection_state
+fields:
+  pid: {from: pid}
+attrs:
+  object_name: {from: variable}
+summary: "수집 때 환경 변수 {object_name} pid {pid}: {message}"

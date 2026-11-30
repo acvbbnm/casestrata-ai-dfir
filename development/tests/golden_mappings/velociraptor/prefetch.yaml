@@ -1,0 +1,48 @@
+mapping: mappings/velociraptor/prefetch.yaml
+artifact: velociraptor
+cases:
+- name: a Prefetch file Velociraptor parsed
+  record:
+    Executable: EVIL.EXE
+    ExecutablePath: C:\Users\bob\Downloads\evil.exe
+    RunCount: 3
+    Hash: 0X1A2B3C4D
+    PrefetchFileName: EVIL.EXE-1A2B3C4D.pf
+    LastRunTimes:
+    - '2023-03-14T10:22:31Z'
+    - '2023-03-13T09:00:00Z'
+    FileSize: 4096
+    vr_artifact: Windows.Forensics.Prefetch
+    vr_kind: prefetch
+    cs_name: EVIL.EXE
+    cs_path: C:\Users\bob\Downloads\evil.exe
+    cs_run_count: 3
+    cs_hash: 0X1A2B3C4D
+    cs_runs:
+    - '2023-03-14T10:22:31Z'
+    - '2023-03-13T09:00:00Z'
+  expect:
+    host: null
+    channel: Windows.Forensics.Prefetch
+    event_code: prefetch
+    lane: process
+    event_type: process_executed
+    columns:
+      process_name: EVIL.EXE
+      process_path: C:\Users\bob\Downloads\evil.exe
+      event_code: prefetch
+      event_type: process_executed
+    attrs:
+      run_count: 3
+      prefetch_hash: '0x1a2b3c4d'
+    summary: 프로그램 실행(Velociraptor가 읽은 Prefetch) EVIL.EXE 실행 횟수 3
+    times:
+    - - cs_runs.0
+      - executed
+      - '2023-03-14T10:22:31Z'
+      - auto
+    - - cs_runs.1
+      - executed
+      - '2023-03-13T09:00:00Z'
+      - auto
+    issues: []

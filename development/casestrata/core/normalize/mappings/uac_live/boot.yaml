@@ -1,0 +1,12 @@
+schema: 1
+source: "last(1) of util-linux and of BSD: a line a login that wtmp holds (user, line, host, login time, logout time, length); lastb(1) the same of btmp, the failed logins. UAC (tclahr/uac) artifacts/live_response/system/last.yaml runs last, last -i and last -a -F on Linux and last on macOS; lastb.yaml the same of lastb"
+match: {artifact: uac_live, event_code: ["boot"]}
+lane: system
+event_type: system_startup
+evidence: other
+time:
+  - {field: login_at, kind: event, format: auto}
+attrs:
+  description: {from: description}
+  session_end: {from: session_end}
+summary: "시스템 부팅(수집 때 {channel}가 읽은 wtmp) 커널 {description} 끝 {session_end}"

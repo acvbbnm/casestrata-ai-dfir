@@ -1,0 +1,38 @@
+mapping: mappings/uac_live/login_failed.yaml
+artifact: uac_live
+cases:
+- name: lastb -a -F
+  record:
+    kind: login_failed
+    user: root
+    tty: ssh:notty
+    login_at: '2022-10-17T20:58:01'
+    src: 198.51.100.23
+    session_end: Mon Oct 17 20:58:01 2022
+    session_length: 00:00
+    command: lastb
+    text: root     ssh:notty    Mon Oct 17 20:58:01 2022 - Mon Oct 17 20:58:01 2022  (00:00)     198.51.100.23
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: lastb
+    event_code: login_failed
+    lane: auth
+    event_type: logon
+    columns:
+      target_account: root
+      src_ip: 198.51.100.23
+      outcome: failure
+      event_code: login_failed
+      event_type: logon
+    attrs:
+      message: root     ssh:notty    Mon Oct 17 20:58:01 2022 - Mon Oct 17 20:58:01 2022  (00:00)     198.51.100.23
+      tty: ssh:notty
+    summary: 로그인 실패(수집 때 lastb가 읽은 btmp) root ssh:notty 출발 198.51.100.23 -
+    times:
+    - - login_at
+      - event
+      - '2022-10-17T20:58:01'
+      - auto
+    issues: []

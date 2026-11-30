@@ -1,0 +1,11 @@
+schema: 1
+source: "systemctl(1) list-unit-files: UNIT FILE, STATE (enabled, disabled, static, masked ...), VENDOR PRESET; UAC (tclahr/uac) artifacts/live_response/system/systemctl.yaml writes systemctl_list-unit-files.txt"
+match: {artifact: uac_live, event_code: ["unit_file"]}
+lane: system
+event_type: service_configured
+evidence: configuration
+attrs:
+  service_name: {from: unit}
+  enabled: {from: unit_state}
+  comment: {from: preset}
+summary: "systemd 유닛 파일 {service_name} {enabled}(수집 때)"

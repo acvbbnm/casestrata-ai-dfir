@@ -15,13 +15,20 @@ A stream's path is its lineage with ``\\`` and ``!`` as ``/``, ``%XX`` decoded (
 upload's name) and lower case. In a pattern only ``*`` (anything, across folders) and ``?`` (one
 character) are special; ``[root]`` (UAC's folder) is plain text.
 
+A path is not tried against every pattern: ``Table.entries_for`` first takes the entries one of whose
+patterns can match it at all (``_Finder``), from what every match of a pattern must hold. A disk image
+is hundreds of thousands of files and the table some 350 patterns; trying them all took the scope of
+such a case 46 microseconds a file, every time it was asked for.
+
 Pure: no database, no I/O but reading the table file (the worker side may import it).
 """
 from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass
+from collections import defaultdict
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -60,6 +67,10 @@ class Entry:
     plan: tuple[str, ...] = ()      # the Phase F steps that read it
     decision: int | None = None     # the design spec 19 item that settles it
     kept: bool = False              # stays unread, for the reason given
+    kinds: tuple[str, ...] = ()     # interpreted: the event codes of its records, when it shares its file with
+    #                                 other entries (a hive: ShimCache, BAM, services ...); none: any typed record
+    along: bool = False             # interpreted: read with the file it belongs to (a hive's LOG1, a -wal) and
+    #                                 nothing of its own comes out of it: being read is all it promises
 
     def holds(self, path: str, parser: str | None) -> bool:
         return (self.pattern is not None and self.pattern.fullmatch(path) is not None) or \
@@ -81,17 +92,109 @@ class Collector:
     pattern: re.Pattern[str]
 
 
+def _anchor(pattern: str) -> tuple[str, Any]:
+    """What every path a glob matches holds, the cheapest to look up first:
+
+    name  a folder or file name of its own: a part between slashes with nothing special in it. The
+          slashes of the pattern are slashes of the path, so the part is a whole name there too
+    ext   the extension its file name ends with (``*_copylog.csv``): the text from the last dot on, when
+          nothing special follows the dot
+    end   how it ends, when after its last ``*`` come plain text and then only ``?`` (``*.e0?``,
+          ``*.e01/p??``): (the length of that end, the plain text). A file inside a disk image has
+          ``.e01/p2/`` in its path, so the text alone would name every file of the image
+    text  its longest run of plain text ("" when it has none)
+    """
+    parts = pattern.split("/")
+    whole = [part for part in parts if part and "*" not in part and "?" not in part]
+    if whole:
+        return "name", whole[-1]
+    tail = parts[-1][parts[-1].rfind("."):] if "." in parts[-1] else ""
+    if len(tail) > 1 and "*" not in tail and "?" not in tail:
+        return "ext", tail
+    end = pattern[pattern.rfind("*") + 1:]
+    plain = end.rstrip("?")
+    if plain and "?" not in plain:
+        return "end", (len(end), plain)
+    return "text", max(re.split(r"[*?]", pattern), key=len)
+
+
+class _Finder:
+    """Which of some sets of glob patterns can match a path at all. The patterns still decide
+    (``Entry.holds``); this only spares trying them all."""
+
+    def __init__(self, sets: Sequence[tuple[str, ...]]) -> None:
+        found: dict[str, dict[Any, set[int]]] = {kind: defaultdict(set) for kind in ("name", "ext", "end", "text")}
+        for index, patterns in enumerate(sets):
+            for pattern in patterns:
+                kind, key = _anchor(pattern)
+                found[kind][key].add(index)
+        self._always = tuple(sorted(found["text"].pop("", ())))   # a pattern of nothing but * and ?
+        self._names = {text: tuple(sorted(held)) for text, held in found["name"].items()}
+        self._exts = {text: tuple(sorted(held)) for text, held in found["ext"].items()}
+        ends: dict[tuple[int, int], dict[str, tuple[int, ...]]] = defaultdict(dict)
+        for (size, plain), held in found["end"].items():
+            ends[size, len(plain)][plain] = tuple(sorted(held))
+        # (where the plain text starts and stops, counted from the end of the path; the texts there)
+        self._ends = tuple((-size, (length - size) or None, texts) for (size, length), texts in sorted(ends.items()))
+        self._texts = tuple((text, tuple(sorted(held))) for text, held in sorted(found["text"].items()))
+
+    def candidates(self, path: str) -> tuple[int, ...]:
+        """The sets one of whose patterns may match ``path`` (a set can be named twice)."""
+        held, names = self._always, self._names
+        parts = path.split("/")
+        for part in parts:
+            if part in names:
+                held += names[part]
+        dot = parts[-1].rfind(".")
+        if dot >= 0:
+            held += self._exts.get(parts[-1][dot:], ())
+        for start, stop, texts in self._ends:
+            held += texts.get(path[start:stop], ())
+        for text, sets in self._texts:
+            if text in path:
+                held += sets
+        return held
+
+
 @dataclass(frozen=True)
 class Table:
     entries: tuple[Entry, ...]
     collectors: tuple[Collector, ...]
     sha256: bytes
+    _by_id: dict[str, Entry] = field(init=False, repr=False, compare=False)
+    _by_parser: dict[str, tuple[int, ...]] = field(init=False, repr=False, compare=False)
+    _finder: _Finder = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        by_parser: dict[str, list[int]] = defaultdict(list)
+        for index, entry in enumerate(self.entries):
+            for parser in entry.parsers:
+                by_parser[parser].append(index)
+        object.__setattr__(self, "_by_id", {e.id: e for e in self.entries})
+        object.__setattr__(self, "_by_parser", {name: tuple(held) for name, held in by_parser.items()})
+        # the entries, then the collection tools: one look at a path finds both
+        object.__setattr__(self, "_finder",
+                           _Finder([e.paths for e in self.entries] + [c.marks for c in self.collectors]))
 
     def entry(self, entry_id: str) -> Entry | None:
-        return next((e for e in self.entries if e.id == entry_id), None)
+        return self._by_id.get(entry_id)
 
     def entries_for(self, path: str, parser: str | None) -> list[Entry]:
-        return [e for e in self.entries if e.holds(path, parser)]
+        """The entries that hold the stream, in the table's order."""
+        return self.held_by(path, parser)[0]
+
+    def held_by(self, path: str, parser: str | None) -> tuple[list[Entry], list[Collector]]:
+        """The entries that hold the stream, and the collection tools whose own file it is (KAPE's copy log,
+        UAC's uac.log), both in the table's order."""
+        found = self._finder.candidates(path)
+        if parser is not None:
+            found += self._by_parser.get(parser, ())
+        if not found:
+            return [], []
+        entries, count, order = self.entries, len(self.entries), sorted(set(found))
+        return ([entries[i] for i in order if i < count and entries[i].holds(path, parser)],
+                [tool for tool in (self.collectors[i - count] for i in order if i >= count)
+                 if tool.pattern is not None and tool.pattern.fullmatch(path)])
 
 
 def _hashed(text: str | None) -> bool:
@@ -129,7 +232,7 @@ def _entry(raw: Any) -> Entry:
     if not isinstance(raw, dict):
         raise TableError("an artifact is a mapping")
     unknown = set(raw) - {"id", "title", "os", "paths", "parsers", "status", "reader", "reason", "collectors",
-                          "plan", "decision", "kept"}
+                          "plan", "decision", "kept", "kinds", "along"}
     if unknown:
         raise TableError(f"{raw.get('id')}: unknown keys {sorted(unknown)}")
     eid = raw.get("id")
@@ -180,8 +283,16 @@ def _entry(raw: Any) -> Entry:
         raise TableError(f"{eid}: kept is for an artifact that stays unread")
     if status != "interpreted" and not (kept or plan or decision is not None):
         raise TableError(f"{eid}: a {status} artifact says what becomes of it (plan, decision or kept)")
+    kinds = _names(raw.get("kinds"), f"{eid}: kinds")
+    along = raw.get("along", False)
+    if not isinstance(along, bool):
+        raise TableError(f"{eid}: along is true or false")
+    if (kinds or along) and status != "interpreted":
+        raise TableError(f"{eid}: kinds and along say what an interpreted artifact gives")
+    if kinds and along:
+        raise TableError(f"{eid}: an artifact read along with another gives no records of its own")
     return Entry(eid, title.strip(), system, paths, parsers, status, readers, since, raw.get("reason"),
-                 _names(raw.get("collectors"), f"{eid}: collectors"), _glob(paths), plan, decision, kept)
+                 _names(raw.get("collectors"), f"{eid}: collectors"), _glob(paths), plan, decision, kept, kinds, along)
 
 
 def load(path: Path | str | None = None) -> Table:

@@ -36,11 +36,13 @@
 
 | 해석 상태 | 뜻 | 수사 재료인가 |
 |---|---|---|
-| `interpreted` | 전용 파서가 이벤트 종류로 읽었다 | 예 |
+| `interpreted` | 전용 파서가 읽었고, 증거로 인용·채택할 종류 있는 레코드(또는 파일 시스템 행)가 나왔다. 하이브처럼 여러 항목이 한 파일을 나눠 쓰면 그 항목의 코드(`kinds`)로 본다(2026-11-30) | 예. 항목의 파일 일부가 종류 없는 레코드만 냈으면 그 파일 수가 함께 보인다 |
 | `not_interpreted` | 전용 파서가 있어야 하는데 이 사건의 스트림은 그 파서(그 판 이상)로 읽히지 않았다 | 아니오. 부재 판정은 "없음"이 아니라 "도구 필요"로 답한다 |
+| `untyped` | 맞는 파서로 읽었지만 나온 레코드에 이벤트 종류가 없다(Velociraptor의 모르는 아티팩트 결과, plist의 다른 키) | 아니오. 검색만 된다. 추가 수집 요청에 도구 조치로 오른다 |
+| `no_records` | 맞는 파서로 그 항목의 파일을 모두 끝까지 읽었지만 그 항목의 레코드가 없다(Windows 7 SYSTEM 하이브의 BAM, 빈 파일) | 아니오. 부재 판정은 "없음"이 아니라 "다른 템플릿으로 확인"으로 답한다 |
 | `raw_only` | 범용 텍스트 파서로 줄 단위 원문만 넣었다 | 검색만 된다. 이벤트 종류가 없어 템플릿·규칙이 보지 못한다 |
 | `unsupported` | 읽지 않는다. 이유가 기준 표에 있다 | 아니오 |
-| `pending`, `lost` | 아직 처리 전이거나 처리 중 잃었다 | 아니오 |
+| `pending`, `lost` | 아직 처리 전이거나 처리 중 잃었다. 파서가 끝까지 못 읽은 파일(`partial`: 손상, 크기 한도)에서 그 항목의 레코드가 하나도 안 나왔거나 같은 항목의 파일이 실패해도 `lost`다. 기록이 못 읽은 부분에 있었을 수 있다(2026-11-30) | 아니오. 부재 판정은 `incomplete_ingest`로 답한다 |
 | `missing` | 수집 도구가 보통 가져오는데 이 묶음에 없다 | 추가 수집 요청 목록에 오른다 |
 
 **도구 안에서 쓰는 경로.** 이벤트가 되면 아래가 모두 그 이벤트를 본다. `raw_only`는 검색과 원문 보기만 된다.
@@ -210,8 +212,10 @@ EVT(XP·2003) ◆: `evt` 파서가 `EVENTLOGRECORD`를 `LfLe` 서명으로 찾�
 | journal 이진 `*.journal`, `*.journal~` ◆ | `journal_file`(XZ는 `lzma`, LZ4는 직접 구현, ZSTD는 `zstandard`) → `journald` 매핑 그대로 · ssh 로그온·sudo 등 | 템플릿 `linux_ssh_login`은 `syslog` 단위라 아직 journal을 보지 않는다(F16) | journalctl -o json과 같은 필드를 낸다. 쓰는 중에 복사돼 잘린 파일은 온전한 항목까지 읽고 `journal_truncated`로 알린다 |
 | wtmp·btmp·utmp ◆, lastlog ◆ | `utmp` → `logon`(성공·실패)·`logoff`·`system_startup`·`system_shutdown` · auth, `lastlog` → `last_logon`(`last_seen`) | 교차 조회(계정, IP), 관계 그래프(로그온 선은 F16) | btmp 기록은 모두 실패한 로그온이다. lastlog에는 사용자 id만 있고 이름은 passwd에 있다 |
 | bodyfile ◆ | `bodyfile` → `file_times`(`presence`) · file · 시각 넷(생성·수정·변경·접근) | triage 요약(있었음) | 수집 시점의 MACB 시각이다. 계획은 `fs_rows`였지만 이벤트로 넣었다(시각마다 이벤트 하나). 생성 시각 0은 파일 시스템이 적지 않은 것이다 |
-| UAC 라이브 응답 ps·ss·netstat·lsof·who·w·last ◆ | `uac_live` → `process_listed`·`connection_listed`·`open_file_listed`·`session_listed`(`collection_state`) · 시각 종류 `collected` | 검색·타임라인, 교차 조회(IP·프로세스) | 수집 순간의 상태다. 시각과 호스트는 UAC 출력 이름(`uac-<호스트>-<OS>-<YYYYmmddHHMMSS>`)에서 얻고, 없으면 시각 없이 둔다 |
-| UAC 라이브 응답 나머지 ◆ | `uac_live` 판 2: uname·uptime·hostname·id `system_info_listed`, lsmod `module_listed`, mount `mount_listed`, dpkg -l·rpm -qa `package_listed`, ip addr `interface_listed`, ip route `route_listed`, ip neigh·arp `neighbor_listed`, iptables-save `firewall_rule_listed`, docker ps `container_listed`(모두 `collection_state`), crontab -l `task_registered`(`configuration`). 모르는 명령은 명령 이름과 수집 시각이 붙은 줄 · 시각 `collected` | 교차 조회(IP·MAC·프로세스) | 수집 순간의 상태다. 행위 시각이 아니다. 머리줄이나 인터페이스 줄에 기대는 행은 다시 읽을 때 원래 필드를 그대로 둔다 |
+| UAC 라이브 응답 ps·ss·netstat·lsof·who·w ◆ | `uac_live` → `process_listed`·`connection_listed`·`open_file_listed`·`session_listed`(`collection_state`) · 시각 종류 `collected` | 검색·타임라인, 교차 조회(IP: 연결의 주소, 계정: 프로세스·열린 파일의 계정과 who·w의 세션). 프로세스 이름은 교차 조회 키가 아니다 | 수집 순간의 상태다. 시각과 호스트는 UAC 출력 이름(`uac-<호스트>-<OS>-<YYYYmmddHHMMSS>`)에서 얻고, 없으면 시각 없이 둔다 |
+| UAC 라이브 응답 나머지 ◆ | `uac_live` 판 2: uname·uptime·hostname·id `system_info_listed`, lsmod `module_listed`, mount `mount_listed`, dpkg -l·rpm -qa `package_listed`, ip addr `interface_listed`, ip route `route_listed`, ip neigh·arp `neighbor_listed`, iptables-save `firewall_rule_listed`, docker ps `container_listed`(모두 `collection_state`), crontab -l `task_registered`(`configuration`). 모르는 명령은 명령 이름과 수집 시각이 붙은 줄 · 시각 `collected` | 교차 조회(IP: ip neigh·arp의 이웃 주소, 계정: crontab의 계정). crontab은 triage 요약(설정)과 ATT&CK 힌트(T1053.003). 인터페이스 주소와 MAC, 그 밖의 목록은 검색·타임라인(교차 조회 키가 아니다) | 수집 순간의 상태다. 행위 시각이 아니다. 머리줄이나 인터페이스 줄에 기대는 행은 다시 읽을 때 원래 필드를 그대로 둔다 |
+| UAC 라이브 응답 systemctl·env·environ ◆ | `uac_live` 판 3·4: `systemctl list-units`는 `service_listed`(`collection_state`), `systemctl list-unit-files`는 `service_configured`(`configuration`, enabled 등), `env`와 `process/proc/<pid>/environ`은 `environment_listed`(`collection_state`, 변수 이름과 pid) · 시각 `collected`. 판 4(2026-11-30): `systemctl list-timers`는 `task_registered`(`configuration`, 타이머와 그것이 켜는 유닛(여럿이면 모두), 다음 실행 예정). 시각은 마지막 실행(`executed`)과 수집 시각(`collected`). systemd 253까지의 출력(LEFT 칸이 `… left`)과 254부터의 출력(`left`가 붙지 않는다), 예정 시각이 지난 타이머(LEFT 칸이 `… ago`)를 모두 읽는다 | list-unit-files·list-timers는 triage 요약(설정), list-timers는 ATT&CK 힌트(T1053.006). 나머지는 검색·타임라인(교차 조회 키인 계정·호스트·IP·세션·해시가 없다) | 수집 순간의 상태다. list-timers의 마지막 실행 시각은 systemd가 기억한 것이다. UTC·GMT나 숫자 오프셋(`+03`)이 적힌 줄은 그대로 읽고, 나머지는 호스트의 벽시계로 읽는다(시간대 약칭은 한 시간대를 가리키지 않는다). 한 번도 돌지 않은 타이머는 수집 시각만 있다. status 결과는 줄로 남는다(종류 없음) |
+| UAC 라이브 응답 last·lastb ◆(UAC가 찾은 utmp·wtmp 파일마다 돌린 `last -f`, btmp 파일마다 돌린 `lastb -f` 출력 포함) | `uac_live` 판 3: 로그인은 `logon`(성공), lastb는 `logon`(실패), reboot 줄(FreeBSD는 `boot time`)은 `system_startup`. 계정, 출발 IP나 호스트 이름, 단말, 로그아웃과 기간 · 시각은 로그인 시각(`event`). `-F`가 아닌 출력은 연도가 없어 파일 날짜로 연도를 추정한다(`year_assumed`, 신뢰도 `assumed`). 그 출력은 분까지만 적혀 있어 초는 00으로 둔다(같은 로그인이 `-F` 출력에는 초까지 있다). 출력 끝의 `<파일 이름> begins` 줄, shutdown 줄, BSD·macOS의 시계 변경 줄(`old time`·`new time`)은 종류 없는 줄이다 | 교차 조회(계정: `auth` 레인, IP: 출발 IP), 검색·타임라인. 횡이동(`lateral_movement`)은 wtmp 파일 자체(`utmp`)의 로그온만 쓴다 | 수집 때 명령이 wtmp·btmp를 읽어 보인 것이다. 같은 로그인이 `last`·`last -i`·`last -a -F`·`-f` 출력과 wtmp에 겹쳐 나온다 |
 | uac.log, hash_executables ◆ | 3.12 | | |
 | `.python_history`·`.mysql_history`·`.psql_history`·`.sqlite_history` ◆ | `shell_history` 판 2 → `shell_command`(`execution`) · 시각 없음 | 그래프 exec·이상 탐지(실행 등급) | DB 셸에서 친 쿼리와 파이썬 명령. MySQL은 공백을 `\040`으로 쓴 것을 푼다 |
 | `.viminfo` ◆ · `.lesshst` ◆ | `editor_history` → vim `:!명령`·less `!명령`은 `shell_command`(`execution`), vim이 연 파일(`> 경로`)은 `recently_used`(`access`, 마지막 사용 시각) · vim 8의 항목 시각(`|2,0,<epoch>`) | 검색·타임라인 | 편집기에서 셸을 부른 흔적과 연 파일. `:wq` 같은 편집 명령과 검색어는 종류 없이 둔다. less에는 시각이 없다 |
@@ -234,18 +238,18 @@ EVT(XP·2003) ◆: `evt` 파서가 `EVENTLOGRECORD`를 `LfLe` 서명으로 찾�
 
 ### 3.7 macOS
 
-| 아티팩트 | 상태 | 해석 기준 |
-|---|---|---|
-| LaunchAgents·LaunchDaemons plist | ◆ `launchd_plist` → `autorun_configured`(`configuration`) | 자동 실행 지속성. XML과 이진 plist를 읽고, 엔티티 선언이 든 XML은 거부한다 |
-| KnowledgeC.db | ◆ `macos_knowledgec` → `/app/usage`·`/app/inFocus` 등 `app_in_focus`(`execution`: 앱 번들 ID, 시작·끝). 그 밖의 흐름(잠금, Safari)은 종류 없이 | 앱이 앞에 있던 구간이다. 2001년 기준 초를 1970년 기준으로 바꾼다 |
-| QuarantineEventsV2 | ◆ `macos_quarantine` → `file_downloaded`(`network`: URL, 출처 URL, 앱) | 내려받은 파일의 출처. 내려받은 파일 경로는 없다 |
-| TCC.db | ◆ `macos_tcc` → `privacy_permission_set`(`configuration`: 서비스, 앱, 허용·거부, 바뀐 시각) | 전체 디스크 접근·화면 기록 권한을 받은 도구. macOS 11 전의 `allowed`도 읽는다 |
-| InstallHistory.plist · install.log | ◆ `macos_install_history`·`macos_install_log` → `package_changed`(`configuration`) | 설치한 패키지와 시각. install.log는 UTC 오프셋이 있다 |
-| 환경설정 plist(Library/Preferences) | ◆ `macos_plist` → 최상위 키마다 한 레코드(종류 없음). loginitems는 `autorun_configured`, recentitems는 `recently_used`(`access`) | plist 값에는 시각이 없다. 파일이 바뀐 시각은 FSEvents·bodyfile에서 본다 |
-| backgrounditems.btm · BackgroundItems-v*.btm | ◆ `macos_plist` → `autorun_configured`(경로·번들 ID, `partial_interpretation`) | NSKeyedArchiver를 풀지 않고 그 안의 경로와 번들 ID만 읽는 부분 해석이다 |
-| FSEvents(.fseventsd) | ◆ `macos_fsevents` → 삭제 `file_deleted`(`deletion`), 그 밖 `fs_event_recorded`(`change`: 경로, 플래그, 이벤트 ID, 노드 ID) | 공개된 구조 분석 기준. 기록에 시각이 없고 이벤트 ID가 순서를 준다. 실제 표본으로 확인하지 않았다 |
-| 통합 로그 내보내기(`log show --style ndjson`·`json`, unifiedlog_iterator) | ◆ `macos_unified_log_json` → 하위 시스템이 채널. sshd·sudo·PAM 메시지는 syslog와 같이 `logon`·`privileged_command` | 시각은 로그가 적은 오프셋 그대로 |
-| 통합 로그 원본(tracev3, uuidtext, dsc) | ✕ F19 · 추가 수집 요청 `unified_log_not_exported` | 문장의 서식 문자열이 다른 파일(uuidtext, dsc)에 있어 한 파일로는 문장을 만들 수 없다. 사람이 `log show --archive`로 내보내 넣는다 |
+| 아티팩트 | 상태 | 활용 | 해석 기준 |
+|---|---|---|---|
+| LaunchAgents·LaunchDaemons plist | ◆ `launchd_plist` → `autorun_configured`(`configuration`) | triage 요약(설정), ATT&CK 힌트(T1543.001·T1543.004) | 자동 실행 지속성. XML과 이진 plist를 읽고, 엔티티 선언이 든 XML은 거부한다 |
+| KnowledgeC.db | ◆ `macos_knowledgec` → `/app/usage`·`/app/inFocus` 등 `app_in_focus`(`execution`: 앱 번들 ID, 시작·끝). 그 밖의 흐름(잠금, Safari)은 종류 없이 | 그래프 exec·이상 탐지(실행 등급), triage 요약(실행) | 앱이 앞에 있던 구간이다. 2001년 기준 초를 1970년 기준으로 바꾼다 |
+| QuarantineEventsV2 | ◆ `macos_quarantine` → `file_downloaded`(`network`: URL, 출처 URL, 앱) | 검색·타임라인, ATT&CK 힌트(T1105) | 내려받은 파일의 출처. 내려받은 파일 경로는 없다 |
+| TCC.db | ◆ `macos_tcc` → `privacy_permission_set`(`configuration`: 서비스, 앱, 허용·거부, 바뀐 시각) | triage 요약(설정) | 전체 디스크 접근·화면 기록 권한을 받은 도구. macOS 11 전의 `allowed`도 읽는다 |
+| InstallHistory.plist · install.log | ◆ `macos_install_history`·`macos_install_log` → `package_changed`(`configuration`) | triage 요약(설정) | 설치한 패키지와 시각. install.log는 UTC 오프셋이 있다 |
+| 환경설정 plist(Library/Preferences) | ◆ `macos_plist` → 최상위 키마다 한 레코드(종류 없음). loginitems는 `autorun_configured`, recentitems는 `recently_used`(`access`). 판 2(2026-11-30): airport·known-networks는 `network_joined`(`network`, 추가 시각 `first_seen`, 접속 시각 `last_seen`), loginwindow의 lastUserName은 `last_logged_on`(`logon`), finder의 FXRecentFolders는 `folder_opened`(`access`, 폴더 이름만, 북마크 안 경로는 풀지 않음), FXDesktopVolumePositions는 `volume_mounted`(`device`, 볼륨을 만든 시각 `created`), Bluetooth의 DeviceCache는 `bluetooth_device_known`(`device`, 짝지음 여부, `last_seen`), alf의 globalstate·stealthenabled는 `firewall_setting_configured`(`configuration`). 판 3(2026-11-30): macOS 12부터의 `com.apple.MobileBluetooth.devices.plist`의 장치도 `bluetooth_device_known`(키가 주소인 항목만. 이름은 Name, 없으면 UserNameKey, 없으면 DefaultName. 항목 전체를 글로 함께 실어 제조사·제품 번호와 장치 종류가 검색된다). `LastSeenTime`은 마지막으로 본 시각(`last_seen`)이다. alf의 앱별 항목과 그 밖의 키는 종류 없음 | 로그인 항목·방화벽은 triage 요약(설정), 볼륨·블루투스는 triage 요약(장치), loginwindow는 교차 조회(계정: `auth` 레인). ATT&CK 힌트(로그인 항목 T1547.015, 방화벽 T1562.004). Wi-Fi·최근 항목·최근 폴더는 검색·타임라인, 종류 없는 키는 검색만 | 판 1의 키와 종류 없는 키에는 시각이 없다. 판 2의 Wi-Fi·블루투스 기록은 plist에 적힌 날짜(추가, 접속, 이름 갱신)를, Finder 볼륨은 이름 끝에 적힌 볼륨 생성 시각을 쓴다. 접속·갱신 시각은 마지막 한 번만 남는다. macOS 12부터의 블루투스 파일의 `LastSeenTime`은 1970년부터의 초로 읽는다(mac_apt와 Velociraptor의 `MacOS.Network.Bluetooth`가 그렇게 읽는다). 그 범위(2011년~2100년)를 벗어난 숫자는 시각으로 풀지 않고 숫자 그대로 싣는다(`time_desc`): 틀린 기준으로 푼 시각은 없는 것보다 나쁘다. 파일이 바뀐 시각은 FSEvents·bodyfile에서 본다 |
+| backgrounditems.btm · BackgroundItems-v*.btm | ◆ `macos_plist` → `autorun_configured`(경로·번들 ID, `partial_interpretation`) | triage 요약(설정) | NSKeyedArchiver를 풀지 않고 그 안의 경로와 번들 ID만 읽는 부분 해석이다 |
+| FSEvents(.fseventsd) | ◆ `macos_fsevents` → 삭제 `file_deleted`(`deletion`), 그 밖 `fs_event_recorded`(`change`: 경로, 플래그, 이벤트 ID, 노드 ID) | 검색·타임라인, ATT&CK 힌트(삭제 T1070.004) | 공개된 구조 분석 기준. 기록에 시각이 없고 이벤트 ID가 순서를 준다. 실제 표본으로 확인하지 않았다 |
+| 통합 로그 내보내기(`log show --style ndjson`·`json`, unifiedlog_iterator) | ◆ `macos_unified_log_json` → 하위 시스템이 채널. sshd·sudo·PAM 메시지는 syslog와 같이 `logon`·`privileged_command` | 교차 조회(계정·IP), sudo는 그래프 exec·이상 탐지(실행 등급)와 ATT&CK 힌트(T1548.003) | 시각은 로그가 적은 오프셋 그대로 |
+| 통합 로그 원본(tracev3, uuidtext, dsc) | ✕ F19 · 추가 수집 요청 `unified_log_not_exported` | 추가 수집 요청(사람이 내보낸 결과를 넣으면 위 행) | 문장의 서식 문자열이 다른 파일(uuidtext, dsc)에 있어 한 파일로는 문장을 만들 수 없다. 사람이 `log show --archive`로 내보내 넣는다 |
 
 ### 3.8 네트워크
 
@@ -273,15 +277,15 @@ EVT(XP·2003) ◆: `evt` 파서가 `EVENTLOGRECORD`를 `LfLe` 서명으로 찾�
 
 ### 3.10 도구 산출물과 EDR·SIEM 내보내기 (파생 출처)
 
-| 형식 | 상태 | 해석 기준 |
-|---|---|---|
-| Hayabusa CSV·JSON ● | `tool_detection`(채널별 매핑) | 다른 도구의 탐지 결과다. 원 EVTX가 있으면 그쪽이 1차 근거다 |
-| Plaso CSV·JSON ● | `tool_timeline` · 시각 `other` | 시각 의미가 줄마다 다르다 |
-| EZ Tools CSV ● | EvtxECmd, PECmd, LECmd, JLECmd, MFTECmd, SrumECmd | 원 아티팩트를 직접 읽었으면 중복이다. 독립 출처로 세지 않는다 |
-| EZ Tools CSV 추가분 ◆ | AppCompatCacheParser(`presence`), AmcacheParser 파일·프로그램·드라이버(`presence`), RECmd 배치(`change`), SBECmd(`access`), RBCmd(`deletion`), WxTCmd(`access`)는 열로, SQLECmd는 파일 이름(`<시각>_<맵>_<DB>.csv`)으로 알아본다 | 원 아티팩트를 직접 읽었으면 중복이다. 독립 출처로 세지 않는다. SQLECmd 행은 종류 없이 `tool_row`다 |
-| Velociraptor VQL 결과 `results/*.json` ◆ | `velociraptor` → 아티팩트 이름으로 프로세스·연결(`collection_state`), 서비스·예약 작업·자동 실행(`configuration`), 계정(`account`). 모르는 아티팩트는 열 그대로 | VQL이 고른 결과라 부재 근거가 아니다 |
-| Volatility 3(JSON, JSONL, CSV, quick·pretty 표), Volatility 2 표, MemProcFS CSV ◆ | `volatility`·`memprocfs` → 아티팩트 `memory`, 열로 플러그인을 알아봄: 프로세스·명령줄·연결·서비스·모듈(`collection_state`), malfind(`detection`), linux.bash(`execution`), MemProcFS 타임라인 | 메모리를 뜬 순간의 상태다. 메모리 원본만 있으면 `memory_not_analyzed`, 기본 플러그인(pslist, cmdline, netscan, malfind, svcscan, dlllist) 결과가 빠지면 `memory_plugin_missing`이 추가 수집 요청에 오른다(결정 24) |
-| ECS winlog, NXLog, Defender XDR ● · XDR 표 추가 ◆ | `export:*` 프로필 → EVTX·MDE 매핑. F14: DeviceFileEvents(생성 `file_create`, 수정·이름 바꿈 `file_modified`, 삭제 `file_deleted`), DeviceRegistryEvents(`registry_set`·`registry_deleted`), DeviceImageLoadEvents(`image_loaded`), DeviceEvents(AntivirusDetection `malware_detected`, PowerShellCommand, ScheduledTaskCreated, UsbDriveMounted·PnpDeviceConnected `usb_device_connected`), AlertInfo `security_alert`, AlertEvidence `alert_evidence`. 표는 열로 가린다(DeviceEvents는 다른 표의 열을 다 가져서 네트워크·프로세스 프로필에 `without`을 더했다) | 질의로 걸러진 파일이다. 원본과 독립 출처로 세지 않는다. 시각은 `assumed`다 |
+| 형식 | 상태 | 활용 | 해석 기준 |
+|---|---|---|---|
+| Hayabusa CSV·JSON ● | `tool_detection`(채널별 매핑) | 검색·타임라인(탐지 등급을 세는 분석은 없다) | 다른 도구의 탐지 결과다. 원 EVTX가 있으면 그쪽이 1차 근거다 |
+| Plaso CSV·JSON ● | `tool_timeline` · 시각 `other` | 검색·타임라인 | 시각 의미가 줄마다 다르다 |
+| EZ Tools CSV ● | EvtxECmd, PECmd, LECmd, JLECmd, MFTECmd, SrumECmd | PECmd는 그래프 exec·이상 탐지(실행 등급), MFTECmd는 triage 요약(있었음), 나머지는 검색·타임라인 | 원 아티팩트를 직접 읽었으면 중복이다. 독립 출처로 세지 않는다 |
+| EZ Tools CSV 추가분 ◆ | AppCompatCacheParser(`presence`), AmcacheParser 파일·프로그램·드라이버(`presence`), RECmd 배치(`change`), SBECmd(`access`), RBCmd(`deletion`), WxTCmd(`access`)는 열로, SQLECmd는 파일 이름(`<시각>_<맵>_<DB>.csv`)으로 알아본다 | AppCompatCacheParser·AmcacheParser는 triage 요약(있었음), RBCmd는 ATT&CK 힌트(T1070.004), 나머지는 검색·타임라인 | 원 아티팩트를 직접 읽었으면 중복이다. 독립 출처로 세지 않는다. SQLECmd 행은 종류 없이 `tool_row`다 |
+| Velociraptor VQL 결과 `results/*.json` ◆ | `velociraptor` → 아티팩트 이름으로 프로세스·연결(`collection_state`), 서비스·예약 작업·자동 실행(`configuration`), 계정(`account`). 판 2(2026-11-30): `Windows.Forensics.Prefetch`는 `process_executed`(`execution`, 실행 시각 8개), `Generic.Collectors.File`·KAPE·triage 대상의 파일 목록은 `file_collected`(`presence`, 파일 시각과 복사 시각. 복사 시각 `CopiedOnTimestamp`는 `Generic.Collectors.File`에서는 VQL `now()`가 쓴 초 단위 숫자, triage 아티팩트에서는 `timestamp(epoch=now())`가 쓴 시각이다), YARA 검사(`*.Detection.Yara.*`)의 파일 적중은 `security_alert`(`detection`, 맞은 파일의 시각), 프로세스 메모리 적중(`*.Detection.Yara.Process`)은 `security_alert`(`process` 레인, 시각 없음, 프로세스가 돌린 프로그램은 `process_path`). 그 밖의 `*.Detection.*`(자동 실행·설치 기록·로그 줄 목록)은 적중이 아니라서 종류 없이 둔다. 그 종류의 열(YARA는 규칙과 대상)이 없는 행과 모르는 아티팩트는 열 그대로(종류 없음). 판 3(2026-11-30)은 파일 목록을 출처 이름으로 고른다: `Generic.Collectors.File`(별칭 `Windows.Collectors.File`)의 `All Matches Metadata`·`Uploads`, 0.74까지의 `Windows.KapeFiles.Targets`의 `All File Metadata`·`Uploads`, 규칙으로 만든 `Windows.Triage.Targets`(와 옛 이름을 유지하는 `Windows.KapeFiles.Targets`)의 `All_Matches_Metadata`·`Uploads`, `Linux.Triage.UAC`의 `All Matches Metadata`·`Uploads`. triage 아티팩트의 다른 출처(규칙이 낸 결과: 프로세스 목록, 바로 가기의 대상 등)는 수집한 파일 목록이 아니라서 종류 없이 둔다. 결과 파일 이름의 `%2F`(아티팩트와 출처 사이)는 계보에 `%252F`로 적히므로 그 표기부터 풀어 아티팩트와 출처를 얻는다(채널은 `아티팩트/출처`) | 서비스·예약 작업·자동 실행은 호스트 규칙(서비스·예약 작업·자동 실행 범주), triage 요약(설정), ATT&CK 힌트. 계정은 교차 조회(계정), 연결은 교차 조회(IP). Prefetch는 그래프 exec·이상 탐지(실행 등급)와 triage 요약(실행), 파일 목록은 triage 요약(있었음). 탐지는 검색·타임라인(탐지 등급을 세는 분석은 없다) | VQL이 고른 결과라 부재 근거가 아니다 |
+| Volatility 3(JSON, JSONL, CSV, quick·pretty 표), Volatility 2 표, MemProcFS CSV ◆ | `volatility`·`memprocfs` → 아티팩트 `memory`, 열로 플러그인을 알아봄: 프로세스·명령줄·연결·서비스·모듈(`collection_state`), malfind(`detection`), linux.bash(`execution`), MemProcFS 타임라인 | 연결(netscan)은 교차 조회(IP), linux.bash는 그래프 exec·이상 탐지(실행 등급), 나머지는 검색·타임라인. 원본만 있거나 기본 플러그인이 빠지면 추가 수집 요청 | 메모리를 뜬 순간의 상태다. 메모리 원본만 있으면 `memory_not_analyzed`, 기본 플러그인(pslist, cmdline, netscan, malfind, svcscan, dlllist) 결과가 빠지면 `memory_plugin_missing`이 추가 수집 요청에 오른다(결정 24) |
+| ECS winlog, NXLog, Defender XDR ● · XDR 표 추가 ◆ | `export:*` 프로필 → EVTX·MDE 매핑. F14: DeviceFileEvents(생성 `file_create`, 수정·이름 바꿈 `file_modified`, 삭제 `file_deleted`), DeviceRegistryEvents(`registry_set`·`registry_deleted`), DeviceImageLoadEvents(`image_loaded`), DeviceEvents(AntivirusDetection `malware_detected`, PowerShellCommand, ScheduledTaskCreated, UsbDriveMounted·PnpDeviceConnected `usb_device_connected`), AlertInfo `security_alert`, AlertEvidence `alert_evidence`. 표는 열로 가린다(DeviceEvents는 다른 표의 열을 다 가져서 네트워크·프로세스 프로필에 `without`을 더했다) | EVTX·MDE 매핑을 그대로 써서 등급에 따른 분석(그래프 exec·이상 탐지·triage 요약·교차 조회)이 같이 읽는다 | 질의로 걸러진 파일이다. 원본과 독립 출처로 세지 않는다. 시각은 `assumed`다 |
 
 ### 3.12 수집 도구 기록 (F13)
 
@@ -487,7 +491,7 @@ EVT(XP·2003) ◆: `evt` 파서가 `EVENTLOGRECORD`를 `LfLe` 서명으로 찾�
 | `macos_unified_log_export` | macOS 통합 로그 내보내기(log show ndjson·json, unifiedlog_iterator) | 해석 | 파서 `macos_unified_log_json` |
 | `macos_launchd` | macOS 자동 실행(LaunchAgents, LaunchDaemons) | 해석 | 파서 `launchd_plist` |
 | `macos_fsevents` | macOS FSEvents(.fseventsd) | 해석 | 파서 `macos_fsevents` |
-| `macos_plist_other` | macOS 설정 plist(로그인 항목·최근 항목 포함) | 해석 | 파서 `macos_plist` |
+| `macos_plist_other` | macOS 설정 plist(로그인 항목·최근 항목·Wi-Fi·로그인 화면·Finder·블루투스·방화벽 포함) | 해석 | 파서 `macos_plist` |
 | `macos_btm` | macOS 백그라운드 항목(backgrounditems.btm, BackgroundItems-v*.btm) | 해석 | 파서 `macos_plist` |
 | `macos_knowledgec` | macOS KnowledgeC.db(앱 사용) | 해석 | 파서 `macos_knowledgec` |
 | `macos_quarantine` | macOS 내려받은 파일 기록(QuarantineEventsV2) | 해석 | 파서 `macos_quarantine` |

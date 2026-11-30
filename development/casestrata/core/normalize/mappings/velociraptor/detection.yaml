@@ -1,0 +1,18 @@
+schema: 1
+source: "Velociraptor artifact reference: Generic.Detection.Yara.Glob (artifacts/definitions/Generic/Detection/Yara/Glob.yaml: OSPath, Mtime, Atime, Ctime, Btime, Rule, Tags) and the other YARA scans of files (*.Detection.Yara.*). A hit in a process's memory is process_detection.yaml"
+match: {artifact: velociraptor, event_code: ["detection"]}
+lane: file
+event_type: security_alert
+evidence: detection
+# the times are those of the file that matched, not of the scan
+time:
+  - {field: cs_modified, kind: modified, format: auto}
+  - {field: cs_changed, kind: changed, format: auto}
+  - {field: cs_created, kind: created, format: auto}
+  - {field: cs_accessed, kind: accessed, format: auto}
+fields:
+  file_path: {from: cs_path}
+attrs:
+  rule_name: {from: cs_rule}
+  comment: {from: cs_tags}
+summary: "탐지(Velociraptor {channel}) 규칙 {rule_name} 파일 {file_path}"

@@ -5,15 +5,22 @@ The collected files themselves, under ``uploads/``, are read by the parsers of t
 
 Velociraptor documents what each artifact's rows hold; the artifacts whose rows say the same as a
 host artifact CaseStrata reads are told by their names (``KINDS``): processes, network connections,
-services, accounts, scheduled tasks and start-up items. Their values are written under ``cs_``
-(``cs_pid``, ``cs_name`` ...) next to the row's own; any other artifact's rows are kept as they are
-(``vr_kind: row``). These are a tool's output (5.10): what a query chose to return, so what is not in
-them is no evidence that it was not on the host.
+services, accounts, scheduled tasks and start-up items, and (version 2) the Prefetch files it parsed,
+the files a collector artifact matched or copied (the two list sources of Generic.Collectors.File and of
+the KAPE and triage targets: version 3 tells them by the source's name, so that the other sources of a
+triage artifact, the results of its rules, stay rows), and the hits of a YARA scan (``*.Detection.Yara.*``): on a file, or in a
+process's memory (``*.Detection.Yara.Process``). Other ``*.Detection.*`` artifacts are lists (autoruns,
+install history, log lines), not hits. Their values are written under ``cs_`` (``cs_pid``, ``cs_name``
+...) next to the row's own; any other artifact's rows are kept as they are (``vr_kind: row``), and so
+is a row of a known artifact that lacks the columns that say what it is (``REQUIRED``): a kind is never
+given to a row it does not fit. These are a tool's output (5.10): what a query chose to return, so what
+is not in them is no evidence that it was not on the host.
 """
 from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 import orjson
@@ -35,11 +42,27 @@ KINDS = (
     (re.compile(r"windows\.system\.taskscheduler|linux\.sys\.crontab", re.I), "task"),
     (re.compile(r"windows\.sys\.startupitems|windows\.persistence\.|windows\.sysinternals\.autoruns|"
                 r"macos\.sys\.launchagents", re.I), "autorun"),
+    (re.compile(r"\.forensics\.prefetch", re.I), "prefetch"),
+    # the two lists of a collector artifact, by the names of its sources: what its globs matched ("All Matches
+    # Metadata"; "All_Matches_Metadata" in the Windows triage artifact built from rules; "All File Metadata"
+    # in the KAPE targets up to 0.74) and what it copied ("Uploads"). The other sources of a triage artifact
+    # are the results of its rules (a process list, the targets of shortcuts): not lists of collected files
+    (re.compile(r"(?:(?:generic|windows)\.collectors\.file|windows\.kapefiles\.targets|windows\.triage\.targets|"
+                r"linux\.triage\.uac)/(?:all[ _](?:matches|file)[ _]metadata|uploads)$", re.I), "file"),
+    (re.compile(r"\.detection\.yara\.process", re.I), "process_detection"),
+    (re.compile(r"\.detection\.yara\.", re.I), "detection"),
 )
+# the columns that say what a row of the kind is: one of each group, or the row stays untyped
+REQUIRED = {"prefetch": (("cs_name", "cs_path"),), "file": (("cs_path",),),
+            "detection": (("cs_rule",), ("cs_path",)), "process_detection": (("cs_rule",), ("cs_name", "cs_pid"))}
 
 
 def _artifact(name: str) -> str:
+    """The artifact (and its source) a results file is of, from the file's name as the lineage spells it.
+    Velociraptor writes the ``/`` between an artifact and its source as ``%2F``, and the lineage writes that
+    ``%`` as ``%25`` (ids.py): the parser is given ``Windows.Triage.Targets%252FUploads.json``."""
     stem = re.sub(r"\.json$", "", name, flags=re.I)
+    stem = re.sub(r"%([0-9A-Fa-f]{2})", lambda hit: chr(int(hit[1], 16)), stem)   # the lineage's own escapes
     return re.sub(r"%2[Ff]", "/", stem)
 
 
@@ -62,6 +85,21 @@ def _int(value: Any) -> int | None:
         return int(value) if value is not None and not isinstance(value, bool) else None
     except (TypeError, ValueError):
         return None
+
+
+def _epoch(value: Any) -> Any:
+    """A time VQL wrote with now() (a number of seconds since 1970) as UTC text; a text time as it is."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return value
+    try:
+        return datetime.fromtimestamp(value, timezone.utc).isoformat().replace("+00:00", "Z")
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _tags(row: dict[str, Any]) -> Any:
+    tags = _get(row, "Tags")
+    return (", ".join(map(str, tags)) or None) if isinstance(tags, list) else tags
 
 
 def helpers(row: dict[str, Any], kind: str) -> dict[str, Any]:
@@ -93,12 +131,46 @@ def helpers(row: dict[str, Any], kind: str) -> dict[str, Any]:
     elif kind == "autorun":
         out = {"cs_name": _get(row, "Name", "Entry"), "cs_location": _get(row, "OSPath", "Entry Location", "Location"),
                "cs_command": _get(row, "Details", "Image Path", "Launch String", "CommandLine")}
-    return {k: v for k, v in out.items() if v is not None}
+    elif kind == "prefetch":
+        # Windows.Forensics.Prefetch: LastRunTimes is the list the file keeps (up to eight from Windows 8)
+        runs = row.get("LastRunTimes")
+        out = {"cs_name": _get(row, "Executable"), "cs_path": _get(row, "ExecutablePath", "Binary"),
+               "cs_run_count": _int(_get(row, "RunCount")), "cs_hash": _get(row, "Hash"),
+               "cs_runs": [t for t in runs if isinstance(t, str) and t][:8] if isinstance(runs, list) else None}
+    elif kind == "file":
+        # Generic.Collectors.File: "All Matches Metadata" (what matched) and "Uploads" (what was copied)
+        out = {"cs_path": _get(row, "SourceFile", "OSPath"), "cs_size": _int(_get(row, "Size", "FileSize")),
+               "cs_sha256": _get(row, "SourceFileSha256"), "cs_copy": _get(row, "DestinationFile"),
+               "cs_created": _get(row, "Created", "Btime"), "cs_modified": _get(row, "Modified", "Mtime"),
+               "cs_changed": _get(row, "Changed", "Ctime"), "cs_accessed": _get(row, "LastAccessed", "Atime"),
+               "cs_copied": _epoch(_get(row, "CopiedOnTimestamp"))}   # now(): seconds since 1970
+    elif kind == "detection":
+        # Generic.Detection.Yara.Glob and the other YARA scans of files: the file's own times, never the time
+        # of the scan
+        out = {"cs_rule": _get(row, "Rule"), "cs_path": _get(row, "OSPath"), "cs_tags": _tags(row),
+               "cs_created": _get(row, "Btime"), "cs_modified": _get(row, "Mtime"),
+               "cs_changed": _get(row, "Ctime"), "cs_accessed": _get(row, "Atime")}
+    elif kind == "process_detection":
+        # Windows.Detection.Yara.Process: a hit in a process's memory. ExePath is the program the process
+        # runs, not a file that matched; the row has no time of its own
+        out = {"cs_rule": _get(row, "Rule"), "cs_name": _get(row, "ProcessName"), "cs_pid": _int(_get(row, "Pid")),
+               "cs_process_path": _get(row, "ExePath"), "cs_command": _get(row, "CommandLine"),
+               "cs_tags": _tags(row)}
+    return {k: v for k, v in out.items() if v is not None and v != []}
+
+
+def fields(row: dict[str, Any], artifact: str, kind: str) -> dict[str, Any]:
+    """A row as a record: the row, the artifact and kind, and the kind's values (``helpers``)."""
+    found = helpers(row, kind)
+    if not all(any(found.get(name) is not None for name in group) for group in REQUIRED.get(kind, ())):
+        kind, found = "row", {}          # not the columns of the kind: kept as it is
+    return {**row, "vr_artifact": artifact, "vr_kind": kind, **found}
 
 
 class VelociraptorParser(LineParser):
     name = "velociraptor"
-    version = "1"
+    version = "3"   # 2: Prefetch, the files of a collector artifact and detection hits are typed; 3: the file
+    #                 lists are told by their source's name too (the triage artifacts built from rules)
     artifacts = ("velociraptor",)
     origin = "tool_output"
 
@@ -122,7 +194,7 @@ class VelociraptorParser(LineParser):
             return None
         if not isinstance(row, dict):
             return None
-        return {**row, "vr_artifact": state["artifact"], "vr_kind": state["kind"], **helpers(row, state["kind"])}
+        return fields(row, state["artifact"], state["kind"])
 
     def parse(self, src: SpooledSource, ctx: ParseContext) -> Iterator[RawRecord | ParseIssue]:
         # a results file of an older collector is one JSON array, not lines
@@ -141,8 +213,7 @@ class VelociraptorParser(LineParser):
             state = self.start(ctx)
             for i, row in enumerate(rows if isinstance(rows, list) else []):
                 if isinstance(row, dict):
-                    fields = {**row, "vr_artifact": state["artifact"], "vr_kind": state["kind"], **helpers(row, state["kind"])}
-                    yield RawRecord(f"rec:{i}", fields, orjson.dumps(row))
+                    yield RawRecord(f"rec:{i}", fields(row, state["artifact"], state["kind"]), orjson.dumps(row))
             return
         yield from super().parse(src, ctx)
 

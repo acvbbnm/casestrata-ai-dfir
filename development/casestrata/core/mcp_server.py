@@ -198,6 +198,10 @@ def _scope_summary(found: Any) -> dict[str, Any]:
     return {"counts": found.counts, "unclassified": found.unclassified,
             "not_interpreted": [f"{h.host or '?'}:{i.id}" for h in found.hosts for i in h.items
                                 if i.status == "not_interpreted"][:30],
+            # files read whose records have no event type: searchable only, never evidence of a kind (6.1.2);
+            # "<files untyped>/<files>", for an entry still interpreted by its other files too
+            "untyped": [f"{h.host or '?'}:{i.id} {i.untyped}/{i.streams}" for h in found.hosts for i in h.items
+                        if i.untyped][:30],
             "collectors": [{"root": c.root, "collector": c.collector, "missing": [i.id for i in c.missing]}
                            for c in found.collectors],
             "detail": "artifact_scope 도구가 호스트별 전체 목록을 준다"}
@@ -280,9 +284,10 @@ class Server:
             Tool("case_overview", "사건의 호스트, 스트림 상태, 로그 단위와 완결성, 세대", {}, (), self._overview),
             Tool("coverage_units", "로그 단위별 상태·경고·공백(필터 범위)", {"filter": FILTER}, (),
                  lambda filter=None: coverage.measure(ev, Filter.of(filter))),
-            Tool("artifact_scope", "수집본을 무엇으로 읽었나: 호스트별로 해석·해석 안 됨(옛 파서나 텍스트로만)·"
-                 "원문만·미지원·분류 안 됨, 수집 도구(KAPE·UAC·Velociraptor·CyLR)가 보통 모으는데 빠진 것. "
-                 "해석 안 됨과 미지원인 종류는 '없다'의 근거가 되지 않는다", {}, (),
+            Tool("artifact_scope", "수집본을 무엇으로 읽었나: 호스트별로 해석(증거로 인용할 종류 있는 레코드가 나왔다)·"
+                 "해석 안 됨(옛 파서나 텍스트로만)·종류 없음(읽었지만 종류 없는 레코드뿐, 검색만)·기록 없음(읽었지만 "
+                 "그 파일에 그 기록이 없다)·원문만·미지원·분류 안 됨, 수집 도구(KAPE·UAC·Velociraptor·CyLR)가 보통 "
+                 "모으는데 빠진 것. 해석 아닌 종류는 '없다'의 근거가 되지 않는다", {}, (),
                  lambda: scope_mod.measure(ev)),
             Tool("streams", "스트림 원장(발견 순서, 상태, 사유)", {"states": {"type": "array"}, "limit": PAGE["limit"],
                                                         **OFFSET}, (),

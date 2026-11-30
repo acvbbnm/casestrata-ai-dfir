@@ -1,0 +1,22 @@
+schema: 1
+source: "Velociraptor artifact reference: Windows.Forensics.Prefetch (artifacts/definitions/Windows/Forensics/Prefetch.yaml: Executable, ExecutablePath, Binary, RunCount, Hash, LastRunTimes)"
+match: {artifact: velociraptor, event_code: ["prefetch"]}
+lane: process
+event_type: process_executed
+evidence: execution
+time:
+  - {field: cs_runs.0, kind: executed, format: auto}
+  - {field: cs_runs.1, kind: executed, format: auto}
+  - {field: cs_runs.2, kind: executed, format: auto}
+  - {field: cs_runs.3, kind: executed, format: auto}
+  - {field: cs_runs.4, kind: executed, format: auto}
+  - {field: cs_runs.5, kind: executed, format: auto}
+  - {field: cs_runs.6, kind: executed, format: auto}
+  - {field: cs_runs.7, kind: executed, format: auto}
+fields:
+  process_name: {from: cs_name}
+  process_path: {from: cs_path}
+attrs:
+  run_count: {from: cs_run_count}
+  prefetch_hash: {from: cs_hash}
+summary: "프로그램 실행(Velociraptor가 읽은 Prefetch) {process_name} 실행 횟수 {run_count}"

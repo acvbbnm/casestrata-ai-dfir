@@ -9,8 +9,11 @@ parser says which, and what it leaves out.
     macos_tcc             TCC.db (SQLite, access): the privacy permissions given to applications
     macos_install_history /Library/Receipts/InstallHistory.plist: installed packages and updates
     macos_plist           preferences under Library/Preferences: one record a top-level key; the login
-                          items (com.apple.loginitems.plist) and recent items (com.apple.recentitems.plist)
-                          by name; and the background task database (backgrounditems.btm,
+                          items (com.apple.loginitems.plist) and recent items (com.apple.recentitems.plist);
+                          and (version 2) the Wi-Fi networks the Mac joined, the login window's last user,
+                          Finder's recent folders and desktop volumes, Bluetooth devices, the firewall's state
+                          by name; (version 3) the Bluetooth devices of macOS 12 on
+                          (com.apple.MobileBluetooth.devices.plist); and the background task database (backgrounditems.btm,
                           BackgroundItems-v*.btm), an NSKeyedArchiver whose paths and bundle identifiers
                           are read (``partial_interpretation``)
     macos_install_log     /var/log/install.log: ``YYYY-MM-DD HH:MM:SS+ZZ host process[pid]: message``
@@ -28,7 +31,7 @@ import re
 import struct
 import zlib
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 import orjson
@@ -233,9 +236,120 @@ class InstallHistoryParser(_Whole):
             yield RawRecord(f"item:{i}", fields, orjson.dumps(fields))
 
 
+def _date(value: Any) -> str | None:
+    """A plist date as ISO 8601: UTC by the format (seconds since 2001 UTC; <date>...Z</date>)."""
+    return value.strftime("%Y-%m-%dT%H:%M:%SZ") if isinstance(value, datetime) else None
+
+
+_BLUETOOTH_ADDRESS = re.compile(r"[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}")
+UNIX_FROM, UNIX_TO = 1_293_840_000, 4_102_444_800     # 2011-01-01 and 2100-01-01, in seconds since 1970
+
+
+def _unix(value: Any) -> str | None:
+    """A number of seconds since 1970 as ISO 8601 (UTC), when it is a time a Mac of 2011 on can have
+    written: the same day counted from 2001 is a smaller number and is not read as a time."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not UNIX_FROM <= value < UNIX_TO:
+        return None
+    return datetime.fromtimestamp(int(value), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _ssid(value: Any) -> str | None:
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value).decode("utf-8", "replace") or None
+    return _text(value)
+
+
+def _settings(low: str, value: dict[str, Any]) -> tuple[list[dict[str, Any]], set[str]]:
+    """The records of the preference files whose keys say what happened on the Mac, and the keys they
+    used (mac_apt's airport_preferences, basicinfo, recentitems and bluetooth plugins; Velociraptor's
+    MacOS.Network.Bluetooth for the file of macOS 12 on; the NIST macOS Security Compliance Project's
+    firewall rules). The other keys stay one record a key."""
+    out: list[dict[str, Any]] = []
+    used: set[str] = set()
+    if low == "com.apple.airport.preferences.plist":
+        known = value.get("KnownNetworks")           # RememberedNetworks up to version 14 of the file
+        networks = list(known.values()) if isinstance(known, dict) else value.get("RememberedNetworks")
+        used |= {"KnownNetworks", "RememberedNetworks"}
+        for item in networks if isinstance(networks, list) else []:
+            if isinstance(item, dict):
+                out.append({"kind": "wifi_network", "item": _ssid(item.get("SSIDString") or item.get("SSID")),
+                            "security": _text(item.get("SecurityType")),
+                            "last_connected": _date(item.get("LastConnected"))})
+    elif low == "com.apple.wifi.known-networks.plist":
+        for key, item in value.items():
+            if isinstance(item, dict):
+                used.add(key)
+                out.append({"kind": "wifi_network",
+                            "item": _ssid(item.get("SSID")) or re.sub(r"^wifi\.network\.ssid\.", "", str(key)),
+                            "security": _text(item.get("SupportedSecurityTypes")), "added": _date(item.get("AddedAt")),
+                            "joined_user": _date(item.get("JoinedByUserAt")),
+                            "joined_system": _date(item.get("JoinedBySystemAt"))})
+    elif low == "com.apple.loginwindow.plist" and value.get("lastUserName"):
+        used |= {"lastUserName", "lastUser"}
+        out.append({"kind": "last_user", "item": _text(value["lastUserName"]), "action": _text(value.get("lastUser"))})
+    elif low == "com.apple.finder.plist":
+        folders, volumes = value.get("FXRecentFolders"), value.get("FXDesktopVolumePositions")
+        if isinstance(folders, list):
+            used.add("FXRecentFolders")
+            out += [{"kind": "recent_folder", "item": str(f["name"])} for f in folders
+                    if isinstance(f, dict) and f.get("name")]
+        if isinstance(volumes, dict):
+            used.add("FXDesktopVolumePositions")
+            for key in volumes:
+                name, _, tail = str(key).rpartition("_")
+                try:              # "<volume>_<hex float>": the volume's creation, in seconds since 2001
+                    created = _cocoa_us(float.fromhex(tail)) if name else None
+                except (ValueError, OverflowError):
+                    created = None
+                out.append({"kind": "volume", "item": name if created is not None else str(key), "created_us": created})
+    elif low == "com.apple.bluetooth.plist":
+        cache, paired = value.get("DeviceCache"), value.get("PairedDevices")
+        pairs = {str(p).lower() for p in paired} if isinstance(paired, list) else set()
+        if isinstance(cache, dict):
+            used |= {"DeviceCache", "PairedDevices"}
+            for address, item in cache.items():
+                if isinstance(item, dict):
+                    out.append({"kind": "bluetooth_device", "address": str(address),
+                                "item": _text(item.get("Name") or item.get("displayName") or item.get("UserNameKey")),
+                                "manufacturer": _text(item.get("Manufacturer")),
+                                "paired": "yes" if str(address).lower() in pairs else "no",
+                                "name_updated": _date(item.get("LastNameUpdate")),
+                                "services_updated": _date(item.get("LastServicesUpdate"))})
+    elif low == "com.apple.mobilebluetooth.devices.plist":
+        # macOS 12 on (/Library/Bluetooth/Library/Preferences): one entry a device, keyed by its address.
+        # mac_apt's bluetooth plugin and Velociraptor's MacOS.Network.Bluetooth both read LastSeenTime as
+        # seconds since 1970. A number that is no such time (_unix) is kept as it is and is no time. The
+        # whole entry goes along as text: its other keys (the vendor and product numbers and where they are
+        # registered, the device class) stay searchable
+        for address, item in value.items():
+            if isinstance(item, dict) and _BLUETOOTH_ADDRESS.fullmatch(str(address)):
+                used.add(address)
+                name, default = _text(item.get("Name") or item.get("UserNameKey")), _text(item.get("DefaultName"))
+                seen = item.get("LastSeenTime")
+                out.append({"kind": "bluetooth_device", "address": str(address), "item": name or default,
+                            "default_name": default if name and default != name else None,
+                            "last_seen": _unix(seen),
+                            "last_seen_value": _text(seen) if seen is not None and _unix(seen) is None else None,
+                            "value": _text(item)})
+    elif low == "com.apple.alf.plist":
+        for key in ("globalstate", "stealthenabled"):     # on: globalstate 1 or 2, stealthenabled 1
+            if key in value and isinstance(value[key], int):
+                used.add(key)
+                on = value[key] in (1, 2) if key == "globalstate" else value[key] == 1
+                out.append({"kind": "firewall_setting", "key": key, "value": _text(value[key]), "switched_on": "yes" if on else "no"})
+    return out, used
+
+
+SETTINGS = ("com.apple.airport.preferences.plist", "com.apple.wifi.known-networks.plist", "com.apple.loginwindow.plist",
+            "com.apple.finder.plist", "com.apple.bluetooth.plist", "com.apple.mobilebluetooth.devices.plist",
+            "com.apple.alf.plist")
+
+
 class MacPlistParser(_Whole):
     name = "macos_plist"
-    version = "1"
+    version = "3"   # 2: Wi-Fi networks, the login window's last user, Finder's recent folders and volumes,
+    #                 Bluetooth devices and the application firewall's state are typed; 3: the Bluetooth
+    #                 devices of macOS 12 on (com.apple.MobileBluetooth.devices.plist)
     artifacts = ("macos_plist",)
 
     def sniff(self, head: bytes, name: str) -> float:
@@ -275,6 +389,9 @@ class MacPlistParser(_Whole):
             found = [{"kind": "recent_item", "list": key, "item": n} for key in ("RecentApplications", "RecentDocuments",
                                                                                 "RecentServers", "Hosts")
                      for n in _names(value.get(key))]
+        elif low in SETTINGS and isinstance(value, dict):
+            found, used = _settings(low, value)
+            found += [{"kind": "preference", "key": str(k), "value": _text(v)} for k, v in value.items() if k not in used]
         if not found and isinstance(value, dict):
             found = [{"kind": "preference", "key": str(k), "value": _text(v)} for k, v in value.items()]
         for i, fields in enumerate(found):

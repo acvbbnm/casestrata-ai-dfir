@@ -16,6 +16,8 @@ actions:
   incomplete_ingest: {action: wait_or_recollect, request: "적재 중이면 끝난 뒤 다시 검사한다. 읽기가 막혔거나 파일이 손상됐으면 다시 수집한다"}
   parser_gap:       {action: tool,          request: "수집은 됐다. 선택 설치 파서를 넣거나 외부 도구 산출물을 더한다"}
   not_interpreted:  {action: tool,          request: "수집은 됐지만 그 종류를 해석하지 않았다. 새 파서로 다시 적재하거나 도구 산출물을 더한다"}
+  untyped:          {action: tool,          request: "읽었지만 나온 레코드에 이벤트 종류가 없어 검색만 된다. 증거로 쓰려면 그 형식의 해석을 넓히거나 같은 내용의 도구 산출물을 더한다"}
+  no_records:       {action: not_by_collection, request: "그 파일을 읽었지만 그 종류의 기록이 하나도 없다. 그 OS 판에 없는 기록이거나 지워졌거나 파일이 비었다. 다른 아티팩트의 템플릿으로 확인한다"}
   derived_source:   {action: collect,       request: "원본 로그를 수집한다. 원본이 없으면 내보내기 조건을 선언한다"}
   ambiguous_time:   {action: interpret,     request: "시간대 근거(SYSTEM 하이브 등)를 수집하거나 사람이 시간대를 지정한다"}
   event_not_logged: {action: not_by_collection, request: "기록 설정이 꺼져 있었다. 다른 아티팩트의 템플릿으로 확인한다"}

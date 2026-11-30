@@ -1,0 +1,59 @@
+mapping: mappings/uac_live/environment.yaml
+artifact: uac_live
+cases:
+- name: env
+  record:
+    kind: environment
+    variable: LD_PRELOAD
+    command: env
+    text: LD_PRELOAD=/tmp/.x/libhook.so
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: env
+    event_code: environment
+    lane: system
+    event_type: environment_listed
+    columns:
+      event_code: environment
+      event_type: environment_listed
+    attrs:
+      message: LD_PRELOAD=/tmp/.x/libhook.so
+      object_name: LD_PRELOAD
+    summary: '수집 때 환경 변수 LD_PRELOAD pid -: LD_PRELOAD=/tmp/.x/libhook.so'
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []
+- name: a process's environ
+  record:
+    kind: environment
+    variable: SSH_CONNECTION
+    pid: '1234'
+    command: environ
+    text: SSH_CONNECTION=203.0.113.9 51514 10.0.0.5 22
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: environ
+    event_code: environment
+    lane: system
+    event_type: environment_listed
+    columns:
+      pid: 1234
+      event_code: environment
+      event_type: environment_listed
+    attrs:
+      message: SSH_CONNECTION=203.0.113.9 51514 10.0.0.5 22
+      object_name: SSH_CONNECTION
+    summary: '수집 때 환경 변수 SSH_CONNECTION pid 1234: SSH_CONNECTION=203.0.113.9 51514 10.0.0.5 22'
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []

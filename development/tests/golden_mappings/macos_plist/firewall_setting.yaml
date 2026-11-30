@@ -1,0 +1,51 @@
+mapping: mappings/macos_plist/firewall_setting.yaml
+artifact: macos_plist
+cases:
+- name: the firewall off
+  record:
+    kind: firewall_setting
+    key: globalstate
+    value: '0'
+    switched_on: 'no'
+    domain: com.apple.alf
+  expect:
+    host: null
+    channel: ''
+    event_code: firewall_setting
+    lane: system
+    event_type: firewall_setting_configured
+    columns:
+      event_code: firewall_setting
+      event_type: firewall_setting_configured
+    attrs:
+      plist_domain: com.apple.alf
+      object_name: globalstate
+      message: '0'
+      enabled: 'no'
+    summary: 응용 프로그램 방화벽 globalstate = 0 켜짐 no
+    times: []
+    issues: []
+- name: stealth mode on
+  record:
+    kind: firewall_setting
+    key: stealthenabled
+    value: '1'
+    switched_on: 'yes'
+    domain: com.apple.alf
+  expect:
+    host: null
+    channel: ''
+    event_code: firewall_setting
+    lane: system
+    event_type: firewall_setting_configured
+    columns:
+      event_code: firewall_setting
+      event_type: firewall_setting_configured
+    attrs:
+      plist_domain: com.apple.alf
+      object_name: stealthenabled
+      message: '1'
+      enabled: 'yes'
+    summary: 응용 프로그램 방화벽 stealthenabled = 1 켜짐 yes
+    times: []
+    issues: []

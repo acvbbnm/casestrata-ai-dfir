@@ -1,0 +1,33 @@
+mapping: mappings/uac_live/boot.yaml
+artifact: uac_live
+cases:
+- name: a reboot line of last
+  record:
+    kind: boot
+    login_at: '2022-10-17T20:55:02'
+    description: 5.15.0-50-generic
+    session_end: still running
+    command: last
+    text: reboot   system boot  Mon Oct 17 20:55:02 2022   still running                         5.15.0-50-generic
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: last
+    event_code: boot
+    lane: system
+    event_type: system_startup
+    columns:
+      event_code: boot
+      event_type: system_startup
+    attrs:
+      message: reboot   system boot  Mon Oct 17 20:55:02 2022   still running                         5.15.0-50-generic
+      description: 5.15.0-50-generic
+      session_end: still running
+    summary: 시스템 부팅(수집 때 last가 읽은 wtmp) 커널 5.15.0-50-generic 끝 still running
+    times:
+    - - login_at
+      - event
+      - '2022-10-17T20:55:02'
+      - auto
+    issues: []

@@ -1,0 +1,172 @@
+mapping: mappings/uac_live/timer.yaml
+artifact: uac_live
+cases:
+- name: a timer that ran, by the clock of the host
+  record:
+    kind: timer
+    unit: evil.timer
+    activates: evil.service
+    last_run: '2022-10-22T12:30:00'
+    next_run: Sat 2022-10-22 12:40:00 KST
+    command: systemctl
+    text: Sat 2022-10-22 12:40:00 KST 5min left     Sat 2022-10-22 12:30:00 KST 4min 56s ago evil.timer      evil.service
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: systemctl
+    event_code: timer
+    lane: process
+    event_type: task_registered
+    columns:
+      event_code: timer
+      event_type: task_registered
+    attrs:
+      message: Sat 2022-10-22 12:40:00 KST 5min left     Sat 2022-10-22 12:30:00 KST 4min 56s ago evil.timer      evil.service
+      task_name: evil.timer
+      service_name: evil.service
+      schedule: Sat 2022-10-22 12:40:00 KST
+    summary: 수집 때 systemd 타이머 evil.timer이 켜는 유닛 evil.service, 다음 실행 Sat 2022-10-22 12:40:00 KST
+    times:
+    - - last_run
+      - executed
+      - '2022-10-22T12:30:00'
+      - auto
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []
+- name: a timer that ran, in UTC
+  record:
+    kind: timer
+    unit: logrotate.timer
+    activates: logrotate.service
+    last_run: '2022-10-22T00:00:01Z'
+    next_run: Sun 2022-10-23 00:00:00 UTC
+    command: systemctl
+    text: Sun 2022-10-23 00:00:00 UTC 11h left      Sat 2022-10-22 00:00:01 UTC 12h ago      logrotate.timer logrotate.service
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: systemctl
+    event_code: timer
+    lane: process
+    event_type: task_registered
+    columns:
+      event_code: timer
+      event_type: task_registered
+    attrs:
+      message: Sun 2022-10-23 00:00:00 UTC 11h left      Sat 2022-10-22 00:00:01 UTC 12h ago      logrotate.timer logrotate.service
+      task_name: logrotate.timer
+      service_name: logrotate.service
+      schedule: Sun 2022-10-23 00:00:00 UTC
+    summary: 수집 때 systemd 타이머 logrotate.timer이 켜는 유닛 logrotate.service, 다음 실행 Sun 2022-10-23 00:00:00 UTC
+    times:
+    - - last_run
+      - executed
+      - '2022-10-22T00:00:01Z'
+      - auto
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []
+- name: a timer that never ran
+  record:
+    kind: timer
+    unit: once.timer
+    activates: once.service
+    command: systemctl
+    text: n/a                         n/a           n/a                         n/a          once.timer      once.service
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: systemctl
+    event_code: timer
+    lane: process
+    event_type: task_registered
+    columns:
+      event_code: timer
+      event_type: task_registered
+    attrs:
+      message: n/a                         n/a           n/a                         n/a          once.timer      once.service
+      task_name: once.timer
+      service_name: once.service
+    summary: 수집 때 systemd 타이머 once.timer이 켜는 유닛 once.service, 다음 실행 -
+    times:
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []
+- name: 'a timer of systemd 254 on: an offset of its own, several units'
+  record:
+    kind: timer
+    unit: late.timer
+    activates: a.service, b.service
+    last_run: '2022-10-21T12:30:00+05:30'
+    next_run: Sat 2022-10-22 12:30:00 KST
+    command: systemctl
+    text: Sat 2022-10-22 12:30:00 KST  4min ago Fri 2022-10-21 12:30:00 +0530    1 day ago late.timer      a.service, b.service
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: systemctl
+    event_code: timer
+    lane: process
+    event_type: task_registered
+    columns:
+      event_code: timer
+      event_type: task_registered
+    attrs:
+      message: Sat 2022-10-22 12:30:00 KST  4min ago Fri 2022-10-21 12:30:00 +0530    1 day ago late.timer      a.service, b.service
+      task_name: late.timer
+      service_name: a.service, b.service
+      schedule: Sat 2022-10-22 12:30:00 KST
+    summary: 수집 때 systemd 타이머 late.timer이 켜는 유닛 a.service, b.service, 다음 실행 Sat 2022-10-22 12:30:00 KST
+    times:
+    - - last_run
+      - executed
+      - '2022-10-21T12:30:00+05:30'
+      - auto
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []
+- name: a timer that starts nothing
+  record:
+    kind: timer
+    unit: gone.timer
+    last_run: '2022-10-21T03:10:00Z'
+    command: systemctl
+    text: '-                                   - Fri 2022-10-21 03:10:00 UTC 1 day 9h ago gone.timer      -'
+    collected_at: '2022-10-22T12:34:56'
+    host: web01
+  expect:
+    host: web01
+    channel: systemctl
+    event_code: timer
+    lane: process
+    event_type: task_registered
+    columns:
+      event_code: timer
+      event_type: task_registered
+    attrs:
+      message: '-                                   - Fri 2022-10-21 03:10:00 UTC 1 day 9h ago gone.timer      -'
+      task_name: gone.timer
+    summary: 수집 때 systemd 타이머 gone.timer이 켜는 유닛 -, 다음 실행 -
+    times:
+    - - last_run
+      - executed
+      - '2022-10-21T03:10:00Z'
+      - auto
+    - - collected_at
+      - collected
+      - '2022-10-22T12:34:56'
+      - auto
+    issues: []

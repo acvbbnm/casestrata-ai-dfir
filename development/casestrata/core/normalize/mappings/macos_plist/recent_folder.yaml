@@ -1,0 +1,7 @@
+schema: 1
+source: "mac_apt plugin recentitems (~/Library/Preferences/com.apple.finder.plist FXRecentFolders: name and file-bookmark)"
+match: {artifact: macos_plist, event_code: ["recent_folder"]}
+lane: file
+event_type: folder_opened
+evidence: access
+summary: "Finder 최근 폴더 {object_name} 사용자 {actor_account}(경로는 북마크 안에 있고 풀지 않았다)"

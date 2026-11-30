@@ -1,0 +1,17 @@
+schema: 1
+source: "Velociraptor artifact reference: Windows.Detection.Yara.Process (artifacts/definitions/Windows/Detection/Yara/Process.yaml: ProcessName, ExePath, CommandLine, Pid, Rule, Tags) and the other YARA scans of a process's memory (*.Detection.Yara.Process)"
+match: {artifact: velociraptor, event_code: ["process_detection"]}
+lane: process
+event_type: security_alert
+evidence: detection
+# a hit in the memory of a running process: the program it runs (ExePath) is not a file that matched
+untimed: "프로세스 메모리 적중 행에는 그 행의 시각이 없다. 검사한 시각은 그 프로세스의 시각이 아니다"
+fields:
+  process_name: {from: cs_name}
+  pid: {from: cs_pid}
+  process_path: {from: cs_process_path}
+  command_line: {from: cs_command}
+attrs:
+  rule_name: {from: cs_rule}
+  comment: {from: cs_tags}
+summary: "탐지(Velociraptor {channel}) 규칙 {rule_name} 프로세스 메모리 {process_name} pid {pid}, 실행 파일 {process_path}"

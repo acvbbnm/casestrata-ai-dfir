@@ -1,0 +1,12 @@
+schema: 1
+source: "systemctl(1) list-units: UNIT, LOAD, ACTIVE, SUB, DESCRIPTION of each unit loaded; UAC (tclahr/uac) artifacts/live_response/system/systemctl.yaml writes systemctl_list-units.txt"
+match: {artifact: uac_live, event_code: ["unit"]}
+lane: system
+event_type: service_listed
+evidence: collection_state
+attrs:
+  service_name: {from: unit}
+  status: {from: unit_status}
+  comment: {from: unit_load}
+  description: {from: description}
+summary: "수집 때 systemd 유닛 {service_name} {status} {comment}: {description}"

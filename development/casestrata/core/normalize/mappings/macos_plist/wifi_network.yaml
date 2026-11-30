@@ -1,0 +1,15 @@
+schema: 1
+source: "mac_apt plugin airport_preferences (com.apple.airport.preferences.plist KnownNetworks or RememberedNetworks: SSIDString, SecurityType, LastConnected; com.apple.wifi.known-networks.plist: SSID, SupportedSecurityTypes, AddedAt, JoinedByUserAt, JoinedBySystemAt)"
+match: {artifact: macos_plist, event_code: ["wifi_network"]}
+lane: network
+event_type: network_joined
+evidence: network
+time:
+  - {field: added, kind: first_seen, format: auto}
+  - {field: last_connected, kind: last_seen, format: auto}
+  - {field: joined_user, kind: last_seen, format: auto}
+  - {field: joined_system, kind: last_seen, format: auto}
+attrs:
+  network_profile: {from: item}
+  security_type: {from: security}
+summary: "Wi-Fi 네트워크 {network_profile} 보안 {security_type}"

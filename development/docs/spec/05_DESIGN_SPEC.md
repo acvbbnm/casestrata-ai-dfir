@@ -726,11 +726,11 @@ class ParseContext:
 | 외부 도구 산출물 | 순수 Python (CSV, JSONL) | Plaso, Hayabusa, EZ Tools(MFTECmd, JLECmd, SrumECmd 등)의 결과 파일이 증거 폴더에 있으면 읽는다. 도구를 실행하지는 않는다. 시각 근거는 `external_tool`, 출처 종류는 `tool_output`(5.10). Jump List와 SRUM은 이 경로로 지원한다. 구현(`core/parsers/tool_output.py`): Hayabusa CSV·JSONL(아티팩트 `hayabusa`, 채널은 Hayabusa의 줄인 이름 `Sec`·`Sys`·`Sysmon`·`PwSh`), Plaso psort `dynamic` CSV와 `json_line`(`plaso`. 날짜와 시각이 두 열인 `l2tcsv`는 읽지 않는다), EZ Tools CSV(`ezt`, 열 이름으로 도구를 알아보고 `tool`이 채널: EvtxECmd, PECmd, LECmd, JLECmd, SrumECmd 네트워크 사용, MFTECmd). EZ Tools의 시각은 오프셋 없이 적히지만 도구 문서상 UTC라 매핑이 `format: utc`로 읽고, 파생 출처라 `external_tool`·`assumed`가 된다. AppCompatCacheParser, AmcacheParser, RECmd, SBECmd, RBCmd, WxTCmd, SQLECmd, Volatility3 JSON은 아직 읽지 않는다(Phase F7) |
 | EDR·SIEM 내보내기 | 순수 Python (CSV, JSONL) + 내보내기 프로필 | 파일로 내보낸 질의 결과만 받는다. 프로필이 봉투를 풀고 기존 매핑이 적용된다. 프로필이 없으면 범용 텍스트·CSV. 출처 종류는 `query_export`(5.10) |
 | 범용 텍스트·CSV | 순수 Python (`text.py`, `csvfile.py`) | 줄 단위 원문 보존과 전문 검색 (`raw_only`). CSV는 이름이 `.csv`·`.tsv`이고 첫 줄들이 같은 개수로 나뉠 때만 받는다(점수 0.2). 행 하나가 레코드 하나이고(`off:<n>`, 원문은 따옴표 안 줄바꿈을 포함한 그 행의 바이트), 필드는 헤더 이름과 값이다. 열이 모자라면 `short_row`(info), 남으면 `_extra`, 끝에서 열린 따옴표는 `bad_row`로 그 바이트를 `text`로 남긴다 |
-| 디스크 이미지(E01, VHDX, VHD, VMDK, dd) | 순수 Python(Phase F18, 결정 22) | 2026-11-29 결정으로 읽기로 했다. 구현 전까지는 `unsupported`로 기록한다 |
+| 디스크 이미지(E01, VHDX, VHD, VMDK, dd) | 순수 Python(Phase F18, 결정 22) | 2026-11-29 결정으로 읽는다(Phase F18). 열리지 않은 이미지와 분할 조각만 `unsupported`로 남는다 |
 
-### 6.1.1 호스트 아티팩트 해석 (Phase F, 계획)
+### 6.1.1 호스트 아티팩트 해석 (Phase F)
 
-2026-11-29 진단: KAPE, UAC, Velociraptor 수집본은 끝까지 적재되지만 호스트 아티팩트 대부분이 해석되지 않는다. Evidence Atlas는 외부 도구를 실행해 이 범위를 읽었다. CaseStrata는 외부 도구를 실행하지 않기로 하면서 그 경로를 지웠고 대신할 파서를 넣지 않았다. 아래는 그 범위를 직접 파싱으로 되찾는 설계다. 작업 순서는 `docs/design/PHASE_F_PLAN.md`에 있다. 구조의 오프셋과 버전 차이는 구현 전에 공개 문서와 실제 샘플로 다시 확인하고, 매핑 YAML의 `source`에 출처를 적는다(13.3).
+2026-11-29 진단: KAPE, UAC, Velociraptor 수집본은 끝까지 적재되지만 호스트 아티팩트 대부분이 해석되지 않는다. Evidence Atlas는 외부 도구를 실행해 이 범위를 읽었다. CaseStrata는 외부 도구를 실행하지 않기로 하면서 그 경로를 지웠고 대신할 파서를 넣지 않았다. 아래는 그 범위를 직접 파싱으로 되찾는 설계이고, Phase F(F0~F19)로 구현했다. 단계별 내용과 상태는 `docs/design/PHASE_F_PLAN.md`, 구현하며 달라진 것과 형식별 기준은 `docs/design/EVIDENCE_HANDLING.md`에 있다. 구조의 오프셋과 버전 차이는 공개 문서와 실제 샘플로 확인하고, 매핑 YAML의 `source`에 출처를 적는다(13.3).
 
 **공통 규칙.**
 
@@ -756,7 +756,7 @@ class ParseContext:
 | | EVTX 매핑 추가 | 4634, 4647, 4776, 4768, 4769, 4778, 4779, 4722, 4728, 4732, Defender 1116·1117, TerminalServices 21·24·25, RemoteConnectionManager 1149, BITS 59·60, PowerShell 400·600·4103, 나머지 Sysmon ID |
 | F5 브라우저 | SQLite 증거 | Chromium `History`(urls, visits, downloads. 1601년부터의 마이크로초), Firefox `places.sqlite`(1970년부터의 마이크로초, `moz_annos` 다운로드), Windows Timeline `ActivitiesCache.db`. 여는 방법은 아래 "증거 SQLite" |
 | F6 Linux | 바이너리 로그 | wtmp·btmp·utmp(glibc x86-64의 384바이트 구조), `lastlog`(`/etc/passwd`를 동반 파일로), systemd journal 파일 형식(XZ는 `lzma`, ZSTD는 `zstandard`, LZ4는 순수 Python 블록 해제, 결정 항목 19) |
-| | UAC 산출물 | `bodyfile`(mactime 형식을 `fs_rows`로), `live_response`(ps, ss, netstat, lsof, who, last. 수집 시각은 `uac.log`) |
+| | UAC 산출물 | `bodyfile`(mactime 형식. 구현은 시각마다 이벤트 하나 `file_times`), `live_response`(ps, ss, netstat, lsof, who, last. 수집 시각과 호스트는 UAC 출력 이름 `uac-<호스트>-<OS>-<YYYYmmddHHMMSS>`에서 얻는다) |
 | | 텍스트와 설정 | bash `#<epoch>`·zsh `: <epoch>:0;` 셸 기록, cron, systemd 유닛, `rc.local`, `ld.so.preload`, `authorized_keys`, `sudoers`, `passwd`, `group`(상태 레코드), `dpkg.log`, apt `history.log`, Docker `*-json.log`, 웹 서버 combined 로그 |
 | F7 수집 도구와 클라우드 | Velociraptor 오프라인 수집 ZIP | `results/` 아래 아티팩트별 JSONL을 아티팩트 이름별 프로필로 읽는다. 모르는 아티팩트는 구조화된 일반 레코드다. `uploads/` 아래 파일은 URL 인코딩된 경로를 풀어 원래 호스트 경로로 일반 파서에 넘긴다. 수집 시각은 `collection_context.json`. 폴더 이름과 형식은 실제 수집본으로 확인한다 |
 | | 도구 산출물 | AppCompatCacheParser, AmcacheParser(여러 CSV), RECmd 배치 CSV, SBECmd, RBCmd, WxTCmd, SQLECmd, Volatility3 JSON |
@@ -775,10 +775,11 @@ class ParseContext:
 해석하지 못한 아티팩트가 커버리지에 보이지 않으면 "증거가 없다"와 "읽지 못했다"를 구분할 수 없다. 해석 범위를 데이터로 두고 계산해 보인다.
 
 - **기준 아티팩트 표.** `core/normalize/artifacts.yaml`. 항목마다 `id`, 알아보는 방법(계보의 경로 패턴, 필요하면 앞머리 바이트), 기준 수집 도구(KAPE `!SANS_Triage`와 `!EZParser` 산출물, UAC 기본 프로필, Velociraptor 오프라인 수집기의 기본 산출물), 상태(`interpreted`, `raw_only`, `unsupported`), 읽는 파서와 이벤트 종류, 미지원 이유를 적는다. 결정 항목 21.
-- **해석 상태는 저장하지 않고 계산한다.** 스트림의 계보를 표의 경로 패턴에 맞추고, 그 스트림이 표가 약속한 종류의 이벤트(또는 파일 행, 상태 레코드)를 냈는지 본다. 새 표를 만들지 않아 마이그레이션이 없고, 표를 고치면 지난 사건에도 바로 반영된다. 기존 `streams.artifact_guess`와 `fidelity`는 그대로 쓴다.
-- **보이는 곳.** 커버리지 화면, 개요, MCP `coverage`가 호스트별로 해석 / 원문만 / 미지원 / 표에 없음 목록을 낸다. 표에 없는 파일은 "분류 안 됨"이다.
+- **해석 상태는 저장하지 않고 계산한다.** 스트림의 계보를 표의 경로 패턴에 맞추고, 그 스트림이 표가 약속한 종류의 이벤트(또는 파일 행, 상태 레코드)를 냈는지 본다. 새 표를 만들지 않아 마이그레이션이 없고, 표를 고치면 지난 사건에도 바로 반영된다. 기존 `streams.artifact_guess`와 `fidelity`는 그대로 쓴다. 계산 비용(2026-11-30): 경로는 패턴마다 맞는 경로가 반드시 갖는 것(폴더나 파일 이름, 확장자, 끝 모양, 글자 조각)으로 후보 항목만 골라 패턴에 맞춘다. 디스크 이미지 안의 파일 수십만 개를 패턴 350개에 모두 맞추지 않는다. 봉인된 스트림이 종류 있는 레코드를 냈는지는 이벤트에 묻는 일이라 프로세스가 기억하고, 그 스트림을 다시 읽거나(`attempts`) 재해석 기록(`interp_revisions`)이 생기면 다시 묻는다. 재해석이 도는 동안에는 기억하지 않는다. 파일 18만 개 원장에서 9.2초이던 계산이 0.9초다.
+- **해석의 뜻(2026-11-30).** `interpreted`는 증거로 인용·채택할 종류 있는 레코드(이벤트 종류가 있어 증거 등급이 있는 레코드)나 파일 시스템 행이 나왔다는 뜻이다. 읽었다는 것만으로는 해석이 아니다. 여러 항목이 한 파일을 나눠 쓰면(하이브의 ShimCache·BAM·서비스) 항목에 `kinds`(그 항목의 이벤트 코드)를 적고, 그 코드의 종류 있는 레코드가 나와야 해석이다. 본 파일과 함께 읽히고 자기 레코드가 없는 동반 파일(하이브 LOG1·LOG2, SQLite `-wal`·`-journal`)은 `along: true`이고, 읽히면 해석이다. 맞는 파서로 읽었는데 종류 있는 레코드가 없으면 `untyped`(종류 없는 레코드뿐, 검색만), 그 항목의 레코드가 하나도 없으면 `no_records`(Windows 7 SYSTEM 하이브의 BAM, 빈 파일)다. `no_records`는 그 항목의 파일을 모두 끝까지 읽었을 때만이다. 파서가 끝까지 못 읽은 파일(`partial`: 손상, 크기 한도)에서 아무것도 안 나왔거나 같은 항목의 파일이 실패했으면, 기록이 못 읽은 부분에 있었을 수 있어 `lost`(부재 판정 사유 `incomplete_ingest`)다. 항목마다 종류 없는 레코드만 낸 파일 수(`untyped`)도 센다. Velociraptor 결과처럼 파일마다 아티팩트가 다른 항목은 해석이어도 그 수만큼은 검색만 된다. 로더는 `kinds`·`along`을 해석 항목에만 받고, 기준 적합성 테스트가 `kinds`의 코드마다 읽는 파서의 매핑이 종류를 주는지 확인한다.
+- **보이는 곳.** 커버리지 화면, 개요, MCP `coverage`가 호스트별로 해석 / 해석 안 됨 / 종류 없음 / 기록 없음 / 원문만 / 미지원 / 표에 없음 목록과 항목마다 종류 없는 레코드만 낸 파일 수를 낸다. 표에 없는 파일은 "분류 안 됨"이다.
 - **빠진 수집.** 계보의 폴더 모양으로 수집 도구를 알아보면(KAPE의 `C/Windows/...`와 `!EZParser` 폴더, UAC의 `[root]`과 `live_response`, Velociraptor의 `results`와 `uploads`), 그 도구가 보통 모으는데 없는 항목을 추가 수집 요청 목록(9.6)에 `not_collected`로 넣는다.
-- **부재 판정.** 9.3 조건 c의 `not_interpreted`. 기대 증거 결과의 `policy_hash`에 이 표의 해시를 넣는다.
+- **부재 판정.** 9.3 조건 c의 `not_interpreted`, `untyped`, `no_records`(상태마다 사유와 조치가 다르다). 기대 증거 결과의 `policy_hash`에 이 표의 해시를 넣는다.
 - **해석하지 않는 항목의 갈 곳.** `raw_only`·`unsupported` 항목은 `plan`(그것을 읽을 Phase F 단계), `decision`(19장 결정 번호), `kept: true`(이유를 적고 계속 읽지 않음) 가운데 하나 이상을 적는다. 파서가 아직 없는 `interpreted` 항목도 `plan`에 단계를 적는다. 로더가 거부하고, 기준 적합성 테스트가 단계와 결정이 실제로 있는지 확인한다(2026-11-29, Phase F0).
 
 ### 6.2 필드 사전과 매핑 YAML
@@ -1186,7 +1187,7 @@ AI는 템플릿 ID와 매개변수를 넘긴다. 자유 술어(`predicate_json`)
 |---|---|---|
 | a | 그 호스트의 해당 로그 단위가 원본에서 관측한 단위(`coverage_basis='observed'`)로 있고 수집 범위가 검사 창 전체를 덮는다 | `not_collected`, `log_not_retained`, `derived_source` |
 | b | 검사 창과 겹치는 공백(9.1)이 없다 | `log_gap`, `log_cleared` |
-| c | 그 단위의 스트림이 모두 `completed`이고, 사건에 `pending`·`running` 스트림이 없으며, 같은 아티팩트로 분류된 실패 스트림(호스트가 같거나 미상)이 없다. 템플릿이 보는 종류를 그 호스트의 수집본에서 해석했다(6.1.2, 2026-11-29 추가) | `incomplete_ingest`, `parser_gap`, `not_interpreted` |
+| c | 그 단위의 스트림이 모두 `completed`이고, 사건에 `pending`·`running` 스트림이 없으며, 같은 아티팩트로 분류된 실패 스트림(호스트가 같거나 미상)이 없다. 템플릿이 보는 종류를 그 호스트의 수집본에서 해석했다(6.1.2, 2026-11-29 추가). 해석은 그 종류의 종류 있는 레코드가 나왔다는 뜻이다(2026-11-30) | `incomplete_ingest`, `parser_gap`, `not_interpreted`, `untyped`, `no_records` |
 | d | 그 이벤트가 기록되는 설정이었다. `logged_by_default: false`인 템플릿은 `logging_evidence` 중 하나가 확인돼야 한다 | `event_not_logged` |
 | e | 그 단위의 검사 창 주변 이벤트 시각이 `exact`나 `derived`다. 검사 창은 불확실 폭과 호스트 간 오차만큼 넓혀서 본다 | `ambiguous_time` |
 | f | 템플릿 술어를 대상 전체에 평가했고(`scan_complete`) 0건이다 | `scan_incomplete` |
@@ -1248,6 +1249,8 @@ AI는 템플릿 ID와 매개변수를 넘긴다. 자유 술어(`predicate_json`)
 | `incomplete_ingest` | 대기 또는 재수집 | 적재 중이면 끝난 뒤 다시 검사한다. 읽기가 막혔거나 파일이 손상됐으면 다시 수집한다 |
 | `parser_gap` | 도구 | 수집은 됐다. 선택 설치 파서를 넣거나 외부 도구 산출물을 더한다 |
 | `not_interpreted` | 도구 | 수집은 됐지만 그 종류를 해석하지 않았다(6.1.2). 그 종류의 파서(Phase F)를 넣거나 도구 산출물을 더한다 |
+| `untyped` | 도구 | 읽었지만 나온 레코드에 이벤트 종류가 없어 검색만 된다(6.1.2). 그 형식의 해석을 넓히거나 같은 내용의 도구 산출물을 더한다. 추가 수집 요청에도 오른다 |
+| `no_records` | 수집으로 해결 불가 | 그 항목의 파일을 모두 끝까지 읽었지만 그 종류의 기록이 하나도 없다(6.1.2). 그 OS 판에 없는 기록이거나 지워졌거나 파일이 비었다. 다른 아티팩트의 템플릿으로 확인한다 |
 | `derived_source` | 수집 | 원본 로그를 수집한다. 원본이 없으면 내보내기 조건을 선언한다 |
 | `ambiguous_time` | 해석 | 시간대 근거(SYSTEM 하이브 등)를 수집하거나 사람이 시간대를 지정한다 |
 | `event_not_logged` | 수집으로 해결 불가 | 기록 설정이 꺼져 있었다. 다른 아티팩트의 템플릿으로 확인한다 |

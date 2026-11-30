@@ -1,0 +1,38 @@
+mapping: mappings/velociraptor/process_detection.yaml
+artifact: velociraptor
+cases:
+- name: a YARA hit in a process's memory
+  record:
+    ProcessName: rundll32.exe
+    ExePath: C:\Windows\System32\rundll32.exe
+    CommandLine: rundll32.exe C:\Users\bob\AppData\Local\Temp\x.dll,Start
+    Pid: 4321
+    Rule: CobaltStrike_Beacon
+    Tags: []
+    YaraString: beacon.dll
+    HitOffset: 1234
+    vr_artifact: Windows.Detection.Yara.Process
+    vr_kind: process_detection
+    cs_rule: CobaltStrike_Beacon
+    cs_name: rundll32.exe
+    cs_pid: 4321
+    cs_process_path: C:\Windows\System32\rundll32.exe
+    cs_command: rundll32.exe C:\Users\bob\AppData\Local\Temp\x.dll,Start
+  expect:
+    host: null
+    channel: Windows.Detection.Yara.Process
+    event_code: process_detection
+    lane: process
+    event_type: security_alert
+    columns:
+      process_name: rundll32.exe
+      pid: 4321
+      process_path: C:\Windows\System32\rundll32.exe
+      command_line: rundll32.exe C:\Users\bob\AppData\Local\Temp\x.dll,Start
+      event_code: process_detection
+      event_type: security_alert
+    attrs:
+      rule_name: CobaltStrike_Beacon
+    summary: 탐지(Velociraptor Windows.Detection.Yara.Process) 규칙 CobaltStrike_Beacon 프로세스 메모리 rundll32.exe pid 4321, 실행 파일 C:\Windows\System32\rundll32.exe
+    times: []
+    issues: []
