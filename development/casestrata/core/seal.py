@@ -11,6 +11,13 @@
 - A new passphrase is a ``rekey`` row signed with the old key. It carries the new key's verifier and
   the old key wrapped with the new one, so the current passphrase alone still verifies every older row.
   A lost passphrase starts a new key with no such row; the rows before it are ``unverifiable_key``.
+- "Could not be checked" is said only where a row the passphrase vouches for says so. When a person
+  starts over (``reset_key``) the new key's first row names the keys it retires, the head of the chain
+  as it was, and a hash of every row before it. A row under a key the passphrase does not open is
+  ``unverifiable_key`` when such a row stands for it, unchanged since; any other is ``forged``.
+  Which keys there are, their numbers and which are retired is read from ``seal_keys``, and anyone
+  who can write the file can write that table: told by a key's number or by where a row stands,
+  approvals "signed" with a key of the writer's own passed as "could not be checked".
 
 ``sign`` is the one function that writes an approval. Only the viewer's human handlers and the CLI
 call it; the MCP server cannot reach it (architecture 2.2, rule 3).
@@ -235,6 +242,15 @@ def head(analysis: sqlite3.Connection) -> dict[str, Any]:
     return {"seq": seq, "mac": mac.hex()}
 
 
+def _key_number(value: Any) -> int | None:
+    """The number of a key as a ``rekey`` row gives it; None when it is none. ``seal_keys`` numbers its keys
+    from 1 and the number is written in eight bytes: a row that says anything else (a negative number, one
+    too large, a text, a fraction) is no change of passphrase, and is not an error of this program either."""
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 < value < 2 ** 63:
+        return None
+    return value
+
+
 def _wrap_stream(new_secret: bytes, old_key_id: int) -> bytes:
     return hmac.new(new_secret, WRAP_LABEL + old_key_id.to_bytes(8, "big"), hashlib.sha256).digest()
 
@@ -259,10 +275,23 @@ def rekey(analysis: sqlite3.Connection, old: Key, new_passphrase: str, *,
 def reset_key(analysis: sqlite3.Connection, new_passphrase: str, *, params: Mapping[str, int] | None = None) -> Key:
     """A lost passphrase: retire every key and start a new one. Nothing ties it to the old key, so the
     rows signed before are ``unverifiable_key`` from now on (they are not removed). Call inside
-    ``connect.immediate``."""
+    ``connect.immediate``.
+
+    The new key's first row is what makes them so (``verify_chain``): it names the keys retired, the
+    head of the chain as it is now, and a hash of every row there is. What the person who starts over
+    cannot check, they take as it stands; from here on a change to any of it shows."""
     made = _new_secret(new_passphrase, params)
+    retired = [row[0] for row in analysis.execute("SELECT key_id FROM seal_keys ORDER BY key_id")]
+    before = rows(analysis)
+    seq, head = _last(analysis)
     analysis.execute("UPDATE seal_keys SET retired_at = ? WHERE retired_at IS NULL", (_now(),))
-    return Key(_insert_key(analysis, made), made[1])
+    key = Key(_insert_key(analysis, made), made[1])
+    _append(analysis, key, target_kind="seal_key", target_id=str(key.key_id), decision="rekey",
+            digest_input={"v": DIGEST_VERSION, "target": {"kind": "seal_key", "id": str(key.key_id)},
+                          "decision": "reset", "retired_key_ids": retired, "head_before": {"seq": seq, "mac": head.hex()},
+                          "rows_sha256": _rows_digest(before)},
+            policy_hash=b"", note=None)
+    return key
 
 
 def keyring(analysis: sqlite3.Connection, passphrase: str) -> dict[int, bytes]:
@@ -280,11 +309,13 @@ def keyring_from(analysis: sqlite3.Connection, current: Key) -> dict[int, bytes]
     for signer, text in rows:
         try:
             body = json.loads(text)
-            new_id = int(body["new_key"]["key_id"])
-            old_id = int(body["previous_key_id"])
+            new_id = _key_number(body["new_key"]["key_id"])
+            old_id = _key_number(body["previous_key_id"])
             wrapped = bytes.fromhex(body["wrapped_previous"])
         except (ValueError, KeyError, TypeError):
             continue
+        if new_id is None or old_id is None:
+            continue                        # no key has such a number: the row changes no passphrase
         if new_id not in ring or old_id in ring or old_id != signer or len(wrapped) != 32:
             continue
         old_secret = bytes(a ^ b for a, b in zip(wrapped, _wrap_stream(ring[new_id], old_id)))
@@ -304,15 +335,81 @@ def rows(analysis: sqlite3.Connection) -> list[dict[str, Any]]:
     return out
 
 
+def _rows_digest(chain: list[dict[str, Any]]) -> str:
+    """SHA-256 over rows as they stand, every column and the ``mac``: what a reset takes as it is."""
+    digest = hashlib.sha256()
+    for row in chain:
+        digest.update(canonical({**{k: row[k] for k in COLUMNS}, "mac": row["mac"]}))
+    return digest.hexdigest()
+
+
+def _reset_stands_for(chain: list[dict[str, Any]], ring: Mapping[int, bytes]) -> set[int]:
+    """The ``seq`` of the rows a reset stands for: rows under the keys it retired, before it, when the
+    reset is a row the ring vouches for (its ``mac`` holds under a key of the ring) and the rows
+    before it are, to the last column, what it took them as."""
+    covered: set[int] = set()
+    for at, row in enumerate(chain):
+        secret = ring.get(row["key_id"])
+        if secret is None or row["target_kind"] != "seal_key" or row["decision"] != "rekey":
+            continue
+        try:
+            body = json.loads(row["digest_input"])
+            if body.get("decision") != "reset":
+                continue
+            retired = {int(key_id) for key_id in body["retired_key_ids"]}
+            seq, mac, taken = int(body["head_before"]["seq"]), str(body["head_before"]["mac"]), str(body["rows_sha256"])
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+        before = chain[:at]
+        if not hmac.compare_digest(_mac(secret, row), row["mac"]) or row["seq"] != seq + 1 or \
+                [r["seq"] for r in before] != list(range(1, seq + 1)):
+            continue
+        if (before[-1]["mac"] if before else ZERO_MAC).hex() != mac or \
+                not hmac.compare_digest(_rows_digest(before), taken):
+            continue                        # not the rows it took: they are not what could not be checked then
+        covered |= {r["seq"] for r in before if r["key_id"] in retired}
+    return covered
+
+
+def _gave_way(chain: list[dict[str, Any]]) -> dict[int, int]:
+    """key_id -> the ``seq`` of the row with which that key gave way to a new one: the ``rekey`` row
+    the key signed itself, the one ``keyring_from`` reaches it through. It is the last row of the key."""
+    out: dict[int, int] = {}
+    for row in chain:
+        if row["decision"] != "rekey" or row["key_id"] in out:
+            continue
+        try:
+            body = json.loads(row["digest_input"])
+            old_id, new_id = _key_number(body["previous_key_id"]), _key_number(body["new_key"]["key_id"])
+        except (ValueError, KeyError, TypeError):
+            continue
+        if old_id is not None and new_id is not None and old_id == row["key_id"]:
+            out[old_id] = row["seq"]
+    return out
+
+
 def verify_chain(analysis: sqlite3.Connection, ring: Mapping[int, bytes], *,
                  expected_head: str | None = None) -> dict[str, Any]:
     """Every row's ``mac``, the run of ``seq``, ``prev_mac`` and ``sealed_digest``; and, given the head
-    written down earlier, whether it is still in the chain (rows cut off the end)."""
+    written down earlier, whether it is still in the chain (rows cut off the end).
+
+    A row under a key the ring does not hold is ``unverifiable_key`` only when a reset stands for it
+    (``_reset_stands_for``): a row of the ring's own says those keys were retired and those rows were
+    there, as they are. Any other is ``forged`` (``key_not_covered``), whatever ``seal_keys`` says of
+    its key. With no ring (the structure alone is looked at, no passphrase given) nothing is said of
+    keys.
+
+    A key from before a change of passphrase is in the ring so that its rows can be checked, not so
+    that it can sign: a row under it after the row with which it gave way is ``forged``
+    (``key_retired``), its ``mac`` right or not. Whoever knows an old passphrase has that key."""
     checks: list[RowCheck] = []
     previous = ZERO_MAC
     expected = 1
     macs = set()
-    for row in rows(analysis):
+    chain = rows(analysis)
+    covered = _reset_stands_for(chain, ring) if ring else set()
+    gave_way = _gave_way(chain)
+    for row in chain:
         reason = None
         if row["seq"] != expected:
             reason = "seq_gap"
@@ -324,7 +421,12 @@ def verify_chain(analysis: sqlite3.Connection, ring: Mapping[int, bytes], *,
         if reason is not None:
             status = "forged"
         elif secret is None:
-            status, reason = "unverifiable_key", "key_not_opened"
+            if not ring or row["seq"] in covered:
+                status, reason = "unverifiable_key", "key_not_opened"
+            else:
+                status, reason = "forged", "key_not_covered"
+        elif row["seq"] > gave_way.get(row["key_id"], row["seq"]):
+            status, reason = "forged", "key_retired"
         elif hmac.compare_digest(_mac(secret, row), row["mac"]):
             status = "valid"
         else:

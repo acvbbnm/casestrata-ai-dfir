@@ -700,7 +700,7 @@ def test_the_limits_of_a_worker():
     assert (supervisor.QUEUE_BYTES, supervisor.EXIT_WAIT) == (32 * 2**20, 10.0)
 
 
-@pytest.mark.parametrize("cpus, workers", [(None, 1), (1, 1), (2, 1), (3, 2), (5, 4), (64, 4)])
+@pytest.mark.parametrize("cpus, workers", [(None, 1), (1, 1), (2, 1), (3, 2), (5, 4), (8, 7), (9, 8), (64, 8)])
 def test_how_many_workers_run_by_default(monkeypatch, bench, cpus, workers):
     monkeypatch.setattr(os, "cpu_count", lambda: cpus)
     assert supervisor.default_workers() == workers

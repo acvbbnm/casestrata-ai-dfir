@@ -1,0 +1,123 @@
+title: File Written To A Startup Folder
+id: 7c1d1a10-0201-4c5e-9d11-000000000201
+status: test
+author: CaseStrata tests
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    product: windows
+    category: file_event
+detection:
+    selection:
+        TargetFilename|contains: '\Start Menu\Programs\Startup\'
+    condition: selection
+level: medium
+---
+title: Run Key Set To A Program In A User Folder
+id: 7c1d1a10-0202-4c5e-9d11-000000000202
+status: test
+author: CaseStrata tests
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|contains: '\Software\Microsoft\Windows\CurrentVersion\Run\'
+        Details|contains:
+            - '\AppData\'
+            - '\Users\Public\'
+    condition: selection
+level: high
+---
+title: Outbound Connection To A Port Reverse Shells Use
+id: 7c1d1a10-0203-4c5e-9d11-000000000203
+status: test
+author: CaseStrata tests
+tags:
+    - attack.command-and-control
+    - attack.t1571
+logsource:
+    product: windows
+    category: network_connection
+detection:
+    selection:
+        Initiated: 'true'
+        DestinationPort:
+            - 4444
+            - 1337
+    filter_main_local:
+        DestinationIp|cidr: '127.0.0.0/8'
+    condition: selection and not filter_main_local
+level: medium
+---
+title: DNS Query For A Rarely Legitimate Top Level Domain
+id: 7c1d1a10-0204-4c5e-9d11-000000000204
+status: test
+author: CaseStrata tests
+tags:
+    - attack.command-and-control
+logsource:
+    product: windows
+    category: dns_query
+detection:
+    selection:
+        QueryName|endswith:
+            - '.top'
+            - '.xyz'
+    condition: selection
+level: low
+---
+title: LSASS Opened With Rights To Read Its Memory
+id: 7c1d1a10-0205-4c5e-9d11-000000000205
+status: test
+author: CaseStrata tests
+tags:
+    - attack.credential-access
+    - attack.t1003.001
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection:
+        TargetImage|endswith: '\lsass.exe'
+        GrantedAccess|endswith:
+            - '10'
+            - '38'
+    condition: selection
+level: high
+---
+title: Named Pipe Of A Known Implant
+id: 7c1d1a10-0206-4c5e-9d11-000000000206
+status: test
+description: Names a field no standard field of this project stands for. It must be kept as skipped, with the reason.
+author: CaseStrata tests
+logsource:
+    product: windows
+    category: pipe_created
+detection:
+    selection:
+        PipeSecurityDescriptor|startswith: 'D:(A;;'
+    condition: selection
+level: high
+---
+title: Script Block That Allocates And Reflects
+id: 7c1d1a10-0207-4c5e-9d11-000000000207
+status: test
+author: CaseStrata tests
+tags:
+    - attack.execution
+    - attack.t1059.001
+logsource:
+    product: windows
+    category: ps_script
+detection:
+    selection:
+        ScriptBlockText|contains|all:
+            - 'System.Reflection'
+            - 'VirtualAlloc'
+    condition: selection
+level: high

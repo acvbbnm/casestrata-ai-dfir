@@ -31,9 +31,14 @@ def case(tmp_path):
 def logon(ref, host, at, *, src_ip=None, logon_type=3, account="CORP\\alice", workstation=None, sid=None,
           **kw):
     attrs = {k: v for k, v in (("workstation", workstation), ("target_sid", sid)) if v}
-    columns = {"event_code": "4624", "outcome": "success", "target_account": account, "logon_type": logon_type}
+    # the event type is the normalizer's (evtx/security_4624.yaml): the analysis reads logons by it
+    columns = {"event_code": "4624", "event_type": "logon", "outcome": "success", "target_account": account,
+               "logon_type": logon_type}
     if src_ip:
         columns["src_ip"] = src_ip
+    # the raw record holds the account and its SID, as a Security record does: the cross reference finds a
+    # record by the words of its raw text before it compares the value (patch 4)
+    kw.setdefault("fields", {"ref": ref, "TargetUserName": account, **({"TargetUserSid": sid} if sid else {})})
     return rec(ref, host=host, at=at, columns=columns, attrs=attrs, **kw)
 
 
@@ -67,7 +72,8 @@ def test_a_workstation_field_holding_an_address_names_no_machine_and_a_machine_a
     # an RDP client may give another interface's address as its workstation: the source address speaks
     case.stream([logon("r", "ws01", T0, src_ip="172.18.39.2", workstation="10.0.1.4", logon_type=10),
                  rec("x", host="ws01", at=T0 + MINUTE,
-                     columns={"event_code": "4648", "domain": "WS01$", "target_account": "corp\\ws01$"})])
+                     columns={"event_code": "4648", "event_type": "explicit_credentials", "domain": "WS01$",
+                              "target_account": "corp\\ws01$"})])
     with reader(case) as conn:
         found = lateral.lateral_movement(conn)
     hops = {(h.method, h.src, h.dst, h.basis) for h in found.items}

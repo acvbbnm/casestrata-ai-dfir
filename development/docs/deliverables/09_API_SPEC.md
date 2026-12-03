@@ -1,12 +1,6 @@
 # API 명세서
 
-| 항목 | 내용 |
-|---|---|
-| 문서 ID | DOC-09 |
-| 작성일 | 2026-11-28 |
-| 근거 | `casestrata/core/viewer.py`(HTTP), `casestrata/core/mcp_server.py`(MCP), `casestrata/core/cli.py`(CLI), `casestrata/core/errors.py`(에러 코드) |
-| 예시 값 | alpha-ctf 실데이터 사건의 실제 응답에서 줄였다 |
-| 관련 문서 | DOC-05 기능명세서, DOC-10 시스템 아키텍처 |
+예시 값은 alpha-ctf 실데이터 사건의 실제 응답에서 줄인 것이다.
 
 ## 1. 인터페이스 개요
 
@@ -89,7 +83,7 @@ HTTP는 상태 코드와 함께, MCP는 `isError: true`와 같은 본문으로, 
 | GET | `/api/counts` | 필드별·시간 구간별 건수 | `by`(묶을 필드, 쉼표), `filter`, `bucket_us` | 분석 결과 |
 | GET | `/api/streams` | 스트림 원장 | `state`, `limit`, `offset` | 목록과 전체 수 |
 | GET | `/api/hosts` | 호스트와 시간대 근거 | 없음 | 목록 |
-| GET | `/api/rules` | 규칙(활성·건너뜀) | 없음 | 목록 |
+| GET | `/api/rules` | 규칙(활성·건너뜀) | 없음 | `rules`(규칙 ID마다 `rule_uid`, `title`, `level`, `state`, `source`, `tags`, `skip_reason`)와 `summary`(엔진이 마지막으로 돌린 규칙셋의 `active`, `skipped`, 사유별 `reasons`, `ruleset`) |
 | GET | `/api/events` | 이벤트 조회 | `filter`(JSON), `cursor`, `limit` | 봉투 |
 | GET | `/api/search` | 원문 전문 검색 | `text`, `mode`, `filter`, `cursor`, `limit` | 봉투 |
 | GET | `/api/files` | `$MFT` 행 | `filter`, `cursor`, `limit` | 봉투 |
@@ -99,7 +93,7 @@ HTTP는 상태 코드와 함께, MCP는 `isError: true`와 같은 본문으로, 
 | GET | `/api/raw/<cite>` | 원문 한 건 | `limit`, `offset` | `{text, size, offset, clipped, next_offset}` |
 | GET | `/api/crossref` | 교차 조회 | `key_type`, `value`, `filter` | 분석 결과 |
 | GET | `/api/corroborate/<cite>` | 교차 확인 | `window_seconds` | 분석 결과 |
-| GET | `/api/lateral` | 호스트 간 이동 | `filter` | 분석 결과와 경로 |
+| GET | `/api/lateral` | 호스트 간 이동 | `filter` | 분석 결과와 경로(`chains`). 경로가 20개를 넘어 잘렸으면 `chains_truncated`가 참이다 |
 | GET | `/api/hybrid` | 온프레미스-클라우드 연결 | `filter`, `window_minutes` | 분석 결과 |
 | GET | `/api/contradictions` | 모순 | `filter` | 분석 결과 |
 | GET | `/api/anomalies` | 이상치 순위 | `filter` | 분석 결과 |
@@ -111,13 +105,14 @@ HTTP는 상태 코드와 함께, MCP는 `isError: true`와 같은 본문으로, 
 | GET | `/api/map` | 수사 지도 | 없음 | `{points, lines, actors, bands, stages, undated, version}` |
 | GET | `/api/changes` | 지도 변경 토큰 | 없음 | `{version, pid, case_uid}` |
 | GET | `/api/review_notes` | 교차 검토 의견과 처리 | 없음 | `{notes}` |
-| GET | `/api/graph/near` | 관계 그래프에서 이어진 것 | `kind`, `value`, `limit` | `{point, lines}` |
+| GET | `/api/graph/near` | 관계 그래프에서 이어진 것 | `kind`, `value`, `limit` | `{point, total, truncated, lines}`. 기록이 많은 선부터 `limit`개이고, 더 있으면 `truncated`가 참이며 `total`이 전체 수다 |
 | GET | `/api/focus` | 공유 시야(사람·AI 칸) | 없음 | `{human, ai}` |
 | GET | `/api/memory` | 사건 메모리 | `type` | `{entries}` |
 | GET | `/api/coverage/units` | 로그 단위와 공백 | `filter` | 목록 |
 | GET | `/api/coverage/gaps` | 공백 | `filter` | 목록 |
 | GET | `/api/coverage/matrix` | 공격 영역 커버리지 | 없음 | 목록 |
 | GET | `/api/coverage/requests` | 추가 수집 요청 목록 | 없음 | 목록 |
+| GET | `/api/coverage/scope` | 해석 범위: 호스트별 기준 표 항목의 해석 상태, 수집 도구가 보통 모으는데 없는 항목 | 없음 | `{hosts, collectors, unclassified, counts}` |
 | GET | `/api/coverage/recheck` | 새 증거로 바뀌었을 수 있는 기대 증거 | 없음 | 목록 |
 | GET | `/api/scope/impact` | 영향 범위 목록 | 없음 | 등급별 항목 |
 | GET | `/api/findings` | 정적 분석 결과 | 없음 | 목록 |
@@ -148,6 +143,7 @@ HTTP는 상태 코드와 함께, MCP는 `isError: true`와 같은 본문으로, 
 | POST | `/api/actors` | 공격자 만들기, 구성원 더하기·빼기 | `{name, rationale, add}` 또는 `{actor_uid, add, remove}` | 공격자 ID |
 | PUT | `/api/actors/label` | 공격자 이름·색 | `{actor_uid, name, color}` | 갱신 결과 |
 | POST | `/api/saved` | 검색 저장 | `{name, params}` | 검색 ID |
+| POST | `/api/rules/rescan` | 지금 규칙으로 탐지를 다시 계산하는 작업 요청 | 없음 | `job`(`rescan_rules`)과 `already`(이미 기다리거나 도는 작업이 있어 그것을 돌려줬는가) |
 | POST | `/api/report/section` | 보고서 절 새 버전 | `{section_id, body, template, negative_claims}` | 판 |
 | POST | `/api/export/impact` | 영향 범위 목록 반출 | `{format}` | 파일 |
 | POST | `/api/export/requests` | 추가 수집 요청 목록 CSV | `{}` | 파일 |
@@ -191,7 +187,7 @@ HTTP는 상태 코드와 함께, MCP는 `isError: true`와 같은 본문으로, 
 
 - 메서드: `initialize`(서버 정보와 안내문, 같이 보는 화면 주소), `tools/list`, `tools/call`.
 - 공통 인자: 도구 50개 중 44개가 `from`(출발 단서 참조 목록, `<종류>:<값>`)과 `because`(이유)를 받는다. 이 둘이 탐색 단계로 남아 수사 지도에 그려진다. `focus_read`, `focus_suggest`, `job_status`, `templates`, `reasoning_tree`, `report_sections` 6개는 탐색 단계를 남기지 않으며, `from`·`because`를 넣으면 `E_INVALID_PARAMS`(모르는 인자)다.
-- 응답: `content[0].text`에 JSON. 기본 바이트 예산 24KiB(`max_bytes`로 조정). 자른 필드는 `clipped_fields`, 증거 문자열은 `untrusted_evidence: true`.
+- 응답: `content[0].text`에 JSON. 기본 바이트 예산 24KiB(`max_bytes`로 조정). 쪽 응답은 온전한 행만 싣고 예산 때문에 덜 실었으면 `truncated: true`와 `limit_lowered_to`, 행 밖에서 자른 필드는 `clipped_fields`, 증거 문자열은 `untrusted_evidence: true`. `draft_report_section`은 본문의 인용 키가 가리키는 증거가 없으면 `E_CITE_NOT_FOUND`로 거부하고, 인용 옆의 호스트·주소·UTC 시각이 증거와 어긋나면 `citation_checks`로 알린다.
 - 사람 전용 도구가 없다: 판정, 채택, 후보 처리, 봉인, 증거 루트 등록(제안만), 내보내기 조건 선언, 정책·한도 변경, 잠금 해제.
 
 호출 예(실데이터, `from`·`because` 포함):
@@ -214,22 +210,22 @@ HTTP는 상태 코드와 함께, MCP는 `isError: true`와 같은 본문으로, 
 
 | 도구 | 묶음 | 필수 인자 | 선택 인자 | 설명 |
 |---|---|---|---|---|
-| `case_overview` | 오리엔테이션 | 없음 | 없음 | 사건의 호스트, 스트림 상태, 로그 단위와 완결성, 세대, 해석 범위 요약(`artifact_scope`: 상태별 개수, 해석 안 됨 목록, 종류 없는 레코드만 낸 파일이 있는 항목 목록 `untyped`(`호스트:항목 그 파일 수/파일 수`)). 판정에서 빠진 내보내기 단위는 `not_counted` |
+| `case_overview` | 오리엔테이션 | 없음 | 없음 | 사건의 호스트, 스트림 상태, 로그 단위와 완결성, 세대, 해석 범위 요약(`artifact_scope`: 상태별 개수, 해석 안 됨 목록, 종류 없는 레코드만 낸 파일이 있는 항목 목록 `untyped`(`호스트:항목 그 파일 수/파일 수`)). 판정에서 빠진 내보내기 단위는 `not_counted`. `rules`: 엔진이 마지막으로 돌린 규칙셋의 활성·건너뜀 수와 많이 건너뛴 사유(`active`, `skipped`, `skipped_for`) |
 | `coverage_units` | 오리엔테이션 | 없음 | `filter` | 로그 단위별 상태·경고·공백(필터 범위) |
 | `artifact_scope` | 오리엔테이션 | 없음 | 없음 | 수집본을 무엇으로 읽었나: 호스트별 기준 표 항목의 해석 상태(해석: 증거로 인용할 종류 있는 레코드가 나왔다, 해석 안 됨, 종류 없음, 기록 없음, 원문만, 미지원, 처리 중, 잃음)와 그 이유, 항목마다 종류 없는 레코드만 낸 파일 수, 분류 안 된 스트림 수, 알아본 수집 도구가 보통 모으는데 빠진 항목. 해석이 아닌 상태는 '없다'의 근거가 아니다(Phase F1, 2026-11-30) |
 | `streams` | 오리엔테이션 | 없음 | `states`, `limit`, `offset`, `max_bytes` | 스트림 원장(발견 순서, 상태, 사유) |
 | `case_memory` | 오리엔테이션 | 없음 | `entry_type`, `offset`, `max_bytes` | 사건 메모리(사람이 승인한 항목에는 approval이 있다) |
 | `collection_requests` | 오리엔테이션 | 없음 | `offset`, `max_bytes` | 추가 수집 요청 목록(확인 불가 사유·공백·못 읽은 스트림) |
 | `recheck_candidates` | 오리엔테이션 | 없음 | `offset`, `max_bytes` | 새 증거로 결과가 바뀌었을 수 있는 기대 증거(자동으로 돌리지 않는다) |
-| `query_events` | 탐색과 교차 | 없음 | `filter`, `cursor`, `limit`, `max_bytes` | 필터로 이벤트를 시간순으로 조회(QueryPage) |
+| `query_events` | 탐색과 교차 | 없음 | `filter`, `cursor`, `limit`, `max_bytes` | 필터로 이벤트를 시간순으로 조회(QueryPage). 탐지로 거르면(`detected`, `rules`) 응답에 `rules`(활성·건너뜀 수)가 같이 온다: 탐지 0건이 "탐지할 것이 없다"가 아닐 수 있다 |
 | `search` | 탐색과 교차 | `text` | `mode`, `filter`, `cursor`, `limit`, `max_bytes` | 낱말(기본)·구문·부분 문자열 검색 |
 | `get_event` | 탐색과 교차 | `cite` | 없음 | 이벤트 한 건(인용 키 ev:) |
 | `get_raw` | 탐색과 교차 | `cite` | `limit`, `offset`, `max_bytes` | 원문 한 건(인용 키 ev:)을 offset부터 limit바이트. 더 있으면 clipped와 next_offset |
 | `files` | 탐색과 교차 | 없음 | `filter`, `cursor`, `limit`, `max_bytes` | $MFT 행 조회(이름, 경로 일부, 시각 조작 표시) |
 | `group_counts` | 탐색과 교차 | `by` | `filter`, `bucket_us`, `offset`, `max_bytes` | 필드별(·시간 구간별) 건수 |
 | `timeline_lanes` | 탐색과 교차 | 없음 | `filter`, `bucket_us`, `by_host`, `offset`, `max_bytes` | 레인별 시간 구간 건수 |
-| `cross_reference` | 탐색과 교차 | `key_type`, `value` | `filter`, `offset`, `max_bytes` | 계정·호스트·IP·세션·해시 값을 모든 출처에서 교차 조회(등급 포함). `hash`는 MD5·SHA-1·SHA-256을 이벤트 열과 속성(Amcache SHA-1, 메일 첨부, UAC 해시 목록 등)에서 찾는다(Phase F16) |
-| `lateral_movement` | 탐색과 교차 | 없음 | `filter`, `offset`, `max_bytes` | 장비 사이 이동과 이어진 경로 |
+| `cross_reference` | 탐색과 교차 | `key_type`, `value` | `filter`, `offset`, `max_bytes` | 계정·호스트·IP·세션·해시·프로그램 이름을 모든 출처에서 교차 조회(등급 포함). `hash`는 MD5·SHA-1·SHA-256을 이벤트 열과 속성(Amcache SHA-1, 메일 첨부, UAC 해시 목록 등)에서 찾는다(Phase F16) |
+| `lateral_movement` | 탐색과 교차 | 없음 | `filter`, `offset`, `max_bytes` | 장비 사이 이동과 이어진 경로. 경로가 잘렸으면 `chains_truncated` |
 | `hybrid_pivot` | 탐색과 교차 | 없음 | `filter`, `window_minutes`, `offset`, `max_bytes` | 온프레미스와 클라우드 사이 연결(동명 계정은 입증 전까지 낮은 신뢰) |
 | `contradictions` | 탐색과 교차 | 없음 | `filter`, `offset`, `max_bytes` | 증거끼리 어긋나는 곳(시각 조작, 로그 공백, 기록 없는 실행, 내보내기에만 있는 이벤트) |
 | `anomalies` | 탐색과 교차 | 없음 | `filter`, `offset`, `max_bytes` | 눈에 띄는 것의 순위(탐지가 아니다) |
@@ -272,19 +268,20 @@ HTTP는 상태 코드와 함께, MCP는 `isError: true`와 같은 본문으로, 
 | `casestrata init CASE [--case-uid UID] [--passphrase-later]` | 사건 폴더와 세 DB 생성, 승인 암호구 설정 | `case_uid` | 0·1·2 |
 | `casestrata root add CASE PATH --label L [--query-export]` | 서명한 승인과 루트 등록 작업 | 작업 ID | 0·1·2 |
 | `casestrata ingest CASE ROOT` | 등록된 루트의 적재 작업 | 작업 ID | 0·1 |
-| `casestrata engine CASE [--once] [--workers N]` | 엔진 기동. 다른 엔진이 있으면 한 줄 쓰고 0 | 없음 | 0·1 |
-| `casestrata jobs CASE [JOB] [--limit N]` | 작업 목록(탭 구분), 또는 한 작업의 JSON과 진행 로그 | 목록·JSON | 0·1 |
+| `casestrata tool CASE TOOL STREAM` | 외부 도구(`hayabusa`, `evtxecmd`, `mftecmd`, `plaso`)를 원본 스트림 하나(인용 키 `st:...`나 계보)의 사본에 돌려 달라는 작업. 엔진은 `CASESTRATA_TOOL_<프로그램>`에 전체 경로가 적힌 프로그램만 돌린다 | 작업 ID | 0·1·2 |
+| `casestrata engine CASE [--once] [--workers N] [--rules FOLDER]...` | 엔진 기동. 다른 엔진이 있으면 한 줄 쓰고 0. `--rules`는 내장 규칙과 함께 읽을 Sigma 규칙 폴더(하위 폴더 포함, 없으면 `CASESTRATA_RULES`) | 없음 | 0·1 |
+| `casestrata jobs CASE [JOB] [--limit N] [--cancel]` | 작업 목록(탭 구분), 또는 한 작업의 JSON과 진행 로그. `--cancel`은 그 작업을 취소한다(기다리면 바로, 도는 중이면 엔진에 요청) | 목록·JSON | 0·1 |
 | `casestrata viewer CASE [--port N]` | 뷰어 기동(0이면 빈 포트) | 주소 한 줄 | 0·1 |
 | `casestrata mcp CASE [--http [--port N]] [--no-viewer] [--no-browser]` | MCP 서버. 시작할 때 같이 보는 화면을 띄운다 | JSON-RPC, 또는 주소와 토큰 줄 | 0·1 |
 | `casestrata verify-seals CASE [--head MAC]` | 승인 체인 검증 | 탭 구분 목록과 머리 | 0·1·3 |
 | `casestrata seal-head CASE` | 체인 머리 | `seq`와 `mac` 한 줄 | 0·1 |
 | `casestrata export CASE OUT.zip` | 사건 패키지 반출(사건 폴더 안에는 쓰지 않는다) | 경로·세대·머리 한 줄 | 0·1 |
-| `casestrata verify-export ZIP [--head MAC]` | 패키지 검증 | 문제 목록과 머리 | 0·1·3 |
+| `casestrata verify-export ZIP [--head MAC] [--passphrase]` | 패키지 검증: 파일 해시, DB 무결성 검사, 승인 체인 전 행의 구조(`--passphrase`를 주면 행마다 서명) | 문제 목록, 머리, 체인 요약 | 0·1·3 |
 
 - 종료 코드: 0 성공, 1 오류, 2 사용법(`E_INVALID_PARAMS`), 3 무결성 검증 실패(`E_SEAL_CHAIN`).
 - 암호구는 명령 인자·환경 변수·파일로 받지 않는다. 터미널이면 `getpass`, 파이프면 표준 입력의 첫 줄이다.
 - `migrate CASE`: 이전 판이 만든 사건을 이 판의 스키마로 올린다. 분석 DB를 먼저 `backups/`에 복사하고, 이미 최신이면 `current`를 출력한다. 뷰어·MCP·엔진은 판이 다른 사건을 `E_SCHEMA_UNSUPPORTED`(`action: migrate`)로 거부한다.
-- 아직 없는 명령: `verify-originals`, `doctor`, `rules fetch`.
+- 아직 없는 명령: `verify-originals`, `doctor`, `rules fetch`. 규칙은 지금 사람이 받아 둔 폴더를 `engine --rules`로 가리켜 읽는다.
 
 ## 6. 에러 코드
 

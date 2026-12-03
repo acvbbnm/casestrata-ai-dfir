@@ -23,7 +23,7 @@ AI가 어떤 단서에서 어떤 도구로 어디로 갔는지를 한 장에 보
 ## 무엇을 하나
 
 - **증거를 읽기 전용으로 적재한다.** 폴더 하나를 지정하면 KAPE·UAC·Velociraptor·CyLR 수집본, 디스크 이미지(E01, VHD/VHDX, VMDK, raw), EVTX, 레지스트리, $MFT·$J, 리눅스 로그, PCAP, CloudTrail 같은 클라우드 감사 로그를 알아보고 읽는다. 원본에는 쓰지 않고, 파일마다 SHA-256을 남긴다.
-- **AI 에이전트가 MCP 도구 50개로 수사한다.** 조회, 검색, 교차 확인, 기대 증거 검사, 가설, 킬체인 초안을 만든다. 모든 주장에 원본 로그 한 줄을 가리키는 인용 키(`ev:…`)가 붙는다.
+- **AI 에이전트가 MCP 도구 52개로 수사한다.** 조회, 검색, 교차 확인, 기대 증거 검사, 가설, 킬체인 초안을 만든다. 모든 주장에 원본 로그 한 줄을 가리키는 인용 키(`ev:…`)가 붙는다.
 - **분석가가 원본을 확인하고 서명한다.** 채택, 판정, 보고서 봉인은 승인 암호구로 HMAC 서명한 승인 체인에만 남는다. AI에게는 이 도구가 없다.
 - **보고서와 반출물을 만든다.** KISA 침해사고 원인분석 양식의 보고서(DOCX), 타임라인·IOC·영향 범위 CSV, 해시로 검증하는 사건 패키지.
 
@@ -120,12 +120,12 @@ development/
 │  ├─ accessor/             증거 루트 등록, 폴더 발견, 스풀, ZIP·tar·디스크 이미지 (원본은 읽기만)
 │  ├─ parsers/              형식별 파서 (EVTX, 레지스트리, $MFT·$J, PCAP, 클라우드 로그 등), 워커 프로세스에서 실행
 │  ├─ normalize/            정규화 매핑(YAML)과 수집 기준 표
-│  ├─ ingest/               엔진: 적재 작업, 증거 DB의 유일한 writer, 관계 그래프 파생
+│  ├─ ingest/               엔진: 적재 작업, 증거 DB의 유일한 writer, 관계 그래프 파생, 외부 도구 실행(사람이 요청할 때만)
 │  ├─ store/                세 DB의 스키마, 마이그레이션, 조회
 │  ├─ query/                조회 결과 형식 (QueryPage, AnalysisResult)
 │  ├─ analysis/             횡이동, 교차 조회, 모순, 연관 기록, 이상치, 트리아지, 타임라인
 │  ├─ policy/               부재 판정 정책과 기대 증거 템플릿
-│  ├─ rules/                내장 탐지 규칙 (Sigma 부분 집합)
+│  ├─ rules/                Sigma 규칙 엔진과 내장 규칙 26개 (사람이 준 규칙 폴더도 읽는다)
 │  ├─ static/               사람 화면 (JS·CSS)
 │  ├─ mcp_server.py         AI 도구 50개
 │  ├─ viewer.py             사람 화면의 HTTP API
@@ -170,6 +170,14 @@ uv pip install --python .venv\Scripts\python.exe --no-deps -e .
 .\.venv\Scripts\casestrata.exe root add C:\cases\INC-001\case C:\cases\INC-001\original\kape --label kape
 .\.venv\Scripts\casestrata.exe engine C:\cases\INC-001\case --once
 .\.venv\Scripts\casestrata.exe ingest C:\cases\INC-001\case kape
+.\.venv\Scripts\casestrata.exe engine C:\cases\INC-001\case --once
+
+# 3-가. (선택) Sigma 규칙 폴더를 내장 규칙과 함께 읽는다. 규칙은 들어 있지 않고 내려받지도 않는다
+.\.venv\Scripts\casestrata.exe engine C:\cases\INC-001\case --once --rules C:\tools\sigma\rules
+
+# 3-나. (선택) 외부 도구를 원본 스트림의 사본에 돌린다. 실행 파일 경로는 사람이 환경 변수로 정한다
+$env:CASESTRATA_TOOL_HAYABUSA = "C:\tools\hayabusa\hayabusa.exe"
+.\.venv\Scripts\casestrata.exe tool C:\cases\INC-001\case hayabusa "root:kape/C/Windows/System32/winevt/Logs/Security.evtx"
 .\.venv\Scripts\casestrata.exe engine C:\cases\INC-001\case --once
 
 # 4. 사람: 뷰어 (127.0.0.1, 주소를 한 줄 출력)
@@ -219,5 +227,10 @@ uv pip install --python .venv\Scripts\python.exe pytest
 - 증거끼리의 시계 차이(예: PCAP과 호스트 로그)를 자동으로 찾지 못한다.
 - 디스크 이미지의 비할당 영역 카빙과 암호화 볼륨 해제는 범위 밖이다([결정 기록 004](development/docs/decisions/004-disk-images-and-locked-archives.md)).
 - 현장 수집 에이전트, 실시간 SIEM 수집, 다중 사용자 로그인 서버는 만들지 않았다.
+- 외부 도구 어댑터(Hayabusa, EvtxECmd, MFTECmd, Plaso)는 실제 도구로 돌려 보지 않았다. 도구를 싣지 않으며, 대역 프로그램으로 엔진 쪽 동작(사본만 넘김, 셸 없음, 실행 기록, 출력은 파생 출처)만 확인했다([결정 기록 006](development/docs/decisions/006-external-tools-on-request.md)).
+- Sigma 규칙의 집계와 상관 규칙은 건너뛴다. SigmaHQ 형식으로 직접 쓴 규칙 25개로 확인했고, SigmaHQ 규칙 전체를 넣어 본 적은 없다.
+- SRUM 같은 ESE 데이터베이스는 Windows의 ESE 엔진이 만든 데이터베이스로 확인했고, 실제 장비에서 떠 온 파일로는 아직 확인하지 않았다([결정 기록 005](development/docs/decisions/005-ese-reader-dissect-esedb.md)).
+- 설계 문서(PDF)는 2026-12-01 상태로 고정했다. 그 뒤에 달라진 것은 [패치 기록](development/docs/PATCHES.md)에 있다([결정 기록 008](development/docs/decisions/008-design-documents-frozen-and-patches.md)). 문서가 미구현으로 적은 것 가운데 원본 대조 명령, 킬체인 점검, 공격 영역 커버리지는 패치 1에서 만들었다.
+- 요구사항 가운데 하지 않기로 한 것이 둘 있다: Isolation Forest 이상 탐지(FR-03.2)와 Skeptic 반증 감사(FR-06.4·FR-07.3의 일부). 설명할 수 있는 점수 네 가지와 AI 교차 검토 의견이 그 자리에 있다. 고아 인용을 찾는 명령(`doctor`)과 재파싱 작업은 아직 없다.
 
 제3자 라이선스는 [THIRD_PARTY_LICENSES.md](development/THIRD_PARTY_LICENSES.md)에 있다.

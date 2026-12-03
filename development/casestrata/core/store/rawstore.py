@@ -21,8 +21,12 @@ def decode(codec: int, payload: bytes, dictionary: bytes | None = None) -> bytes
     if codec == 0:
         return payload
     if codec == 1:
-        inflater = zlib.decompressobj(zdict=dictionary) if dictionary else zlib.decompressobj()
-        out = inflater.decompress(payload, RAW_MAX + 1)
+        try:
+            inflater = zlib.decompressobj(zdict=dictionary) if dictionary else zlib.decompressobj()
+            out = inflater.decompress(payload, RAW_MAX + 1)
+        except zlib.error as exc:   # a damaged row or the wrong dictionary: an error of the store, not a crash
+            raise CaseStrataError("E_STORAGE", "저장된 원문을 풀 수 없습니다",
+                                  {"codec": codec, "cause": str(exc)[:200]}) from exc
         if len(out) > RAW_MAX or inflater.unconsumed_tail:
             raise CaseStrataError("E_STORAGE", "원문이 풀린 크기 상한을 넘습니다")
         return out
@@ -32,8 +36,12 @@ def decode(codec: int, payload: bytes, dictionary: bytes | None = None) -> bytes
         # told to guess, zstd takes bytes that begin with its dictionary magic for a trained one
         params = zstandard.ZstdCompressionDict(dictionary, dict_type=zstandard.DICT_TYPE_RAWCONTENT) \
             if dictionary else None
-        reader = zstandard.ZstdDecompressor(dict_data=params)
-        out = reader.decompress(payload, max_output_size=RAW_MAX + 1)
+        try:
+            reader = zstandard.ZstdDecompressor(dict_data=params)
+            out = reader.decompress(payload, max_output_size=RAW_MAX + 1)
+        except zstandard.ZstdError as exc:
+            raise CaseStrataError("E_STORAGE", "저장된 원문을 풀 수 없습니다",
+                                  {"codec": codec, "cause": str(exc)[:200]}) from exc
         if len(out) > RAW_MAX:
             raise CaseStrataError("E_STORAGE", "원문이 풀린 크기 상한을 넘습니다")
         return out

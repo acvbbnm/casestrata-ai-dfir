@@ -21,4 +21,9 @@ attrs:
   hashes: {from: Event.EventData.Hashes}
   integrity_level: {from: Event.EventData.IntegrityLevel}
   original_file_name: {from: Event.EventData.OriginalFileName, empty: ["-", "?"]}
+  # what the program's file says of itself (its version resource), and where it was started
+  description: {from: Event.EventData.Description, empty: ["-", "?"]}
+  product: {from: Event.EventData.Product, empty: ["-", "?"]}
+  company: {from: Event.EventData.Company, empty: ["-", "?"]}
+  current_directory: {from: Event.EventData.CurrentDirectory}
 summary: "프로세스 생성 {process_name} 부모 {parent_name} 계정 {actor_account}"

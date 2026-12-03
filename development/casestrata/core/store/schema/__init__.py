@@ -17,7 +17,7 @@ from importlib import resources
 
 COMMENT_RE = re.compile(r"--[^\n]*|/\*.*?\*/", re.S)
 DATABASES = ("evidence", "analysis", "control")
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 9
 # Format marker kept in meta.schema_family. The control DB is a queue without a meta table;
 # its version lives in PRAGMA user_version, which create() stamps on all three.
 FAMILIES = {"evidence": "casestrata2.evidence", "analysis": "casestrata2.analysis"}

@@ -276,6 +276,44 @@ def join(parts: list[str]) -> str:
 
 # ---- the interpreter --------------------------------------------------------------------------------
 
+# Where the interpreter reads, for the two hives that are large on a real machine (a SOFTWARE hive has
+# hundreds of thousands of keys, most of them COM classes and side-by-side assemblies). A scope is a
+# subtree: its path below the hive's root, lower case; for SYSTEM, below the current control set. The
+# registry parser reads these subtrees and not the rest of the hive, unless the whole hive is asked for.
+# A branch added to ``_system`` or ``_software`` for a key outside them needs its subtree here.
+SCOPES: dict[str, tuple[str, ...]] = {
+    "system": (
+        "\\control\\computername", "\\control\\timezoneinformation", "\\control\\session manager",
+        "\\control\\windows", "\\control\\terminal server", "\\control\\securityproviders", "\\control\\lsa",
+        "\\control\\print\\monitors", "\\services", "\\enum\\usbstor", "\\enum\\usb"),
+    "software": (
+        "\\microsoft\\windows\\currentversion\\run", "\\microsoft\\windows\\currentversion\\runonce",
+        "\\microsoft\\windows\\currentversion\\runonceex", "\\microsoft\\windows\\currentversion\\runservices",
+        "\\microsoft\\windows\\currentversion\\runservicesonce", "\\microsoft\\windows\\currentversion\\policies",
+        "\\microsoft\\windows\\currentversion\\explorer\\startupapproved",
+        "\\microsoft\\windows\\currentversion\\uninstall",
+        "\\microsoft\\windows\\currentversion\\authentication\\logonui",
+        "\\microsoft\\windows nt\\currentversion\\winlogon",
+        "\\microsoft\\windows nt\\currentversion\\image file execution options",
+        "\\microsoft\\windows nt\\currentversion\\windows",
+        "\\microsoft\\windows nt\\currentversion\\schedule\\taskcache",
+        "\\microsoft\\windows nt\\currentversion\\networklist",
+        "\\microsoft\\windows nt\\currentversion\\profilelist",
+        "\\microsoft\\windows nt\\currentversion\\terminal server\\install\\software\\microsoft\\windows\\currentversion\\run",
+        "\\microsoft\\powershell\\1\\shellids\\microsoft.powershell",
+        "\\microsoft\\windows defender", "\\policies\\microsoft\\windows defender",
+        "\\microsoft\\active setup\\installed components", "\\microsoft\\netsh",
+        "\\wow6432node\\microsoft\\windows\\currentversion\\run", "\\wow6432node\\microsoft\\windows\\currentversion\\runonce",
+        "\\wow6432node\\microsoft\\windows\\currentversion\\uninstall",
+        "\\wow6432node\\microsoft\\windows nt\\currentversion\\image file execution options",
+        "\\wow6432node\\microsoft\\windows nt\\currentversion\\windows",
+        "\\wow6432node\\microsoft\\active setup\\installed components"),
+}
+# Keys read by themselves, without what is below them (the Windows release is on a key with a large subtree).
+SINGLE_KEYS: dict[str, tuple[str, ...]] = {"software": ("\\microsoft\\windows nt\\currentversion",)}
+SYSTEM_AT_ROOT = ("\\select", "\\mounteddevices")   # of a SYSTEM hive, beside its control sets
+
+
 class Interpreter:
     """Reads the keys of one hive as they are walked (parent first) and gives records beside them.
 
@@ -436,7 +474,9 @@ class Interpreter:
         magic = struct.unpack_from("<I", data, 0)[0]
         if magic in (0x30, 0x34) and data[magic:magic + 4] == b"10ts":
             entries, damage = _until_damage(_shim_win10(data, magic))
-        elif magic == 0x80 and data[0x80:0x84] in (b"00ts", b"10ts"):
+        elif data[0x80:0x84] in (b"00ts", b"10ts"):
+            # Windows 8 writes 0x80 as the first word; Windows 8.1 and Server 2012 R2 write 0 there. What
+            # tells the layout is the first entry at 0x80.
             entries, damage = _until_damage(_shim_win8(data))
         elif magic == 0xBADC0FEE:
             entries, damage = _until_damage(_shim_win7(data))

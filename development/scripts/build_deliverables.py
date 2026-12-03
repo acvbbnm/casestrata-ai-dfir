@@ -183,7 +183,8 @@ def roles() -> dict[str, str]:
 
 GROUPS = (
     ("evidence", "erd_evidence_lineage", "증거 DB: 계보와 적재",
-     ("evidence_roots", "source_manifests", "imports", "streams", "import_streams", "ingest_warnings")),
+     ("evidence_roots", "source_manifests", "imports", "streams", "import_streams", "ingest_warnings",
+      "external_tool_runs")),
     ("evidence", "erd_evidence_coverage", "증거 DB: 호스트와 커버리지",
      ("hosts", "host_aliases", "log_units", "unit_streams", "unit_gaps")),
     ("evidence", "erd_evidence_events", "증거 DB: 이벤트와 원문",
@@ -313,11 +314,6 @@ def table_definition(schema: dict[str, list[Tab]]) -> str:
     role = roles()
     n = sum(len(v) for v in schema.values())
     out = ["# 테이블 정의서", "",
-           "| 항목 | 내용 |", "|---|---|",
-           "| 문서 ID | DOC-08 |", f"| 작성일 | {DATE} |",
-           "| 원본 | `casestrata/core/store/schema/*.sql` (SQLite가 실행한 결과를 `PRAGMA table_info`·`foreign_key_list`·`index_list`로 읽어 만든다) |",
-           "| 생성 | `scripts/build_deliverables.py` (손으로 고치지 않는다) |",
-           "| 관련 문서 | DOC-07 ERD, DOC-05 기능명세서 |", "",
            "## 1. 읽는 법", "",
            "- 표마다 물리명(SQL 이름), 논리명, 역할을 적고, 컬럼을 정의 순서대로 나열한다.",
            "- 키: `PK` 기본 키, `FK` 외래 키(참조 표와 열), `UK` 한 열짜리 유일 제약. 여러 열의 유일 제약은 표 아래 \"표 제약\"에 적는다.",
@@ -388,9 +384,7 @@ def page_html(doc: Doc) -> str:
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <style>{spec.css(doc.title)}{EXTRA_CSS}</style></head><body>
 <section class="cover"><div class="product">CaseStrata</div><h1>{html.escape(doc.title)}</h1>
-<div class="subtitle">{html.escape(doc.subtitle)}</div><div class="docid">{doc.code}</div><div class="rule"></div>
-<dl><dt>문서 ID</dt><dd>{doc.code}</dd><dt>작성일</dt><dd>{DATE}</dd><dt>원본</dt><dd>docs/deliverables/{doc.source}</dd>
-<dt>생성</dt><dd>scripts/build_deliverables.py</dd></dl></section>
+<div class="subtitle">{html.escape(doc.subtitle)}</div><div class="rule"></div></section>
 <section class="toc"><h2>목차</h2><ol>{items}</ol></section>
 {body}
 </body></html>"""

@@ -84,7 +84,7 @@ def approve(conn: sqlite3.Connection, seq: int, kind: str = "hypothesis", decisi
     return uid
 
 
-@pytest.mark.parametrize("name,tables", [("evidence", 28), ("analysis", 33), ("control", 4)])
+@pytest.mark.parametrize("name,tables", [("evidence", 29), ("analysis", 33), ("control", 4)])
 def test_table_counts(tmp_path, name, tables):
     conn = open_db(tmp_path, name)
     n = conn.execute("select count(*) from sqlite_master where type='table'"

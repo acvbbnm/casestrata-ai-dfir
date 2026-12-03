@@ -71,10 +71,13 @@ class Entry:
     #                                 other entries (a hive: ShimCache, BAM, services ...); none: any typed record
     along: bool = False             # interpreted: read with the file it belongs to (a hive's LOG1, a -wal) and
     #                                 nothing of its own comes out of it: being read is all it promises
+    unless: re.Pattern[str] | None = None    # paths its patterns match that are another entry's all the same
+    #                                 (``*.dmp`` is a memory image, unless it is where crash dumps are kept)
 
     def holds(self, path: str, parser: str | None) -> bool:
-        return (self.pattern is not None and self.pattern.fullmatch(path) is not None) or \
-            (parser is not None and parser in self.parsers)
+        named = self.pattern is not None and self.pattern.fullmatch(path) is not None and \
+            (self.unless is None or self.unless.fullmatch(path) is None)
+        return named or (parser is not None and parser in self.parsers)
 
     def reads(self, parser: str | None, version: str | None) -> bool:
         """Does a stream read by ``parser`` at ``version`` have this entry interpreted? An export profile's
@@ -232,7 +235,7 @@ def _entry(raw: Any) -> Entry:
     if not isinstance(raw, dict):
         raise TableError("an artifact is a mapping")
     unknown = set(raw) - {"id", "title", "os", "paths", "parsers", "status", "reader", "reason", "collectors",
-                          "plan", "decision", "kept", "kinds", "along"}
+                          "plan", "decision", "kept", "kinds", "along", "unless"}
     if unknown:
         raise TableError(f"{raw.get('id')}: unknown keys {sorted(unknown)}")
     eid = raw.get("id")
@@ -291,8 +294,12 @@ def _entry(raw: Any) -> Entry:
         raise TableError(f"{eid}: kinds and along say what an interpreted artifact gives")
     if kinds and along:
         raise TableError(f"{eid}: an artifact read along with another gives no records of its own")
+    unless = tuple(_names(raw.get("unless"), f"{eid}: unless"))
+    if unless and not paths:
+        raise TableError(f"{eid}: unless takes paths away from those the entry names")
     return Entry(eid, title.strip(), system, paths, parsers, status, readers, since, raw.get("reason"),
-                 _names(raw.get("collectors"), f"{eid}: collectors"), _glob(paths), plan, decision, kept, kinds, along)
+                 _names(raw.get("collectors"), f"{eid}: collectors"), _glob(paths), plan, decision, kept, kinds, along,
+                 _glob(unless))
 
 
 def load(path: Path | str | None = None) -> Table:

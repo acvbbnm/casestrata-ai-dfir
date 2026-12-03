@@ -93,4 +93,66 @@ logsource: {product: aws, service: cloudtrail}
 detection:
   selection:
     eventName: [StopLogging, DeleteTrail]
+  # A call AWS refused (errorCode: AccessDenied) stopped nothing: the rule is of a call that was done
+  # (the second alpha test, flaws-cloudtrail). The errorCode of an event is its status.
+  refused:
+    status|exists: true
+  condition: selection and not refused
+---
+# The three below are from the first run on a real case (2026-12-01): a service the attacker set to start
+# with the machine, and the failed remote logons before it, drew no rule.
+title: Service installed from a user-writable folder or run through a shell
+id: cs-0009-service-installed-suspicious
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: windows, service: system}
+detection:
+  installed: {EventID: 7045}
+  writable:
+    ImagePath|contains: ['\AppData\', '\Temp\', '\ProgramData\', '\Users\', '\PerfLogs\', '\Windows\Tasks\', '$Recycle.Bin']
+  shell:
+    ImagePath|contains: ['cmd.exe /c', 'cmd /c', '%COMSPEC%', 'powershell', 'rundll32', 'mshta', 'regsvr32', 'ADMIN$']
+  # What Defender installs with every update: one program or driver in a version folder of its own two
+  # places, and nothing else on the line. A line that only names the folder is not excluded, and what
+  # runs through a shell is a lead whatever it names.
+  defender:
+    ImagePath|re|i: '^"?(\\\?\?\\)?[a-z]:\\ProgramData\\Microsoft\\Windows Defender\\(Platform|Definition Updates)\\[^\\/".][^\\/"]*\\[a-z0-9]+\.(exe|sys)"?$'
+  condition: installed and ((writable and not defender) or shell)
+---
+title: Auto-start service installed
+id: cs-0010-service-installed-autostart
+status: experimental
+level: low
+author: CaseStrata
+logsource: {product: windows, service: system}
+# The Service Control Manager writes the start type and the service type in the language of the system
+# ("auto start", "자동 시작"), and some writers leave the number: read as either (patch 3-1: on a Korean
+# Windows the rule said nothing). The numbers are whole values: SERVICE_AUTO_START 2, and boot 0 and
+# system 1, which also start with the machine; a service of its own process 0x10, of a shared one 0x20.
+detection:
+  installed:
+    EventID: 7045
+  starts_named:
+    StartType|contains: ['auto', '자동']
+  starts_numbered:
+    StartType: ['2', '0', '1', '0x2', '0x0', '0x1']
+  service_named:
+    ServiceType|contains: ['user mode', '사용자 모드']
+  service_numbered:
+    ServiceType: ['0x10', '0x20', '16', '32', '0x110', '0x120', '272', '288']
+  condition: installed and (starts_named or starts_numbered) and (service_named or service_numbered)
+---
+# No aggregation is read (| count): each failed remote logon is a hit, and how many there were from one
+# address is what the count of the hits shows.
+title: Failed logon over the network or remote desktop
+id: cs-0011-logon-failed-remote
+status: experimental
+level: low
+author: CaseStrata
+logsource: {product: windows, service: security}
+detection:
+  selection:
+    EventID: 4625
+    LogonType: [3, 10]
   condition: selection

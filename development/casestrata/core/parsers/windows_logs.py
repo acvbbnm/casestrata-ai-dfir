@@ -157,6 +157,7 @@ class MssqlErrorlogParser(LineParser):
 
 class DotnetUsageParser(LineParser):
     name = "dotnet_usage"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("dotnet_usage",)
 
@@ -248,6 +249,7 @@ _TV_TIME = re.compile(r"(\d{2})-(\d{2})-(\d{4}) (\d{2}:\d{2}:\d{2})")
 
 class TeamViewerParser(LineParser):
     name = "teamviewer"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("teamviewer",)
 

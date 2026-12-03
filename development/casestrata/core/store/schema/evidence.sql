@@ -1,5 +1,5 @@
 -- db: evidence
--- evidence.sqlite: 엔진만 쓴다. 뷰어와 MCP는 mode=ro로 연다. 표 28개(FTS5 가상 표 포함).
+-- evidence.sqlite: 엔진만 쓴다. 뷰어와 MCP는 mode=ro로 연다. 표 29개(FTS5 가상 표 포함).
 -- meta 필수 키: schema_family='casestrata2.evidence', schema_version, case_uid, generation
 CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
@@ -271,15 +271,22 @@ CREATE INDEX ev_naive   ON events(ts_naive_us) WHERE ts_us IS NULL;
 CREATE INDEX ev_code    ON events(artifact, event_code, ts_us);
 CREATE INDEX ev_unit    ON events(unit_id, ts_us);
 CREATE INDEX ev_host    ON events(host_id, ts_us) WHERE host_id IS NOT NULL;
-CREATE INDEX ev_actor   ON events(actor_account, ts_us) WHERE actor_account IS NOT NULL;
-CREATE INDEX ev_target  ON events(target_account, ts_us) WHERE target_account IS NOT NULL;
+-- 계정과 프로그램 이름은 대소문자를 가리지 않고 찾는다(store/query.py). 색인도 같은 비교 규칙이어야 쓰인다
+CREATE INDEX ev_actor   ON events(actor_account COLLATE NOCASE, ts_us) WHERE actor_account IS NOT NULL;
+CREATE INDEX ev_target  ON events(target_account COLLATE NOCASE, ts_us) WHERE target_account IS NOT NULL;
 CREATE INDEX ev_src     ON events(src_ip, ts_us) WHERE src_ip IS NOT NULL;
 CREATE INDEX ev_dst     ON events(dst_ip, ts_us) WHERE dst_ip IS NOT NULL;
-CREATE INDEX ev_proc    ON events(process_name, ts_us) WHERE process_name IS NOT NULL;
+CREATE INDEX ev_proc    ON events(process_name COLLATE NOCASE, ts_us) WHERE process_name IS NOT NULL;
+CREATE INDEX ev_type    ON events(event_type, ts_us) WHERE event_type IS NOT NULL;
+CREATE INDEX ev_lane    ON events(lane, ts_us);
 CREATE INDEX ev_session ON events(session_id, host_id) WHERE session_id IS NOT NULL;
 CREATE INDEX ev_hash    ON events(file_hash) WHERE file_hash IS NOT NULL;
 CREATE INDEX ev_stream  ON events(stream_id);
 CREATE INDEX ev_raw     ON events(raw_id);
+-- 아티팩트 하나의 행을 시간순으로, 한 장비의 세션을 시간순으로, UTC 시각 없는 행을 번호순으로(패치 4)
+CREATE INDEX ev_artifact_ts ON events(artifact, ts_us);
+CREATE INDEX ev_session_ts ON events(session_id, host_id, ts_us) WHERE session_id IS NOT NULL;
+CREATE INDEX ev_untimed ON events(event_id) WHERE ts_us IS NULL;
 
 CREATE TRIGGER events_identity_frozen
 BEFORE UPDATE OF event_uid, stream_id, raw_id, record_ref, ts_field, ts_raw ON events
@@ -327,6 +334,7 @@ CREATE TABLE unit_gaps (
 );
 CREATE INDEX unit_gaps_unit  ON unit_gaps(unit_id, start_us);
 CREATE INDEX unit_gaps_event ON unit_gaps(evidence_event_id) WHERE evidence_event_id IS NOT NULL;
+CREATE INDEX unit_gaps_cover ON unit_gaps(unit_id, kind, start_us, end_us);
 
 -- 해석(시각, 정규화, 호스트 매핑)을 바꾼 작업의 기록. 과거 값 대신 매개변수를 남겨 재현할 수 있게 한다.
 CREATE TABLE interp_revisions (
@@ -476,6 +484,7 @@ CREATE TABLE rulesets (
   loaded_at  TEXT NOT NULL
 );
 
+-- tags: Sigma 규칙의 태그(JSON 배열 글자, attack.t1059.001 등). 없으면 NULL(0008에서 추가, ALTER가 쓰는 모양 그대로).
 CREATE TABLE rules (
   rule_id     INTEGER PRIMARY KEY,
   ruleset_id  INTEGER NOT NULL REFERENCES rulesets(ruleset_id),
@@ -484,10 +493,30 @@ CREATE TABLE rules (
   level       TEXT,
   author      TEXT,
   state       TEXT NOT NULL CHECK (state IN ('active','skipped')),
-  skip_reason TEXT,
+  skip_reason TEXT, tags TEXT,
   UNIQUE (ruleset_id, rule_uid),
   CHECK (state = 'active' OR skip_reason IS NOT NULL)
 );
+
+-- 외부 도구 실행 기록(0008). 사람이 경로를 정해 둔 도구(Hayabusa, EZ 도구, Plaso)를 원본의 사본에 돌린 것이다.
+-- 출력은 input_stream_id를 부모로 하는 tool_output 스트림(output_stream_id)으로 들어간다: 리드와 "있음"에는 쓰고
+-- "없음"의 근거로는 쓰지 않는다(unit_streams 트리거). 분석 DB의 tool_runs(AI 도구 호출 기록)와는 다른 표다.
+CREATE TABLE external_tool_runs (
+  tool_run_id      INTEGER PRIMARY KEY,
+  job_uid          TEXT NOT NULL,
+  tool             TEXT NOT NULL,
+  tool_version     TEXT,
+  tool_sha256      BLOB NOT NULL CHECK (length(tool_sha256) = 32),
+  args_json        TEXT NOT NULL,
+  input_stream_id  INTEGER NOT NULL REFERENCES streams(stream_id),
+  input_sha256     BLOB NOT NULL CHECK (length(input_sha256) = 32),
+  output_stream_id INTEGER REFERENCES streams(stream_id),
+  output_sha256    BLOB CHECK (output_sha256 IS NULL OR length(output_sha256) = 32),
+  exit_code        INTEGER,
+  started_at       TEXT NOT NULL,
+  finished_at      TEXT
+);
+CREATE INDEX external_tool_runs_input ON external_tool_runs(input_stream_id);
 
 CREATE TABLE detections (
   detection_id INTEGER PRIMARY KEY,

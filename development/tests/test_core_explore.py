@@ -56,10 +56,10 @@ def test_each_call_is_a_step_that_follows_on_from_the_clue_it_started_from(serve
 
 def test_a_look_that_finds_nothing_is_a_dead_end_and_a_made_record_never_is(server, case):
     call(server, "query_events", filter={"targets": ["nobody"]}, because="없는 계정")
-    call(server, "case_overview")
+    call(server, "collection_requests")
     found = steps(case)
     assert [(s["tool_name"], s["dead_end"], s["found_count"]) for s in found] == [
-        ("query_events", 1, 0), ("case_overview", 0, 0)]
+        ("query_events", 1, 0), ("collection_requests", 0, 0)]
 
 
 def test_a_ref_that_is_not_kind_and_value_is_refused_and_the_shared_view_is_not_a_step(server, case):
@@ -72,7 +72,7 @@ def test_a_ref_that_is_not_kind_and_value_is_refused_and_the_shared_view_is_not_
 
 
 def test_steps_are_kept_as_written(server, case):
-    call(server, "case_overview", because="처음")
+    call(server, "collection_requests", because="처음")
     with closing(connect.open_analysis(case.dir, "viewer")) as an:
         with pytest.raises(sqlite3.DatabaseError):
             an.execute("UPDATE explore_steps SET because = 'x'")

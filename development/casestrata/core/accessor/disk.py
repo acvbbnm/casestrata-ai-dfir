@@ -15,7 +15,8 @@ its own, ``p1/<path>:<stream name>``. The image is read, never written.
 What is not read is said: the image as a whole (``Note``: a differencing disk needs its parent, a VMDK
 descriptor names its extents in other files, a segment is missing, the image is damaged) or a partition
 (``Unread``: BitLocker, LUKS and ext4 encryption; APFS, HFS+, XFS, Btrfs, FAT, exFAT and anything unknown have
-no reader here). An EFS-encrypted NTFS file is a blocked member. Unallocated space, deleted files, slack and
+no reader here; the EFI system partition and the Microsoft Reserved partition are named as what they are,
+``efi_partition`` and ``reserved_partition``). An EFS-encrypted NTFS file is a blocked member. Unallocated space, deleted files, slack and
 Volume Shadow Copies are not read.
 
 The bytes of the image are chosen by whoever made it. Every count and offset taken from it is bounded by the
@@ -32,6 +33,8 @@ from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, BinaryIO, Union
+
+from casestrata.core.accessor import triage
 
 if TYPE_CHECKING:
     from casestrata.core.accessor.source import SpooledSource
@@ -628,6 +631,12 @@ class Partition:
 
 
 EXTENDED = {0x05, 0x0F, 0x85}
+# Partitions that hold no data of anyone, by their type (``Partition.kind``). The Microsoft Reserved
+# partition has no file system at all. The EFI system partition is FAT, with the loader's files: when it is
+# not read it is named as what it is, not as a file system nobody knows (docs/PATCHES.md, patch 3-1).
+RESERVED = "gpt:E3C9E316-0B5C-4DB8-817D-F92DF00215AE"
+EFI_SYSTEM = frozenset({"gpt:C12A7328-F81F-11D2-BA4B-00A0C93EC93B", "mbr:ef"})
+NO_READER = frozenset({"unsupported_filesystem", "unknown_filesystem"})
 
 
 def _volume_boot(sector: bytes) -> bool:
@@ -726,6 +735,13 @@ def filesystem(volume: Volume) -> Ntfs | Ext4:
         raise DiskError("unsupported_filesystem", "HFS+")
     if volume.read(65536 + 64, 8) == b"_BHRfS_M":
         raise DiskError("unsupported_filesystem", "Btrfs")
+    # An LVM2 physical volume: its label ("LABELONE") is in one of the first four sectors, the type of the
+    # label ("LVM2 001") 24 bytes on. The file systems are in its logical volumes, which are not read.
+    for sector in range(4):
+        at = sector * SECTOR
+        if head[at:at + 8] == b"LABELONE" and head[at + 24:at + 32] == b"LVM2 001":
+            raise DiskError("unsupported_lvm", "an LVM2 physical volume: the file systems are in its logical "
+                            "volumes, which this reader does not put together")
     if not any(head):
         raise DiskError("empty_partition", "the start of the partition is all zeros")
     raise DiskError("unknown_filesystem", "no file system this reader knows")
@@ -1022,7 +1038,8 @@ class Ntfs:
                    if len(name) == 1 and name.isalpha() and (parent == 5 or names.get(parent, (0, ""))[0] == 5)}
         return any(parent in letters and name.lower() in DRIVE_FOLDERS for parent, name in names.values())
 
-    def files(self) -> Iterator[FileEntry | Note | None]:
+    def files(self, whole: bool = True) -> Iterator[FileEntry | Note | None]:
+        """Every file of the volume; with ``whole`` False, of a system disk what ``triage.keep`` keeps."""
         names: dict[int, tuple[int, str]] = {}
         damaged = 0
         for number, record in self._records():           # first pass: the name and parent of every record
@@ -1040,6 +1057,10 @@ class Ntfs:
         # describes the container the tool wrote, at the time it wrote it: not the evidence, which is in the
         # drive-letter folders (C/$MFT is the collected system's).
         collection, left_out = self._collection(names), 0
+        # A system disk is read as a triage collection is, unless the whole of it was asked for.
+        scoped = not whole and not collection and triage.system_disk(
+            {name.lower() for parent, name in names.values() if parent == 5})
+        listed = outside = 0
         for number, record in self._records():           # second pass: the files and their streams
             if number % HEARTBEAT_RECORDS == 0:
                 yield None
@@ -1050,6 +1071,10 @@ class Ntfs:
                 continue
             if collection and (path.startswith("$") or path.split("/", 1)[0].lower() == "system volume information"):
                 left_out += 1
+                continue
+            listed += 1
+            if scoped and not triage.keep(path):
+                outside += 1
                 continue
             try:
                 attrs = self._complete(number, record)
@@ -1079,6 +1104,10 @@ class Ntfs:
         if collection:
             yield Note("collection_container", "info", f"the volume holds a collection: {left_out} files of its own "
                        "file system ($MFT, $LogFile, $UsnJrnl ...) describe the container and are not read")
+        if scoped:
+            yield Note(triage.SKIPPED, "info", f"{outside} of {listed} files are the system itself (component store, "
+                       "packaged apps, libraries) and were not read: a system disk is read as a triage collection "
+                       "is. Every file is still a row of $MFT. Ingest with --full-disk to read them all")
         if damaged:
             yield Note("damaged_records", "degraded", f"{damaged} MFT records do not hold: their names, and the paths "
                        "of what is in them, are not known")
@@ -1241,7 +1270,28 @@ class Ext4:
     def _size(inode: bytes) -> int:
         return struct.unpack_from("<I", inode, 4)[0] | struct.unpack_from("<I", inode, 108)[0] << 32
 
-    def files(self) -> Iterator[FileEntry | None]:
+    def _top_names(self) -> set[str]:
+        """The names in the root folder, lower case (what says whether this is a system disk)."""
+        try:
+            inode = self._inode(2)
+            raw = b"".join(self._data(inode, min(self._size(inode), 2**28)))
+        except (DiskError, *DAMAGE):
+            return set()
+        names, at = set(), 0
+        while at + 8 <= len(raw):
+            child, length, name_len, _ = struct.unpack_from("<IHBB", raw, at)
+            if length < 8:
+                break
+            if child:
+                names.add(raw[at + 8:at + 8 + name_len].decode("utf-8", "replace").lower())
+            at += length
+        return names - {".", "..", ""}
+
+    def files(self, whole: bool = True) -> Iterator[FileEntry | Note | None]:
+        """Every file of the volume; with ``whole`` False, of a Linux system disk what ``triage.keep_linux``
+        keeps. Every folder is still walked: how many files were left is said."""
+        scope = None if whole else triage.linux_disk(self._top_names())
+        listed = outside = 0
         stack, seen = [(2, "")], set()
         while stack:
             number, path = stack.pop()
@@ -1270,6 +1320,10 @@ class Ext4:
                 if kind == 2:
                     stack.append((child, full))
                 elif kind == 1:
+                    listed += 1
+                    if scope is not None and not triage.keep_linux(full, boot=scope == "boot"):
+                        outside += 1
+                        continue
                     try:
                         node = self._inode(child)
                     except DiskError:
@@ -1278,6 +1332,10 @@ class Ext4:
                     size = self._size(node)
                     written = float(struct.unpack_from("<I", node, 16)[0]) or None
                     yield FileEntry(full, size, (lambda n=node, s=size: self._data(n, s)), written)
+        if outside:
+            yield Note(triage.SKIPPED, "info", f"{outside} of {listed} files are the system itself (programs, "
+                       "libraries, the kernel and what its build left, caches) and were not read: a system disk "
+                       "is read as a triage collection is. Ingest with --full-disk to read them all")
 
 
 # --- the listing -----------------------------------------------------------------------------------------
@@ -1285,9 +1343,12 @@ class Ext4:
 DAMAGE = (struct.error, ValueError, LookupError, ArithmeticError, zlib.error)
 
 
-def walk(source: SpooledSource, name: str, parts: Iterable[SpooledSource] = ()) -> Iterator[Found]:
+def walk(source: SpooledSource, name: str, parts: Iterable[SpooledSource] = (), *, whole: bool = False) -> Iterator[Found]:
     """What an image holds: ``Note``s about the image, then for each partition its files (``FileEntry``, whose
-    ``open`` reads it when called) or why it is not read (``Unread``); ``None`` now and then while it reads."""
+    ``open`` reads it when called) or why it is not read (``Unread``); ``None`` now and then while it reads.
+
+    Of a system disk (Windows: ``triage.keep``; Linux: ``triage.keep_linux``) the files in the triage scope
+    are given and how many were left is a note; with ``whole`` every file is given."""
     sources = [_Source(one) for one in (source, *parts)]
     with _open(sources):
         try:
@@ -1316,9 +1377,19 @@ def walk(source: SpooledSource, name: str, parts: Iterable[SpooledSource] = ()) 
                 yield Note("image_short", "degraded", f"{label} ends at {part.start + size}, the image at "
                            f"{image.size}: what is past the end reads as nothing")
                 size = image.size - part.start
+            if part.kind == RESERVED:
+                yield Unread(label, "reserved_partition", "a Microsoft Reserved partition (MSR): it never holds "
+                             "a file system, and nothing of it is read")
+                continue
             try:
-                fs = filesystem(Volume(image, part.start, size))
-                for entry in fs.files():
+                try:
+                    fs = filesystem(Volume(image, part.start, size))
+                except DiskError as exc:
+                    if part.kind in EFI_SYSTEM and exc.reason in NO_READER:
+                        raise DiskError("efi_partition", f"the EFI system partition ({exc.detail or exc.reason}): "
+                                        "the loader's files, which this reader does not read") from exc
+                    raise
+                for entry in fs.files(whole=whole):
                     if entry is None:
                         yield None
                         continue

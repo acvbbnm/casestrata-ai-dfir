@@ -23,13 +23,13 @@ fields:
   domain:          {type: keyword, storage: column, sigma: [QueryName, DestinationHostname]}
   # what ran
   process_name:    {type: name,    storage: column}
-  process_path:    {type: path,    storage: column, sigma: [Image, NewProcessName]}
+  process_path:    {type: path,    storage: column, sigma: [Image, NewProcessName, SourceImage, ProcessName]}
   command_line:    {type: text,    storage: column, sigma: [CommandLine]}
   pid:             {type: int,     storage: column, sigma: [ProcessId, NewProcessId]}
   parent_pid:      {type: int,     storage: column, sigma: [ParentProcessId]}
   parent_name:     {type: name,    storage: column}
   # what it touched
-  file_path:       {type: path,    storage: column, sigma: [TargetFilename]}
+  file_path:       {type: path,    storage: column, sigma: [TargetFilename, RelativeTargetName]}
   file_hash:       {type: hash,    storage: column}
   registry_key:    {type: path,    storage: column, sigma: [TargetObject, ObjectName]}
 
@@ -65,13 +65,13 @@ fields:
   task_content:    {type: text,    storage: attr, sigma: [TaskContentNew, TaskContent]}
   object_server:   {type: keyword, storage: attr, sigma: [ObjectServer]}
   object_type:     {type: keyword, storage: attr, sigma: [ObjectType]}
-  object_name:     {type: text,    storage: attr}
+  object_name:     {type: text,    storage: attr, sigma: [PipeName]}
   operation_type:  {type: keyword, storage: attr, sigma: [OperationType]}
   access_mask:     {type: keyword, storage: attr, sigma: [AccessMask]}
   properties:      {type: text,    storage: attr, sigma: [Properties]}
   group_domain:    {type: keyword, storage: attr}
   group_sid:       {type: keyword, storage: attr}
-  registry_operation: {type: keyword, storage: attr}
+  registry_operation: {type: keyword, storage: attr, sigma: [EventType]}
   requested_by:    {type: text,    storage: attr}
   reason:          {type: text,    storage: attr}
   reason_code:     {type: keyword, storage: attr}
@@ -80,7 +80,7 @@ fields:
   privileges:      {type: text,    storage: attr, sigma: [PrivilegeList]}
   group_name:      {type: keyword, storage: attr}
   registry_value:  {type: text,    storage: attr, sigma: [Details]}
-  script_block:    {type: text,    storage: attr, sigma: [ScriptBlockText]}
+  script_block:    {type: text,    storage: attr, sigma: [ScriptBlockText, Payload]}
   protocol:        {type: keyword, storage: attr, sigma: [Protocol]}
   initiated:       {type: keyword, storage: attr, sigma: [Initiated]}
   user_agent:      {type: text,    storage: attr, sigma: [c-useragent]}
@@ -89,8 +89,14 @@ fields:
   cloud_service:   {type: keyword, storage: attr, sigma: [eventSource]}
   cloud_action:    {type: keyword, storage: attr, sigma: [eventName]}
   cloud_region:    {type: keyword, storage: attr, sigma: [awsRegion]}
-  message:         {type: text,    storage: attr}
-  program:         {type: keyword, storage: attr}
+  # Data: the data of a Windows event that has no name (Data_<n>), which a rule reads together
+  message:         {type: text,    storage: attr, sigma: [Data]}
+  # what the rules of SigmaHQ name of a Sysmon and a PowerShell event (the second alpha test)
+  company:         {type: text,    storage: attr, sigma: [Company]}
+  current_directory: {type: path,  storage: attr, sigma: [CurrentDirectory]}
+  call_trace:      {type: text,    storage: attr, sigma: [CallTrace]}
+  context_info:    {type: text,    storage: attr, sigma: [ContextInfo]}
+  program:        {type: keyword, storage: attr}
   run_count:       {type: int,     storage: attr}
   bytes_out:       {type: int,     storage: attr}
   bytes_in:        {type: int,     storage: attr}
@@ -107,6 +113,10 @@ fields:
   link_arguments:  {type: text,    storage: attr}
   working_dir:     {type: path,    storage: attr}
   file_size:       {type: int,     storage: attr}
+  # Security 4719: which audit subcategory changed and how (%%8448 Success removed, %%8449 Success added,
+  # %%8450 Failure removed, %%8451 Failure added). The log gaps are told by these (ingest/gaps.py).
+  audit_subcategory: {type: keyword, storage: attr}
+  audit_changes:   {type: keyword, storage: attr}
   # Linux, cloud, network logs
   audit_event:     {type: keyword, storage: attr}
   flow_uid:        {type: keyword, storage: attr}
@@ -115,18 +125,18 @@ fields:
   # PCAP, PE
   duration_ms:     {type: int,     storage: attr}
   imphash:         {type: hash,    storage: attr}
-  signed:          {type: keyword, storage: attr}
+  signed:          {type: keyword, storage: attr, sigma: [Signed]}
   # tool output
   source_type:     {type: keyword, storage: attr}
   time_desc:       {type: text,    storage: attr}
   # host artifacts (Phase F)
   position:        {type: int,     storage: attr}
   publisher:       {type: text,    storage: attr}
-  product:         {type: text,    storage: attr}
+  product:         {type: text,    storage: attr, sigma: [Product]}
   file_version:    {type: text,    storage: attr}
   link_date:       {type: text,    storage: attr}
   display_name:    {type: text,    storage: attr}
-  description:     {type: text,    storage: attr}
+  description:     {type: text,    storage: attr, sigma: [Description]}
   install_date:    {type: text,    storage: attr}
   install_location: {type: path,   storage: attr}
   uninstall_command: {type: text,  storage: attr}
@@ -195,7 +205,7 @@ fields:
   start_address:   {type: keyword, storage: attr}
   previous_time:   {type: text,    storage: attr}
   new_time:        {type: text,    storage: attr}
-  share_name:      {type: keyword, storage: attr}
+  share_name:      {type: keyword, storage: attr, sigma: [ShareName]}
   interface_ip:    {type: ip,      storage: attr}
   dhcp_server:     {type: ip,      storage: attr}
   os_build:        {type: keyword, storage: attr}

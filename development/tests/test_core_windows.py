@@ -28,6 +28,14 @@ import reg_build as rb
 T = pb.filetime(1_795_000_000, 1_234_567)
 
 
+@pytest.fixture(autouse=True)
+def every_key(monkeypatch):
+    """These are tests of the walk itself (values cut, logs applied, lists that loop): the hives here
+    are read key by key. That a SYSTEM or SOFTWARE hive is by default read where its meaning is, is
+    looked at in tests/test_core_alpha1_registry.py."""
+    monkeypatch.setenv(wreg.FULL, "1")
+
+
 def src(data: bytes) -> SpooledSource:
     return SpooledSource(hashlib.sha256(data).digest(), len(data), data)
 

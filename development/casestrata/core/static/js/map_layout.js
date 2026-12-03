@@ -12,13 +12,24 @@ export const PAD = 60;
 export const TOP = 52;     // room above the first row for the day marks
 const GAP_ROWS = 0.8;      // between the parts of the map no line joins
 const MAX_ROWS = 14;       // rows of one part; past them time takes more room instead
-const STAR_TEXT = "관측 지점 · ";
+export const STAR_TEXT = "수사 시작점 · ";
 
 const WIDE = /[ᄀ-ᇿ⺀-鿿가-힯豈-﫿＀-￯]/;
 
+// Whether the side branches (dead ends, hypotheses that were dropped) are drawn: only once a person asks for
+// them (``max``). A map opens on the way that led somewhere (``min``), whatever its size: the looks that found
+// nothing are how the AI worked, not what happened in the case.
+export function branchesShown(chosen) {
+  return chosen === true;
+}
+
+// A point's label in ``chars`` characters. Looks that found nothing for one reason are one point that says how
+// many they were (``×7``), and the number is never what is cut.
 export function label(p, chars) {
+  const times = p.repeat_count > 1 ? ` ×${p.repeat_count}` : "";
+  const room = Math.max(4, chars - times.length);
   const s = String(p.label ?? "");
-  return s.length > chars ? s.slice(0, chars - 1) + "…" : s;
+  return (s.length > room ? s.slice(0, room - 1) + "…" : s) + times;
 }
 
 // the room a label takes in map units, at text scale k: 14 from the point, a little before the next one
@@ -255,4 +266,15 @@ export function layout(data, { branches = true, actor = null, k = 1, chars = 22 
   const width = Math.max(right, cursor) + PAD;
   const height = top + PAD / 2;
   return { nodes, edges, paths, days, width, height };
+}
+
+// The zoom of "전체 맞춤". A map of three hundred points is many times wider than it is tall: fitted to the
+// width of the screen it was 259px high with the lower half of the screen empty. So the whole map is fitted
+// only while that leaves it MAP_MIN_HEIGHT high (or its own height, if it is lower); past that it fills the
+// height there is and scrolls sideways, along time. ``wide`` and ``tall``: the room of the box it is drawn in.
+export const MAP_MIN_HEIGHT = 540;
+export function fitZoom(box, wide, tall, least = 0.5) {
+  const whole = Math.min(wide / box.width, tall / box.height);
+  const readable = Math.min(tall, MAP_MIN_HEIGHT) / box.height;
+  return Math.min(1, Math.max(least, whole, readable));
 }

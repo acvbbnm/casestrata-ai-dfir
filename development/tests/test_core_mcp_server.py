@@ -51,7 +51,10 @@ def test_an_answer_of_evidence_is_marked_and_fits_its_budget_by_asking_for_fewer
     assert not error and body["untrusted_evidence"] is True
     assert len(json.dumps(body, ensure_ascii=False).encode()) <= BYTES_DEFAULT + 512
     assert body["has_more"] and body["next_cursor"] and body["limit_lowered_to"] < 60
-    assert any(path.endswith(".summary") for path in body["clipped_fields"])
+    # whole rows, as many as fit (2026-12-01): none is cut to make room, and the page says it was the budget
+    assert body["truncated"] is True and len(body["rows"]) == body["limit_lowered_to"]
+    assert all(len(row["summary"]) == 900 for row in body["rows"])
+    assert not any(".rows" in path for path in body["clipped_fields"])
     seen, cursor = [], None
     while True:
         page, _ = call(server, "query_events", **({"cursor": cursor} if cursor else {}), limit=60)
@@ -60,6 +63,27 @@ def test_an_answer_of_evidence_is_marked_and_fits_its_budget_by_asking_for_fewer
         if not cursor:
             break
     assert len(seen) == len(set(seen)) == 60   # cut by the budget, not lost
+    assert "truncated" not in page and not page["has_more"]   # the last page holds what was left: it was not cut
+
+
+def test_a_page_that_holds_all_there_is_does_not_say_it_was_cut(tmp_path):
+    """Fewer rows than were asked for is what the end of the data looks like. Said to be cut, with no
+    cursor to go on by, an AI would take a whole answer for a part of one."""
+    made = Case(tmp_path)
+    made.stream([rec(str(i), at=T0 + i * SECOND) for i in range(5)])
+    try:
+        with closing(Server(made.dir)) as server:
+            server.handle({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"clientInfo": {"name": "t"}}})
+            for arguments in ({}, {"limit": 50}, {"limit": 1000}, {"limit": 5}):
+                body, error = call(server, "query_events", **arguments)
+                assert not error and len(body["rows"]) == 5 and not body["has_more"] and body["next_cursor"] is None
+                assert "truncated" not in body and "limit_lowered_to" not in body, arguments
+            nothing, _ = call(server, "search", text="no-such-word-anywhere")
+            assert nothing["rows"] == [] and "truncated" not in nothing and "limit_lowered_to" not in nothing
+            files, _ = call(server, "files", filter={})
+            assert "truncated" not in files
+    finally:
+        made.close()
 
 
 def test_a_list_too_long_for_the_budget_goes_on_by_offset(server, case):
@@ -132,12 +156,70 @@ def test_the_stdio_transport_answers_line_by_line_and_says_parse_errors(case):
 
 # --- the HTTP transport (architecture 4.3: its own port and a bearer token made per run) ----------
 
+def loopback_post_is_rewritten() -> bool:
+    """Whether something on this machine changes the answer to a request of ``/mcp`` on the loopback
+    before the client reads it (docs/known-failures.md: on the PC this was found on, the
+    ``Content-Length`` of the answer is taken out and ``transfer-encoding: chunked`` put in, with the
+    body left as it was, which no HTTP client can read; it goes by the path, whatever the method,
+    and another path passes untouched).
+
+    A bare socket answers with fixed bytes and a client reads them: if they do not arrive as sent,
+    the HTTP transport cannot be tried here, whatever the server under test does."""
+    import http.client
+    import socket
+    import threading
+
+    body = b'{"probe":true}'
+    answer = (b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + str(len(body)).encode()
+              + b"\r\nConnection: close\r\n\r\n" + body)
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+    listener.settimeout(10)
+
+    def serve():
+        try:
+            conn, _ = listener.accept()
+        except OSError:
+            return
+        with conn:
+            conn.settimeout(10)
+            got = b""
+            try:
+                while b"\r\n\r\n" not in got:
+                    part = conn.recv(65536)
+                    if not part:
+                        break
+                    got += part
+                conn.sendall(answer)
+            except OSError:
+                pass
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    try:
+        client = http.client.HTTPConnection("127.0.0.1", listener.getsockname()[1], timeout=10)
+        client.request("POST", "/mcp", body=b"{}", headers={"Content-Type": "application/json"})
+        reply = client.getresponse()
+        length = reply.getheader("Content-Length")
+        data = reply.read()
+        client.close()
+    except (OSError, http.client.HTTPException):
+        return True
+    finally:
+        listener.close()
+        thread.join(timeout=10)
+    return data != body or length != str(len(body))
+
+
 def test_the_http_transport_needs_the_token_and_refuses_a_browser_page(tmp_path):
     import http.client
     import queue
     import threading
 
     from casestrata.core import mcp_server
+
+    rewritten = loopback_post_is_rewritten()
 
     made = Case(tmp_path)
     made.stream([rec("1", at=T0)])
@@ -155,17 +237,31 @@ def test_the_http_transport_needs_the_token_and_refuses_a_browser_page(tmp_path)
     httpd, token = ready.get(timeout=10)
     port = httpd.server_address[1]
 
-    def post(body, headers):
+    def post(body, headers, path="/mcp"):
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-        conn.request("POST", "/mcp", body=json.dumps(body), headers={"Host": f"127.0.0.1:{port}", **headers})
+        conn.request("POST", path, body=json.dumps(body), headers={"Host": f"127.0.0.1:{port}", **headers})
         reply = conn.getresponse()
         data = reply.read()
         conn.close()
-        return reply.status, json.loads(data) if data else None
+        try:
+            return reply.status, json.loads(data) if data else None
+        except ValueError:
+            return reply.status, None
 
     hello = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"clientInfo": {"name": "t"}}}
     auth = {"Authorization": f"Bearer {token}"}
     try:
+        if rewritten:
+            # The answers of /mcp do not arrive here as they were sent. The server refuses before it
+            # looks at the path, so what it refuses is tried on a path nothing rewrites; what it
+            # answers on /mcp itself (200, 202) cannot be read on this machine.
+            other = "/rpc"
+            assert post(hello, {}, other)[0] == 401
+            assert post(hello, {"Authorization": "Bearer wrong"}, other)[0] == 401
+            assert post(hello, {**auth, "Origin": "http://evil.example"}, other)[0] == 403
+            assert post(hello, auth, other)[0] == 404              # with the token: no such path
+            pytest.skip("something on this machine rewrites the answers of /mcp on the loopback (docs/known-failures.md): "
+                        "the refusals were tried on another path, the answers of /mcp itself could not be read")
         assert post(hello, {})[0] == 401
         assert post(hello, {"Authorization": "Bearer wrong"})[0] == 401
         assert post(hello, {**auth, "Origin": "http://evil.example"})[0] == 403

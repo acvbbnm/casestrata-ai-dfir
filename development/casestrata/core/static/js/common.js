@@ -1,6 +1,16 @@
 // What several screens share: the unlock dialog, the judgment dialog, the evidence dialog.
 import * as api from "./api.js";
+import { COMPLETENESS, coverageReason } from "./labels.js";
 import { area, badge, choice, dialog, failure, field, h, kv, short, text, time, toast } from "./ui.js";
+
+// A screen the case has nothing for (a case of cloud logs alone has no $MFT): its link stays where it is,
+// marked and saying why, so the menu does not change shape from case to case.
+export function screenAvailable(link, available, why) {
+  link.classList.toggle("off", !available);
+  if (available) { link.removeAttribute("aria-disabled"); link.removeAttribute("title"); return; }
+  link.setAttribute("aria-disabled", "true");
+  link.setAttribute("title", why);
+}
 
 export async function ensureUnlocked() {
   if (api.unlocked()) return true;
@@ -173,14 +183,6 @@ export async function openEvidence(cite, { onChange } = {}) {
   }, async () => {}, { ok: null });
 }
 
-// The two views of a case (redesign of 2026-11-29): how the AI worked, and what the attackers did.
-export function caseTabs(current) {
-  const tab = (id, label, note) => h("a", { href: `#${id}`, class: `case-tab${current === id ? " on" : ""}`,
-                                             "aria-current": current === id ? "page" : null }, label, h("span", {}, note));
-  return h("div", { class: "case-tabs", role: "navigation", "aria-label": "사건 보기" },
-    tab("map", "수사 지도", "AI가 어떻게 수사했나"), tab("flow", "공격 흐름", "공격자가 무엇을 했나"));
-}
-
 export async function pinDialog(cite, row, onChange) {
   if (!(await ensureUnlocked())) return;
   dialog("핀 고정", (body) => {
@@ -224,13 +226,13 @@ export function citeLink(cite, opts) {
 export function pager(page, onNext) {
   return h("div", { class: "pager" },
     h("span", { class: "meta" }, `${page.rows.length}건 표시 · 전체 ${page.total_kind === "exact" ? page.total + "건" :
-      page.total_kind === "lower_bound" ? page.total + "건 이상" : "미상"} · 범위 ${page.completeness}`),
+      page.total_kind === "lower_bound" ? page.total + "건 이상" : "미상"} · 범위 ${COMPLETENESS[page.completeness] || page.completeness}`),
     page.has_more ? h("button", { type: "button", class: "ghost small", onclick: () => onNext(page.next_cursor) }, "다음 쪽") : null);
 }
 
 export function incomplete(page) {
   if (!page || page.completeness === "complete") return null;
-  const reasons = (page.reasons || []).map((r) => r.code || r.reason || JSON.stringify(r)).slice(0, 6).join(", ");
+  const reasons = [...new Set((page.reasons || []).map(coverageReason).filter(Boolean))].slice(0, 6).join(", ");
   return h("p", { class: "notice" }, page.completeness === "incomplete"
     ? `이 범위는 적재·파싱이 끝나지 않았거나 공백이 있습니다. 0건은 "없음"이 아닙니다. ${reasons}`
     : `이 범위의 로그 단위를 판단할 수 없습니다. ${reasons}`);

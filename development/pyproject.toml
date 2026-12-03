@@ -21,6 +21,10 @@ dependencies = [
     "LnkParse3>=1.6",
     "dpkt>=1.9.8",
     "zstandard>=0.25",
+    # ESE databases (SRUM, UAL, Windows Search). Apache-2.0, as are the two it needs (dissect.cstruct,
+    # dissect.util); the rest of the dissect project is AGPL and is not used. Kept at the version
+    # parsers/ese.py mends (LZ4 values, the chunks of a long value): docs/decisions/005.
+    "dissect.esedb>=3.18,<3.19",
     "tzdata>=2026.6; sys_platform == 'win32'",
 ]
 
@@ -34,6 +38,7 @@ casestrata = "casestrata.core.cli:main"
 casestrata = [
     "core/static/*.html",
     "core/static/*.css",
+    "core/static/*.svg",
     "core/static/js/*.js",
     "core/static/js/screens/*.js",
     "core/report_templates/*.json",

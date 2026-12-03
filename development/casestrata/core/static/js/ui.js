@@ -22,6 +22,18 @@ function append(el, children) {
 
 export function clear(el, ...children) { el.replaceChildren(); append(el, children); return el; }
 
+// An element whose own ``append`` leaves out what is not there, as ``h`` does. The DOM's writes null,
+// undefined and false as those words: a dialog built with ``body.append(a, cond ? b : null)`` said "null".
+function lenient(el) {
+  el.append = (...children) => {
+    for (const child of children.flat(Infinity)) {
+      if (child === undefined || child === null || child === false) continue;
+      Element.prototype.append.call(el, child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+  };
+  return el;
+}
+
 export function time(us) {
   if (us === null || us === undefined) return "시각 미상";
   return new Date(Math.floor(us / 1000)).toISOString().replace("T", " ").replace(/\.\d+Z$/, "Z");
@@ -33,7 +45,20 @@ export function short(text, n = 120) {
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
 }
 
+// Text cut to ``n`` characters in a cell, whole in its tooltip: a cell that ends in "…" and says no more
+// left a person guessing what the rest was.
+export function clipped(text, n = 120, attrs = {}) {
+  const whole = text === null || text === undefined ? "" : String(text);
+  return h("span", { ...attrs, title: attrs.title || (whole.length > n ? whole : undefined) }, short(whole, n));
+}
+
 export function badge(text, kind = "") { return h("span", { class: `badge ${kind}` }, text); }
+
+// What a screen or a tab shows until its answer is there: a blank page reads as a broken one.
+// It turns (a spinner) so a wait of ten seconds is seen to be work, and says in words what it waits for.
+export function loading(text = "불러오는 중") {
+  return h("p", { class: "empty loading", role: "status" }, h("span", { class: "spinner", "aria-hidden": "true" }), text);
+}
 
 const STATE_TEXT = { accept: "채택", reject: "기각", needs_more: "추가 조사", adopt: "채택", unrelated: "무관",
                      authorize: "승인", seal: "봉인" };
@@ -108,7 +133,7 @@ export function failure(error) {
 // dialog only to read: "닫기" alone, no second button that would close it too.
 export function dialog(title, build, submit, { ok = "확인" } = {}) {
   const el = document.getElementById("dialog");
-  const body = document.getElementById("dialog-body");
+  const body = lenient(document.getElementById("dialog-body"));
   const error = document.getElementById("dialog-error");
   document.getElementById("dialog-title").textContent = title;
   const okButton = document.getElementById("dialog-ok");

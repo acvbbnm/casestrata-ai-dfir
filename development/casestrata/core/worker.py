@@ -139,9 +139,13 @@ class _Normalizing:
     def __init__(self, request: frames.Request, parser: Parser, rules: normalize.Normalizer) -> None:
         self._request = request
         self._rules = rules
-        self.ruleset = _ruleset(request, rules)
         self._artifact = request.artifact or (parser.artifacts[0] if len(parser.artifacts) == 1 else "")
         self.artifact = self._artifact
+        # File-system rows are no events and no rule is matched against them: a folder of thousands
+        # of rules is not read for a $MFT.
+        self.ruleset = _ruleset(request, rules) if self.artifact not in FS_ARTIFACTS else None
+        # A rule reads a field as the record had it only where a rescan can read it so again.
+        self._original = getattr(parser, "fields_of", None) is not None
         try:
             self._year = date.fromisoformat(request.year_hint) if request.year_hint else None
         except ValueError:
@@ -180,14 +184,19 @@ class _Normalizing:
             pair = (kind, _cut(reason, frames.REASON_MAX))
             if pair not in kept and len(kept) < frames.ISSUES_MAX:
                 kept.append(pair)
-        matched = ()
-        if self.ruleset is not None:  # on the normalized form, never on the raw record (6.5)
-            matched = self.ruleset.match(rule_engine.view_of(n.artifact, n.channel, n.event_code, n.lane, n.columns,
-                                                             n.attrs, host))[:frames.RULES_MAX]
+        matched: tuple = ()
+        rested: tuple = ()
+        if self.ruleset is not None:  # on the normalized form, and the record's own values where a rule names them (6.5)
+            found = self.ruleset.explain(rule_engine.view_of(
+                n.artifact, n.channel, n.event_code, n.lane, n.columns, n.attrs, host,
+                record.fields if self._original else None))[:frames.RULES_MAX]
+            matched = tuple(uid for uid, _ in found)
+            # the fields each match rests on, for the person who reads the detection (their names only)
+            rested = tuple(tuple(f[:frames.NAME_MAX] for f in fields[:frames.MATCHED_MAX]) for _, fields in found)
         norm = Norm(n.artifact, host, _cut(n.channel, frames.HOST_MAX), n.lane,
                     {k: _cut(v) for k, v in n.columns.items()}, {k: _cut(v) for k, v in n.attrs.items()},
                     _cut(n.summary), tuple(times), tuple(kept), tuple(matched),
-                    n.fqdn if host is not None and n.fqdn and len(n.fqdn) <= frames.HOST_MAX else None)
+                    n.fqdn if host is not None and n.fqdn and len(n.fqdn) <= frames.HOST_MAX else None, rested)
         return Record(record.record_ref, record.fields, record.raw, norm)
 
 
@@ -196,7 +205,7 @@ def _ruleset(request: frames.Request, normalizer: normalize.Normalizer) -> rule_
     if not request.rules_hash:
         return None
     try:
-        found = rule_engine.builtin(normalizer)
+        found = rule_engine.builtin(normalizer, request.rules_dirs)
     except rule_engine.RuleError as exc:
         raise Refused(f"the detection rules do not load: {exc}") from None
     if found.sha256.hex() != request.rules_hash:

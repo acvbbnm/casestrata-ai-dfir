@@ -40,6 +40,7 @@ def _systemtime(data: bytes, at: int) -> str | None:
 
 class JobParser(_Whole):
     name = "job"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("job",)
 
@@ -103,6 +104,7 @@ def sid_text(raw: bytes) -> str | None:
 
 class EvtParser(_Whole):
     name = "evt"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("evt",)
 

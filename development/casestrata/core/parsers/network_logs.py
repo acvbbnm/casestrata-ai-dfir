@@ -36,6 +36,7 @@ def _path_of(name: str) -> str:
 
 class ZeekParser(LineParser):
     name = "zeek"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("zeek",)
 

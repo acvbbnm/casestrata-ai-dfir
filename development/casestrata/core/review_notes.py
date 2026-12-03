@@ -78,14 +78,18 @@ def bodies(analysis: sqlite3.Connection, note_uids: Iterable[str]) -> list[list[
 
 
 def listing(analysis: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Every note with how a person handled it (the latest approval over it that is not revoked)."""
-    revoked = {r[0] for r in analysis.execute(
-        "SELECT json_extract(digest_input, '$.proposal.revokes') FROM approvals WHERE decision = 'revoke'") if r[0]}
-    handled: dict[str, dict[str, Any]] = {}
-    for uid, target, decision, text, at in analysis.execute(
+    """Every note with how a person handled it: the approval in force over it. The approval in force
+    for a target is its latest row, and after a revocation it has none (``digest.state_of``: an older
+    approval of the same target does not come back), so what this lists can be revoked by naming it."""
+    latest: dict[str, tuple] = {}   # target -> its latest row
+    for row in analysis.execute(
             "SELECT approval_uid, target_id, decision, digest_input, approved_at FROM approvals "
             "WHERE target_kind = 'review_note' ORDER BY seq"):
-        if decision == "revoke" or uid in revoked:
+        latest.pop(row[1], None)   # so that the order of the dict is the order of the rows in force
+        latest[row[1]] = row
+    handled: dict[str, dict[str, Any]] = {}
+    for uid, target, decision, text, at in latest.values():
+        if decision == "revoke":
             continue
         try:
             notes = json.loads(text).get("proposal", {}).get("notes", [])

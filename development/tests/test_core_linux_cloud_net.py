@@ -72,7 +72,7 @@ def test_a_syslog_line_is_split_and_what_its_message_means_is_read_beside_it():
     assert (second.fields["event"], second.fields["run_as"], second.fields["command"]) == (
         "sudo_command", "root", "/bin/cat /etc/shadow")
     assert third.fields == {"text": "garbage without a tag"}  # kept, and said
-    assert issues(found) == [("unparsed_line", "info", 0)]
+    assert issues(found) == [("unparsed_line", "degraded", 0)]
     assert b"".join(r.raw for r in records(found)) == s.SSH_ACCEPTED + s.SUDO + b"garbage without a tag\n"
 
 
@@ -192,7 +192,7 @@ def test_a_zeek_line_that_does_not_fit_its_header_is_kept_unread():
     data = s.ZEEK_CONN.replace(b"\tSF\n", b"\n")
     found = parsed(ZeekParser(), data, "conn.log")
     assert [r.fields for r in records(found)] == [{"text": data.split(b"\n")[8].decode()}]
-    assert issues(found) == [("unparsed_line", "info", 0)]
+    assert issues(found) == [("unparsed_line", "degraded", 0)]
     tsv = b"1795251601.1\tCx9\n"  # no header at all
     assert records(parsed(ZeekParser(), tsv, "conn.log"))[0].fields == {"text": "1795251601.1\tCx9"}
 
@@ -224,7 +224,7 @@ def test_a_cloudtrail_document_is_a_record_per_event():
     (b'{"Records": [1, {"eventName": "A"}]}', [("not_an_event", "degraded", 1)]),
     (b'{"Records": [{"eventName": "A"}', [("not_cloudtrail", "degraded", 1)]),
     (b'{"Records": {"eventName": "A"}}', [("not_cloudtrail", "degraded", 1)]),
-    (b'{"eventName": "A", "eventSource": "x"}\nnot json\n\n{"eventName": "B"}\n', [("unparsed_line", "info", 0)]),
+    (b'{"eventName": "A", "eventSource": "x"}\nnot json\n\n{"eventName": "B"}\n', [("unparsed_line", "degraded", 0)]),
 ])
 def test_what_is_not_a_cloudtrail_event_is_lost_and_said(data, found):
     assert issues(parsed(CloudTrailParser(), data, "ct.json")) == found

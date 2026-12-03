@@ -115,8 +115,9 @@ def choose(head: bytes, name: str, parsers: Sequence[Parser] = PARSERS, lineage:
 
     A parser that knows a file by its folder (a scheduled task's XML has no extension; a cron file
     any name) has ``sniff_path(head, path)`` as well, and is asked that when the lineage is known.
-    A sniff that fails must not stop the engine on a file an attacker wrote: that parser is passed
-    over and named in ``broken`` for the engine to report.
+    A parser that leaves the files of some folders alone has ``not_for(path)`` (the generic text
+    parser, of a component store). A sniff that fails must not stop the engine on a file an attacker
+    wrote: that parser is passed over and named in ``broken`` for the engine to report.
     """
     best: Parser | None = None
     top = 0.0
@@ -125,6 +126,9 @@ def choose(head: bytes, name: str, parsers: Sequence[Parser] = PARSERS, lineage:
     for parser in parsers:
         try:
             by_path = getattr(parser, "sniff_path", None)
+            refuses = getattr(parser, "not_for", None)
+            if refuses is not None and path is not None and refuses(path):
+                continue
             score = parser.sniff(head, name)
             if by_path is not None and path is not None:
                 score = max(score, by_path(head, path))

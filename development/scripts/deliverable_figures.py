@@ -130,13 +130,13 @@ class Svg:
 # ---------------------------------------------------------------------------------------------
 
 def concept() -> str:
-    g = Svg(960, 400, "서비스 개념도")
-    g.box(20, 20, 250, 92, "분석가", ("증거 폴더를 넘기고 AI에게 지시한다", "결론을 채택하고 봉인한다"), "accent")
-    g.box(355, 20, 250, 92, "AI 에이전트 (Claude 등)", ("MCP로 CaseStrata를 부른다", "조회·가설·킬체인 초안을 만든다"))
-    g.box(690, 20, 250, 92, "증거 폴더 (원본)", ("수집본, 로그, PCAP, 클라우드 감사 로그", "읽기만 한다. 바꾸지 않는다"), "soft")
-    g.box(20, 200, 250, 112, "같이 보는 화면 (뷰어)", ("수사 지도와 공격 흐름", "AI가 지나간 길과 근거 원문", "채택·판정·봉인 버튼"), "accent")
-    g.box(355, 190, 250, 132, "CaseStrata (분석가 PC 한 대)", ("엔진: 적재·정규화·탐지·그래프", "MCP 서버: AI 도구 50개", "뷰어: 사람 화면(127.0.0.1)",
-                                                         "사건 폴더: 증거·분석·제어 DB 3개"), "dark")
+    g = Svg(960, 342, "서비스 개념도")
+    g.box(20, 20, 250, 92, "분석가", ("원본을 넘기고 AI에게 지시한다", "결론을 채택하고 봉인한다"), "accent")
+    g.box(355, 20, 250, 92, "AI 에이전트", ("MCP로 CaseStrata를 부른다", "조회·가설·킬체인 초안을 만든다"))
+    g.box(690, 20, 250, 92, "원본", ("수집본, 로그, PCAP, 클라우드 감사 로그", "읽기만 한다. 바꾸지 않는다"), "soft")
+    g.box(20, 200, 250, 112, "뷰어", ("수사 지도와 공격 흐름", "AI가 지나간 길과 근거 원문", "채택·판정·봉인 버튼"), "accent")
+    g.box(355, 190, 250, 132, "CaseStrata", ("엔진: 적재·정규화·탐지·그래프", "MCP 서버: AI가 쓰는 도구", "뷰어: 분석가의 화면(127.0.0.1)",
+                                         "사건 폴더: 증거·분석·제어 DB 3개"), "dark")
     g.box(690, 200, 250, 112, "결과물", ("보고서 뼈대 DOCX, CSV 3종", "봉인 번호와 해시가 찍힌 스냅숏", "사건 패키지 ZIP, 영향 범위 목록"), "soft")
     g.arrow([(270, 52), (355, 52)], "1. 지시", (312, 44), accent=True)
     g.arrow([(480, 112), (480, 190)], "2. 도구 호출", (480, 152))
@@ -144,7 +144,6 @@ def concept() -> str:
     g.arrow([(355, 256), (270, 256)], "3. 실시간 표시", (312, 248))
     g.arrow([(145, 112), (145, 200)], "4. 확인·채택·봉인", (145, 152), accent=True, both=True)
     g.arrow([(605, 256), (690, 256)], "5. 내보내기", (647, 248))
-    g.box(20, 344, 920, 40, None, ("증거 지정(폴더 확인)과 최종 확정(채택·봉인)은 사람이 암호구로 서명한다. AI는 제안과 초안만 쓰고, 모든 주장에 근거 로그를 붙인다.",), "soft")
     return g.render()
 
 
@@ -610,7 +609,7 @@ def api_flow() -> str:
 
 def erd_overview() -> str:
     g = Svg(960, 300, "세 DB와 DB 사이 참조")
-    g.box(20, 30, 280, 200, "evidence.sqlite  표 28개", ("계보: evidence_roots·streams·imports", "커버리지: hosts·log_units·unit_gaps", "이벤트: events·records_raw·raw_fts", "파일시스템: fs_rows·usn_rows", "파생: nodes·edges·rules·detections", "candidates·derive_runs"), "soft")
+    g.box(20, 30, 280, 200, "evidence.sqlite  표 29개", ("계보: evidence_roots·streams·imports", "커버리지: hosts·log_units·unit_gaps", "이벤트: events·records_raw·raw_fts", "파일시스템: fs_rows·usn_rows", "파생: nodes·edges·rules·detections", "candidates·derive_runs"), "soft")
     g.box(340, 30, 280, 200, "analysis.sqlite  표 33개", ("승인: seal_keys·approvals", "추론: inv_hypotheses·inv_citations…", "탐색: tool_runs·explore_steps", "보드: causal_chains·chain_steps·pins", "공격자: actors·actor_members", "검토·보고서: review_notes·report_*"), "accent")
     g.box(660, 30, 280, 200, "control.sqlite  표 4개", ("jobs: 작업 큐", "job_events: 진행 로그", "inflight_streams: 처리 중 스트림", "engine_state: 엔진 정보"), "soft")
     g.arrow([(340, 130), (300, 130)], "인용 문자열(ev: fs: usn:)", (320, 122), dashed=True)

@@ -5,6 +5,9 @@ CaseStrata itself is Apache-2.0 (`LICENSE`). The runtime dependencies below are 
 | Package | Version | License | Note |
 |---|---|---|---|
 | construct | 2.10.70 | MIT |  |
+| dissect.cstruct | 4.7 | Apache-2.0 |  |
+| dissect.esedb | 3.18 | Apache-2.0 |  |
+| dissect.util | 3.24 | Apache-2.0 |  |
 | dpkt | 1.9.8 | BSD |  |
 | evtx | 0.15.0 | MIT License |  |
 | inflection | 0.5.1 | MIT |  |

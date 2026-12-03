@@ -12,15 +12,21 @@ the cloud, and anomalies. Each is in one tier:
 A copy of the original (an export, a tool's output) never makes a second family: a Hayabusa hit on
 an EVTX the case also holds is the same evidence twice. A homonym (``alex`` on the VPN and in IAM) is
 never ``corroborated`` (FR-03).
+
+Within a tier the order is by what a finding rests on (``order``): a rule of high weight, a move
+between hosts or to the cloud, a rule of less weight, an anomaly, a time mismatch of a file, a
+summary. Of the time mismatches (``$SI`` before ``$FN``) the first ``TIMESTOMPS_KEPT`` stand for the
+rest: an installer makes them by the thousand, and in the first run on a real case they were all
+that the brief held.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+import time
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from casestrata.core.analysis import anomaly, contradictions, host_form, lateral, result
+from casestrata.core.analysis import anomaly, contradictions, host_form, lateral, result, stop_of
 from casestrata.core.query import AnalysisResult, Filter, Reader, params_sha256
 from casestrata.core.store import query as q
 
@@ -28,6 +34,10 @@ SECOND = 1_000_000
 LEVELS = {"critical": 0, "high": 1, "medium": 2, "low": 3, "informational": 4}
 TIERS = {"analyst_verified": 0, "corroborated": 1, "signal": 2}
 ANOMALIES_KEPT = 20   # the highest scores only: a ranking, not findings
+TIMESTOMPS_KEPT = 20  # of the files whose times disagree: the rest is in the remaining candidates
+TIMESTOMP = "contradiction:timestomp"
+HEAVY = ("critical", "high")
+PARTS = 6             # the readings a brief is made of, which share its time
 
 
 @dataclass
@@ -45,6 +55,28 @@ class Finding:
     detail: dict[str, Any] = field(default_factory=dict)
 
 
+def _rests_on(finding: Finding) -> int:
+    """Where a finding stands among those of its tier, by what it rests on."""
+    kind = finding.kind
+    if kind == "detection":
+        return 0 if finding.level in HEAVY else 3
+    if kind == TIMESTOMP:
+        return 5
+    if kind.startswith("contradiction:"):          # a program that ran with no record, a record only in an export
+        return 1 if finding.level in HEAVY else 3
+    if kind in ("lateral", "hybrid_pivot"):
+        return 2
+    if kind == "anomaly":
+        return 4
+    return 6                                       # a summary of a class of evidence: it accuses nothing
+
+
+def order(finding: Finding) -> tuple:
+    """The key the brief is sorted by: the tier, what the finding rests on, its weight, its time."""
+    return (TIERS[finding.tier], _rests_on(finding), LEVELS.get(finding.level, 5), finding.first_us is None,
+            finding.first_us or 0)
+
+
 SUMMARY_CLASSES = {"execution": "process_name", "configuration": "autorun_name", "device": "device_id",
                    "presence": "process_name"}   # presence: what was there, not what ran (F0)
 SUMMARY_TOP = 5
@@ -52,46 +84,42 @@ SUMMARY_TOP = 5
 
 def _class_summary(conn: Reader, base: Mapping[str, Any], budget: float) -> tuple[list[Finding], Any]:
     """Per host, what the execution, configuration (persistence), device and presence evidence holds: how many events,
-    when, and the names seen most (F16). A summary to start from, informational: it accuses nothing."""
+    when, and the names seen most (F16). A summary to start from, informational: it accuses nothing.
+
+    The database counts (``store/query.py`` ``class_summary``): every event of those classes, whatever
+    their number. Read row by row it was the first two hundred thousand of them, and a count of those.
+    The records a summary cites are one of each name it lists."""
     from casestrata.core import normalize
 
     rules = normalize.default()
-    wanted = rules.event_types(*SUMMARY_CLASSES)
-    scan = q.scan(conn, {**base, "event_types": list(wanted)}, budget=budget)
-    groups: dict[tuple[str, str], dict[str, Any]] = {}
-    for row in scan.rows:
-        kind = rules.evidence_of(row.get("event_type"))
-        if kind not in SUMMARY_CLASSES:
-            continue
-        key = (host_form(row.get("host")), kind)
-        group = groups.setdefault(key, {"count": 0, "first": None, "last": None, "cites": [], "names": defaultdict(int)})
-        group["count"] += 1
-        when = row.get("ts_us")
-        if when is not None:
-            group["first"] = when if group["first"] is None else min(group["first"], when)
-            group["last"] = when if group["last"] is None else max(group["last"], when)
-        if len(group["cites"]) < 5:
-            group["cites"].append(row["cite"])
-        field_name = SUMMARY_CLASSES[kind]
-        name = row.get(field_name) or row.get("attrs", {}).get(field_name) or row.get("file_path") or row.get("event_type")
-        group["names"][str(name)] += 1
-    out = []
-    for (host, kind), group in sorted(groups.items()):
-        top = sorted(group["names"].items(), key=lambda kv: (-kv[1], kv[0]))[:SUMMARY_TOP]
-        out.append(Finding(f"summary:{kind}", f"{kind} {group['count']}건", host, "signal", "informational",
-                           group["first"], group["last"], group["cites"], basis="evidence_class",
-                           detail={"count": group["count"], "top": [{"name": n, "count": c} for n, c in top]}))
-    return out, scan
+    kinds = {event_type: rules.evidence_of(event_type) for event_type in rules.event_types(*SUMMARY_CLASSES)}
+    found = q.class_summary(conn, base, kinds, SUMMARY_CLASSES, same_host=host_form, top=SUMMARY_TOP, budget=budget)
+    out = [Finding(f"summary:{group.kind}", f"{group.kind} {group.count}건", group.host, "signal", "informational",
+                   group.first_us, group.last_us, list(group.cites), basis="evidence_class",
+                   detail={"count": group.count, "top": [{"name": name, "count": count} for name, count in group.top]})
+           for group in found.items]
+    return out, found
 
 
 def brief(conn: Reader, flt: Filter | Mapping[str, Any] | None = None, *, pins: Iterable[str] = (),
           identity_mappings: Sequence[tuple[str, str]] = (), window_minutes: int = 30, limit: int = 50,
           budget: float = q.SCAN_BUDGET_S) -> AnalysisResult[Finding]:
+    """``budget``: the time the whole brief has. Its six readings (the detections, the contradictions, the
+    two kinds of movement, the anomalies, the summaries) share it: each is given its share of what is
+    left when its turn comes, so what one does not use the later ones have. (Each had the whole budget
+    to itself, and a brief of ten seconds took two minutes on a case where every part ran out.)"""
     base = Filter.of(flt).canonical()
     pinned = set(pins)
     window = max(1, int(window_minutes)) * 60 * SECOND
     rules = q.rules_info(conn)
-    detected = q.scan(conn, {**base, "detected": True}, budget=budget)
+    deadline = time.monotonic() + budget
+    turns = [PARTS]
+
+    def share() -> float:
+        left = max(0.0, deadline - time.monotonic()) / turns[0]
+        turns[0] = max(1, turns[0] - 1)
+        return left
+    detected = q.scan(conn, {**base, "detected": True}, budget=share(), include_rules=True)
     findings: list[Finding] = []
     notes: list[dict[str, Any]] = []
 
@@ -138,25 +166,37 @@ def brief(conn: Reader, flt: Filter | Mapping[str, Any] | None = None, *, pins: 
                              else "single_family:" + "+".join(finding.families or finding.detail["artifacts"]))
     findings += detections
 
-    found_contra = contradictions.detect(conn, base, budget=budget)
+    found_contra = contradictions.detect(conn, base, budget=share())
+    stamps: list[Finding] = []
     for item in found_contra.items:
-        findings.append(Finding(f"contradiction:{item.kind}", item.kind, item.host, "signal",
-                                "high" if item.kind in ("ran_unlogged", "export_only") else "medium", item.ts_us,
-                                item.ts_us, list(item.cites), basis="contradiction", detail=item.detail))
-    moves = lateral.lateral_movement(conn, base, budget=budget)
+        made = Finding(f"contradiction:{item.kind}", item.kind, item.host, "signal",
+                       "high" if item.kind in ("ran_unlogged", "export_only") else "medium", item.ts_us,
+                       item.ts_us, list(item.cites), basis="contradiction", detail=item.detail)
+        (stamps if made.kind == TIMESTOMP else findings).append(made)
+    # the time mismatches: one a person pinned is a finding whatever their number; of the others the
+    # latest stand for the rest (what was put on the disk last is what an intrusion would have put)
+    kept = [f for f in stamps if pinned & set(f.cites)]
+    others = sorted((f for f in stamps if not pinned & set(f.cites)),
+                    key=lambda f: (f.first_us is None, -(f.first_us or 0), f.cites))
+    findings += kept + others[:TIMESTOMPS_KEPT]
+    if len(others) > TIMESTOMPS_KEPT:
+        notes.append({"code": "timestomps_top", "listed": TIMESTOMPS_KEPT, "found": len(others),
+                      "detail": f"파일 시각 불일치($SI<$FN) {len(others)}건 가운데 최근 {TIMESTOMPS_KEPT}건만 넣었다"
+                                "(전부는 남은 후보의 타임스톰핑에 있다)"})
+    moves = lateral.lateral_movement(conn, base, budget=share())
     for hop in moves.items:
         findings.append(Finding("lateral", f"{hop.method} {hop.src} -> {hop.dst}", hop.dst, "signal", "medium",
                                 hop.first_us, hop.last_us, list(hop.cites), basis=hop.basis,
                                 detail={"account": hop.account, "count": hop.count}))
     pivots = lateral.hybrid_pivot(conn, base, window_minutes=window_minutes, identity_mappings=identity_mappings,
-                                  budget=budget)
+                                  budget=share())
     for pivot in pivots.items:
         proven = pivot.corroborated_identity and pivot.confidence == "high"
         findings.append(Finding("hybrid_pivot", f"{pivot.bridge} {pivot.value}", host_form(pivot.onprem.host),
                                 "corroborated" if proven else "signal", "high" if proven else "medium",
                                 pivot.onprem.ts_us, pivot.cloud.ts_us, [pivot.onprem.cite, pivot.cloud.cite],
-                                basis=pivot.basis, detail={"confidence": pivot.confidence}))
-    odd = anomaly.detect(conn, base, budget=budget)
+                                basis=pivot.basis, detail={"confidence": pivot.confidence, "count": pivot.count}))
+    odd = anomaly.detect(conn, base, budget=share())
     for item in odd.items[:ANOMALIES_KEPT]:
         findings.append(Finding("anomaly", f"{item.kind} {item.value[:80]}", item.host, "signal", "low",
                                 item.first_us, item.last_us, list(item.cites), basis="ranking",
@@ -165,7 +205,7 @@ def brief(conn: Reader, flt: Filter | Mapping[str, Any] | None = None, *, pins: 
         notes.append({"code": "anomalies_top", "listed": ANOMALIES_KEPT, "found": len(odd.items),
                       "detail": "이상 징후는 점수가 높은 것만 넣었다(anomalies 도구에 전부 있다)"})
 
-    summary, classes = _class_summary(conn, base, budget)
+    summary, classes = _class_summary(conn, base, share())
     findings += summary
 
     for finding in findings:
@@ -173,7 +213,7 @@ def brief(conn: Reader, flt: Filter | Mapping[str, Any] | None = None, *, pins: 
         # not make the count a finding the analyst checked.
         if pinned & set(finding.cites) and not finding.kind.startswith("summary:"):
             finding.tier, finding.basis = "analyst_verified", "analyst_pin"
-    findings.sort(key=lambda f: (TIERS[f.tier], LEVELS.get(f.level, 5), f.first_us is None, f.first_us or 0))
+    findings.sort(key=order)
     if len(findings) > limit:
         notes.append({"code": "listed_top", "listed": limit, "found": len(findings)})
     # the notes of the analyses it is made of, each said with where it came from: a count in one of
@@ -185,9 +225,12 @@ def brief(conn: Reader, flt: Filter | Mapping[str, Any] | None = None, *, pins: 
     out = result(findings[:limit], scans, params_sha256(kind="triage", filter=base, pins=sorted(pinned),
                                                        mappings=sorted(identity_mappings), window=window_minutes,
                                                        limit=limit), notes)
-    parts = (found_contra, moves, pivots, odd)
-    if not all(p.scan.complete for p in parts) and out.scan.complete:
-        stopped = next(p.scan.stopped_by for p in parts if not p.scan.complete)
+    # The analyses it is made of stop on their own. The brief says so when its own scans ended, and also
+    # when they stopped at the rows and an analysis ran out of time: the time is the reason said (stop_of),
+    # because a brief cut by the time is worth making again.
+    cut = [p.scan.stopped_by for p in (found_contra, moves, pivots, odd) if not p.scan.complete]
+    stopped = stop_of(([] if out.scan.complete else [out.scan.stopped_by]) + cut)
+    if cut and (out.scan.complete or stopped != out.scan.stopped_by):
         out = replace(out, scan=replace(out.scan, complete=False, stopped_by=stopped),
                       notes=out.notes + ({"code": "scan_incomplete", "stopped_by": stopped,
                                           "detail": "일부 분석이 예산 안에 끝나지 않았다"},))

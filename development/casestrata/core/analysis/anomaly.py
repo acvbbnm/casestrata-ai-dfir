@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 import re
 import statistics
+import time
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -30,7 +31,8 @@ from casestrata.core.query import AnalysisResult, Filter, Reader, params_sha256
 from casestrata.core.store import query as q
 
 SECOND = 1_000_000
-_ENCODED = re.compile(r"(?:^|\s)-(?:e|en|enc|enco|encod|encode|encodedcommand)\s+[A-Za-z0-9+/=]{16,}", re.I)
+CITES_KEPT = 5              # the records a line names
+_ENCODED =re.compile(r"(?:^|\s)-(?:e|en|enc|enco|encod|encode|encodedcommand)\s+[A-Za-z0-9+/=]{16,}", re.I)
 
 
 @dataclass
@@ -75,32 +77,47 @@ def detect(conn: Reader, flt: Filter | Mapping[str, Any] | None = None, *, min_s
     # the caller's event types narrow it further; none of them execution evidence leaves nothing to read
     # (an event type no mapping names, so the scan still reports its coverage)
     wanted = [t for t in base.get("event_types") or ran if t in ran]
-    processes = q.scan(conn, {**base, "lanes": [], "event_types": wanted or ["-"]}, budget=budget)
-    network = q.scan(conn, {**base, "lanes": ["network"]}, budget=budget)
-    found: list[Anomaly] = []
+    deadline = time.monotonic() + budget
 
-    by_program: dict[str, dict[str, list]] = defaultdict(lambda: defaultdict(list))
+    def left() -> float:                # the analysis has one budget: each reading has what is left of it
+        return max(0.0, deadline - time.monotonic())
+    ran_here = {**base, "lanes": [], "event_types": wanted or ["-"]}
+    processes = q.scan(conn, ran_here, budget=left())
+    network = q.scan(conn, {**base, "lanes": ["network"]}, budget=left())
+    # What is rare is counted by the database over every row, not over the rows a scan handed out: a
+    # program the two hundred thousand rows read held twice was "rare" whatever the rest of the case held.
+    rare_programs = q.rare_values(conn, ran_here, "process_name", same_host=host_form, lower=True, limit=limit,
+                                  budget=left())
+    rare_places = q.rare_values(conn, {**base, "lanes": ["network"]}, "dst_ip", same_host=host_form, keep=is_public,
+                                by_count=False, limit=limit, budget=left())
+    found: list[Anomaly] = []
+    more = 0                            # the rare values there are beyond those handed out
+
+    # A command that stands out, once for a machine: how many times it ran there, and the first runs to
+    # look at. As it was every run was a line: a task that starts the same encoded command every five
+    # minutes took all the places of the list (patch 3-1).
+    commands: dict[tuple[str, str], list] = {}
     for row in processes.rows:
-        name = str(row.get("process_name") or "").lower()
-        if name:
-            by_program[name][host_form(row.get("host"))].append(row)
         command = str(row.get("command_line") or "")
         if command:
-            score, features = 0.0, {}
-            h = entropy(command)
-            if len(command) >= 80 and h >= 4.5:
-                score, features = min(1.0, (h - 4.0) / 2.0), {"entropy": round(h, 2), "length": len(command)}
-            if _ENCODED.search(command):
-                score, features = max(score, 0.9), {**features, "encoded_argument": True}
-            if score:
-                found.append(Anomaly("obfuscated_command", round(score, 3), host_form(row.get("host")),
-                                     command[:300], [row["cite"]], features, *_span([row])))
-    for name, hosts in by_program.items():
-        if len(hosts) == 1:
-            (host, rows), = hosts.items()
-            if len(rows) <= 3:
-                found.append(Anomaly("rare_program", round(0.6 + 0.1 * (3 - len(rows)), 3), host, name,
-                                     [r["cite"] for r in rows][:5], {"machines": 1, "times": len(rows)}, *_span(rows)))
+            commands.setdefault((host_form(row.get("host")), command), []).append(row)
+    for (host, command), rows in commands.items():
+        score, features = 0.0, {}
+        h = entropy(command)
+        if len(command) >= 80 and h >= 4.5:
+            score, features = min(1.0, (h - 4.0) / 2.0), {"entropy": round(h, 2), "length": len(command)}
+        if _ENCODED.search(command):
+            score, features = max(score, 0.9), {**features, "encoded_argument": True}
+        if score:
+            # the rows come in time order, those without a time last: the first of them are shown
+            found.append(Anomaly("obfuscated_command", round(score, 3), host, command[:300],
+                                 [r["cite"] for r in rows[:CITES_KEPT]], {**features, "count": len(rows)}, *_span(rows)))
+    for kind, rare in (("rare_program", rare_programs), ("rare_destination", rare_places)):
+        for item in rare.items:
+            score = round(0.6 + 0.1 * (3 - item.count), 3) if kind == "rare_program" else 0.6
+            found.append(Anomaly(kind, score, item.host, item.value, list(item.cites),
+                                 {"machines": 1, "times": item.count}, item.first_us, item.last_us))
+        more += sum(n["found"] - n["listed"] for n in rare.notes if n.get("code") == "listed_top")
 
     by_dst: dict[str, dict[str, list]] = defaultdict(lambda: defaultdict(list))
     for row in network.rows:
@@ -108,11 +125,6 @@ def detect(conn: Reader, flt: Filter | Mapping[str, Any] | None = None, *, min_s
         if dst and is_public(dst):
             by_dst[str(dst)][host_form(row.get("host"))].append(row)
     for dst, hosts in by_dst.items():
-        if len(hosts) == 1:
-            (host, rows), = hosts.items()
-            if len(rows) <= 3:
-                found.append(Anomaly("rare_destination", 0.6, host, dst, [r["cite"] for r in rows][:5],
-                                     {"machines": 1, "times": len(rows)}, *_span(rows)))
         for host, rows in hosts.items():
             times = sorted(r["ts_us"] for r in rows if r.get("ts_us") is not None)
             score = beaconing_score(times)
@@ -123,7 +135,7 @@ def detect(conn: Reader, flt: Filter | Mapping[str, Any] | None = None, *, min_s
                                      times[0], times[-1]))
     picked = sorted((a for a in found if a.score >= min_score), key=lambda a: (-a.score, a.kind, a.value))[:limit]
     notes = [{"code": "ranking_only", "detail": "점수는 사람이 볼 순서이지 탐지가 아니다"}]
-    if len(found) > len(picked):
-        notes.append({"code": "listed_top", "listed": len(picked), "found": len(found)})
-    return result(picked, [processes, network], params_sha256(kind="anomaly", filter=base, min_score=min_score,
-                                                              limit=limit), notes)
+    if len(found) + more > len(picked):
+        notes.append({"code": "listed_top", "listed": len(picked), "found": len(found) + more})
+    return result(picked, [processes, network, rare_programs, rare_places],
+                  params_sha256(kind="anomaly", filter=base, min_score=min_score, limit=limit), notes)

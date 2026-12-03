@@ -10,11 +10,26 @@ per-event bytes). The fields are the event as it is.
     not_cloudtrail     degraded, lost 1: the document is not JSON (the whole events before where it
                        breaks are still read), or has no Records list
     not_an_event       degraded, lost 1: an item of Records that is not an object
-    unparsed_line      info: a line of a line-per-event export that is no event; kept as ``text``
+    unparsed_line      degraded: a line of a line-per-event export that is no event; kept as ``text``
+    duplicate_event    info: an event that is in the file a second time (the same ``eventID``, the same
+                       fields) was passed over; counted, nothing is lost
+    duplicate_window   info, once a file: the file holds more events than the IDs remembered
+                       (``SEEN_MAX``), so a copy further behind its first than that was not looked for
+
+Copies are told within one file, and within the last ``SEEN_MAX`` events of it (patch 4 states the
+policy; docs/PATCHES.md). CloudTrail delivers a copy in the same file or the next few minutes' file, and
+a merged export in order of time puts it beside its first: that is what the window is for. An event
+that two files of a case both hold (overlapping exports of one trail, the same file collected twice
+under two names) is two records, one of each file: a file is evidence as it was collected, and which
+file's record is "the" event is not the parser's to say. Whether a case holds such copies is asked of
+the store (the events of one ``eventID``); taking them out at ingest would need the IDs of the whole
+case kept (a table of (account, ``eventID``)), which is a change of the schema that was not made.
 """
 from __future__ import annotations
 
+import hashlib
 import re
+from collections import OrderedDict
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any
 
@@ -28,6 +43,7 @@ if TYPE_CHECKING:
 
 WHITE = " \t\r\n"   # what may stand between the parts of a JSON document
 READ = 2**20         # bytes read at a time: a document of any size is read event by event
+SEEN_MAX = 50_000    # the event IDs remembered to tell a copy (some 12 MB)
 EVENT_MAX = 64 * 2**20   # one event (or one line) no larger: past it, the rest is not read
 HEAD = 64 * 1024     # what is looked at to tell a document from lines (more than sniff's head: leading space)
 _DOCUMENT = re.compile(rb'\s*\{\s*"Records"\s*:')
@@ -35,7 +51,7 @@ _DOCUMENT = re.compile(rb'\s*\{\s*"Records"\s*:')
 
 class CloudTrailParser:
     name = "cloudtrail"
-    version = "1"
+    version = "2"       # 2: a copy of an event (the same eventID again) is one issue, not a second event
     artifacts = ("cloudtrail",)
     origin = "original"
     fidelity = "structured"
@@ -60,10 +76,7 @@ class CloudTrailParser:
         with src.open() as handle:
             head = handle.read(HEAD)
             handle.seek(0)
-            if _DOCUMENT.match(head):
-                yield from _records(handle)
-            else:
-                yield from self._lines(handle)
+            yield from _once(_records(handle) if _DOCUMENT.match(head) else self._lines(handle))
 
     @staticmethod
     def _lines(handle: Any) -> Iterator[RawRecord | ParseIssue]:
@@ -82,10 +95,45 @@ class CloudTrailParser:
                 event = None
             if not isinstance(event, dict) or "eventName" not in event:
                 # Kept as the line it is, like any line a parser cannot read (6.1)
-                yield ParseIssue("unparsed_line", ref, severity="info", sample=piece[:120].decode("utf-8", "replace"))
+                yield ParseIssue("unparsed_line", ref, severity="degraded", sample=piece[:120].decode("utf-8", "replace"))
                 yield RawRecord(ref, {"text": piece.decode("utf-8", "replace").rstrip("\r\n")}, piece)
                 continue
             yield RawRecord(ref, event, piece)
+
+
+def _once(found: Iterator[RawRecord | ParseIssue]) -> Iterator[RawRecord | ParseIssue]:
+    """The records of a file, each event once. CloudTrail delivers at least once: a file can hold an event
+    two times, under one ``eventID`` (AWS CloudTrail User Guide, CloudTrail record contents: the ID is what
+    a duplicate is told by). A record whose ``eventID`` was given before in this file, with the same
+    fields, is passed over and counted (``duplicate_event``); the file itself keeps every byte. The same
+    ID on other fields is no copy and is kept.
+
+    The IDs of the last ``SEEN_MAX`` events are remembered, not of a whole file of any size: a copy comes
+    close behind its first (in the file of the alpha test, the very next record). A file of more events
+    than that says so once, at the record where the first ID was let go (``duplicate_window``): from
+    there on a copy further behind its first than ``SEEN_MAX`` events is kept as an event of its own."""
+    seen: OrderedDict[str, bytes] = OrderedDict()
+    full = False
+    for record in found:
+        event_id = record.fields.get("eventID") if isinstance(record, RawRecord) else None
+        if isinstance(event_id, str) and event_id:
+            try:
+                mark = hashlib.blake2b(orjson.dumps(record.fields, option=orjson.OPT_SORT_KEYS), digest_size=16).digest()
+            except TypeError:           # fields orjson does not write again: told from nothing, kept
+                mark = None
+            first = seen.get(event_id)
+            if mark is not None and first == mark:
+                yield ParseIssue("duplicate_event", record.record_ref, severity="info", sample=event_id[:64])
+                continue
+            if first is None and mark is not None:
+                seen[event_id] = mark
+                if len(seen) > SEEN_MAX:
+                    seen.popitem(last=False)
+                    if not full:
+                        full = True
+                        yield ParseIssue("duplicate_window", record.record_ref, severity="info",
+                                         sample=f"copies are told within the last {SEEN_MAX} events")
+        yield record
 
 
 def _pieces(handle: Any) -> Iterator[tuple[bytes, int]]:

@@ -159,6 +159,7 @@ def _text_table(lines: list[str]) -> tuple[list[str], list[list[str]]] | None:
 
 class VolatilityParser:
     name = "volatility"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("memory",)
     origin = "tool_output"
@@ -250,6 +251,7 @@ def _hinted(name: str) -> bool:
 
 class MemProcFsParser(VolatilityParser):
     name = "memprocfs"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("memory",)
 

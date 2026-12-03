@@ -1,0 +1,90 @@
+title: SSH Daemon Messages Of A Password Attack
+id: 7c1d1a10-0301-4c5e-9d11-000000000301
+status: test
+description: Keywords, as the rules for line logs are written. Any of them in any text of the event.
+author: CaseStrata tests
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: linux
+    service: sshd
+detection:
+    keywords:
+        - 'Failed password for invalid user'
+        - 'maximum authentication attempts exceeded'
+    condition: keywords
+level: medium
+---
+title: World Writable Permissions Given
+id: 7c1d1a10-0302-4c5e-9d11-000000000302
+status: test
+author: CaseStrata tests
+tags:
+    - attack.defense-evasion
+    - attack.t1222.002
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    selection:
+        CommandLine|contains:
+            - 'chmod 777 '
+            - 'chmod -R 777 '
+    condition: selection
+level: low
+---
+title: CloudTrail Logging Stopped Or Its Trail Removed
+id: 7c1d1a10-0303-4c5e-9d11-000000000303
+status: test
+author: CaseStrata tests
+tags:
+    - attack.defense-evasion
+    - attack.t1562.008
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: 'cloudtrail.amazonaws.com'
+        eventName:
+            - 'StopLogging'
+            - 'DeleteTrail'
+    condition: selection
+level: high
+---
+title: Any Event Of A Product This Project Has No Records Of
+id: 7c1d1a10-0304-4c5e-9d11-000000000304
+status: test
+description: A log source this project does not map. It must be kept as skipped, with the reason.
+author: CaseStrata tests
+logsource:
+    product: qualys
+    service: scanner
+detection:
+    selection:
+        EventID: 1
+    condition: selection
+level: low
+---
+title: One Of Two Ways Or Both Of Two Others
+id: 7c1d1a10-0305-4c5e-9d11-000000000305
+status: test
+description: A condition with parentheses, or, and, not.
+author: CaseStrata tests
+logsource:
+    product: windows
+    service: system
+detection:
+    service_installed:
+        EventID: 7045
+    name_psexec:
+        ServiceName|contains: 'PSEXESVC'
+    path_temp:
+        ImagePath|contains: '\Temp\'
+    path_admin_share:
+        ImagePath|startswith: '\\'
+    filter_vendor:
+        ServiceName: 'VendorUpdater'
+    condition: service_installed and (name_psexec or (path_temp and path_admin_share)) and not filter_vendor
+level: high

@@ -1,7 +1,8 @@
 // The shell: the nine screens (DESIGN.md 4), the case header, the unlock state, the shared view.
 import * as api from "./api.js";
-import { rootProposals, unlockDialog } from "./common.js";
-import { badge, clear, errorText, failure, h } from "./ui.js";
+import { rootProposals, screenAvailable, unlockDialog } from "./common.js";
+import { engineNote } from "./ingest_view.js";
+import { badge, clear, errorText, failure, h, loading } from "./ui.js";
 import map from "./screens/map.js";
 import flow from "./screens/flow.js";
 import reasoning from "./screens/reasoning.js";
@@ -10,25 +11,27 @@ import board from "./screens/board.js";
 import timeline from "./screens/timeline.js";
 import files from "./screens/files.js";
 import search from "./screens/search.js";
-import mission from "./screens/mission.js";
 import brief from "./screens/brief.js";
-import tools from "./screens/tools.js";
+import tools, { openTab } from "./screens/tools.js";
 import reportScreen from "./screens/report.js";
+import { SCREEN } from "./labels.js";
 
+// The screens of the menu, by the names the menu gives them (labels.js). A title is all a screen says of itself.
 const SCREENS = {
-  map: { title: "수사 지도", question: "AI가 어떻게 수사했고, 침투가 어디까지 밝혀졌는가?", render: map },
-  flow: { title: "공격 흐름", question: "공격자가 어디서 무엇을 했는가?", render: flow },
-  reasoning: { title: "추론 검증", question: "AI의 판단이 맞는가?", render: reasoning },
-  candidates: { title: "남은 후보", question: "AI나 사람이 보지 않고 넘긴 것이 없는가?", render: candidates },
-  board: { title: "수사 보드", question: "사건의 흐름을 사람이 확정하고 보고서로 남긴다", render: board },
-  timeline: { title: "타임라인", question: "언제 무엇이 있었는가?", render: timeline },
-  files: { title: "파일시스템 ($MFT · $J)", question: "파일이 언제 생기고 지워졌는가?", render: files },
-  search: { title: "원본 검색 · 탐지", question: "원문에 그 흔적이 있는가?", render: search },
-  mission: { title: "AI 관제", question: "AI가 어떻게 일했는가?", render: mission },
-  brief: { title: "브리프 · 커버리지", question: "무엇을 봤고 무엇을 못 봤는가?", render: brief },
-  report: { title: "보고서", question: "확정한 수사를 어떤 뼈대로 내보내는가?", render: reportScreen },
-  tools: { title: "도구 · 실행 이력", question: "무엇을 적재했고 누가 무엇을 승인했는가?", render: tools },
+  map: { title: SCREEN.map, render: map },
+  flow: { title: SCREEN.flow, render: flow },
+  reasoning: { title: SCREEN.reasoning, render: reasoning },
+  candidates: { title: SCREEN.candidates, render: candidates },
+  board: { title: SCREEN.board, render: board },
+  timeline: { title: SCREEN.timeline, render: timeline },
+  files: { title: "파일시스템 ($MFT · $J)", render: files },
+  search: { title: SCREEN.search, render: search },
+  brief: { title: SCREEN.brief, render: brief },
+  report: { title: SCREEN.report, render: reportScreen },
+  tools: { title: SCREEN.tools, render: tools },
 };
+// An address of a screen that is now a tab of another: a link kept from before still opens what it meant.
+const MOVED = { mission: ["tools", "calls"] };
 
 const THEME_KEY = "casestrata-theme";
 
@@ -49,17 +52,20 @@ async function header() {
   try {
     const o = await api.get("/api/overview");
     document.getElementById("case-generation").textContent = `generation ${o.generation} · 이벤트 ${o.events ?? "-"}`;
-    const c = document.getElementById("completeness");
-    const word = ({ complete: "완결", incomplete: "불완전", unknown: "판단 불가" })[o.completeness] || o.completeness;
-    // the completeness is of the original evidence only: units of an export are said beside it
-    const out = o.not_counted;
-    clear(c, out ? `원본 범위 ${word} · 내보내기 ${out.units}단위 판정 밖${out.incomplete ? `(불완전 ${out.incomplete})` : ""}`
-                 : `증거 범위 ${word}`);
-    c.className = `badge ${o.completeness === "complete" && !(out && out.incomplete) ? "ok" : "warn"}`;
+    // a case of cloud logs alone has no $MFT or $J: the file-system screen's link says so
+    const files = [...document.querySelectorAll("#nav a")].find((a) => a.dataset.screen === "files");
+    if (files && o.file_sources !== undefined) {
+      screenAvailable(files, Number(o.file_sources) > 0, "이 사건에는 디스크·$MFT·$J 증거가 없습니다");
+    }
     const w = document.getElementById("waiting");
     w.textContent = `AI 요청 승인 대기 ${o.awaiting_human}`;
     w.classList.toggle("hidden", !o.awaiting_human);
     if (o.awaiting_human) rootProposals();
+    // jobs that wait with no engine to do them: said on every screen, with what to run
+    const note = document.getElementById("engine-note");
+    const needed = Boolean(o.engine && o.engine.needed);
+    if (needed !== !note.classList.contains("hidden") || needed) clear(note, engineNote(o.engine));
+    note.classList.toggle("hidden", !needed);
   } catch (e) { failure(e); }
 }
 
@@ -71,15 +77,20 @@ function sessionButton(open) {
 
 async function show() {
   const id = (location.hash || "#map").slice(1);
+  if (MOVED[id]) {
+    const [to, tab] = MOVED[id];
+    openTab(tab);
+    location.replace(`#${to}`);   // the address changes, and this runs again for it
+    return;
+  }
   const screen = SCREENS[id] || SCREENS.map;
   for (const a of document.querySelectorAll("#nav a")) {
     a.toggleAttribute("aria-current", a.dataset.screen === id);
     if (a.dataset.screen === id) a.setAttribute("aria-current", "page");
   }
   document.getElementById("screen-title").textContent = screen.title;
-  document.getElementById("screen-question").textContent = screen.question;
   const root = document.getElementById("screen");
-  clear(root, h("p", { class: "empty" }, "불러오는 중"));
+  clear(root, loading());
   try {
     await screen.render(root);
   } catch (e) {

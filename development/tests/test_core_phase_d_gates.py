@@ -23,7 +23,7 @@ from casestrata.core.ingest.engine import Engine
 from casestrata.core.store import casedir
 from casestrata.core.store import query as store_query
 import net_build as nb
-from query_case import SECOND, T0, Case, reader, rec
+from query_case import SECOND, T0, Case, approve_roots, reader, rec
 
 FAST = {"n": 2 ** 14, "r": 8, "p": 1}
 PASS = "correct horse battery"
@@ -159,13 +159,14 @@ def test_p0_2_a_source_not_fully_read_blocks_absent_and_a_link_needs_its_reason(
 def test_p0_3_the_case_package_verifies_and_a_changed_copy_does_not(case, tmp_path):
     case.stream([rec(str(i), at=T0 + i * SECOND) for i in range(3)])
     key = key_of(case)
+    approve_roots(case, key)       # the root's approval is in the chain, as in a case a person made
     with viewer(case) as an:
         uid = reasoning.open_hypothesis(an, "가설", "문장", origin="human")
     judge(case, key, "hypothesis", uid, "needs_more")
     package = tmp_path / "out" / "case.zip"
     package.parent.mkdir()
     manifest = case_export.export(case.dir, package)
-    assert manifest["chain_head"]["seq"] == 1 and set(manifest["files"]) == {"evidence.sqlite", "analysis.sqlite",
+    assert manifest["chain_head"]["seq"] == 2 and set(manifest["files"]) == {"evidence.sqlite", "analysis.sqlite",
                                                                               "control.sqlite"}
     good = case_export.verify(package, expected_head=manifest["chain_head"]["mac"])
     assert good["intact"] and good["chain_head"] == manifest["chain_head"]

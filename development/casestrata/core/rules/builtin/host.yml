@@ -10,7 +10,13 @@ logsource: {product: windows, category: autorun}
 detection:
   writable:
     command_line|contains: ['\AppData\', '\Temp\', '\ProgramData\', '\Users\Public\', '%TEMP%', '%APPDATA%', '%PUBLIC%']
-  condition: writable
+  # The OneDrive every profile starts, at the place Windows puts it, and nothing else on the line: the
+  # whole command from its first character to its last, with no argument but the one Windows gives it. A
+  # line that only names that path (as an argument, in a remark, after another program) is not excluded.
+  # By its path alone: a program put there under that name is not told from it.
+  onedrive:
+    command_line|re|i: '^"?[a-z]:\\Users\\[^\\/".][^\\/"]*\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive\.exe"?( /background)?$'
+  condition: writable and not onedrive
 ---
 title: Autorun running encoded or downloaded PowerShell
 id: cs-0102-autorun-powershell

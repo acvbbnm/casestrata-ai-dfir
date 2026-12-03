@@ -1,7 +1,7 @@
 // 5. 파일시스템: $MFT rows, deleted files, the four $SI times, $SI < $FN (timestomping).
 import * as api from "../api.js";
 import { citeLink, incomplete, pager, pinDialog } from "../common.js";
-import { badge, choice, clear, field, h, short, table, text, time } from "../ui.js";
+import { badge, choice, clear, clipped, field, h, table, text, time } from "../ui.js";
 
 let filter = {};
 let cursor = null;
@@ -20,11 +20,20 @@ export default async function render(root) {
     cursor = null;
     refresh();
   };
+  // No row and nothing asked for: is it that the case has no file-system evidence at all (a case of cloud
+  // logs alone)? Said as that, not as a search that found nothing.
+  const asked = Object.values(filter).some((v) => v !== undefined);
+  const none = !page.rows.length && !asked && !cursor
+    && Number((await api.get("/api/overview")).file_sources) === 0;
   clear(root,
     h("div", { class: "toolbar" }, field("이름", name), h("div", { class: "grow" }, field("경로", path)), field("상태", state),
       h("button", { type: "button", onclick: apply }, "검색")),
     incomplete(page),
-    table([{ title: "경로", render: (r) => short(r.path || r.name, 80) },
+    none ? h("p", { class: "notice" }, "이 사건에는 $MFT·$J 증거가 없습니다(클라우드 로그나 내보낸 로그만 있는 사건). "
+      + "디스크 이미지나 $MFT, $J를 증거 루트에 넣어 적재하면 여기에 파일의 이름과 시각이 나옵니다.") : null,
+    // the same path on two machines is two files: whose disk a row is of comes first
+    table([{ title: "호스트", render: (r) => r.host || "(호스트 미상)" },
+           { title: "경로", render: (r) => clipped(r.path || r.name, 80) },
            { title: "상태", render: (r) => [r.in_use ? null : badge("삭제", "bad"), r.si_lt_fn ? badge("$SI<$FN", "warn") : null,
                                              r.usec_zero ? badge("초 미만 0") : null] },
            { title: "$SI 생성", render: (r) => h("span", { class: "mono" }, time(r.si_created_us)) },

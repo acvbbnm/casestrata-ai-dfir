@@ -7,7 +7,8 @@ from contextlib import closing
 
 import pytest
 
-from casestrata.core import board, cli, connect, digest, flow, seal, decide
+from casestrata.core import attack_areas, board, cli, connect, digest, flow, seal, decide
+from casestrata.core import map as map_mod
 from casestrata.core.errors import CaseStrataError
 from casestrata.core.store import query as store_query
 from query_case import SECOND, T0, Case, reader, rec
@@ -101,6 +102,44 @@ def test_a_step_adopted_without_a_technique_stays_valid_and_one_given_later_make
         an.execute("UPDATE chain_steps SET technique = 'T1059' WHERE step_uid = ?", (step,))
     with reader(case) as ev, closing(connect.open_analysis(case.dir, "viewer")) as an:
         assert digest.state_of(ev, an, "chain_step", step)["stale"]
+
+
+def test_a_step_is_adopted_by_an_approval_in_force_of_it_or_of_its_chain_as_the_board_says(case):
+    """The flow screen and the report's checklist said "adopted" of a step whose approval had gone stale,
+    and not of the steps of a chain a person adopted whole: the board says the other way round."""
+    case.stream([rec("a", at=T0), rec("b", at=T0 + MINUTE)])
+    with closing(connect.open_analysis(case.dir, "viewer")) as an, connect.immediate(an):
+        key = seal.create_key(an, PASS, params=FAST)
+    with reader(case) as ev, closing(connect.open_analysis(case.dir, "mcp")) as ai:
+        rows = store_query.select_events(ev).rows
+        chain = board.chain(ai, "사슬")
+        first = board.add_step(ai, ev, chain, rows[0]["cite"], "첫 단계", stage="execution")
+        board.add_step(ai, ev, chain, rows[1]["cite"], "둘째 단계", stage="persistence")
+
+    cites = [r["cite"] for r in rows]
+
+    def states():
+        """The flow's states of the two steps; the map's points and bands and the attack areas say the same."""
+        with reader(case) as ev, closing(connect.open_analysis(case.dir, "viewer")) as an:
+            said = [s["state"] for s in sorted(flow.build(ev, an)["steps"], key=lambda s: s["position"])]
+            drawn = map_mod.build(ev, an)
+            points = {p["id"]: p["state"] for p in drawn["points"]}
+            assert [points[c] for c in cites] == said, (points, said)
+            counted = attack_areas._steps(ev, an)
+            assert sum(c["adopted"] for c in counted.values()) == said.count("adopted"), counted
+            return said
+
+    def adopt(kind, uid):
+        with reader(case) as ev, closing(connect.open_analysis(case.dir, "viewer")) as an:
+            seen = digest.review(ev, an, kind, uid, "adopt")["view_digest"]
+            decide.approve(ev, an, key, target_kind=kind, target_id=uid, decision="adopt", view_digest=seen)
+    adopt("chain_step", first)
+    assert states() == ["adopted", "ai"]
+    with closing(connect.open_analysis(case.dir, "viewer")) as an, connect.immediate(an):
+        an.execute("UPDATE chain_steps SET technique = 'T1059' WHERE step_uid = ?", (first,))
+    assert states() == ["ai", "ai"]                     # its evidence changed: no longer adopted
+    adopt("chain", chain)
+    assert states() == ["adopted", "adopted"]
 
 
 def test_the_migrate_command_says_a_current_case_is_current(case, capsys):

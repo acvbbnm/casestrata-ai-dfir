@@ -230,9 +230,3 @@ class _CsvExport(CsvReading):
 def parsers(folder: Path = PROFILES) -> tuple[Any, ...]:
     """One parser per profile, in the order of their names."""
     return tuple(_JsonExport(p) if p.format == "jsonl" else _CsvExport(p) for p in profiles(folder))
-
-
-def parse_with(profile: Profile, src: SpooledSource, ctx: ParseContext) -> Iterator[RawRecord | ParseIssue]:
-    """For tests: the records a file gives under ``profile``."""
-    parser = _JsonExport(profile) if profile.format == "jsonl" else _CsvExport(profile)
-    return parser.parse(src, ctx)

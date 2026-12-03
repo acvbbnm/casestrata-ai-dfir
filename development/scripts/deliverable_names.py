@@ -16,6 +16,7 @@ host_aliases 호스트 별칭
 streams 스트림 원장
 import_streams 적재-스트림 연결
 ingest_warnings 적재 경고
+external_tool_runs 외부 도구 실행 기록
 log_units 로그 단위
 unit_streams 로그 단위-스트림 연결
 codec_dicts 압축 사전
@@ -82,6 +83,7 @@ actor_uid 공격자 ID
 adopted_at 채택 시각(표시용)
 adopted_by 채택자(표시용)
 alias 별칭
+args_json 인자(JSON, 경로는 자리 이름)
 annotation_id 메모 번호
 annotation_uid 메모 ID
 approval_uid 승인 ID
@@ -172,6 +174,7 @@ filter_kind 필터 종류
 finding_id 결과 번호
 finding_type 결과 종류
 finding_uid 결과 ID
+exit_code 종료 코드
 finished_at 끝난 시각
 first_ref 첫 위치
 first_seen_gen 처음 본 세대
@@ -201,6 +204,7 @@ id 번호
 import_id 적재 실행 번호
 in_use 사용 중 여부
 input_sha256 입력 SHA-256
+input_stream_id 입력 스트림 번호
 interp_rev 재해석 판
 ioc_type IOC 종류
 ioc_value IOC 값
@@ -225,7 +229,7 @@ link_id 연결 번호
 link_key 연결 키
 link_uid 연결 ID
 linked_to 연결 대상
-loaded_at 불러온 시각
+loaded_at 엔진이 마지막으로 쓴 시각
 logon_type 로그온 유형
 mac 메시지 인증 코드
 manifest_id 선언 번호
@@ -250,6 +254,8 @@ parent_id 상위 번호
 parent_name 부모 프로세스 이름
 parent_pid 부모 PID
 parent_sequence 부모 시퀀스
+output_sha256 출력 SHA-256
+output_stream_id 출력 스트림 번호
 parent_stream_id 상위 스트림 번호
 parser 파서
 parser_version 파서 판
@@ -366,7 +372,12 @@ text 텍스트
 time_kind 시각 종류
 title 제목
 to_step_id 뒤 단계 번호
+tags 태그(JSON 배열)
+tool 외부 도구 이름
 tool_name 도구 이름
+tool_run_id 외부 도구 실행 번호
+tool_sha256 실행 파일 SHA-256
+tool_version 도구가 말한 판
 total 전체 수
 total_kind 전체 수 종류
 transport 전송 방식

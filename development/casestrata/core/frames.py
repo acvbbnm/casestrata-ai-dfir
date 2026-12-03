@@ -37,7 +37,7 @@ import orjson
 
 from casestrata.core.parsers import KINDS, SEVERITIES, ParseIssue, RawRecord
 
-VERSION = 2
+VERSION = 3   # 3: a request names the rule folders, a record the fields its matches rest on
 FRAME_MAX = 16 * 2**20  # bytes after the length
 REF_MAX = 512           # characters of a record_ref
 REASON_MAX = 200
@@ -50,6 +50,9 @@ TS_RAW_MAX = 512        # characters of a time as the record wrote it
 TIMES_MAX = 64          # events one record may make
 ISSUES_MAX = 32         # warning reasons one record may give
 RULES_MAX = 256         # rules one record may match
+MATCHED_MAX = 32        # fields one match may rest on
+RULE_DIRS_MAX = 16      # rule folders a person named, besides the rules shipped
+PATH_MAX = 4096         # characters of one of them
 HOST_MAX = 255
 NO_TIME = "-"           # ts_field of an event that no time field made. Part of its event_uid: never change it
 TIME_KINDS = ("event", "created", "modified", "accessed", "changed", "executed", "first_seen", "last_seen",
@@ -109,6 +112,7 @@ class Request:
     norm_hash: str = ""
     companions: tuple[Companion, ...] = ()
     rules_hash: str = ""   # the rule set to evaluate (hex SHA-256); empty: none
+    rules_dirs: tuple[str, ...] = ()   # the folders of rules a person named, read besides those shipped
 
 
 @dataclass(frozen=True)
@@ -138,6 +142,7 @@ class Norm:
     issues: tuple[tuple[str, str], ...] = ()      # (normalization | timelining, reason)
     rules: tuple[str, ...] = ()                   # the uids of the rules the record matched (6.5)
     fqdn: str | None = None                       # the host's full name as written (hosts.fqdn)
+    matched: tuple[tuple[str, ...], ...] = ()     # for each of ``rules``, the fields its match rests on; or none at all
 
 
 @dataclass(frozen=True)
@@ -204,6 +209,10 @@ def _norm(n: Any) -> bool:
     if not (isinstance(n.rules, tuple) and len(n.rules) <= RULES_MAX and all(_text(r, REASON_MAX) for r in n.rules)
             and len(set(n.rules)) == len(n.rules)):
         return False
+    if not (isinstance(n.matched, tuple) and len(n.matched) in (0, len(n.rules))
+            and all(isinstance(m, tuple) and len(m) <= MATCHED_MAX and all(_text(f, NAME_MAX) for f in m)
+                    for m in n.matched)):
+        return False
     return (isinstance(n.issues, tuple) and len(n.issues) <= ISSUES_MAX
             and all(isinstance(i, tuple) and len(i) == 2 and i[0] in ISSUE_KINDS and _text(i[1], REASON_MAX)
                     for i in n.issues))
@@ -243,7 +252,9 @@ def _check(frame: Frame) -> None:
                 and isinstance(frame.companions, tuple) and len(frame.companions) <= COMPANIONS_MAX
                 and all(_companion(c) for c in frame.companions)
                 and len({c.name for c in frame.companions}) == len(frame.companions)
-                and _text(frame.rules_hash, 64, 0) and len(frame.rules_hash) in (0, 64))
+                and _text(frame.rules_hash, 64, 0) and len(frame.rules_hash) in (0, 64)
+                and isinstance(frame.rules_dirs, tuple) and len(frame.rules_dirs) <= RULE_DIRS_MAX
+                and all(_text(d, PATH_MAX) for d in frame.rules_dirs))
     else:
         raise FrameError("invalid", f"{type(frame).__name__} is not a frame")
     if not fine:
@@ -267,7 +278,8 @@ def encode(frame: Frame) -> bytes:
             "columns": dict(norm.columns), "attrs": dict(norm.attrs), "summary": norm.summary,
             "times": [[t.ts_field, t.time_kind, t.ts_us, t.ts_naive_us, t.ts_unc_us, t.ts_raw, t.tz_basis, t.tz_conf]
                       for t in norm.times],
-            "issues": [list(i) for i in norm.issues], "rules": list(norm.rules), "fqdn": norm.fqdn}})
+            "issues": [list(i) for i in norm.issues], "rules": list(norm.rules), "fqdn": norm.fqdn,
+            "matched": [list(m) for m in norm.matched]}})
         body = b"R" + _LENGTH.pack(len(meta)) + meta + frame.raw
     elif isinstance(frame, ParseIssue):
         body = b"I" + _dump({"kind": frame.kind, "severity": frame.severity, "reason": frame.reason,
@@ -283,7 +295,7 @@ def encode(frame: Frame) -> bytes:
                              "zones": {k: list(v) for k, v in frame.zones.items()},
                              "year_hint": frame.year_hint, "norm_hash": frame.norm_hash,
                              "companions": [[c.name, c.sha256.hex(), c.size, c.path] for c in frame.companions],
-                             "rules_hash": frame.rules_hash})
+                             "rules_hash": frame.rules_hash, "rules_dirs": list(frame.rules_dirs)})
     if len(body) > FRAME_MAX:
         raise FrameError("too_large", f"{len(body)} bytes")
     return _LENGTH.pack(len(body)) + body
@@ -333,7 +345,8 @@ def decode(body: bytes) -> Frame:
         frame = End(value["records"], value["lost"])
     elif kind == b"Q":
         value = _versioned(_load(payload, ("v", "parser", "lineage", "sha256", "size", "path", "origin", "artifact",
-                                           "zones", "year_hint", "norm_hash", "companions", "rules_hash")))
+                                           "zones", "year_hint", "norm_hash", "companions", "rules_hash",
+                                           "rules_dirs")))
         try:
             digest = bytes.fromhex(value["sha256"])
         except (TypeError, ValueError) as exc:
@@ -350,7 +363,8 @@ def decode(body: bytes) -> Frame:
             raise FrameError("malformed", "a companion's sha256 is not hex") from exc
         frame = Request(value["parser"], value["lineage"], digest, value["size"], value["path"], value["origin"],
                         value["artifact"], {k: tuple(v) for k, v in zones.items()}, value["year_hint"],
-                        value["norm_hash"], companions, value["rules_hash"])
+                        value["norm_hash"], companions, value["rules_hash"],
+                        tuple(value["rules_dirs"]) if type(value["rules_dirs"]) is list else ())
     else:
         raise FrameError("unknown_kind", repr(kind))
     _check(frame)
@@ -358,7 +372,8 @@ def decode(body: bytes) -> Frame:
 
 
 def _load_norm(value: Any) -> Norm:
-    keys = ("artifact", "host", "channel", "lane", "columns", "attrs", "summary", "times", "issues", "rules", "fqdn")
+    keys = ("artifact", "host", "channel", "lane", "columns", "attrs", "summary", "times", "issues", "rules", "fqdn",
+            "matched")
     if type(value) is not dict or set(value) != set(keys):
         raise FrameError("malformed", "norm is not an object with its keys")
     times, issues = value["times"], value["issues"]
@@ -370,9 +385,11 @@ def _load_norm(value: Any) -> Norm:
         raise FrameError("malformed", "columns and attrs are objects")
     if type(value["rules"]) is not list:
         raise FrameError("malformed", "rules is a list")
+    if type(value["matched"]) is not list or not all(type(m) is list for m in value["matched"]):
+        raise FrameError("malformed", "matched is a list of lists")
     return Norm(value["artifact"], value["host"], value["channel"], value["lane"], value["columns"], value["attrs"],
                 value["summary"], tuple(EventTime(*t) for t in times), tuple(tuple(i) for i in issues),
-                tuple(value["rules"]), value["fqdn"])
+                tuple(value["rules"]), value["fqdn"], tuple(tuple(m) for m in value["matched"]))
 
 
 def take(stream: BinaryIO, size: int) -> bytes:

@@ -12,4 +12,5 @@ fields:
 attrs:
   target_path: {from: Event.EventData.TargetImage}
   granted_access: {from: Event.EventData.GrantedAccess}
+  call_trace: {from: Event.EventData.CallTrace}
 summary: '프로세스 접근 {event_code} {process_name} 대상 {target_path} 권한 {granted_access}'

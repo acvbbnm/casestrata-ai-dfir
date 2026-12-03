@@ -10,4 +10,5 @@ fields:
   actor_account: {from: Event.EventData.ContextInfo, pattern: 'User = ([^\r\n]+)', transform: account}
 attrs:
   script_block: {from: Event.EventData.Payload}
+  context_info: {from: Event.EventData.ContextInfo}
 summary: 'PowerShell 파이프라인 {command_line} 계정 {actor_account}'

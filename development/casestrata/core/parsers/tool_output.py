@@ -95,6 +95,7 @@ class PlasoCsvParser(_ToolCsv):
 
 class EzToolsCsvParser(_ToolCsv):
     name = "ezt_csv"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("ezt",)
 

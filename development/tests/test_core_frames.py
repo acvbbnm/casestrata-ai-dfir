@@ -39,9 +39,9 @@ def reason_of(call, *args) -> str:
 
 
 ISSUE = {"kind": "extraction", "severity": "degraded", "reason": "why", "ref": "off:1", "lost": 1, "sample": "s"}
-REQUEST = {"v": 2, "parser": "text", "lineage": "root:a/x", "sha256": SHA.hex(), "size": 3, "path": None,
+REQUEST = {"v": 3, "parser": "text", "lineage": "root:a/x", "sha256": SHA.hex(), "size": 3, "path": None,
            "origin": "original", "artifact": "", "zones": {}, "year_hint": None, "norm_hash": "", "companions": [],
-           "rules_hash": ""}
+           "rules_hash": "", "rules_dirs": []}
 
 
 # --- there and back --------------------------------------------------------------------------------
@@ -69,22 +69,22 @@ def test_a_frame_comes_back_as_it_went(frame):
 
 
 def test_what_is_on_the_wire():
-    assert frames.VERSION == 2
+    assert frames.VERSION == 3
     assert frames.encode(End(3, 1)) == b"\x00\x00\x00\x17E" + b'{"records":3,"lost":1}'
 
     def wire(rest: bytes) -> bytes:
         return struct.pack(">I", len(rest)) + rest
 
-    assert frames.encode(Start("text", "1")) == wire(b'S{"v":2,"parser":"text","version":"1"}')
+    assert frames.encode(Start("text", "1")) == wire(b'S{"v":3,"parser":"text","version":"1"}')
     meta = b'{"ref":"off:7","fields":{"text":"a"},"norm":null}'
     assert frames.encode(RawRecord("off:7", {"text": "a"}, b"a\r\n")) == wire(
         b"R" + struct.pack(">I", len(meta)) + meta + b"a\r\n")
     assert frames.encode(ParseIssue("long_line", "off:0", severity="info")) == wire(
         b'I{"kind":"extraction","severity":"info","reason":"long_line","ref":"off:0","lost":0,"sample":""}')
     assert frames.encode(Request("text", "root:a/x", SHA, 3)) == wire(
-        b'Q{"v":2,"parser":"text","lineage":"root:a/x","sha256":"' + SHA.hex().encode() + b'","size":3,"path":null,'
+        b'Q{"v":3,"parser":"text","lineage":"root:a/x","sha256":"' + SHA.hex().encode() + b'","size":3,"path":null,'
         b'"origin":"original","artifact":"","zones":{},"year_hint":null,"norm_hash":"","companions":[],'
-        b'"rules_hash":""}')
+        b'"rules_hash":"","rules_dirs":[]}')
     assert b',"size":3,"path":"p",' in frames.encode(Request("text", "root:a/x", SHA, 3, "p"))
 
 
@@ -288,9 +288,9 @@ def test_bytes_that_are_not_a_frame_of_their_kind_are_refused(data):
     b'I{"kind":"extraction","severity":"degraded","reason":"why","ref":"","lost":99999999999999999999999,"sample":""}',
     body(b"I", {**ISSUE, "sample": "s" * 501}),
     body(b"I", {**ISSUE, "sample": 0}),
-    body(b"S", {"v": 2, "parser": "", "version": "1"}),
-    body(b"S", {"v": 2, "parser": "text", "version": 1}),
-    body(b"S", {"v": 2, "parser": "n" * 101, "version": "1"}),
+    body(b"S", {"v": 3, "parser": "", "version": "1"}),
+    body(b"S", {"v": 3, "parser": "text", "version": 1}),
+    body(b"S", {"v": 3, "parser": "n" * 101, "version": "1"}),
     body(b"E", {"records": -1, "lost": 0}),
     body(b"E", {"records": 0, "lost": None}),
     body(b"E", {"records": False, "lost": 0}),
@@ -309,7 +309,7 @@ def test_a_value_out_of_its_range_is_refused_from_the_other_side_too(data):
     assert reason_of(frames.decode, data) == "invalid"
 
 
-@pytest.mark.parametrize("version", [0, 1, 3, "2", 2.0, True, None, [2]])
+@pytest.mark.parametrize("version", [0, 1, 2, 4, "3", 3.0, True, None, [3]])
 def test_both_sides_speak_the_same_version(version):
     assert reason_of(frames.decode, body(b"S", {"v": version, "parser": "text", "version": "1"})) == "version"
     assert reason_of(frames.decode, body(b"Q", {**REQUEST, "v": version})) == "version"

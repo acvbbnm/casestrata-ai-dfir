@@ -6,7 +6,13 @@ Points:
 - evidence: a citation key (``ev:``/``fs:``/``usn:``) the AI started from, or a board item cites;
 - entity: a value the AI started from (``ip:``, ``account:``, ``host:`` ...);
 - hypothesis: ``inv_hypotheses``;
-- dead end: a look into the evidence that found nothing (one per step).
+- dead end: looks into the evidence that found nothing, one point for the looks from one record for one
+  reason (``repeat_count`` of them, by ``tools``).
+
+An evidence point or a hypothesis says what it stands for in the case (``claim``): the step of a kill chain
+(title, summary, technique, stage, how it is tied to the steps beside it), the hypothesis (statement, state
+and its reason, the citations for and against) or the pin (title, note). A way gone more than once for one
+reason is one line with its ``count``.
 
 States (colour and line on the screen): ``adopted`` (a person adopted or made it), ``ai`` (the AI found
 grounds for it), ``hypothesis`` (weighed, no grounds yet), ``closed`` (looked at and dropped).
@@ -21,6 +27,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from collections.abc import Mapping
 from typing import Any
 
 from casestrata.core import actors as actors_mod
@@ -49,7 +56,10 @@ STAGE_WORDS = {
     "impact": ("impact", "ransom", "랜섬", "암호화", "파괴", "영향"),
 }
 EVIDENCE_KINDS = ("ev", "fs", "usn")
+# a record of the board that is named and is not there any more: said as what it was, not by its ID
+GONE = {"step": "킬체인 단계(없어짐)", "pin": "핀(없어짐)", "chain": "킬체인(없어짐)"}
 LABEL_MAX = 120
+CLAIM_CITES = 5          # citations of a hypothesis a point's claim names (their counts are whole)
 
 
 def stage_of(text: str | None) -> str | None:
@@ -78,9 +88,26 @@ def _json(text: str | None) -> list[str]:
     return [r for r in found if isinstance(r, str)] if isinstance(found, list) else []
 
 
+def canonical(ref: str, hosts: Mapping[str, str]) -> str:
+    """A reference as the map names its point. A host is one point however it was written: in lower
+    case, and under the name the evidence gives it when what was written is another name of it
+    (``store.query.host_names``: its full name, an alias) or its name with a domain after it."""
+    kind, _, value = ref.partition(":")
+    if kind != "host":
+        return ref
+    name = value.strip().lower()
+    found = hosts.get(name) or hosts.get(name.split(".", 1)[0])
+    return f"host:{found or name}"
+
+
 def _short(text: Any, limit: int = LABEL_MAX) -> str:
     text = " ".join(str(text or "").split())
     return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
+def _plain(text: Any) -> str:
+    """Text with its runs of white space as one space: the same reason written twice is one reason."""
+    return " ".join(str(text or "").split())
 
 
 def _evidence_time(evidence: Any, ref: str) -> dict[str, Any] | None:
@@ -118,6 +145,22 @@ def _latest_decisions(analysis: Any) -> dict[tuple[str, str], tuple[str, str]]:
     return out
 
 
+def adopted_steps(evidence: Any, analysis: Any) -> set[str]:
+    """The kill chain steps adopted as the board says it: written by a person, or the step or its whole chain
+    adopted by an approval in force (not revoked, its evidence unchanged). The map, the attack flow, the
+    report's checklist and the attack areas count by this one rule. (They read the latest decision of the
+    step alone: an adoption gone stale was one, a chain adopted whole was none of its steps.)"""
+    rows = analysis.execute("SELECT s.step_uid, c.chain_uid, s.origin FROM chain_steps s JOIN causal_chains c "
+                            "ON c.chain_id = s.chain_id").fetchall()
+    states = digest.states_of(evidence, analysis, [("chain_step", uid) for uid, _, _ in rows]
+                              + [("chain", chain) for _, chain, _ in rows])
+
+    def live(kind: str, uid: str) -> bool:
+        state = states.get((kind, uid))
+        return state is not None and state["decision"] == "adopt" and not state["stale"]
+    return {uid for uid, chain, origin in rows if origin == "human" or live("chain_step", uid) or live("chain", chain)}
+
+
 def version(analysis: Any, evidence: Any = None) -> str:
     """A token that changes whenever something the map shows changes (the screen polls it, E5). The
     evidence side counts too: a host's time zone moves points off the undated lane (E9)."""
@@ -152,7 +195,8 @@ def build(evidence: Any, analysis: Any) -> dict[str, Any]:
     def point(ref: str, kind: str, seen: int | None = None, **fields: Any) -> dict[str, Any]:
         found = points.get(ref)
         if found is None:
-            found = points[ref] = {"id": ref, "kind": kind, "label": fields.pop("label", ref), "state": "ai",
+            # no label given, or none to give (``label=None``): the reference is its name
+            found = points[ref] = {"id": ref, "kind": kind, "label": fields.pop("label", None) or ref, "state": "ai",
                                    "order": None, "time": None, "star": False, "actors": [], "evidence_count": 0,
                                    "why": {}, "steps": []}
         found.update({k: v for k, v in fields.items() if v is not None})
@@ -163,11 +207,36 @@ def build(evidence: Any, analysis: Any) -> dict[str, Any]:
     # 1. the AI's steps: the clues it started from are points; what it found joins them when it is a point
     steps = analysis.execute("SELECT step_id, tool_name, from_refs, because, found_refs, found_count, dead_end "
                              "FROM explore_steps ORDER BY step_id").fetchall()
-    starts = {ref for row in steps for ref in _json(row[2])}
+    hosts = store_query.host_names(evidence)
+    # A step of a chain and a pin are the record they cite: named as where a look started (``step:stp_...``),
+    # they are that record's point, not a point of their own with an ID for a name.
+    cited = {f"step:{uid}": cite for uid, cite in analysis.execute("SELECT step_uid, cite FROM chain_steps")}
+    cited.update((f"pin:{uid}", cite) for uid, cite in analysis.execute("SELECT pin_uid, cite FROM pins"))
+    # A chain cites no one record: it is a point of its own, by the name a person reads it under.
+    chains = {f"chain:{uid}": _short(name) for uid, name in analysis.execute("SELECT chain_uid, name FROM causal_chains")}
+
+    def refs(text: str | None) -> list[str]:
+        return list(dict.fromkeys(cited.get(ref) or canonical(ref, hosts) for ref in _json(text)))
+    starts = {ref for row in steps for ref in refs(row[2])}
+    # The same way gone again is one line that says how often: a look from one record to another with one
+    # tool for one reason, and a look that found nothing from the same records for one reason (whatever the
+    # tool: seven searches for the same thing were seven crosses beside each other).
+    ways: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    ends: dict[tuple[tuple[str, ...], str], dict[str, Any]] = {}
+
+    def way(source: str, target: str, tool: str, because: str | None, state: str, step_id: int) -> None:
+        key = (source, target, tool, _plain(because))
+        line = ways.get(key)
+        if line is None:
+            line = ways[key] = {"from": source, "to": target, "kind": "explore", "tool": tool, "because": because,
+                                "state": state, "step": step_id, "count": 0}
+            lines.append(line)
+        line["count"] += 1
     for step_id, tool, from_text, because, found_text, count, dead in steps:
-        froms, found = _json(from_text), _json(found_text)
+        froms, found = refs(from_text), refs(found_text)
         for ref in froms:
-            point(ref, "evidence" if _kind(ref) in EVIDENCE_KINDS else "entity", step_id)["steps"].append(step_id)
+            point(ref, "evidence" if _kind(ref) in EVIDENCE_KINDS else "entity", step_id,
+                  label=chains.get(ref) or GONE.get(_kind(ref)))["steps"].append(step_id)
         made = [r for r in found if _kind(r) == "hyp" or r in starts]
         for ref in made:
             point(ref, "hypothesis" if _kind(ref) == "hyp" else (
@@ -177,24 +246,44 @@ def build(evidence: Any, analysis: Any) -> dict[str, Any]:
         for source in froms:
             for target in made:
                 if target != source:
-                    lines.append({"from": source, "to": target, "kind": "explore", "tool": tool, "because": because,
-                                  "state": "ai", "step": step_id})
-            if dead:
-                end = f"dead:{step_id}"
-                point(end, "dead_end", step_id, label=_short(because or tool), state="closed")
-                lines.append({"from": source, "to": end, "kind": "explore", "tool": tool, "because": because,
-                              "state": "closed", "step": step_id})
+                    way(source, target, tool, because, "ai", step_id)
+        if dead and froms:
+            said = _plain(because) or _plain(tool)        # a reason of spaces alone is none: the tool names it
+            key = (tuple(sorted(froms)), said)
+            end = ends.get(key)
+            if end is None:
+                # named by the first look of them: the point is the same one as more looks join it
+                ref = f"dead:{step_id}"
+                end = ends[key] = point(ref, "dead_end", step_id, label=_short(said), state="closed")
+                end.update(step_ids=[], tools={})
+                end["ways"] = [{"from": source, "to": ref, "kind": "explore", "tool": tool, "because": because,
+                                "state": "closed", "step": step_id, "count": 0} for source in froms]
+                lines.extend(end["ways"])
+            end["step_ids"].append(step_id)
+            end["tools"][tool] = end["tools"].get(tool, 0) + 1
+            for line in end["ways"]:
+                line["count"] += 1
         if froms and not dead and count and not made:
             for source in froms:
                 points[source]["evidence_count"] += count
+    for end in ends.values():
+        tools = [{"tool": tool, "count": n} for tool, n in sorted(end["tools"].items(), key=lambda kv: -kv[1])]
+        for line in end.pop("ways"):
+            line["tools"] = tools
+        end.update(tools=tools, repeat_count=len(end["step_ids"]), steps=list(end["step_ids"]))
 
     # 2. hypotheses: open, supported by the AI, dropped, or accepted by a person
-    for uid, title, status, reason, parent in analysis.execute(
-            "SELECT h.hypothesis_uid, h.title, h.status, h.status_reason, p.hypothesis_uid FROM inv_hypotheses h "
-            "LEFT JOIN inv_hypotheses p ON p.hypothesis_id = h.parent_id ORDER BY h.hypothesis_id"):
+    # What a point stands for in the case (``claim``): the step of a kill chain, the hypothesis or the pin
+    # it is, in the words written of it. How the AI came to the point is beside it, not in its place.
+    for uid, title, statement, status, reason, parent in analysis.execute(
+            "SELECT h.hypothesis_uid, h.title, h.statement, h.status, h.status_reason, p.hypothesis_uid "
+            "FROM inv_hypotheses h LEFT JOIN inv_hypotheses p ON p.hypothesis_id = h.parent_id ORDER BY h.hypothesis_id"):
         ref = f"hyp:{uid}"
         found = point(ref, "hypothesis", label=_short(title))
         found.setdefault("items", []).append(item("hypothesis", uid))
+        found["claim"] = {"source": "hypothesis", "summary": title, "detail": statement, "technique": None,
+                          "stage": None, "status": status, "basis": [reason] if reason else [],
+                          "citations": {"supports": 0, "refutes": 0, "cites": []}}
         decision = decisions.get(("hypothesis", uid))
         found["state"] = ("adopted" if decision == "accept" else "closed" if decision == "reject" or status in (
             "refuted", "inconclusive") else "ai" if status == "supported" else "hypothesis")
@@ -209,30 +298,51 @@ def build(evidence: Any, analysis: Any) -> dict[str, Any]:
             point(cite_key, "evidence")
             lines.append({"from": cite_key, "to": ref, "kind": "hypothesis", "stance": stance,
                           "state": points[ref]["state"]})
+            # a point a look made of a uid no hypothesis has (a citation left behind) has no claim to count in
+            claim = points[ref].get("claim")
+            if claim is None:
+                continue
+            cited_by = claim["citations"]
+            if stance in ("supports", "refutes"):
+                cited_by[stance] += 1
+            if len(cited_by["cites"]) < CLAIM_CITES and cite_key not in cited_by["cites"]:
+                cited_by["cites"].append(cite_key)
 
     # 3. the board: pins and chain steps are evidence points; chain links are lines with a basis
-    for uid, cite_key, title, origin in analysis.execute("SELECT pin_uid, cite, title, origin FROM pins"):
+    for uid, cite_key, title, note, tag, origin in analysis.execute(
+            "SELECT pin_uid, cite, title, note, tag, origin FROM pins ORDER BY pin_id"):
         found = point(cite_key, "evidence", label=_short(title))
         if origin == "human" or decisions.get(("pin", uid)) == "adopt":
             found["state"] = "adopted"
         found.setdefault("items", []).append(item("pin", uid))
+        found.setdefault("claim", {"source": "pin", "summary": title, "detail": note, "technique": None, "stage": None,
+                                   "tag": tag, "basis": [], "citations": {"cites": [cite_key]}})
     step_of: dict[str, str] = {}
     band_rows: list[tuple[str, str, str | None, str]] = []
-    for uid, cite_key, title, stage, origin in analysis.execute(
-            "SELECT step_uid, cite, title, stage, origin FROM chain_steps ORDER BY chain_id, position"):
+    taken = adopted_steps(evidence, analysis)
+    for uid, cite_key, title, summary, technique, stage, origin in analysis.execute(
+            "SELECT step_uid, cite, title, summary, technique, stage, origin FROM chain_steps ORDER BY chain_id, position"):
         found = point(cite_key, "evidence", label=_short(title))
-        adopted = origin == "human" or decisions.get(("chain_step", uid)) == "adopt"
+        adopted = uid in taken
         if adopted:
             found["state"] = "adopted"
         found.setdefault("items", []).append(item("chain_step", uid))
         step_of[uid] = cite_key
         band_rows.append((uid, cite_key, stage_of(stage) or stage_of(title), "adopted" if adopted else "ai"))
+        if found.get("claim", {}).get("source") != "chain_step":      # the first step of the record; over its pin
+            found["claim"] = {"source": "chain_step", "summary": title, "detail": summary, "technique": technique,
+                              "stage": stage_of(stage) or stage_of(title) or stage, "basis": [],
+                              "citations": {"cites": [cite_key]}}
     for uid, source, target, basis, rationale, origin in analysis.execute(
             "SELECT l.link_uid, f.step_uid, t.step_uid, l.basis, l.rationale, l.origin FROM chain_links l "
             "JOIN chain_steps f ON f.step_id = l.from_step_id JOIN chain_steps t ON t.step_id = l.to_step_id"):
         adopted = origin == "human" or decisions.get(("chain_link", uid)) == "adopt"
         lines.append({"from": step_of[source], "to": step_of[target], "kind": "chain", "link": uid, "basis": basis,
                       "because": rationale, "state": "adopted" if adopted else "ai", "item": item("chain_link", uid)})
+        for end in (step_of[source], step_of[target]):                # how the step is tied to the ones beside it
+            tied = points[end]["claim"]["basis"]
+            if basis and basis not in tied:
+                tied.append(basis)
 
     # 4. time: evidence points carry their own; the rest take the time of the points next to them
     undated: list[str] = []

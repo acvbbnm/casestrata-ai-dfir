@@ -145,7 +145,10 @@ def test_the_report_is_sealed_with_the_passphrase_and_the_impact_list_is_exporte
     assert status == 200 and b"<script>x" not in page and b"&lt;script&gt;x" in page
     assert "default-src 'none'" in reply.getheader("Content-Security-Policy")
     verified = call(port, "GET", "/api/seal/verify", token=token)[1]
-    assert [r["status"] for r in verified["rows"]] == ["valid"] and verified["intact"] is True
+    assert [r["status"] for r in verified["rows"]] == ["valid"]
+    # The fixture's root names an approval nobody signed, and the seals are not intact with such a root.
+    assert [(u["label"], u["reason"]) for u in verified["unapproved"]] == [("kape", "no_such_approval")]
+    assert verified["intact"] is False
 
     status, data, reply = call(port, "POST", "/api/export/impact", token=token, body={"format": "csv"})
     assert status == 200 and "attachment" in reply.getheader("Content-Disposition")

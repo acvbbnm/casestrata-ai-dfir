@@ -33,7 +33,10 @@ async function send(method, path, { body, match, params } = {}) {
   const reply = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body),
                                    credentials: "omit", cache: "no-store" });
   const kind = reply.headers.get("Content-Type") || "";
-  if (!kind.startsWith("application/json")) {
+  // A file to save says so (Content-Disposition: attachment), whatever it is made of: a JSON export is a
+  // file, not an answer to read. A refusal is always an answer.
+  const file = reply.ok && /^\s*attachment/i.test(reply.headers.get("Content-Disposition") || "");
+  if (file || !kind.startsWith("application/json")) {
     if (!reply.ok) throw new ApiError(reply.status, null);
     return { blob: await reply.blob(), filename: filename(reply), kind };
   }
@@ -67,11 +70,15 @@ export async function approve(seen, { kind, id, decision, note, proposal }) {
   return post("/api/approvals", { target_kind: kind, target_id: id, decision, note, proposal }, seen.view_digest);
 }
 
-export function save(result) {
-  const url = URL.createObjectURL(result.blob);
+// Save what the server sent as a file. An answer that came as plain JSON (no file) is written out as JSON.
+export function save(result, name = "download.json") {
+  const file = result && result.blob instanceof Blob;
+  const blob = file ? result.blob : new Blob([JSON.stringify(result === undefined ? null : result, null, 2)],
+                                             { type: "application/json" });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = result.filename;
+  a.download = (file && result.filename) || name;
   document.body.append(a);
   a.click();
   a.remove();

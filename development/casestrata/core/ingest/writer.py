@@ -46,7 +46,7 @@ import hashlib
 import json
 import sqlite3
 import zlib
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -287,16 +287,20 @@ def close_unread(conn: sqlite3.Connection, stream_id: int, state: str, reason: s
                      "WHERE stream_id = ?", (state, reason, artifact, _now(), stream_id))
 
 
-def find_twin(conn: sqlite3.Connection, sha256: bytes, *, parser: str, parser_version: str, origin: str) -> int | None:
+def find_twin(conn: sqlite3.Connection, sha256: bytes, *, parser: str, parser_version: str, origin: str,
+              where: Callable[[str], bool] | None = None, root_id: int | None = None) -> int | None:
     """The sealed stream that already holds the events of this content, or None.
 
     The same bytes, parsed by the same parser in the same version, and of the same origin: an
-    original and a query export of it are counted apart (design spec 5.10).
+    original and a query export of it are counted apart (design spec 5.10). ``where``: only a
+    stream whose lineage it accepts (a parser that reads the name of its file gives the same
+    records only under the same name). ``root_id``: only a stream of that root (a parser whose
+    records name no machine: the same bytes in another collection are that collection's records).
     """
-    row = conn.execute("SELECT stream_id FROM streams WHERE sha256 = ? AND sealed = 1 AND duplicate_of IS NULL "
-                       "AND parser = ? AND parser_version = ? AND origin = ? ORDER BY stream_id LIMIT 1",
-                       (sha256, parser, parser_version, origin)).fetchone()
-    return row[0] if row else None
+    rows = conn.execute("SELECT stream_id, lineage FROM streams WHERE sha256 = ? AND sealed = 1 AND duplicate_of IS NULL "
+                        "AND parser = ? AND parser_version = ? AND origin = ? AND (? IS NULL OR root_id = ?) "
+                        "ORDER BY stream_id", (sha256, parser, parser_version, origin, root_id, root_id))
+    return next((stream_id for stream_id, lineage in rows if where is None or where(lineage)), None)
 
 
 def close_duplicate(conn: sqlite3.Connection, stream_id: int, source: SpooledSource, twin_id: int) -> str:
@@ -365,6 +369,32 @@ def warn(conn: sqlite3.Connection, stream_id: int, kind: str, severity: str, rea
         _merge(conn, stream_id, kind, reason, _Warning(severity, count, ref, ref, (sample,) if sample else ()))
 
 
+def relisted(conn: sqlite3.Connection, stream_id: int, notes: Sequence[ParseIssue],
+             settled: Sequence[str] = ()) -> int:
+    """A sealed container was listed once more (an image read whole after a triage read). Its rows, its
+    state and its seal stay. Of ``notes``, what the second listing says, those the ledger row does not
+    have yet are added to it (the others it has from the first listing: they are not counted twice).
+    The warnings whose reason is in ``settled`` are removed: what they said was left has been read.
+    Returns how many were removed."""
+    with immediate(conn):
+        row = conn.execute("SELECT sealed FROM streams WHERE stream_id = ?", (stream_id,)).fetchone()
+        if row is None or row[0] != 1:
+            raise _invalid("봉인된 스트림이 아닙니다", stream_id=stream_id)
+        have = set(conn.execute("SELECT kind, reason FROM ingest_warnings WHERE stream_id = ?", (stream_id,)).fetchall())
+        for note in notes:
+            if (note.kind, note.reason) not in have and note.reason not in settled:
+                have.add((note.kind, note.reason))
+                _merge(conn, stream_id, note.kind, note.reason,
+                       _Warning(note.severity, max(1, note.lost), None, None, (note.sample,) if note.sample else ()))
+        gone = 0
+        for reason in settled:
+            gone += conn.execute("DELETE FROM ingest_warnings WHERE stream_id = ? AND reason = ?",
+                                 (stream_id, reason)).rowcount
+        if gone:
+            conn.execute("UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'generation'")
+    return gone
+
+
 def _values(fields: Any) -> str:
     """Every value in ``fields`` as one text for the full-text index, without the key names.
 
@@ -413,6 +443,7 @@ class StreamWriter:
         self._zones: list[tuple[str | None, str, str]] = []  # (host, zone, record_ref) of host_time_zone events
         self.records = 0  # record frames taken
         self.lost = 0     # the sum of ``lost`` over the issues taken
+        self.unplaced = 0  # records taken that became no row (a $J record without a time): lost here, not by the worker
         self.events = 0   # event rows committed
 
     def add(self, frame: RawRecord | ParseIssue) -> None:
@@ -459,6 +490,8 @@ class StreamWriter:
         if row is not None:
             self._rows.append(row)
             self._pending_bytes += 256
+        else:
+            self.unplaced += 1
         for reason, ref, severity in self._fs.notes:
             self._note(ParseIssue(reason, ref, "timelining", severity))
         self._fs.notes.clear()
@@ -593,7 +626,9 @@ class StreamWriter:
             attrs = json.dumps(dict(norm.attrs), ensure_ascii=False, sort_keys=True) if norm.attrs else None
             columns = [norm.columns.get(name) for name in COLUMNS]
             if norm.rules and norm.times:
-                matched.append((ids.event_uid(stream.stream_uid, ref, norm.times[0].ts_field), norm.rules))
+                rested = norm.matched or ((),) * len(norm.rules)
+                matched.append((ids.event_uid(stream.stream_uid, ref, norm.times[0].ts_field),
+                                tuple(zip(norm.rules, rested))))
             for t in norm.times:
                 full.append((ids.event_uid(stream.stream_uid, ref, t.ts_field), stream.stream_id, unit, raw_id, ref,
                              t.ts_field, t.ts_us, t.ts_naive_us, t.ts_unc_us, t.ts_raw, t.time_kind, t.tz_basis,
@@ -609,11 +644,11 @@ class StreamWriter:
             self._conn.executemany(_INSERT_FULL, full)
             hits = []
             for uid, uids in matched:
-                found = [self._rule_ids[u] for u in uids if u in self._rule_ids]
+                found = [(self._rule_ids[u], fields) for u, fields in uids if u in self._rule_ids]
                 if found:
                     (event_id,) = self._conn.execute("SELECT event_id FROM events WHERE event_uid = ?", (uid,)).fetchone()
-                    hits += [(rule_id, event_id) for rule_id in found]
-            self._conn.executemany("INSERT OR IGNORE INTO detections (rule_id, event_id) VALUES (?, ?)", hits)
+                    hits += [(rule_id, event_id, json.dumps(list(fields)) if fields else None) for rule_id, fields in found]
+            self._conn.executemany("INSERT OR IGNORE INTO detections (rule_id, event_id, matched) VALUES (?, ?, ?)", hits)
         except sqlite3.IntegrityError as exc:
             if "events.event_uid" not in str(exc):
                 raise
@@ -657,12 +692,16 @@ class StreamWriter:
 
         Returns the state, ``partial`` when a record was lost and ``completed`` otherwise. Raises
         ``Rejected`` when ``end`` does not count what arrived; nothing is sealed then.
+
+        Lost is what the worker could not read and what arrived but became no row here
+        (``unplaced``): either way the stream does not hold all that its file held.
         """
         if (end.records, end.lost) != (self.records, self.lost):
             raise Rejected(MISMATCH, f"the worker counted {end.records} records and {end.lost} lost, "
                                      f"{self.records} and {self.lost} arrived")
         stream = self._stream
-        state = "partial" if self.lost else "completed"
+        lost = self.lost + self.unplaced
+        state = "partial" if lost else "completed"
         with immediate(self._conn):
             stats, hosts, events, _ = self._write()
             units = {unit: list(entry) for unit, entry in self._units.items()}
@@ -697,7 +736,7 @@ class StreamWriter:
                 self._host_zone(host, zone, ref, warnings)
             for (kind, reason), entry in warnings.items():
                 _merge(self._conn, stream.stream_id, kind, reason, entry)
-            gaps.record(self._conn, stream.stream_id, stream.artifact or "", self.lost)
+            gaps.record(self._conn, stream.stream_id, stream.artifact or "", lost)
             all_hosts = self._hosts | hosts
             host = next(iter(all_hosts)) if len(all_hosts) == 1 else 0
             done = self._conn.execute(
@@ -705,7 +744,7 @@ class StreamWriter:
                 "host_id = CASE WHEN ? THEN ? ELSE host_id END, "
                 "host_basis = CASE WHEN ? THEN 'records' ELSE host_basis END, "
                 "finished_at = ? WHERE stream_id = ? AND state = 'running'",
-                (state, self.records, self.lost, self.events + events, host, host, host, _now(),
+                (state, self.records - self.unplaced, lost, self.events + events, host, host, host, _now(),
                  stream.stream_id)).rowcount
             if not done:
                 raise _invalid("스트림이 실행 중이 아닙니다", stream_id=stream.stream_id)
@@ -757,6 +796,16 @@ def abandon(conn: sqlite3.Connection, stream_id: int, state: str, reason: str, *
         if state != "cancelled":
             kind = kind or ("poison" if state == "failed" else "blocked")
             _merge(conn, stream_id, kind, reason, _Warning(severity, 1))
+
+
+def still_cancelled(conn: sqlite3.Connection, stream_id: int, reason: str) -> None:
+    """Say anew why a ``cancelled`` stream waits: an import that took it up could not go on with it (its
+    file is not there now). Its state, its identity and its rows (it has none) stay as they are."""
+    with immediate(conn):
+        changed = conn.execute("UPDATE streams SET state_reason = ? WHERE stream_id = ? AND state = 'cancelled'",
+                               (reason, stream_id)).rowcount
+    if not changed:
+        raise _invalid("취소된 스트림이 아닙니다", stream_id=stream_id)
 
 
 def interrupted(conn: sqlite3.Connection, stream_id: int, limit: int) -> bool:

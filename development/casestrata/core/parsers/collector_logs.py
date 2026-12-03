@@ -69,6 +69,7 @@ def _column(row: dict[str, str], *names: str) -> str | None:
 
 class KapeLogParser(LineParser):
     name = "kape_log"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("collector_log",)
 
@@ -146,6 +147,7 @@ def _pick(item: dict[str, Any], *names: str) -> Any:
 
 class VelociraptorMetaParser:
     name = "velociraptor_meta"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("collector_log",)
     origin = "original"
@@ -244,6 +246,7 @@ _UAC_SETTING = re.compile(r"(?P<key>Hostname|Operating system|System architectur
 
 class UacLogParser(LineParser):
     name = "uac_log"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("collector_log",)
 
@@ -278,6 +281,7 @@ class UacLogParser(LineParser):
 
 class HashListParser(LineParser):
     name = "hash_list"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("collector_log",)
     LENGTHS = {32: "md5", 40: "sha1", 64: "sha256"}

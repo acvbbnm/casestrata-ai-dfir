@@ -84,6 +84,28 @@ def running(case_dir: str | os.PathLike[str]) -> str | None:
     return f"http://127.0.0.1:{port}/" if _answers(port, uid, state.get("pid")) else None
 
 
+CREATE_BREAKAWAY_FROM_JOB = 0x01000000
+
+
+def _start(argv: list[str]) -> None:
+    """Start the viewer apart from this process.
+
+    On Windows an AI client runs its MCP servers inside a job object that ends every process in it when
+    the client lets go of the job. A viewer started in that job dies with the server, in the middle of
+    what the person is doing on it. So it is asked to be started outside the job; where the job does
+    not let a process leave it, that is refused (access denied), and it is started as before."""
+    options: dict[str, Any] = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+                               "close_fds": True}
+    if sys.platform != "win32":
+        subprocess.Popen(argv, creationflags=0, start_new_session=True, **options)
+        return
+    apart = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
+    try:
+        subprocess.Popen(argv, creationflags=apart | CREATE_BREAKAWAY_FROM_JOB, start_new_session=False, **options)
+    except OSError:
+        subprocess.Popen(argv, creationflags=apart, start_new_session=False, **options)
+
+
 def ensure(case_dir: str | os.PathLike[str], *, browser: bool = True, wait_s: float = WAIT_S) -> str | None:
     """A viewer for the case: the running one, or a new one started apart from this process (and then
     opened in the browser). None when it did not come up in time."""
@@ -91,12 +113,7 @@ def ensure(case_dir: str | os.PathLike[str], *, browser: bool = True, wait_s: fl
     found = running(case_dir)
     if found:
         return found
-    flags = 0
-    if sys.platform == "win32":
-        flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
-    subprocess.Popen([sys.executable, "-m", "casestrata", "viewer", str(case_dir), "--port", "0"],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     creationflags=flags, close_fds=True, start_new_session=sys.platform != "win32")
+    _start([sys.executable, "-m", "casestrata", "viewer", str(case_dir), "--port", "0"])
     deadline = time.monotonic() + wait_s
     while time.monotonic() < deadline:
         found = running(case_dir)

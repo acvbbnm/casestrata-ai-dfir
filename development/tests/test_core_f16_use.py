@@ -212,10 +212,12 @@ def test_the_cross_reference_of_a_hash_joins_amcache_and_an_edr_record(case):
     sha1 = "0a4d55a8d778e5022fab701977c5d840bbc486d0"
     case.stream([rec("m1", at=T0, artifact="registry", channel="amcache", lane="process", summary="amcache",
                      columns={"event_code": "amcache_file", "event_type": "file_listed_in_amcache", "process_name": "x.exe"},
-                     attrs={"sha1": sha1})], artifact="registry")
+                     attrs={"sha1": sha1}, fields={"path": "x.exe", "sha1": sha1})], artifact="registry")
+    # the raw records hold the hash, as the registry parser's and an EDR's do: the cross reference finds a
+    # record by the words of its raw text before it compares the attribute (patch 4)
     case.stream([rec("e1", at=T0 + HOUR, artifact="mde", channel="DeviceProcessEvents", lane="process", summary="proc",
                      columns={"event_code": "ProcessCreated", "event_type": "process_start", "process_name": "x.exe"},
-                     attrs={"sha1": sha1})], artifact="mde")     # the normalizer keeps a hash in lower case
+                     attrs={"sha1": sha1}, fields={"SHA1": sha1.upper()})], artifact="mde")     # the normalizer keeps a hash in lower case
     with reader(case) as conn:
         found = crossref.cross_reference(conn, "hash", sha1.upper())
     assert sorted(h.artifact for h in found.items) == ["mde", "registry"]

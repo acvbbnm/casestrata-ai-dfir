@@ -72,6 +72,7 @@ class _Sqlite(_Database):
 
 class KnowledgeCParser(_Sqlite):
     name = "macos_knowledgec"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("knowledgec",)
     base = ("knowledgec.db",)
@@ -101,6 +102,7 @@ class KnowledgeCParser(_Sqlite):
 
 class QuarantineParser(_Sqlite):
     name = "macos_quarantine"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("quarantine",)
     base = ("com.apple.launchservices.quarantineeventsv2",)
@@ -129,6 +131,7 @@ TCC_AUTH = {0: "denied", 1: "unknown", 2: "allowed", 3: "limited"}
 
 class TccParser(_Sqlite):
     name = "macos_tcc"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("tcc",)
     base = ("tcc.db",)
@@ -347,6 +350,7 @@ SETTINGS = ("com.apple.airport.preferences.plist", "com.apple.wifi.known-network
 
 class MacPlistParser(_Whole):
     name = "macos_plist"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "3"   # 2: Wi-Fi networks, the login window's last user, Finder's recent folders and volumes,
     #                 Bluetooth devices and the application firewall's state are typed; 3: the Bluetooth
     #                 devices of macOS 12 on (com.apple.MobileBluetooth.devices.plist)

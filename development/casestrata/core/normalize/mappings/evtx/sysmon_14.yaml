@@ -10,4 +10,5 @@ fields:
   process_name: {from: Event.EventData.Image, transform: basename}
 attrs:
   message: {from: Event.EventData.NewName}
+  registry_operation: {from: Event.EventData.EventType}
 summary: "레지스트리 이름 바꿈 {registry_key} -> {message}"

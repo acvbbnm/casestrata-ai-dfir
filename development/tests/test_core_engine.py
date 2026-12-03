@@ -1009,10 +1009,10 @@ def test_an_engine_that_is_stopped_by_hand_blames_no_stream(case, tmp_path, monk
         patch.setattr(writer.StreamWriter, "add", add)
         with pytest.raises(KeyboardInterrupt):
             run(case, workers=1)
-    assert job(case, job_uid).state == "running"  # for the next engine to go on with
+    assert job(case, job_uid).state == "queued"  # for the next engine to go on with (test_core_alpha1_stop)
     with closing(connect.open_control(case)) as conn:
         assert control.list_inflight(conn) == []
-    assert visible_events(case) == 30 < query(case, "select count(*) from events")[0][0]
+    assert visible_events(case) == 30 == query(case, "select count(*) from events")[0][0]
 
     assert run(case)
     assert job(case, job_uid).state == "finished"
@@ -1618,8 +1618,10 @@ def test_stopping_the_engine_by_hand_is_not_an_error_of_the_command(case, monkey
     assert (said.out, said.err) == ("", "the engine was stopped\n")
 
 
-@pytest.mark.parametrize("args, workers, once", [(["--once", "--workers", "3"], 3, True), ([], None, False)])
-def test_the_engine_command_runs_the_engine_as_asked(case, monkeypatch, args, workers, once):
+@pytest.mark.parametrize("args, workers, once, rules", [
+    (["--once", "--workers", "3"], 3, True, None), ([], None, False, None),
+    (["--rules", "sigma/rules", "--rules", "team"], None, False, ["sigma/rules", "team"])])   # folders of rules, as given
+def test_the_engine_command_runs_the_engine_as_asked(case, monkeypatch, args, workers, once, rules):
     from casestrata.core import cli as command_line
     made = []
 
@@ -1633,7 +1635,7 @@ def test_the_engine_command_runs_the_engine_as_asked(case, monkeypatch, args, wo
 
     monkeypatch.setattr(command_line.engine, "Engine", Fake)
     assert command_line.main(["engine", str(case), *args]) == 0
-    assert made == [(str(case), {"workers": workers}), {"once": once}]
+    assert made == [(str(case), {"workers": workers, "rules_dirs": rules}), {"once": once}]
 
 
 def test_gzip_files_are_read_inside_a_tar_and_on_their_own(case, tmp_path):

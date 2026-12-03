@@ -188,7 +188,8 @@ def test_a_database_its_parser_could_not_read_is_lost_and_says_so(case):
     # a SRUDB.dat the ese parser could not read (damaged, over its size limit): one lost, nothing out
     case.stream([rec("e1")], artifact="evtx", name="C/Windows/System32/winevt/Logs/Security.evtx")
     srum = case.stream([], artifact="ese", lost=1, name="C/Windows/System32/sru/SRUDB.dat")
-    _parsed_by(case, _id(srum), "ese", "1")
+    from casestrata.core.parsers.ese_artifacts import EseParser
+    _parsed_by(case, _id(srum), "ese", EseParser.version)   # the version the table of artifacts reads as interpreted
     with reader(case) as conn:
         assert scope.state(conn, "srum", "ws01") == "lost"
         verdict = expect.evaluate(conn, "win_srum_network", {"host": "ws01", "from_us": T0, "to_us": T0 + HOUR})

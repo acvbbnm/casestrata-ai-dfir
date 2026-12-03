@@ -161,7 +161,8 @@ def test_a_lost_passphrase_starts_over_and_older_rows_are_unverifiable(case):
     with viewer(case) as an, connect.immediate(an):
         new = seal.reset_key(an, OTHER, params=FAST)
     judge(case, new, "hypothesis", hypothesis(case), "needs_more")
-    assert statuses(verify(case, OTHER)) == ["unverifiable_key"] * 3 + ["valid"]
+    # the old key's three rows, the row with which the new key says where it began, and the judgment
+    assert statuses(verify(case, OTHER)) == ["unverifiable_key"] * 3 + ["valid", "valid"]
 
 
 def test_the_mcp_connection_cannot_write_an_approval(case):

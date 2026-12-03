@@ -40,6 +40,7 @@ cases:
       provider: p
       process_guid: '{11111111-2222-3333-4444-555555555555}'
       registry_value: C:\Users\alice\AppData\Local\Temp\updater.exe
+      registry_operation: setvalue
     summary: 레지스트리 값 설정 HKU\S-1-5-21-1-2-3-1104\Software\Microsoft\Windows\CurrentVersion\Run\updater 프로세스 powershell.exe
     times:
     - - Event.System.TimeCreated.SystemTime

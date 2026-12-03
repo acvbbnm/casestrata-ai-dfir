@@ -144,7 +144,7 @@ def test_setupapi_gives_each_device_install_with_its_start_time():
     found = [r.fields for r in records(parsed(SetupApiParser(), data, "setupapi.dev.log"))]
     install = next(f for f in found if f["kind"] == "device_install")
     assert (install["device"], install["started"]) == ("USBSTOR\\Disk&Ven_SanDisk&Prod_Cruzer\\4C53&0", "2022/03/02 15:09:30.123")
-    assert ("unparsed_line", "info", 0) not in issues(parsed(SetupApiParser(), data, "setupapi.dev.log"))
+    assert "unparsed_line" not in [reason for reason, _, _ in issues(parsed(SetupApiParser(), data, "setupapi.dev.log"))]
 
 
 def test_a_wer_report_names_the_program_and_when_it_failed():

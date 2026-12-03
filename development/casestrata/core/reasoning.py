@@ -93,17 +93,30 @@ def open_hypothesis(analysis: sqlite3.Connection, title: str, statement: str, *,
 
 
 def update_hypothesis(analysis: sqlite3.Connection, uid: str, *, status: str | None = None,
-                      reason: str | None = None, statement: str | None = None) -> int:
-    """Propose a status (with its reason) or change the statement; the hypothesis's ``rev`` after."""
+                      reason: str | None = None, statement: str | None = None, origin: str = "ai") -> int:
+    """Propose a status (with its reason) or change the statement; the hypothesis's ``rev`` after.
+
+    The AI does not rewrite the statement of a hypothesis a person wrote: nothing would show that a
+    person's own words changed. One of its own that a person judged it may rewrite, and the judgment is
+    then stale (``rev`` rises): the person sees it and looks again. A status is a proposal on any."""
     if status is None and statement is None:
         raise _invalid("상태나 내용을 주세요")
+    _choice(origin, ORIGINS, "origin")
     if status is not None:
         _choice(status, STATUSES, "status")
         _text(reason, "reason")
+    elif reason is not None:
+        raise _invalid("이유는 상태와 함께 줍니다. 상태 없이 준 이유는 어디에도 남지 않습니다", field="reason")
     if statement is not None:
         _text(statement, "statement")
     with immediate(analysis):
         hid = _hypothesis_id(analysis, uid)
+        if hid is None:
+            raise _invalid("가설 ID가 필요합니다", field="hypothesis_uid")
+        if statement is not None and origin == "ai":
+            written_by = analysis.execute("SELECT origin FROM inv_hypotheses WHERE hypothesis_id = ?", (hid,)).fetchone()[0]
+            if written_by == "human":
+                raise CaseStrataError("E_HUMAN_ONLY", "사람이 쓴 가설의 본문은 사람만 바꿉니다")
         if statement is not None:
             analysis.execute("UPDATE inv_hypotheses SET statement = ?, rev = rev + 1, updated_at = ? "
                              "WHERE hypothesis_id = ? AND statement <> ?", (statement, _now(), hid, statement))
@@ -284,9 +297,13 @@ def cited_keys(analysis: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
-# Approvals a later ``revoke`` row took back (decide.approve: the revocation names them).
-REVOKED = ("SELECT json_extract(digest_input, '$.proposal.revokes') FROM approvals WHERE decision = 'revoke' "
-           "AND json_extract(digest_input, '$.proposal.revokes') IS NOT NULL")
+# Approvals that are not in force: a revocation itself, and every approval of a target that has a
+# later row (a newer judgment, or the revocation that took it back). The one rule ``digest.state_of``
+# and the map go by too: the latest row of a target is its judgment, and after a revocation it has
+# none. (An older approval of the same target does not come back into force when a later one is
+# revoked: the display copy ``adopted_by`` is cleared then, and the three must say the same.)
+REVOKED = ("SELECT x.approval_uid FROM approvals x WHERE x.decision = 'revoke' OR EXISTS (SELECT 1 FROM approvals n "
+           "WHERE n.target_kind = x.target_kind AND n.target_id = x.target_id AND n.seq > x.seq)")
 
 
 def candidate_handling(analysis: sqlite3.Connection) -> dict[str, dict[str, Any]]:

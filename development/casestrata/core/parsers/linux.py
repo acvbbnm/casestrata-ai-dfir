@@ -225,6 +225,7 @@ def _more(program: str, message: str) -> dict[str, Any] | None:
 
 class SyslogParser(LineParser):
     name = "syslog"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "4"   # 2: pam_unix authentication failures are read (who, from where); 3: Sysmon for Linux;
     # 4: su, PAM sessions, group and password changes, sshd disconnects, cron, systemd, USB, firewall lines (F14)
     artifacts = ("syslog",)
@@ -294,6 +295,7 @@ def _audit_pairs(rest: str) -> dict[str, Any]:
 
 class AuditParser(LineParser):
     name = "auditd"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "2"   # 2: socket and module system calls are told apart; SOCKADDR is read (F14)
     artifacts = ("auditd",)
 

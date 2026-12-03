@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 814 563" role="img" aria-label="증거 DB: 파생(그래프, 탐지, 남은 후보)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 814 578" role="img" aria-label="증거 DB: 파생(그래프, 탐지, 남은 후보)">
 <style>
 .t { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #14181f; }
 .ta { font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
@@ -30,29 +30,29 @@
 <text x="238.0" y="290.0" class="m" text-anchor="end">text</text>
 <text x="46.0" y="305.0" class="c" text-anchor="start">props</text>
 <text x="238.0" y="305.0" class="m" text-anchor="end">text</text>
-<rect x="292.0" y="207.0" width="230.0" height="154.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
-<rect x="292.0" y="207.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
-<text x="300.0" y="224.0" class="t" text-anchor="start">edges</text>
-<text x="514.0" y="224.0" class="m" text-anchor="end">그래프 관계</text>
-<text x="300.0" y="245.0" class="m" text-anchor="start">PK</text>
-<text x="322.0" y="245.0" class="c" text-anchor="start">edge_id</text>
-<text x="514.0" y="245.0" class="m" text-anchor="end">integer</text>
-<text x="300.0" y="260.0" class="m" text-anchor="start">FK</text>
-<text x="322.0" y="260.0" class="c" text-anchor="start">src</text>
-<text x="514.0" y="260.0" class="la" text-anchor="end">→ nodes</text>
-<text x="300.0" y="275.0" class="m" text-anchor="start">FK</text>
-<text x="322.0" y="275.0" class="c" text-anchor="start">dst</text>
-<text x="514.0" y="275.0" class="la" text-anchor="end">→ nodes</text>
-<text x="322.0" y="290.0" class="c" text-anchor="start">type</text>
-<text x="514.0" y="290.0" class="m" text-anchor="end">text</text>
-<text x="322.0" y="305.0" class="c" text-anchor="start">basis</text>
-<text x="514.0" y="305.0" class="m" text-anchor="end">text</text>
-<text x="322.0" y="320.0" class="c" text-anchor="start">first_us</text>
-<text x="514.0" y="320.0" class="m" text-anchor="end">integer</text>
-<text x="322.0" y="335.0" class="c" text-anchor="start">last_us</text>
-<text x="514.0" y="335.0" class="m" text-anchor="end">integer</text>
-<text x="322.0" y="350.0" class="c" text-anchor="start">event_count</text>
-<text x="514.0" y="350.0" class="m" text-anchor="end">integer</text>
+<rect x="292.0" y="398.0" width="230.0" height="154.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="398.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="415.0" class="t" text-anchor="start">edges</text>
+<text x="514.0" y="415.0" class="m" text-anchor="end">그래프 관계</text>
+<text x="300.0" y="436.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="436.0" class="c" text-anchor="start">edge_id</text>
+<text x="514.0" y="436.0" class="m" text-anchor="end">integer</text>
+<text x="300.0" y="451.0" class="m" text-anchor="start">FK</text>
+<text x="322.0" y="451.0" class="c" text-anchor="start">src</text>
+<text x="514.0" y="451.0" class="la" text-anchor="end">→ nodes</text>
+<text x="300.0" y="466.0" class="m" text-anchor="start">FK</text>
+<text x="322.0" y="466.0" class="c" text-anchor="start">dst</text>
+<text x="514.0" y="466.0" class="la" text-anchor="end">→ nodes</text>
+<text x="322.0" y="481.0" class="c" text-anchor="start">type</text>
+<text x="514.0" y="481.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="496.0" class="c" text-anchor="start">basis</text>
+<text x="514.0" y="496.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="511.0" class="c" text-anchor="start">first_us</text>
+<text x="514.0" y="511.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="526.0" class="c" text-anchor="start">last_us</text>
+<text x="514.0" y="526.0" class="m" text-anchor="end">integer</text>
+<text x="322.0" y="541.0" class="c" text-anchor="start">event_count</text>
+<text x="514.0" y="541.0" class="m" text-anchor="end">integer</text>
 <rect x="568.0" y="132.0" width="230.0" height="64.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
 <rect x="568.0" y="132.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
 <text x="576.0" y="149.0" class="t" text-anchor="start">edge_events</text>
@@ -79,28 +79,30 @@
 <text x="238.0" y="421.0" class="m" text-anchor="end">blob</text>
 <text x="46.0" y="436.0" class="c" text-anchor="start">loaded_at</text>
 <text x="238.0" y="436.0" class="m" text-anchor="end">text</text>
-<rect x="292.0" y="383.0" width="230.0" height="154.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
-<rect x="292.0" y="383.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
-<text x="300.0" y="400.0" class="t" text-anchor="start">rules</text>
-<text x="514.0" y="400.0" class="m" text-anchor="end">규칙</text>
-<text x="300.0" y="421.0" class="m" text-anchor="start">PK</text>
-<text x="322.0" y="421.0" class="c" text-anchor="start">rule_id</text>
-<text x="514.0" y="421.0" class="m" text-anchor="end">integer</text>
-<text x="300.0" y="436.0" class="m" text-anchor="start">FK</text>
-<text x="322.0" y="436.0" class="c" text-anchor="start">ruleset_id</text>
-<text x="514.0" y="436.0" class="la" text-anchor="end">→ rulesets</text>
-<text x="322.0" y="451.0" class="c" text-anchor="start">rule_uid</text>
-<text x="514.0" y="451.0" class="m" text-anchor="end">text</text>
-<text x="322.0" y="466.0" class="c" text-anchor="start">title</text>
-<text x="514.0" y="466.0" class="m" text-anchor="end">text</text>
-<text x="322.0" y="481.0" class="c" text-anchor="start">level</text>
-<text x="514.0" y="481.0" class="m" text-anchor="end">text</text>
-<text x="322.0" y="496.0" class="c" text-anchor="start">author</text>
-<text x="514.0" y="496.0" class="m" text-anchor="end">text</text>
-<text x="322.0" y="511.0" class="c" text-anchor="start">state</text>
-<text x="514.0" y="511.0" class="m" text-anchor="end">text</text>
-<text x="322.0" y="526.0" class="c" text-anchor="start">skip_reason</text>
-<text x="514.0" y="526.0" class="m" text-anchor="end">text</text>
+<rect x="292.0" y="207.0" width="230.0" height="169.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
+<rect x="292.0" y="207.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
+<text x="300.0" y="224.0" class="t" text-anchor="start">rules</text>
+<text x="514.0" y="224.0" class="m" text-anchor="end">규칙</text>
+<text x="300.0" y="245.0" class="m" text-anchor="start">PK</text>
+<text x="322.0" y="245.0" class="c" text-anchor="start">rule_id</text>
+<text x="514.0" y="245.0" class="m" text-anchor="end">integer</text>
+<text x="300.0" y="260.0" class="m" text-anchor="start">FK</text>
+<text x="322.0" y="260.0" class="c" text-anchor="start">ruleset_id</text>
+<text x="514.0" y="260.0" class="la" text-anchor="end">→ rulesets</text>
+<text x="322.0" y="275.0" class="c" text-anchor="start">rule_uid</text>
+<text x="514.0" y="275.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="290.0" class="c" text-anchor="start">title</text>
+<text x="514.0" y="290.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="305.0" class="c" text-anchor="start">level</text>
+<text x="514.0" y="305.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="320.0" class="c" text-anchor="start">author</text>
+<text x="514.0" y="320.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="335.0" class="c" text-anchor="start">state</text>
+<text x="514.0" y="335.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="350.0" class="c" text-anchor="start">skip_reason</text>
+<text x="514.0" y="350.0" class="m" text-anchor="end">text</text>
+<text x="322.0" y="365.0" class="c" text-anchor="start">tags</text>
+<text x="514.0" y="365.0" class="m" text-anchor="end">text</text>
 <rect x="568.0" y="16.0" width="230.0" height="94.0" rx="4" fill="#ffffff" stroke="#c5cedc" stroke-width="1.0"/>
 <rect x="568.0" y="16.0" width="230.0" height="26.0" rx="4" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
 <text x="576.0" y="33.0" class="t" text-anchor="start">detections</text>
@@ -163,35 +165,35 @@
 <text x="514.0" y="159.0" class="m" text-anchor="end">text</text>
 <text x="322.0" y="174.0" class="c" text-anchor="start">finished_at</text>
 <text x="514.0" y="174.0" class="m" text-anchor="end">text</text>
-<path d="M280 257 H282 V243 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M280 448 H282 V243 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
 <path d="M251.0 238.0 L251.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
 <path d="M255.0 238.0 L255.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
 <path d="M246.0 243.0 L258.0 243.0" stroke="#526074" stroke-width="0.9" fill="none"/>
-<path d="M282 257 L292 252 M282 257 L292 257 M282 257 L292 262" stroke="#334155" stroke-width="1" fill="none"/>
-<path d="M278.0 252.0 L278.0 262.0" stroke="#334155" stroke-width="1" fill="none"/>
-<path d="M280 272 H276 V243 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M282 448 L292 443 M282 448 L292 448 M282 448 L292 453" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M278.0 443.0 L278.0 453.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M280 463 H276 V243 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
 <path d="M251.0 238.0 L251.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
 <path d="M255.0 238.0 L255.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
 <path d="M246.0 243.0 L258.0 243.0" stroke="#526074" stroke-width="0.9" fill="none"/>
-<path d="M282 272 L292 267 M282 272 L292 272 M282 272 L292 277" stroke="#334155" stroke-width="1" fill="none"/>
-<path d="M278.0 267.0 L278.0 277.0" stroke="#334155" stroke-width="1" fill="none"/>
-<path d="M556 167 H558 V243 H534" fill="none" stroke="#526074" stroke-width="0.9"/>
-<path d="M527.0 238.0 L527.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
-<path d="M531.0 238.0 L531.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
-<path d="M522.0 243.0 L534.0 243.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M282 463 L292 458 M282 463 L292 463 M282 463 L292 468" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M278.0 458.0 L278.0 468.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M556 167 H558 V434 H534" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M527.0 429.0 L527.0 439.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M531.0 429.0 L531.0 439.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M522.0 434.0 L534.0 434.0" stroke="#526074" stroke-width="0.9" fill="none"/>
 <path d="M563.0 162.0 L563.0 172.0" stroke="#334155" stroke-width="1" fill="none"/>
 <path d="M559.0 162.0 L559.0 172.0" stroke="#334155" stroke-width="1" fill="none"/>
 <path d="M556.0 167.0 L568.0 167.0" stroke="#526074" stroke-width="0.9" fill="none"/>
-<path d="M280 433 H270 V374 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M280 257 H270 V374 H258" fill="none" stroke="#526074" stroke-width="0.9"/>
 <path d="M251.0 369.0 L251.0 379.0" stroke="#334155" stroke-width="1" fill="none"/>
 <path d="M255.0 369.0 L255.0 379.0" stroke="#334155" stroke-width="1" fill="none"/>
 <path d="M246.0 374.0 L258.0 374.0" stroke="#526074" stroke-width="0.9" fill="none"/>
-<path d="M282 433 L292 428 M282 433 L292 433 M282 433 L292 438" stroke="#334155" stroke-width="1" fill="none"/>
-<path d="M278.0 428.0 L278.0 438.0" stroke="#334155" stroke-width="1" fill="none"/>
-<path d="M556 66 H552 V419 H534" fill="none" stroke="#526074" stroke-width="0.9"/>
-<path d="M527.0 414.0 L527.0 424.0" stroke="#334155" stroke-width="1" fill="none"/>
-<path d="M531.0 414.0 L531.0 424.0" stroke="#334155" stroke-width="1" fill="none"/>
-<path d="M522.0 419.0 L534.0 419.0" stroke="#526074" stroke-width="0.9" fill="none"/>
+<path d="M282 257 L292 252 M282 257 L292 257 M282 257 L292 262" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M278.0 252.0 L278.0 262.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M556 66 H552 V243 H534" fill="none" stroke="#526074" stroke-width="0.9"/>
+<path d="M527.0 238.0 L527.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M531.0 238.0 L531.0 248.0" stroke="#334155" stroke-width="1" fill="none"/>
+<path d="M522.0 243.0 L534.0 243.0" stroke="#526074" stroke-width="0.9" fill="none"/>
 <path d="M558 66 L568 61 M558 66 L568 66 M558 66 L568 71" stroke="#334155" stroke-width="1" fill="none"/>
 <path d="M554.0 61.0 L554.0 71.0" stroke="#334155" stroke-width="1" fill="none"/>
 </svg>

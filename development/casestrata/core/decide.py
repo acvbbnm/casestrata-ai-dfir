@@ -7,10 +7,17 @@ writes what the approval enables (the review row, the candidate handling, the ad
 allowlist entry). A grant of a waiting job or a new evidence root is signed here too, and the viewer
 then lets the job into the queue with that approval's ID.
 
+The sealing of a report is the one judgment whose body is not built inside that transaction (patch 4):
+the body of a large case takes seconds to build and to write out, and every other writer of the case
+waited. ``seal_report`` builds, hashes and compresses it in a reading of both databases, then takes the
+write lock and signs only when neither database was written to in between (``PRAGMA data_version``);
+when one was, it builds again, and after ``SEAL_TRIES`` builds does it under the lock as before.
+
 Only the viewer's human handlers and the CLI import this module (it calls ``seal.sign``).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from collections.abc import Mapping
@@ -239,22 +246,59 @@ def report_review(evidence: sqlite3.Connection, analysis: sqlite3.Connection, te
     """What the seal screen draws: the body as it would be sealed, its hash and the digest to send back."""
     from casestrata.core import report
 
+    kept: dict[str, Any] = {}
     with reading(evidence), reading(analysis):
-        body = report.build(evidence, analysis, template_id)
+        body = report.build(evidence, analysis, template_id, keep=kept)
         sha = report.snapshot_sha(body)
+        # the investigation record is made once for the body and its digest (it was made again for each)
         found = digest.review(evidence, analysis, "report", template_id, "seal",
-                              proposal={"snapshot_sha256": sha, "chain_head": body["chain_head"]})
+                              proposal={"snapshot_sha256": sha, "chain_head": body["chain_head"]},
+                              record=kept.get("record"))
     return {"body": body, "snapshot_sha256": sha, **found,
             "stale": [a for a in body["approvals"] if a["stale"]],
-            "checklist": report.checklist(body),
+            "checklist": report.checklist(body), "citation_checks": body.get("citation_checks", []),
             "checklist_note": "부정 주장은 낱말로 찾은 것이다. 자동 탐지는 보조 수단이고, 봉인 전에 사람이 본문을 확인한다"}
+
+
+def report_preview(evidence: sqlite3.Connection, analysis: sqlite3.Connection, template_id: str = "kisa"
+                   ) -> dict[str, Any]:
+    """What the seal screen is sent: all of ``report_review`` but the body, and of the body what a person
+    looks at before sealing (the chain head, each section's version and length, the locked section and the
+    impact list as their counts and twenty rows). The body of a real case was 6 MB, sent at every opening
+    of the dialog for the hash under it. The hash and the digest are of the whole body all the same."""
+    from casestrata.core import docx, impact, report
+
+    seen = report_review(evidence, analysis, template_id)
+    body = seen.pop("body")
+    return {**seen, "chain_head": body["chain_head"], "generation": body["generation"], "template": body["template"],
+            "sections": [{"id": s["id"], "title": s["title"], "version": s["version"], "origin": s["origin"],
+                          "chars": len(s["body"] or "")} for s in body["sections"]],
+            "locked": report.locked_brief(body["locked"]),
+            "impact": impact.page_of(body["impact"], docx.LISTED),
+            "citations": len(body["citations"])}
+
+
+SEAL_TRIES = 3     # times a report is built again outside the lock when the case changed meanwhile
+
+
+def _marks(evidence: sqlite3.Connection, analysis: sqlite3.Connection) -> tuple[int, int]:
+    """What changes whenever another connection commits to either database (``PRAGMA data_version``), as
+    the transactions open on them see it."""
+    return (evidence.execute("PRAGMA data_version").fetchone()[0],
+            analysis.execute("PRAGMA data_version").fetchone()[0])
 
 
 def seal_report(evidence: sqlite3.Connection, analysis: sqlite3.Connection, key: seal.Key, view_digest: Any, *,
                 template_id: str = "kisa", policy: policy_mod.Policy | None = None) -> tuple[seal.Approval, str]:
-    """Seal the report (10.7): store the body as it is now and sign it, in one transaction. A stale
-    approval among those the report rests on is E_SEAL_STALE; a body that changed since the screen
-    was drawn is E_DIGEST_MISMATCH."""
+    """Seal the report (10.7): store the body as it is now and sign it. A stale approval among those the
+    report rests on is E_SEAL_STALE; a body that changed since the screen was drawn is E_DIGEST_MISMATCH.
+
+    The body is built, checked, hashed and compressed in a read of both databases, before the write lock
+    of the analysis is taken: on a real case that is seconds, and every other write of the case (a pin, a
+    judgment, an AI's record) waited behind it. Inside the lock only what cannot be done before it is
+    done: that neither database changed since that read (``_marks``), the row of the snapshot and the
+    signature. When something did change the report is built again (``SEAL_TRIES`` times at most outside
+    the lock, then inside it, as it always was): what is signed is the case as it is at the signature."""
     import zstandard
 
     from casestrata.core import report
@@ -262,21 +306,44 @@ def seal_report(evidence: sqlite3.Connection, analysis: sqlite3.Connection, key:
     if not isinstance(view_digest, str):
         raise _invalid("봉인에는 화면이 받은 다이제스트(If-Match)가 있어야 합니다", field="view_digest")
     policy = policy or policy_mod.builtin()
-    with immediate(analysis), reading(evidence):
-        body = report.build(evidence, analysis, template_id)
+
+    def prepared() -> tuple[str, dict[str, Any], bytes, int]:
+        """(hash, digest input, compressed body, generation) of the report as the open transactions see it."""
+        kept: dict[str, Any] = {}
+        body = report.build(evidence, analysis, template_id, keep=kept)
         stale = [a for a in body["approvals"] if a["stale"]]
         if stale:
             raise CaseStrataError("E_SEAL_STALE", detail={"stale": stale[:20]})
-        sha = report.snapshot_sha(body)
+        # A report that cites evidence which is not there is not sealed. What else the machine found
+        # of its citations (a machine, an address or a time beside the wrong event) is fixed in the
+        # body for its reader: it is found by wording, and the person who seals decides on it.
+        missing = report.missing_citations(body.get("citation_checks", []))
+        if missing:
+            raise CaseStrataError("E_CITE_NOT_FOUND", "본문이 인용한 증거가 없습니다", {"cites": missing[:20]})
+        raw = seal.canonical(body)
+        sha = hashlib.sha256(raw).hexdigest()           # ``report.snapshot_sha`` of the body, of the bytes stored
         proposal = {"snapshot_sha256": sha, "chain_head": body["chain_head"]}
-        made = digest.digest_input(evidence, analysis, "report", template_id, "seal", proposal=proposal, policy=policy)
+        made = digest.digest_input(evidence, analysis, "report", template_id, "seal", proposal=proposal,
+                                   policy=policy, record=kept.get("record"))
         now_digest = digest.view_digest(made)
         if now_digest != view_digest.strip('"'):
             raise CaseStrataError("E_DIGEST_MISMATCH", detail={"view_digest": now_digest})
-        data = zstandard.ZstdCompressor(level=10).compress(seal.canonical(body))
+        return sha, made, zstandard.ZstdCompressor(level=10).compress(raw), body["generation"]
+
+    def signed(sha: str, made: dict[str, Any], data: bytes, generation: int) -> seal.Approval:
         analysis.execute("INSERT OR IGNORE INTO report_snapshots (template_id, sha256, codec, body, renderer_version, "
                          "generation, created_at) VALUES (?, ?, 2, ?, ?, ?, ?)",
-                         (template_id, bytes.fromhex(sha), data, report.RENDERER_VERSION, body["generation"], _now()))
-        approval = seal.sign(analysis, key, target_kind="report", target_id=template_id, decision="seal",
-                             digest_input=made, policy_hash=policy.policy_hash)
-    return approval, sha
+                         (template_id, bytes.fromhex(sha), data, report.RENDERER_VERSION, generation, _now()))
+        return seal.sign(analysis, key, target_kind="report", target_id=template_id, decision="seal",
+                         digest_input=made, policy_hash=policy.policy_hash)
+
+    for _ in range(SEAL_TRIES):
+        with reading(evidence), reading(analysis):
+            marks = _marks(evidence, analysis)
+            ready = prepared()
+        with immediate(analysis), reading(evidence):
+            if _marks(evidence, analysis) == marks:
+                return signed(*ready), ready[0]
+    with immediate(analysis), reading(evidence):        # the case would not stand still: as it was done before
+        ready = prepared()
+        return signed(*ready), ready[0]

@@ -27,7 +27,8 @@ import orjson
 
 from casestrata.core.parsers import ParseContext, ParseIssue, RawRecord
 from casestrata.core.parsers.cloud_more import address
-from casestrata.core.parsers.lines import LineParser, head_lines
+from casestrata.core.parsers.lines import LineParser
+from casestrata.core.parsers.text import encoding_of
 
 if TYPE_CHECKING:
     from casestrata.core.accessor.source import SpooledSource
@@ -169,6 +170,7 @@ def fields(row: dict[str, Any], artifact: str, kind: str) -> dict[str, Any]:
 
 class VelociraptorParser(LineParser):
     name = "velociraptor"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "3"   # 2: Prefetch, the files of a collector artifact and detection hits are typed; 3: the file
     #                 lists are told by their source's name too (the triage artifacts built from rules)
     artifacts = ("velociraptor",)
@@ -178,10 +180,21 @@ class VelociraptorParser(LineParser):
         return 0.0
 
     def sniff_path(self, head: bytes, path: str) -> float:
+        """A file of ``results/`` that holds rows: an object a line, or one array of objects (an
+        older collector; ``parse`` reads both). An empty file is a source that gave no rows. Anything
+        else there is not a results file: a file without a line break was taken for one whatever it
+        held (no whole line to look at), and an array was not."""
         if not re.search(r"/results/[^/]+\.json$", path):
             return 0.0
-        lines = head_lines(head, 1)
-        return 0.9 if not lines or lines[0].startswith("{") else 0.0
+        if encoding_of(head) != "utf-8":
+            return 0.0
+        text = head.decode("utf-8", "replace").lstrip("\ufeff").lstrip()
+        if not text or text.startswith("{"):
+            return 0.9
+        if text.startswith("["):
+            inside = text[1:].lstrip()
+            return 0.9 if not inside or inside[0] in "{]" else 0.0
+        return 0.0
 
     def start(self, ctx: ParseContext) -> dict[str, Any]:
         artifact = _artifact(ctx.name)

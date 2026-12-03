@@ -37,11 +37,17 @@
 }
 
 * { box-sizing: border-box; }
+/* the room of the scroll bar is kept whether the page scrolls or not: a screen that grew past the window (a
+   panel opened, a list filled) moved everything left by the width of the bar */
+html { scrollbar-gutter: stable; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans);
   font-size: 14px; line-height: 1.55; word-break: keep-all; }
 button, input, select, textarea { font: inherit; color: inherit; }
 .hidden { display: none !important; }
 .mono, code, .cite { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+/* a hash or a path with no place to break ran out of its card; a time broke into three lines of a cell */
+.wrap { overflow-wrap: anywhere; }
+.nowrap { white-space: nowrap; }
 
 .shell { display: grid; grid-template-columns: 228px minmax(0, 1fr); min-height: 100dvh; }
 .rail { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 8px;
@@ -54,15 +60,20 @@ nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
 nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--text-2); text-decoration: none; }
 nav a:hover { background: var(--subtle); }
 nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+/* a screen the case has nothing for (no $MFT in a case of cloud logs): still there, said to be empty */
+nav a.off { color: var(--muted); }
+nav a.off::after { content: " · 없음"; font-size: 11.5px; }
 .rail-foot { margin-top: auto; padding: 0 4px; }
 
 .main { min-width: 0; display: flex; flex-direction: column; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
   padding: 18px 28px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .topbar h1 { margin: 0; font-size: 19px; letter-spacing: -0.01em; }
-.question { margin: 2px 0 0; color: var(--muted); }
 .topbar-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-#screen { padding: 20px 28px 48px; max-width: 1440px; width: 100%; outline: none; }
+/* a screen is as wide as the window: a map, a flow or a table of candidates stopped at a width and left the
+   rest of a wide monitor empty. What is read as prose keeps a width of its own (.read-width) */
+#screen { padding: 20px 28px 48px; max-width: none; width: 100%; outline: none; }
+.read-width { max-width: 1120px; }
 
 button { cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
   border-radius: 6px; padding: 6px 12px; transition: background 140ms var(--ease), border-color 140ms var(--ease); }
@@ -101,6 +112,23 @@ label { display: flex; flex-direction: column; gap: 4px; color: var(--text-2); f
   border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 16px; }
 .strip > div { background: var(--surface); padding: 10px 14px; }
 .strip strong { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+/* three numbers a person holds at once (the scope of what was read); a number that is not zero has its tone */
+.strip.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.strip.three > div > .meta { display: block; }
+.strip .tone-warn strong { color: var(--warn); }
+.strip .tone-bad strong { color: var(--bad); }
+/* what is left before a case is closed: each cell opens the screen where it is done */
+.strip.checklist > .check-cell { display: block; background: var(--surface); padding: 10px 14px; text-align: left;
+  border: none; border-radius: 0; color: var(--text); text-decoration: none; font: inherit; }
+.strip.checklist > .check-cell:hover { background: var(--subtle); }
+.strip.checklist > .check-cell:focus-visible { outline-offset: -2px; }
+.check-state { font-size: 12.5px; color: var(--muted); }
+.check-cell.done .check-state { color: var(--ok); }
+.check-cell.todo .check-state { color: var(--warn); }
+a.button { display: inline-block; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+  border-radius: 6px; padding: 6px 12px; text-decoration: none; }
+a.button.ghost { background: transparent; color: var(--text-2); border-color: var(--line-strong); }
+a.button.ghost:hover { background: var(--subtle); }
 .empty { color: var(--muted); padding: 18px 4px; }
 .error { color: var(--bad); }
 .notice { border-left: 3px solid var(--warn); background: var(--warn-soft); color: var(--warn); padding: 8px 12px;
@@ -121,6 +149,9 @@ tr.selected td { background: var(--accent-soft); }
 .node { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .node-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .node-title { font-weight: 600; }
+.node-weigh { color: var(--text-2); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.node-more summary { cursor: pointer; width: fit-content; }
+.node-more p { margin: 4px 0 0; }
 .node-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 .kv { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
 .kv dt { color: var(--muted); }
@@ -134,8 +165,41 @@ pre.raw { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--subt
 .lane-bars span { flex: 1; background: var(--accent); opacity: 0.75; min-height: 1px; }
 .lane-name { color: var(--text-2); font-size: 12.5px; }
 .lane-count { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+/* the timeline's presets and lanes to pick; what the dense stretch folded */
+.toolbar.presets { align-items: center; margin-top: -6px; }
+.toolbar.presets .lanes-pick { margin-left: 12px; }
+label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; font-size: 12.5px;
+  color: var(--text-2); }
+label.check input { width: auto; margin: 0; }
+button.ghost.on { border-color: var(--accent); color: var(--accent); }
+p.folded { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-svg.graph { width: 100%; height: 440px; background: var(--subtle); border-radius: var(--radius); }
+/* waiting for an answer: said in words, with a ring that turns where motion is welcome (a still ring where
+   it is not: the words say it) */
+.loading { display: flex; align-items: center; gap: 10px; }
+.spinner { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line-strong);
+  border-top-color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .spinner { animation: turning 0.9s linear infinite; }
+  @keyframes turning { to { transform: rotate(360deg); } }
+}
+/* an ingest a person can see: the note that no engine runs, the bar of the reading, the ledger's filter */
+#engine-note { padding: 0 24px; }
+#engine-note .notice { margin: 12px 0 0; }
+.ingest-progress h2 { display: flex; gap: 8px; align-items: center; }
+.ingest-progress progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.ingest-progress .progress-line { margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.ingest-progress .reading .mono { font-size: 12px; }
+.toolbar.ledger-filter { align-items: flex-end; margin-bottom: 10px; }
+/* the causal graph: at its own size in a box that scrolls (its width and height are the SVG's own) */
+.graph-tools { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.graph-tools .zoom-now { margin-left: 4px; min-width: 3.5em; }
+.graph-scroll { overflow: auto; max-height: 72dvh; background: var(--subtle); border: 1px solid var(--line);
+  border-radius: var(--radius); }
+svg.graph { display: block; }
+svg.graph text.chain-name { font-weight: 600; }
+svg.graph g[role="button"] { cursor: pointer; outline: none; }
+svg.graph g[role="button"]:focus-visible .box, svg.graph g[role="button"]:hover .box { stroke: var(--accent); stroke-width: 2; }
 svg.graph .box { fill: var(--surface); stroke: var(--line-strong); }
 svg.graph .box.adopted { stroke: var(--ok); stroke-width: 2; }
 svg.graph .box.draft { stroke-dasharray: 4 3; }
@@ -193,20 +257,51 @@ svg.map .ln.pat-2.st-adopted, svg.map .ln.pat-2.st-ai { stroke-dasharray: 1.5 3.
 svg.map .pt.pat-2 circle:first-child, svg.map .pt.pat-2 polygon { stroke-dasharray: 2 2; }
 .actor-chip.pat-2 i, svg.map .pat-2 .chip rect { stroke-dasharray: 2 2; outline: 1px dotted var(--c); outline-offset: 1px; }
 
-.map-tools { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.map-actors, .map-view { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+/* The tools of the map stand where they are whatever is picked or said: the attackers take the room that is
+   left, the buttons of the view have their own widths, and the clock has a place that neither grows nor
+   shrinks with the time it shows. */
+.map-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.map-actors { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex: 1 1 auto; min-width: 0; }
+.map-view { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
 .map-tools button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.map-view .zoom { width: 32px; padding-left: 0; padding-right: 0; text-align: center; }
 .actor-chip { display: inline-flex; align-items: center; gap: 6px; }
 .actor-chip i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); display: inline-block; }
 .live { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.map-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
-.map-scroll { overflow: auto; max-height: 72dvh; border: 1px solid var(--line); border-radius: var(--radius);
+.map-live { flex: 0 0 auto; width: 18ch; text-align: right; white-space: nowrap; }
+/* two choices side by side, both always there: the one in force is marked, and neither changes its width */
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
+.seg button { width: 48px; padding: 3px 0; font-size: 12.5px; text-align: center; border: none; border-radius: 0;
+  background: transparent; color: var(--text-2); }
+.seg button + button { border-left: 1px solid var(--line-strong); }
+.seg button:hover { background: var(--subtle); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.seg button:focus-visible { outline-offset: -2px; }
+.map-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+.map-scroll { overflow: auto; min-height: 540px; max-height: max(540px, calc(100dvh - 230px));
+  border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--map-bg); }
+/* the panel scrolls inside itself: a long one made the page longer, and the page's scroll bar moved the tools */
 .map-panel { position: sticky; top: 12px; border: 1px solid var(--line); border-radius: var(--radius);
-  background: var(--surface); padding: 14px; max-height: 72dvh; overflow: auto; }
-.map-panel h3 { margin: 4px 0 8px; font-size: 15px; }
-.map-panel .steps { padding-left: 18px; margin: 4px 0 10px; color: var(--text-2); }
-.map-panel .node-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  background: var(--surface); padding: 14px; max-height: calc(100dvh - 24px); overflow-y: auto; }
+.map-panel h3 { margin: 4px 0 4px; font-size: 15px; overflow-wrap: anywhere; }
+.map-panel h4 { margin: 12px 0 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.map-panel p { margin: 0 0 4px; }
+.map-panel .empty { padding: 6px 0; }
+.map-panel .steps { padding-left: 18px; margin: 6px 0 4px; color: var(--text-2); overflow-wrap: anywhere; }
+.map-panel .node-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.panel-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.claim { margin-top: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.claim-text { color: var(--text); }
+.claim-basis { margin: 0; padding-left: 18px; color: var(--text-2); }
+.claim-cites { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: var(--text-2); }
+.claim .kv { grid-template-columns: 84px minmax(0, 1fr); margin-top: 8px; }
+.panel-more { display: grid; gap: 8px; justify-items: start; margin-top: 14px; padding-top: 10px;
+  border-top: 1px solid var(--line); }
+.panel-more details { width: 100%; }
+.panel-more summary { cursor: pointer; width: fit-content; color: var(--text-2); font-size: 13px; }
+.panel-more .cite { color: var(--muted); font-size: 11.5px; }
+@media (max-width: 768px) { .map-tools { flex-wrap: wrap; } }
 svg.map { display: block; }
 svg.map text { fill: var(--text-2); font-size: calc(11.5px * var(--k, 1)); font-family: var(--font-sans); }
 svg.map text.count { fill: var(--muted); font-size: calc(10.5px * var(--k, 1)); }
@@ -242,8 +337,7 @@ svg.map .chip.st-adopted text { fill: var(--surface); font-weight: 600; }
 .legend-item.st-closed i { border-color: var(--closed); }
 .legend-item.star i { width: 12px; height: 12px; border: 1.2px dashed var(--text-2); border-radius: 50%; }
 .actor-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-@media (max-width: 1100px) { .map-grid { grid-template-columns: 1fr; } .map-panel { position: static; } }
-#screen:has(.map-grid) { max-width: none; }
+@media (max-width: 1100px) { .map-grid { grid-template-columns: 1fr; } .map-panel { position: static; max-height: none; } }
 .review-notes { list-style: none; padding: 0; display: grid; gap: 6px; }
 .review-notes li.done { color: var(--muted); }
 
@@ -264,14 +358,6 @@ svg.map .ln.cross { display: none; }
 svg.map .ln.cross.near { display: inline; stroke: var(--accent); stroke-width: 1.6; opacity: 0.8; }
 svg.map tspan.star-label { fill: var(--accent); font-weight: 700; }
 .legend-item.attack i { border-top: 5px solid var(--accent); opacity: 0.6; border-radius: 3px; }
-
-/* The two views of a case */
-.case-tabs { display: flex; gap: 6px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
-.case-tab { display: flex; flex-direction: column; padding: 8px 14px 9px; color: var(--text-2); text-decoration: none;
-  border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
-.case-tab span { color: var(--muted); font-size: 12px; font-weight: 400; }
-.case-tab.on { color: var(--accent); border-bottom-color: var(--accent); }
-.case-tab:hover { color: var(--text); }
 
 /* Attack flow */
 .flow-scroll { overflow-x: auto; }
@@ -309,3 +395,12 @@ svg.flow-places .arrow-head { fill: var(--accent); }
   background: var(--accent-soft); color: var(--text); border: 1px solid transparent; border-radius: 6px; }
 .attack-matrix .technique.st-adopted { background: var(--ok-soft); }
 .attack-matrix .technique.on { border-color: var(--accent); }
+
+/* --- The second alpha test (2026-12-02) --- */
+/* the candidates: why one is a candidate in a line or two, the server's own words folded under it; the cell
+   is no wider than a sentence so the buttons of the row stay on a 1440 screen */
+td .why { max-width: 440px; min-width: 220px; overflow-wrap: anywhere; }
+td .why details { margin-top: 2px; }
+td .why summary { cursor: pointer; width: fit-content; }
+td .why pre.raw { margin: 4px 0 0; padding: 6px 8px; max-height: 180px; font-size: 11.5px; }
+.pager .node-actions { margin-top: 0; }

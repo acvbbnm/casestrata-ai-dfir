@@ -123,7 +123,7 @@ class _CloudJson:
                 yield RawRecord(ref, self.fields(value), orjson.dumps(value))
             else:
                 text = value if isinstance(value, str) else orjson.dumps(value).decode()
-                yield ParseIssue("not_a_record", ref, severity="info", sample=text[:120])
+                yield ParseIssue("not_a_record", ref, severity="degraded", sample=text[:120])
                 yield RawRecord(ref, {"text": text}, text.encode("utf-8"))
 
 

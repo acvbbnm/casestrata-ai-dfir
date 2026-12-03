@@ -1,15 +1,33 @@
-// 7. AI 관제: what the AI called, in order, with what each call could vouch for; what it asked for; where it looks.
+// AI 호출 이력 (a tab of 실행 이력, tools.js): what the AI called, in order, with what each call could vouch for;
+// what it asked for; where it looks.
 import * as api from "../api.js";
+import { SCREEN } from "../labels.js";
 import { badge, clear, h, short, table } from "../ui.js";
 
 let upto = null;
 
-function verdict(run) {
+// What a call could vouch for. A call that counts nothing (a draft, a check, a raw record) is done, not a
+// search that found no count.
+export function verdict(run) {
   if (run.error_code) return badge(run.error_code, "bad");
+  if ((run.total === null || run.total === undefined) && run.finished_at === null) return badge("진행 중");
   if (run.total === 0 && run.scan_complete) return badge("0건(전부 훑음)", "ok");
   if (run.total === 0) return badge("0건(다 못 훑음)", "warn");
   if (run.total_kind === "lower_bound") return badge(`${run.total}건 이상`, "warn");
-  return run.total === null || run.total === undefined ? badge("건수 없음") : badge(`${run.total}건`);
+  return run.total === null || run.total === undefined ? badge("완료") : badge(`${run.total}건`);
+}
+
+// What one side of the shared view holds, as a person reads it: the screen by its name in the menu, what is
+// picked there, and whatever else it holds as it is (cut short). It was printed as raw JSON.
+export function seen(payload) {
+  if (!payload || typeof payload !== "object") return "없음";
+  const { screen, cite, highlight, ...rest } = payload;
+  const parts = [];
+  if (screen) parts.push(`${SCREEN[screen] || screen} 화면`);
+  if (cite) parts.push(`고른 증거 ${short(cite, 22)}`);
+  if (Array.isArray(highlight) && highlight.length) parts.push(`강조한 점 ${highlight.length}개`);
+  if (Object.keys(rest).length) parts.push(short(JSON.stringify(rest), 120));
+  return parts.join(" · ") || "없음";
 }
 
 export default async function render(root) {
@@ -39,12 +57,13 @@ export default async function render(root) {
                { title: "시작", render: (r) => h("span", { class: "mono" }, short(r.started_at, 19)) }],
               shown.slice().reverse(), { empty: "AI가 아직 도구를 부르지 않았습니다." })),
       h("div", {},
-        h("div", { class: "panel" }, h("h2", {}, "도구별"), h("ul", {}, [...tools.entries()].sort((a, b) => b[1] - a[1])
-          .map(([name, n]) => h("li", {}, h("span", { class: "mono" }, name), ` ${n}회`)))),
+        h("div", { class: "panel" }, h("h2", {}, "도구별"),
+          tools.size ? h("ul", {}, [...tools.entries()].sort((a, b) => b[1] - a[1])
+            .map(([name, n]) => h("li", {}, h("span", { class: "mono" }, name), ` ${n}회`)))
+            : h("p", { class: "empty" }, "아직 AI가 부른 도구가 없습니다. AI가 수사를 시작하면 도구마다 몇 번 불렀는지 여기에 나옵니다.")),
         h("div", { class: "panel" }, h("h2", {}, "공유 시야"),
-          h("p", { class: "meta" }, "사람이 보는 화면은 AI가 읽을 수 있고, AI는 보기를 제안만 합니다."),
-          h("p", {}, `사람: ${focus.human.payload ? JSON.stringify(focus.human.payload) : "없음"}`),
-          h("p", {}, `AI 제안: ${focus.ai.payload ? short(JSON.stringify(focus.ai.payload), 160) : "없음"}`)),
+          h("p", {}, `사람: ${seen(focus.human.payload)}`),
+          h("p", {}, `AI 제안: ${seen(focus.ai.payload)}`)),
         h("div", { class: "panel" }, h("h2", {}, "AI가 요청한 작업"),
           table([{ title: "종류", key: "type" }, { title: "상태", render: (j) => badge(j.state, j.state === "awaiting_human" ? "warn" : "") },
                  { title: "요청", render: (j) => short(j.created_at, 19) }], waiting, { empty: "없음" })))));

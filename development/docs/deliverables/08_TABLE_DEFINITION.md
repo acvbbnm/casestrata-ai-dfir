@@ -1,13 +1,5 @@
 # 테이블 정의서
 
-| 항목 | 내용 |
-|---|---|
-| 문서 ID | DOC-08 |
-| 작성일 | 2026-11-28 |
-| 원본 | `casestrata/core/store/schema/*.sql` (SQLite가 실행한 결과를 `PRAGMA table_info`·`foreign_key_list`·`index_list`로 읽어 만든다) |
-| 생성 | `scripts/build_deliverables.py` (손으로 고치지 않는다) |
-| 관련 문서 | DOC-07 ERD, DOC-05 기능명세서 |
-
 ## 1. 읽는 법
 
 - 표마다 물리명(SQL 이름), 논리명, 역할을 적고, 컬럼을 정의 순서대로 나열한다.
@@ -17,11 +9,11 @@
 - 시각 컬럼 `*_us`는 1970-01-01 UTC부터의 마이크로초다. `*_at`은 ISO 8601 문자열이다.
 - 추가 전용 표(승인, 검사 결과, 의견 등)의 수정·삭제 금지와 봉인 뒤 변경 금지는 트리거로 강제한다. 트리거 목록은 설계 명세 부록(`docs/spec/05a_SCHEMA_DDL.md`)에 있다.
 
-사건 폴더 하나에 DB 3개, 표 65개가 있다(FTS5 내부 표 4개는 셈에서 뺀다).
+사건 폴더 하나에 DB 3개, 표 66개가 있다(FTS5 내부 표 4개는 셈에서 뺀다).
 
 ## 2. evidence.sqlite (증거 DB)
 
-쓰는 주체: 엔진만. 뷰어와 MCP는 읽기 전용으로 연다. 표 28개.
+쓰는 주체: 엔진만. 뷰어와 MCP는 읽기 전용으로 연다. 표 29개.
 
 ### `meta` 메타 정보
 
@@ -451,7 +443,7 @@
 | 2 | `source` | 출처 | TEXT |  | N |  |  |
 | 3 | `license` | 라이선스 | TEXT |  | N |  |  |
 | 4 | `sha256` | SHA-256 | BLOB | UK | N |  |  |
-| 5 | `loaded_at` | 불러온 시각 | TEXT |  | N |  |  |
+| 5 | `loaded_at` | 엔진이 마지막으로 쓴 시각 | TEXT |  | N |  |  |
 
 ### `rules` 규칙
 
@@ -467,11 +459,32 @@
 | 6 | `author` | 작성 주체 | TEXT |  | Y |  |  |
 | 7 | `state` | 상태 | TEXT |  | N |  | `state IN ('active','skipped')` |
 | 8 | `skip_reason` | 건너뛴 사유 | TEXT |  | Y |  |  |
+| 9 | `tags` | 태그(JSON 배열) | TEXT |  | Y |  |  |
 
 표 제약:
 
 - `UNIQUE (ruleset_id, rule_uid)`
 - `CHECK (state = 'active' OR skip_reason IS NOT NULL)`
+
+### `external_tool_runs` 외부 도구 실행 기록
+
+역할: 사람이 요청해 엔진이 돌린 외부 도구의 실행 기록(2026-12-01, 결정 기록 006). 도구 판, 실행 파일 해시, 인자, 입력·출력 스트림과 해시, 종료 코드
+
+| # | 컬럼(물리) | 논리명 | 타입 | 키 | Null | 기본값 | 제약·코드값 |
+|---|---|---|---|---|---|---|---|
+| 1 | `tool_run_id` | 외부 도구 실행 번호 | INTEGER | PK | N |  |  |
+| 2 | `job_uid` | 작업 ID | TEXT |  | N |  |  |
+| 3 | `tool` | 외부 도구 이름 | TEXT |  | N |  |  |
+| 4 | `tool_version` | 도구가 말한 판 | TEXT |  | Y |  |  |
+| 5 | `tool_sha256` | 실행 파일 SHA-256 | BLOB |  | N |  | `length(tool_sha256) = 32` |
+| 6 | `args_json` | 인자(JSON, 경로는 자리 이름) | TEXT |  | N |  |  |
+| 7 | `input_stream_id` | 입력 스트림 번호 | INTEGER | FK → `streams(stream_id)` | N |  |  |
+| 8 | `input_sha256` | 입력 SHA-256 | BLOB |  | N |  | `length(input_sha256) = 32` |
+| 9 | `output_stream_id` | 출력 스트림 번호 | INTEGER | FK → `streams(stream_id)` | Y |  |  |
+| 10 | `output_sha256` | 출력 SHA-256 | BLOB |  | Y |  | `output_sha256 IS NULL OR length(output_sha256) = 32` |
+| 11 | `exit_code` | 종료 코드 | INTEGER |  | Y |  |  |
+| 12 | `started_at` | 시작 시각 | TEXT |  | N |  |  |
+| 13 | `finished_at` | 끝난 시각 | TEXT |  | Y |  |  |
 
 ### `detections` 탐지 후보
 
@@ -996,7 +1009,7 @@
 
 ### `static_findings` 정적 분석 결과
 
-역할: 외부 정적 분석과 역분석 결과의 앵커
+역할: 외부 정적 분석과 역분석 결과의 앵커. 표와 뷰어의 읽기 경로만 있고, 쓰는 도구는 아직 없다
 
 | # | 컬럼(물리) | 논리명 | 타입 | 키 | Null | 기본값 | 제약·코드값 |
 |---|---|---|---|---|---|---|---|
@@ -1016,7 +1029,7 @@
 
 ### `coverage_matrix` 공격 영역 커버리지
 
-역할: 공격 영역별 커버리지 상태
+역할: 공격 영역별 커버리지 상태. 표와 뷰어의 읽기 경로만 있고, 쓰는 도구는 아직 없다
 
 | # | 컬럼(물리) | 논리명 | 타입 | 키 | Null | 기본값 | 제약·코드값 |
 |---|---|---|---|---|---|---|---|
@@ -1030,7 +1043,7 @@
 
 ### `audit_reports` 반증 감사 보고
 
-역할: Skeptic 반증 감사의 스냅숏
+역할: Skeptic 반증 감사의 스냅숏. 감사를 돌리는 코드는 아직 없다(표와 뷰어의 읽기 경로만 있다)
 
 | # | 컬럼(물리) | 논리명 | 타입 | 키 | Null | 기본값 | 제약·코드값 |
 |---|---|---|---|---|---|---|---|

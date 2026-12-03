@@ -20,7 +20,8 @@ cases:
         SubjectLogonId: '0x3E7A1'
         CategoryId: '%%8274'
         SubcategoryId: '%%12544'
-        AuditPolicyChanges: '%%8448'
+        SubcategoryGuid: '{0CCE9215-69AE-11D9-BED3-505054503030}'
+        AuditPolicyChanges: '%%8448, %%8450'
   expect:
     host: ws01
     channel: Security
@@ -36,6 +37,8 @@ cases:
       record_id: 9
       provider: p
       actor_sid: s-1-5-21-1-2-3-500
+      audit_subcategory: '{0cce9215-69ae-11d9-bed3-505054503030}'
+      audit_changes: '%%8448, %%8450'
     summary: 감사 정책 변경 corp\admin
     times:
     - - Event.System.TimeCreated.SystemTime

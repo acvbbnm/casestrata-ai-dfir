@@ -1,22 +1,38 @@
 // 공격 흐름 (redesign of 2026-11-29): what the attackers did, apart from how the AI found it. Three views of the
 // kill chain steps, picked together: where it happened and how it moved (top), each attacker's steps in time
 // order with what was done (middle), and the steps by MITRE ATT&CK tactic and technique (bottom). What is picked
-// here is picked on the investigation map too (selection.js).
+// here is picked on the investigation map too (selection.js). Picking marks what is drawn where it stands: the
+// screen is drawn again only for new data, and the places again when the width they have changes.
 import * as api from "../api.js";
-import { caseTabs, judge, openEvidence } from "../common.js";
+import { judge, openEvidence } from "../common.js";
 import { act, badge, clear, failure, h, short, time } from "../ui.js";
 import { shared } from "../selection.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const ZONE_TEXT = { host: "호스트", cloud: "클라우드", network: "네트워크", unknown: "위치 미상" };
 const POLL_MS = 2000;
-const BOX_W = 190;
+export const BOX_W = 190;
 const BOX_H = 64;
-const GAP = 120;
+const GAP = 120;          // between two boxes at the least
+const GAP_MOST = 520;     // and at the most: further apart the two ends of an arrow are not read together
+const EDGE = 30;          // left of the first box and right of the last, at the least
 
 const view = { data: null, version: null };
 let host = null;
 let timer = null;
+let watching = null;      // the observer of the width the places have
+// what is drawn, each with how it shows the step picked: called on a pick instead of drawing again
+const marks = { places: [], rest: [] };
+
+// Where ``count`` boxes stand in a width of ``wide``: spread over it with as much room at the left as at the
+// right, the gaps no wider than GAP_MOST; where the width is less than they need (or is not known), at their
+// own size, and the box they are in scrolls. Two boxes at the left of a wide screen left two thirds of it empty.
+export function spread(count, wide) {
+  const least = 2 * EDGE + count * BOX_W + Math.max(0, count - 1) * GAP;
+  if (!(wide > least)) return { gap: GAP, left: EDGE, width: least };
+  const gap = count > 1 ? Math.min(GAP_MOST, (wide - 2 * EDGE - count * BOX_W) / (count - 1)) : 0;
+  return { gap, left: (wide - count * BOX_W - Math.max(0, count - 1) * gap) / 2, width: wide };
+}
 
 function svg(tag, attrs = {}, ...children) {
   const el = document.createElementNS(NS, tag);
@@ -33,9 +49,12 @@ const stepOf = (uid) => view.data.steps.find((s) => s.step === uid);
 const picked = () => view.data.steps.find((s) => s.cite === shared.cite) || null;
 const tacticOf = (stage) => (view.data.matrix.find((m) => m.tactic === stage) || {}).label || "단계 미정";
 
+const lit = (el, on) => { el.classList.toggle("on", Boolean(on)); return el; };
+
 function pick(step) {
   shared.cite = step && shared.cite !== step.cite ? step.cite : null;
-  render();
+  const sel = picked();
+  for (const mark of [...marks.places, ...marks.rest]) mark(sel);
   const on = host && host.querySelector(".step-card.on");   // brought into view when picked, not on every redraw
   if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
 }
@@ -44,34 +63,65 @@ const pressed = (e) => e.key === "Enter" || e.key === " ";
 
 // --- where it happened -------------------------------------------------------------------------------
 
-function places() {
+// The lines of the moves between the boxes at ``at`` (place -> {x, y} of its box). A move to the right arcs
+// over the boxes and one to the left under them, so a way there and the way back are two lines; each move
+// on a side has an arc of its own height, a line of text above (or below) the one before. Two labels of the
+// same two places were written over each other when every arc went over and rose by less than a line.
+// null for a move to or from a place that is not drawn.
+const ARC = 56;       // the lowest arc: clear of a box it passes (three quarters of it is above the middle of the boxes)
+const LANE = 24;      // from one arc to the next of its side: their labels are three quarters of it apart
+export function moveLines(moves, at) {
+  const lanes = { over: 0, under: 0 };
+  return moves.map((m) => {
+    const a = at.get(m.from), b = at.get(m.to);
+    if (!a || !b) return null;
+    const forward = a.x < b.x;
+    const side = forward ? "over" : "under";
+    const lift = ARC + LANE * lanes[side];
+    lanes[side] += 1;
+    const x1 = forward ? a.x + BOX_W : a.x, x2 = forward ? b.x : b.x + BOX_W;
+    const y1 = a.y + BOX_H / 2, y2 = b.y + BOX_H / 2;
+    const up = side === "over" ? -1 : 1;
+    return { side, lift, labelX: (x1 + x2) / 2,
+             labelY: side === "over" ? Math.min(y1, y2) - lift * 0.75 - 6 : Math.max(y1, y2) + lift * 0.75 + 15,
+             d: `M${x1},${y1} C${x1 + (x2 - x1) / 3},${y1 + up * lift} ${x2 - (x2 - x1) / 3},${y2 + up * lift} ${x2},${y2}` };
+  });
+}
+
+// the room the arcs of a side take beyond the middle of the boxes: the highest arc and its label
+const room = (count) => (count ? (ARC + LANE * (count - 1)) * 0.75 + 22 : BOX_H / 2);
+
+// The drawing of the places in a width of ``wide`` (the box it is drawn in; 0 when that is not known)
+function placesDrawing(wide) {
   const { zones, moves, steps } = view.data;
-  if (!zones.length) return null;
   const first = (key) => Math.min(...steps.filter((s) => s.zone === key && s.ts_us !== null).map((s) => s.ts_us), Infinity);
   const ordered = [...zones].sort((a, b) => first(a.key) - first(b.key));
-  const at = new Map(ordered.map((z, i) => [z.key, { x: 30 + i * (BOX_W + GAP), y: 34 + moves.length * 14 + 28 }]));
-  const width = 60 + ordered.length * BOX_W + (ordered.length - 1) * GAP;
+  const order = new Map(ordered.map((z, i) => [z.key, i]));
+  const drawn = moves.filter((m) => order.has(m.from) && order.has(m.to));
+  const over = drawn.filter((m) => order.get(m.from) < order.get(m.to)).length;
+  const top = 12 + Math.max(0, room(over) - BOX_H / 2);
+  const { gap, left, width } = spread(ordered.length, wide);
+  const at = new Map(ordered.map((z, i) => [z.key, { x: left + i * (BOX_W + gap), y: top }]));
+  const lines = moveLines(moves, at);
   const sel = picked();
-  const tall = 34 + moves.length * 14 + 28 + BOX_H + 20;
+  const tall = top + BOX_H / 2 + Math.max(room(drawn.length - over), BOX_H / 2) + 12;
+  marks.places = [];
   const root = svg("svg", { class: "flow-places", viewBox: `0 0 ${width} ${tall}`, width, height: tall,
                             role: "group", "aria-label": "공격이 일어난 곳과 이동" });
   root.append(svg("defs", {}, svg("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7,
                                               markerHeight: 7, orient: "auto-start-reverse" },
                                   svg("path", { d: "M0,0 L10,5 L0,10 z", class: "arrow-head" }))));
   moves.forEach((m, i) => {
-    const a = at.get(m.from), b = at.get(m.to);
-    if (!a || !b) return;
-    const forward = a.x < b.x;
-    const x1 = forward ? a.x + BOX_W : a.x, x2 = forward ? b.x : b.x + BOX_W;
-    const lift = 28 + i * 14;
-    const y1 = a.y + BOX_H / 2, y2 = b.y + BOX_H / 2;
-    const on = sel && m.steps.includes(sel.step);
+    const line = lines[i];
+    if (!line) return;
     const first = stepOf(m.steps[0]);
-    const g = svg("g", { class: `move st-${m.state}${on ? " on" : ""}`, tabindex: 0, role: "button",
+    const g = svg("g", { class: `move st-${m.state}`, tabindex: 0, role: "button",
                          "aria-label": `${m.from} 에서 ${m.to} 로 이동 ${m.steps.length}번` });
-    g.append(svg("path", { d: `M${x1},${y1} C${x1 + (x2 - x1) / 3},${y1 - lift} ${x2 - (x2 - x1) / 3},${y2 - lift} ${x2},${y2}`,
-                           "marker-end": "url(#arrow)" }),
-             svg("text", { x: (x1 + x2) / 2, y: Math.min(y1, y2) - lift * 0.75 - 8, "text-anchor": "middle", class: "move-label" },
+    const mark = (now) => lit(g, now && m.steps.includes(now.step));
+    mark(sel);
+    marks.places.push(mark);
+    g.append(svg("path", { d: line.d, "marker-end": "url(#arrow)" }),
+             svg("text", { x: line.labelX, y: line.labelY, "text-anchor": "middle", class: "move-label" },
                  `${first ? short(first.title, 26) : ""}${m.steps.length > 1 ? ` 외 ${m.steps.length - 1}` : ""}`));
     g.addEventListener("click", () => pick(first));
     g.addEventListener("keydown", (e) => { if (pressed(e)) { e.preventDefault(); pick(first); } });
@@ -79,24 +129,38 @@ function places() {
   });
   for (const z of ordered) {
     const p = at.get(z.key);
-    const on = sel && sel.zone === z.key;
-    root.append(svg("g", { class: `zone z-${z.kind}${on ? " on" : ""}`, transform: `translate(${p.x},${p.y})` },
+    const g = svg("g", { class: `zone z-${z.kind}`, transform: `translate(${p.x},${p.y})` },
       svg("rect", { width: BOX_W, height: BOX_H, rx: 10 }),
       svg("text", { x: 14, y: 24, class: "zone-kind" }, ZONE_TEXT[z.kind] || z.kind),
       svg("text", { x: 14, y: 46, class: "zone-name" }, short(z.label, 22)),
-      svg("text", { x: BOX_W - 14, y: 24, "text-anchor": "end", class: "zone-count" }, `단계 ${z.steps}`)));
+      svg("text", { x: BOX_W - 14, y: 24, "text-anchor": "end", class: "zone-count" }, `단계 ${z.steps}`));
+    const mark = (now) => lit(g, now && now.zone === z.key);
+    mark(sel);
+    marks.places.push(mark);
+    root.append(g);
   }
-  return h("section", { class: "panel" }, h("h2", {}, "어디서 어디로"),
-    h("p", { class: "meta" }, "킬체인 단계가 일어난 곳입니다. 화살표는 한 킬체인 안에서 다음 단계가 다른 곳에서 일어난 이동입니다."),
-    h("div", { class: "flow-scroll" }, root));
+  return root;
+}
+
+// The panel of the places. It is drawn for the width its box has once it is on the page (``fit``), and again
+// when that width changes: a window made wider, the menu folded away.
+function places() {
+  if (!view.data.zones.length) return null;
+  const scroll = h("div", { class: "flow-scroll" });
+  let wide = null;
+  const fit = () => {
+    const now = scroll.clientWidth || 0;
+    if (wide !== null && Math.abs(now - wide) < 1) return;
+    wide = now;
+    scroll.replaceChildren(placesDrawing(now));
+  };
+  return { panel: h("section", { class: "panel" }, h("h2", {}, "어디서 어디로"), scroll), scroll, fit };
 }
 
 // --- what was done, in time order -----------------------------------------------------------------------
 
 function card(step, refresh) {
-  const on = shared.cite === step.cite;
-  const el = h("li", { class: `step-card st-${step.state}${on ? " on" : ""}`, tabindex: 0, role: "button",
-                       "aria-pressed": String(on) },
+  const el = h("li", { class: `step-card st-${step.state}`, tabindex: 0, role: "button" },
     h("p", { class: "meta" }, `${time(step.ts_us)} · ${step.host || "호스트 미상"}`),
     h("p", { class: "step-tactic" }, tacticOf(step.stage), step.technique ? h("span", { class: "mono" }, ` ${step.technique}`) : null),
     h("h3", {}, step.title),
@@ -111,6 +175,9 @@ function card(step, refresh) {
       } }, "채택")));
   el.addEventListener("click", () => pick(step));
   el.addEventListener("keydown", (e) => { if (pressed(e) && e.target === el) { e.preventDefault(); pick(step); } });
+  const mark = () => { const on = shared.cite === step.cite; lit(el, on).setAttribute("aria-pressed", String(on)); };
+  mark();
+  marks.rest.push(mark);
   return el;
 }
 
@@ -118,7 +185,6 @@ function tracks(refresh) {
   const { tracks: rows } = view.data;
   if (!rows.length) return null;
   return h("section", { class: "panel" }, h("h2", {}, "공격자별 킬체인"),
-    h("p", { class: "meta" }, "단계는 근거 기록의 시각 순서입니다. 카드를 누르면 위의 장소와 아래 표, 수사 지도에서 같은 단계가 함께 표시됩니다."),
     rows.map((t) => h("div", { class: "track" },
       h("h3", { class: "track-name" }, h("span", { class: `actor-chip ${actorClass(t.actor)}` }, h("i", { "aria-hidden": "true" }), actorName(t.actor)),
         t.actor && actorOf(t.actor) ? (actorOf(t.actor).state === "adopted" ? badge("채택", "ok") : badge("AI 제안", "accent")) : null,
@@ -138,26 +204,38 @@ function matrix() {
   const used = columns.filter((c) => c.techniques.length);
   if (!used.length) return null;
   return h("section", { class: "panel" }, h("h2", {}, "MITRE ATT&CK 전술별"),
-    h("p", { class: "meta" }, "기법 ID는 AI가 단계에 적고 사람이 채택하거나 고칩니다. 근거가 없는 전술은 비어 있습니다."),
     h("div", { class: "flow-scroll" }, h("table", { class: "attack-matrix" },
       h("thead", {}, h("tr", {}, columns.map((c) => h("th", { class: c.techniques.length ? "" : "empty" }, c.label, h("span", { class: "mono" }, c.id))))),
       h("tbody", {}, h("tr", {}, columns.map((c) => h("td", {}, c.techniques.map((t) => {
-        const on = sel && t.steps.includes(sel.step);
-        return h("button", { type: "button", class: `technique st-${t.state}${on ? " on" : ""}`, onclick: () => pick(stepOf(t.steps[0])) },
+        const el = h("button", { type: "button", class: `technique st-${t.state}`, onclick: () => pick(stepOf(t.steps[0])) },
           h("span", { class: "mono" }, t.technique || "기법 미지정"), h("span", {}, ` ${short(stepOf(t.steps[0]).title, 24)}`),
           t.steps.length > 1 ? h("span", { class: "meta" }, ` 외 ${t.steps.length - 1}`) : null);
+        const mark = (now) => lit(el, now && t.steps.includes(now.step));
+        mark(sel);
+        marks.rest.push(mark);
+        return el;
       }))))))));
 }
 
 function render() {
   if (!host || !view.data) return;
   const refresh = () => reload(true);
+  if (watching) { watching.disconnect(); watching = null; }
+  marks.places = [];
+  marks.rest = [];
   if (!view.data.steps.length) {
-    clear(host, caseTabs("flow"), h("p", { class: "empty" },
+    clear(host, h("p", { class: "empty" },
       "아직 킬체인 단계가 없습니다. AI가 수사하며 킬체인 단계를 만들면 여기에 공격자별 흐름과 ATT&CK 표가 생깁니다."));
     return;
   }
-  clear(host, caseTabs("flow"), places(), tracks(refresh), matrix());
+  const where = places();
+  clear(host, where ? where.panel : null, tracks(refresh), matrix());
+  if (!where) return;
+  where.fit();   // on the page now: its width is known
+  if (typeof ResizeObserver === "function") {
+    watching = new ResizeObserver(() => where.fit());
+    watching.observe(where.scroll);
+  }
 }
 
 async function reload(force = false) {
@@ -171,7 +249,11 @@ async function reload(force = false) {
 }
 
 async function tick() {
-  if (location.hash !== "#flow") { clearInterval(timer); timer = null; return; }
+  if (location.hash !== "#flow") {   // the screen is gone: its poll and the watch of its width with it
+    clearInterval(timer); timer = null;
+    if (watching) { watching.disconnect(); watching = null; }
+    return;
+  }
   if (document.hidden) return;
   try {
     const { version } = await api.get("/api/changes");

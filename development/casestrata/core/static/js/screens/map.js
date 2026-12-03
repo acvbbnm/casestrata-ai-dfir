@@ -1,15 +1,22 @@
-// 수사 지도 (docs/design/PRODUCT_FLOW_AND_UI.md 2.A, second redesign of 2026-11-29): how the AI worked, with time
-// running left to right (order, not the gap between times). The lines are the way it went, a jump back to an
-// earlier record included; a hypothesis or a value it asked about sits above the record the question started
-// from. The attack's way (the kill chain steps in time order) runs through it in the accent colour.
+// AI MAP (docs/design/PRODUCT_FLOW_AND_UI.md 2.A; second redesign of 2026-11-29, the third alpha test of
+// 2026-12-03): how the AI worked, with time running left to right (order, not the gap between times). The lines
+// are the way it went, a jump back to an earlier record included; a hypothesis or a value it asked about sits
+// above the record the question started from. The attack's way (the kill chain steps in time order) runs
+// through it in the accent colour.
+//
+// The screen is built once (``mount``): the tools, the box of the drawing and the panel stay the elements they
+// are. New data fills them again; a click on a point changes that point's mark and the panel, and nothing is
+// drawn again, so no control moves under the pointer.
 import * as api from "../api.js";
-import { caseTabs, ensureUnlocked, judge, openEvidence, pinDialog, revoke } from "../common.js";
+import { ensureUnlocked, judge, openEvidence, pinDialog, revoke } from "../common.js";
+import { HYPOTHESIS, LINK_BASIS, TACTIC, label as named } from "../labels.js";
 import { act, badge, choice, clear, dialog, failure, field, h, kv, short, text, time, toast } from "../ui.js";
-import { TOP, label, layout } from "../map_layout.js";
+import { MAP_MIN_HEIGHT, STAR_TEXT, TOP, branchesShown, fitZoom, label, layout } from "../map_layout.js";
 import { shared } from "../selection.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const STATE_TEXT = { adopted: "사람 채택", ai: "AI 근거", hypothesis: "가설", closed: "끊긴 길" };
+const STATE_TONE = { adopted: "ok", ai: "accent", hypothesis: "", closed: "" };
 const KIND_TEXT = { evidence: "증거", entity: "값", hypothesis: "가설", dead_end: "막다른 길" };
 const CONF_TEXT = { exact: "정확", derived: "근거로 계산", assumed: "추정", ambiguous: "시간대 미정" };
 const POLL_MS = 2000;
@@ -18,12 +25,18 @@ const FIT_MIN = 0.5;      // the whole map fits the screen down to this; below i
 const TEXT_MIN = 0.85;    // labels are drawn at no less than this share of their size, however far it zooms out
 
 // fit: the zoom follows the width of the screen (the first view, and "전체 맞춤") until the person zooms
-const view = { data: null, version: null, selected: null, actor: null, branches: true, zoom: 1, fit: true, box: null,
-               highlight: new Set() };
+// branches: true once a person asks for the looks that found nothing (max); a map opens without them (min)
+// made: what the drawing and the panel were made of (the data without its token, and what the AI points at)
+const view = { data: null, version: null, made: null, selected: null, actor: null, branches: null, zoom: 1, fit: true,
+               box: null, highlight: new Set() };
+// what is drawn now, to mark a point picked without drawing again: id -> its group; the lines with what they join
+const parts = { nodes: new Map(), edges: [] };
 
 const textScale = () => (view.zoom < TEXT_MIN ? TEXT_MIN / view.zoom : 1);
 const labelChars = () => (view.zoom < TEXT_MIN ? 14 : 22);
 let timer = null;
+let host = null;
+let els = null;           // the elements of the screen that stay (mount)
 
 function svg(tag, attrs = {}, ...children) {
   const el = document.createElementNS(NS, tag);
@@ -47,38 +60,49 @@ function actorName(data, uid) {
   return a ? a.name : uid;
 }
 
+// The clock of the live view, the same width at any hour (two digits each, twenty-four hours): a time written
+// as the browser's locale writes it grew and shrank, and pushed what stood beside it.
+export function liveText(now) {
+  const two = (n) => String(n).padStart(2, "0");
+  return `실시간 · ${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`;
+}
+
+const nearPicked = (l) => Boolean(view.selected) && (l.from === view.selected || l.to === view.selected);
+
 function shape(n, data) {
   const p = n.p;
   const cls = `pt st-${p.state} ${actorClass(data, p.actors)}${n.dim ? " dim" : ""}${view.selected === p.id ? " sel" : ""}` +
               `${view.highlight.has(p.id) ? " hl" : ""}`;
+  const said = p.repeat_count > 1 ? `, 같은 시도 ${p.repeat_count}회` : "";
   const g = svg("g", { class: cls, transform: `translate(${n.x},${n.y})`, tabindex: 0, role: "button",
-                       "aria-label": `${KIND_TEXT[p.kind]} ${p.label} (${STATE_TEXT[p.state]})` });
+                       "aria-label": `${KIND_TEXT[p.kind]} ${p.label} (${STATE_TEXT[p.state]}${said})` });
   if (p.kind === "hypothesis") g.append(svg("polygon", { points: "0,-10 10,0 0,10 -10,0" }));
   else if (p.kind === "dead_end") g.append(svg("path", { d: "M-6,-6 L6,6 M6,-6 L-6,6", class: "x" }));
   else g.append(svg("circle", { r: p.kind === "entity" ? 6 : 8 }));
   if (p.star) g.append(svg("circle", { r: 14, class: "star" }));
   // the label to the right, where time goes on; the layout keeps the room it takes in its row free
   g.append(svg("text", { x: 14, y: 4, "text-anchor": "start" },
-    p.star ? svg("tspan", { class: "star-label" }, "관측 지점 · ") : null, label(p, labelChars())));
+    p.star ? svg("tspan", { class: "star-label" }, STAR_TEXT) : null, label(p, labelChars())));
   const pick = () => select(p.id);
   g.addEventListener("click", pick);
   g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  parts.nodes.set(p.id, g);
   return g;
 }
 
 function edge(e, data) {
   const { l, a, b } = e;
-  const near = !e.tree && view.selected && (l.from === view.selected || l.to === view.selected);
   const mid = (a.x + b.x) / 2;
   const d = `M${a.x},${a.y} C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`;
   // the way the AI went is neutral: no attacker's colour, nor the dotted pattern that stands for one
   const actor = e.tree ? "" : ` ${actorClass(data, b.p.actors.filter((x) => a.p.actors.includes(x)))}`;
   const cls = `ln k-${l.kind} st-${l.state}${actor}` +
               `${l.basis === "temporal_hypothesis" ? " temporal" : ""}${e.dim ? " dim" : ""}` +
-              `${e.tree ? "" : " cross"}${near ? " near" : ""}${e.back ? " back" : ""}`;
+              `${e.tree ? "" : " cross"}${!e.tree && nearPicked(l) ? " near" : ""}${e.back ? " back" : ""}`;
   const path = svg("path", { d, class: cls });
   if (l.kind === "chain") path.addEventListener("click", () => selectLine(l));
-  path.append(svg("title", {}, [e.back ? "앞선 기록으로 거슬러 감" : null, l.tool, l.because, l.basis].filter(Boolean).join(" · ")));
+  path.append(svg("title", {}, [e.back ? "앞선 기록으로 거슬러 감" : null, toolsText(l), l.because, l.basis].filter(Boolean).join(" · ")));
+  parts.edges.push({ path, l, tree: e.tree });
   return path;
 }
 
@@ -102,12 +126,14 @@ function attackPath(w, data) {
 
 function drawn(data) {
   const k = textScale();
-  const box = layout(data, { branches: view.branches, actor: view.actor, k, chars: labelChars() });
+  const box = layout(data, { branches: branchesShown(view.branches), actor: view.actor, k, chars: labelChars() });
   view.box = box;
+  parts.nodes = new Map();
+  parts.edges = [];
   // a group, not an image: its points are buttons a screen reader reaches with Tab
   const root = svg("svg", { class: "map", width: Math.ceil(box.width * view.zoom), height: Math.ceil(box.height * view.zoom),
                             viewBox: `0 0 ${box.width} ${box.height}`, role: "group",
-                            "aria-label": "AI 수사 지도. 왼쪽에서 오른쪽으로 시간 순서, 가설과 값은 출발한 기록 위. 점은 Tab으로 옮겨 가며 Enter로 엽니다" });
+                            "aria-label": "AI MAP. 왼쪽에서 오른쪽으로 시간 순서, 가설과 값은 출발한 기록 위. 점은 Tab으로 옮겨 가며 Enter로 엽니다" });
   root.style.setProperty("--k", k.toFixed(3));   // through the CSSOM: the page's CSP refuses style attributes
   // where the day changes: the order says nothing of the gap, so a day's start is marked
   // (a mark too close to the two before it is the rule alone; the date is in its tooltip)
@@ -126,36 +152,106 @@ function drawn(data) {
 function legend() {
   return h("div", { class: "map-legend" }, Object.entries(STATE_TEXT).map(([k, v]) =>
     h("span", { class: `legend-item st-${k}` }, h("i", { "aria-hidden": "true" }), v)),
-    h("span", { class: "legend-item star" }, h("i", { "aria-hidden": "true" }), "관측 지점(여기서 시작)"),
-    h("span", { class: "legend-item attack" }, h("i", { "aria-hidden": "true" }), "공격 경로(킬체인 단계를 시간순으로)"),
-    h("span", { class: "legend-item back" }, h("i", { "aria-hidden": "true" }), "앞선 기록으로 거슬러 간 길"),
-    h("span", { class: "legend-item" }, "왼쪽에서 오른쪽으로 시간 순서(간격은 실제 시간과 비례하지 않음). 가설과 값은 출발한 기록 위"));
+    h("span", { class: "legend-item star" }, h("i", { "aria-hidden": "true" }), "수사 시작점"),
+    h("span", { class: "legend-item attack" }, h("i", { "aria-hidden": "true" }), "공격 경로"),
+    h("span", { class: "legend-item back" }, h("i", { "aria-hidden": "true" }), "앞선 기록으로 거슬러 간 길"));
 }
 
-function toolbar(data, refresh) {
-  const chips = [h("button", { type: "button", class: `ghost small${view.actor ? "" : " on"}`,
-                               onclick: () => { view.actor = null; refresh(); } }, "공격자 전체")];
+// --- the tools: built once, their states written into them --------------------------------------------------
+
+function actorChips(data) {
+  const chips = [h("button", { type: "button", class: "ghost small actor-pick", "data-actor": "",
+                               onclick: () => { view.actor = null; redraw(); } }, "공격자 전체")];
   for (const a of data.actors) {
-    chips.push(h("button", { type: "button", class: `ghost small actor-chip ${colorClass(a.color)}${view.actor === a.actor_uid ? " on" : ""}`,
-                             onclick: () => { view.actor = view.actor === a.actor_uid ? null : a.actor_uid; refresh(); } },
+    chips.push(h("button", { type: "button", class: `ghost small actor-pick actor-chip ${colorClass(a.color)}`, "data-actor": a.actor_uid,
+                             onclick: () => { view.actor = view.actor === a.actor_uid ? null : a.actor_uid; redraw(); } },
                  h("i", { "aria-hidden": "true" }), `${a.name}${a.state === "adopted" ? "" : " (AI 제안)"}`));
   }
-  return h("div", { class: "map-tools" },
-    h("div", { class: "map-actors" }, chips),
-    h("div", { class: "map-view" },
-      h("button", { type: "button", class: "ghost small", onclick: () => { view.branches = !view.branches; refresh(); } },
-        view.branches ? "곁가지 접기" : "곁가지 펼치기"),
-      h("button", { type: "button", class: `ghost small${view.fit ? " on" : ""}`, "aria-pressed": String(view.fit),
-                    onclick: () => { view.fit = true; refresh(); } }, "전체 맞춤"),
-      h("button", { type: "button", class: "ghost small", "aria-label": "축소",
-                    onclick: () => { view.fit = false; view.zoom = Math.max(ZOOM_MIN, view.zoom - 0.2); refresh(); } }, "−"),
-      h("button", { type: "button", class: "ghost small", "aria-label": "확대",
-                    onclick: () => { view.fit = false; view.zoom = Math.min(2, view.zoom + 0.2); refresh(); } }, "+"),
-      h("span", { class: "live", id: "map-live" }, "실시간")));
+  return chips;
 }
+
+// What the buttons say of the view, written into the buttons that are there (none is made again). The chips
+// are made again only when the attackers are not the ones they were: made at every drawing, the chip a person
+// pressed was gone and the keyboard's place with it.
+function sync() {
+  const shown = branchesShown(view.branches);
+  els.min.setAttribute("aria-pressed", String(!shown));
+  els.max.setAttribute("aria-pressed", String(shown));
+  els.fit.setAttribute("aria-pressed", String(view.fit));
+  els.fit.classList.toggle("on", view.fit);
+  if (!view.data) return;
+  const who = JSON.stringify(view.data.actors.map((a) => [a.actor_uid, a.name, a.color, a.state]));
+  if (who !== els.who) {
+    els.who = who;
+    clear(els.actors, actorChips(view.data));
+  }
+  for (const chip of els.actors.querySelectorAll(".actor-pick")) {
+    const on = (chip.getAttribute("data-actor") || null) === (view.actor || null);
+    chip.classList.toggle("on", on);
+    chip.setAttribute("aria-pressed", String(on));
+  }
+}
+
+function mount(root) {
+  const zoom = (by) => () => { view.fit = false; view.zoom = Math.min(2, Math.max(ZOOM_MIN, view.zoom + by)); redraw(); };
+  const branches = (shown) => () => { view.branches = shown; redraw(); };
+  const made = {
+    actors: h("div", { class: "map-actors" }),
+    min: h("button", { type: "button", title: "킬체인과 채택된 가설만", onclick: branches(false) }, "min"),
+    max: h("button", { type: "button", title: "막다른 길과 접은 가설까지", onclick: branches(true) }, "max"),
+    fit: h("button", { type: "button", class: "ghost small", onclick: () => { view.fit = true; redraw(); } }, "전체 맞춤"),
+    live: h("span", { class: "live map-live", id: "map-live" }, liveText(new Date())),
+    scroll: h("div", { class: "map-scroll" }),
+    aside: h("aside", { class: "map-panel", "aria-live": "polite" }),
+    empty: h("p", { class: "empty hidden" },
+      "아직 지도에 점이 없습니다. AI 채팅 창에서 \"CaseStrata로 이 사건을 수사해\"라고 맡기면 AI가 살펴본 단서와 가설이 여기 자라납니다."),
+    below: h("div", { class: "map-below" }),
+  };
+  made.grid = h("div", { class: "map-grid" }, made.scroll, made.aside);
+  clear(root,
+    h("div", { class: "map-tools" }, made.actors,
+      h("div", { class: "map-view" },
+        h("div", { class: "seg", role: "group", "aria-label": "AI 탐색 가지" }, made.min, made.max),
+        h("button", { type: "button", class: "ghost small zoom", "aria-label": "축소", onclick: zoom(-0.2) }, "−"),
+        h("button", { type: "button", class: "ghost small zoom", "aria-label": "확대", onclick: zoom(0.2) }, "+"),
+        made.fit),
+      made.live),
+    made.grid, made.empty, made.below);
+  return made;
+}
+
+// The drawing alone, at the view as it is now (min or max, the attacker, the zoom): the tools and the panel stay
+function redraw() {
+  if (!els || !view.data) return;
+  const data = view.data;
+  const scroll = els.scroll;
+  const keep = [scroll.scrollLeft, scroll.scrollTop];
+  scroll.replaceChildren(drawn(data));
+  if (view.fit && view.box && scroll.clientWidth > 0) {   // the whole map in the screen while it stays readable
+    const tall = Math.max(MAP_MIN_HEIGHT, window.innerHeight - scroll.getBoundingClientRect().top - 24);
+    // labels drawn larger when zoomed out take more room, so the layout moves with the zoom: a few rounds settle it
+    for (let round = 0; round < 3; round += 1) {
+      const zoom = fitZoom(view.box, scroll.clientWidth - 4, tall, FIT_MIN);
+      if (Math.abs(zoom - view.zoom) <= 0.005) break;
+      view.zoom = zoom;
+      scroll.replaceChildren(drawn(data));
+    }
+  }
+  [scroll.scrollLeft, scroll.scrollTop] = keep;
+  sync();
+}
+
+// --- the panel of a point: what it is in the case first, how the AI came to it below, folded -----------------
 
 function linesOf(data, id) {
   return data.lines.filter((l) => (l.to === id || l.from === id) && l.kind === "explore");
+}
+
+// the tools of a way and how many times each: ``search × 6 · query_events``
+function toolsText(l) {
+  const times = (tool, n) => (n > 1 ? `${tool} × ${n}` : tool);
+  if (Array.isArray(l.tools) && l.tools.length) return l.tools.map((t) => times(t.tool, t.count)).join(" · ");
+  return l.tool ? times(l.tool, l.count || 1) : "";
 }
 
 function itemButtons(it, refresh) {
@@ -175,69 +271,126 @@ function itemButtons(it, refresh) {
   return out;
 }
 
-function panel(data, refresh) {
-  const aside = h("aside", { class: "map-panel", "aria-live": "polite" });
+function whenText(t) {
+  if (!t) return null;
+  if (t.ts_us === null || t.ts_us === undefined) return `시간대 미정${t.no_year ? " · 원본에 연도 없음" : ""}`;
+  return `${time(t.ts_us)} (${CONF_TEXT[t.tz_conf] || t.tz_conf}${yearNote(t)})`;
+}
+
+// What the AI says the point is in the case (``claim``: a kill chain step, a hypothesis or a pin), and what it
+// rests on. A point with no claim says why the AI looked at it and why it left it, when it wrote that.
+function claimBlock(p, refresh) {
+  const c = p.claim || {};
+  const cited = (c.citations || {});
+  const said = c.detail || (c.summary && c.summary !== p.label ? c.summary : null);
+  const where = [c.stage ? named(TACTIC, c.stage) : null, c.technique,
+                 c.source === "hypothesis" && c.status ? `AI 제안: ${named(HYPOTHESIS, c.status)}` : null].filter(Boolean);
+  const basis = [...new Set((c.basis || []).filter(Boolean))].map((b) => named(LINK_BASIS, b));
+  const weigh = c.source === "hypothesis" ? `근거 ${cited.supports || 0} / 반대 ${cited.refutes || 0}`
+    : p.evidence_count ? `근거 ${p.evidence_count}건` : null;
+  const cites = (cited.cites || []).filter((cite) => cite !== p.id);
+  const why = p.why || {};
+  if (!said && !where.length && !basis.length && !weigh && !cites.length && !why.considered && !why.closed) return null;
+  return h("div", { class: "claim" },
+    said || where.length ? h("h4", {}, "AI의 주장") : null,
+    said ? h("p", { class: "claim-text" }, said) : null,
+    where.length ? h("p", { class: "meta" }, where.join(" · ")) : null,
+    basis.length || weigh || cites.length ? h("h4", {}, "핵심 근거") : null,
+    basis.length ? h("ul", { class: "claim-basis" }, basis.map((b) => h("li", {}, short(b, 160)))) : null,
+    weigh || cites.length ? h("p", { class: "claim-cites" }, weigh ? h("span", {}, weigh) : null,
+      cites.map((cite, i) => h("button", { type: "button", class: "ghost small",
+        onclick: () => openEvidence(cite, { onChange: refresh }) }, `인용 ${i + 1}`))) : null,
+    why.considered || why.closed ? kv([["왜 살폈나", why.considered], ["왜 접었나", why.closed]]) : null);
+}
+
+// How the AI came to the point: its looks from or to it, the same look once with how many times it was made
+function trail(p, data, open) {
+  const lines = linesOf(data, p.id);
+  if (!lines.length) return null;
+  const looks = p.kind === "dead_end" && p.repeat_count ? p.repeat_count : lines.reduce((n, l) => n + (l.count || 1), 0);
+  const name = (id) => { const q = data.points.find((x) => x.id === id); return short(q ? q.label : id, 30); };
+  return h("details", { class: "ai-trail", open: open || null }, h("summary", {}, `AI 탐색 과정 (${looks}회)`),
+    h("ol", { class: "steps" }, lines.map((l) => h("li", {},
+      h("span", { class: "mono" }, toolsText(l)), " ", l.because || "", l.from === p.id ? ` → ${name(l.to)}` : ` ← ${name(l.from)}`))));
+}
+
+// What the relation graph ties a value to, asked for when a person opens it
+function nearBlock(p, refresh) {
+  const kindOf = p.id.split(":", 1)[0];
+  if (!["ip", "account", "host", "process"].includes(kindOf)) return null;
+  const body = h("div", {});
+  let asked = false;
+  const block = h("details", { class: "graph-near" }, h("summary", {}, "관계 그래프에서 이어진 것"), body);
+  block.addEventListener("toggle", () => {
+    if (asked || !block.open) return;
+    asked = true;
+    clear(body, h("p", { class: "meta" }, "불러오는 중"));
+    api.get("/api/graph/near", { kind: kindOf, value: p.id.slice(kindOf.length + 1), limit: 12 }).then(({ lines, total, truncated }) => {
+      clear(body, lines.length ? h("ul", { class: "steps" }, lines.map((l) => h("li", {},
+        `${l.type} ${short(l.from, 28)} → ${short(l.to, 28)} · ${l.events}건 `,
+        l.cite ? h("button", { type: "button", class: "ghost small", onclick: () => openEvidence(l.cite, { onChange: refresh }) }, "근거") : null)))
+        : h("p", { class: "meta" }, "관계 그래프에 이어진 것이 없습니다."));
+      // a list cut at the limit says so: twelve lines shown are not all the point is tied to
+      if (truncated) body.append(h("p", { class: "meta" }, `이어진 것 ${total}개 가운데 기록이 많은 ${lines.length}개만 보입니다.`));
+    }).catch(failure);
+  });
+  return block;
+}
+
+function fillPanel() {
+  const aside = els.aside, data = view.data;
+  const refresh = () => reload(true);
   const p = data.points.find((x) => x.id === view.selected);
+  // what a person opened stays open while the same point is shown (new data fills the panel again). What was
+  // asked of the relation graph is kept as the element it is: made again it was closed, and its answer gone
+  const still = aside.dataset.point === view.selected;
+  const was = still ? aside.querySelector(".ai-trail") : null;
+  const open = Boolean(was && was.open);
+  const near = still ? aside.querySelector(".graph-near") : null;
+  aside.dataset.point = view.selected || "";
   if (!p) {
-    clear(aside, h("p", { class: "empty" }, "점을 누르면 AI의 판단과 근거가 여기 열립니다."),
-      h("p", { class: "meta" }, "점을 고른 채 Claude 창에서 질문하면 AI가 그 점을 압니다."));
-    return aside;
+    clear(aside, h("p", { class: "empty" }, "점을 누르면 AI의 주장과 근거가 열립니다."));
+    return;
   }
   const isEvidence = p.kind === "evidence";
   const t = p.time;
   const items = p.items || [];
-  aside.append(
-    h("p", { class: "meta" }, `${KIND_TEXT[p.kind]} · ${STATE_TEXT[p.state]}${p.star ? " · 관측 지점" : ""}`),
-    h("h3", {}, p.label),
-    kv([["시각", t ? (t.ts_us !== null ? `${time(t.ts_us)} (${CONF_TEXT[t.tz_conf] || t.tz_conf}${yearNote(t)})`
-                      : `시간대 미정${t.no_year ? " · 원본에 연도 없음" : ""}`) : null],
-        ["호스트", t ? t.host : null], ["참조", h("span", { class: "cite" }, p.id)],
-        ["공격자", p.actors.length ? p.actors.map((u) => actorName(data, u)).join(", ") : null],
-        ["왜 고려했나", p.why.considered], ["왜 접었나", p.why.closed],
-        ["근거 건수", p.evidence_count || null]]));
-  const steps = linesOf(data, p.id);
-  if (steps.length) {
-    const name = (id) => { const q = data.points.find((x) => x.id === id); return short(q ? q.label : id, 30); };
-    aside.append(h("h3", {}, "AI가 지나간 길"), h("ol", { class: "steps" }, steps.map((l) => h("li", {},
-      h("span", { class: "mono" }, l.tool), " ", l.because || "", l.from === p.id ? ` → ${name(l.to)}` : ` ← ${name(l.from)}`))));
-  }
-  const kindOf = p.id.split(":", 1)[0];
-  if (["ip", "account", "host", "process"].includes(kindOf)) {
-    const near = h("div", {}, h("p", { class: "meta" }, "이어진 것을 불러오는 중"));
-    aside.append(h("h3", {}, "관계 그래프에서 이어진 것"), near);
-    api.get("/api/graph/near", { kind: kindOf, value: p.id.slice(kindOf.length + 1), limit: 12 }).then(({ lines }) => {
-      clear(near, lines.length ? h("ul", { class: "steps" }, lines.map((l) => h("li", {},
-        `${l.type} ${short(l.from, 28)} → ${short(l.to, 28)} · ${l.events}건 `,
-        l.cite ? h("button", { type: "button", class: "ghost small", onclick: () => openEvidence(l.cite, { onChange: refresh }) }, "근거") : null)))
-        : h("p", { class: "meta" }, "관계 그래프에 이어진 것이 없습니다."));
-    }).catch(failure);
-  }
+  const who = p.actors.length ? p.actors.map((u) => actorName(data, u)).join(", ") : null;
   const actions = h("div", { class: "node-actions" });
-  if (isEvidence && !p.missing) actions.append(h("button", { type: "button", class: "ghost small", onclick: () => openEvidence(p.id, { onChange: refresh }) }, "원본 보기"));
-  if (items.some((it) => it.kind === "chain_step")) {
-    actions.append(h("button", { type: "button", class: "ghost small", onclick: () => { shared.cite = p.id; location.hash = "#flow"; } },
-      "공격 흐름에서 보기"));
-  }
-  if (t && t.host && t.no_year) {
-    actions.append(h("button", { type: "button", class: "small", onclick: act(() => zoneDialog(t.host, { year: true })) }, "연도·시간대 지정"));
-  }
   for (const it of items) actions.append(...itemButtons(it, refresh));
   if (isEvidence && !items.length) {
     actions.append(h("button", { type: "button", class: "small", onclick: act(() => pinDialog(p.id, null, refresh)) }, "사실로 올리기"));
   }
-  if (data.actors.length) {
+  if (t && t.host && t.no_year) {
+    actions.append(h("button", { type: "button", class: "small", onclick: act(() => zoneDialog(t.host, { year: true })) }, "연도·시간대 지정"));
+  }
+  if (items.some((it) => it.kind === "chain_step")) {
+    actions.append(h("button", { type: "button", class: "ghost small", onclick: () => { shared.cite = p.id; location.hash = "#flow"; } },
+      "공격 흐름에서 보기"));
+  }
+  if (data.actors.length && !p.id.startsWith("hyp:") && !p.id.startsWith("dead:")) {
     const pick = h("select", { "aria-label": "공격자 고르기" }, data.actors.map((a) => h("option", { value: a.actor_uid }, a.name)));
     actions.append(pick, h("button", { type: "button", class: "ghost small", onclick: act(async () => {
       if (!(await ensureUnlocked())) return;
-      const ref = p.id.startsWith("hyp:") || p.id.startsWith("dead:") ? null : p.id;
-      if (!ref) throw new Error("가설과 막다른 길은 공격자에 넣지 않습니다");
-      await api.post("/api/actors", { actor_uid: pick.value, add: [ref] });
+      await api.post("/api/actors", { actor_uid: pick.value, add: [p.id] });
       toast("공격자에 넣었습니다. 채택한 공격자라면 다시 확인이 필요합니다.");
       refresh();
     }) }, "공격자에 넣기"));
   }
-  aside.append(actions);
-  return aside;
+  clear(aside,
+    h("div", { class: "panel-head" },
+      h("p", { class: "panel-badges" }, badge(KIND_TEXT[p.kind]), badge(STATE_TEXT[p.state], STATE_TONE[p.state]),
+        p.star ? badge("수사 시작점", "accent") : null, p.repeat_count > 1 ? badge(`같은 시도 ${p.repeat_count}회`) : null),
+      h("h3", {}, p.label),
+      h("p", { class: "meta" }, [whenText(t), t ? t.host : null, who].filter(Boolean).join(" · "))),
+    claimBlock(p, refresh),
+    actions,
+    h("div", { class: "panel-more" },
+      isEvidence && !p.missing ? h("button", { type: "button", class: "ghost small",
+        onclick: () => openEvidence(p.id, { onChange: refresh }) }, "원본 보기") : null,
+      h("p", { class: "cite wrap" }, p.id),
+      trail(p, data, open),
+      near || nearBlock(p, refresh)));
 }
 
 function selectLine(l) {
@@ -247,12 +400,17 @@ function selectLine(l) {
           decisions: ["adopt"], onDone: () => reload(true) });
 }
 
+// A point picked (or let go, picked again): its mark and the lines beside it change where they are drawn, and the
+// panel is filled. The drawing, the tools and the panel stay the same elements.
 function select(id) {
   view.selected = view.selected === id ? null : id;
   shared.cite = view.selected;
   const p = view.data && view.data.points.find((x) => x.id === view.selected);
   api.put("/api/focus", { payload: { screen: "map", selected: view.selected, label: p ? p.label : null } }).catch(() => {});
-  render();
+  if (!els || !view.data) return;
+  for (const [point, g] of parts.nodes) g.classList.toggle("sel", point === view.selected);
+  for (const { path, l, tree } of parts.edges) path.classList.toggle("near", !tree && nearPicked(l));
+  fillPanel();
 }
 
 function actorsPanel(data, refresh) {
@@ -332,34 +490,18 @@ function undatedPanel(data) {
       short((by.get(id) || {}).label || id, 60))))));
 }
 
-let host = null;
-
+// New data: the drawing, the panel and what is under the map are filled again, in the elements that are there
 function render() {
-  if (!host || !view.data) return;
+  if (!els || !view.data) return;
   const data = view.data;
   const refresh = () => reload(true);
-  const scroll = host.querySelector(".map-scroll");
-  const keep = scroll ? [scroll.scrollLeft, scroll.scrollTop] : [0, 0];
-  if (!data.points.length) {
-    clear(host, caseTabs("map"), toolbar(data, render), h("p", { class: "empty" },
-      "아직 지도에 점이 없습니다. Claude에게 \"CaseStrata로 이 사건을 수사해\"라고 맡기면 AI가 살펴본 단서와 가설이 여기 자라납니다."));
-    return;
-  }
-  clear(host, caseTabs("map"), toolbar(data, render),
-    h("div", { class: "map-grid" }, h("div", { class: "map-scroll" }, drawn(data)), panel(data, refresh)),
-    legend(), actorsPanel(data, refresh), undatedPanel(data));
-  const next = host.querySelector(".map-scroll");
-  if (next && view.fit && view.box) {   // the whole map in the width of the screen, then drawn at that zoom
-    const tall = Math.max(360, window.innerHeight - next.getBoundingClientRect().top - 24);
-    // labels drawn larger when zoomed out take more room, so the layout moves with the zoom: a few rounds settle it
-    for (let round = 0; round < 3; round += 1) {
-      const zoom = Math.min(1, Math.max(FIT_MIN, Math.min((next.clientWidth - 4) / view.box.width, tall / view.box.height)));
-      if (Math.abs(zoom - view.zoom) <= 0.005) break;
-      view.zoom = zoom;
-      next.replaceChildren(drawn(data));
-    }
-  }
-  if (next) [next.scrollLeft, next.scrollTop] = keep;
+  const any = data.points.length > 0;
+  els.grid.classList.toggle("hidden", !any);
+  els.empty.classList.toggle("hidden", any);
+  if (!any) { els.scroll.replaceChildren(); clear(els.below); sync(); return; }
+  redraw();
+  fillPanel();
+  clear(els.below, legend(), actorsPanel(data, refresh), undatedPanel(data));
 }
 
 async function reload(force = false) {
@@ -370,6 +512,12 @@ async function reload(force = false) {
     if (!force && data.version === view.version) return;
     view.data = data;
     view.version = data.version;
+    // The token moves with more than the map shows: a pick a person makes is written to the server and counted
+    // in it, so the poll after every click drew the map and the panel again. They are made again only when what
+    // they are made of is not the same.
+    const made = JSON.stringify([{ ...data, version: null }, [...view.highlight].sort()]);
+    if (made === view.made) return;
+    view.made = made;
     render();
   } catch (e) { failure(e); }
 }
@@ -379,15 +527,16 @@ async function tick() {
   if (document.hidden) return;
   try {
     const { version } = await api.get("/api/changes");
-    const live = document.getElementById("map-live");
-    if (live) live.textContent = `실시간 · ${new Date().toLocaleTimeString()}`;
+    if (els) els.live.textContent = liveText(new Date());
     if (version !== view.version) await reload(true);
   } catch { /* the next tick tries again */ }
 }
 
 export default async function map(root) {
   host = root;
+  els = mount(host);
   view.version = null;
+  view.made = null;              // a screen built anew is filled, whatever was drawn on the one before
   view.selected = shared.cite;   // what is picked (or no longer picked) on the attack flow is so here too
   await reload(true);
   clearInterval(timer);

@@ -131,7 +131,8 @@ def load_schema() -> dict[str, dict[str, Table]]:
 
 ERD_GROUPS = (
     ("evidence", "erd_evidence_lineage", "증거 DB: 계보와 적재",
-     ("evidence_roots", "source_manifests", "imports", "streams", "import_streams", "ingest_warnings", "meta")),
+     ("evidence_roots", "source_manifests", "imports", "streams", "import_streams", "ingest_warnings",
+      "external_tool_runs", "meta")),
     ("evidence", "erd_evidence_coverage", "증거 DB: 호스트와 커버리지",
      ("hosts", "host_aliases", "log_units", "unit_streams", "unit_gaps")),
     ("evidence", "erd_evidence_events", "증거 DB: 이벤트와 원문",
@@ -341,7 +342,7 @@ def figures() -> dict[str, str]:
 # ---------------------------------------------------------------------------
 
 APPENDIX_PARTS = (
-    ("evidence", "A.1 `evidence.sqlite`", "쓰기: 엔진만. 뷰어와 MCP는 `mode=ro`로 연다. 표 28개(FTS5 가상 표 포함)."),
+    ("evidence", "A.1 `evidence.sqlite`", "쓰기: 엔진만. 뷰어와 MCP는 `mode=ro`로 연다. 표 29개(FTS5 가상 표 포함)."),
     ("analysis", "A.2 `analysis.sqlite`", "쓰기: 뷰어(사람)와 MCP(AI). 엔진은 읽기만 한다. 표 29개."),
     ("control", "A.3 `control.sqlite`", "작업 큐와 엔진 상태. 진실의 기준은 사건 DB이고 이 파일은 대기열이다. 표 4개."),
 )
@@ -349,7 +350,7 @@ APPENDIX_PARTS = (
 
 def appendix_md() -> str:
     out = ["# 부록 A. 스키마 DDL\n\n",
-           "- 이 문서는 `scripts/build_spec_docs.py`가 `casestrata/core/store/schema/*.sql`에서 만든다. 손으로 고치지 않는다.\n",
+           "- 사건 폴더의 세 DB를 만드는 SQL 그대로다(`casestrata/core/store/schema/*.sql`).\n",
            "- 같은 SQL을 `tests/test_core_schema.py`가 실행해 가드 동작을 확인한다(설계 명세 7.5).\n",
            "- 연결 설정(`journal_mode`, `foreign_keys`, `recursive_triggers`, `synchronous`, `cache_size`)은 DDL이 아니라 연결 팩토리가 건다(설계 명세 3.3).\n",
            "- 이 DDL의 가드는 `foreign_keys=ON`과 `recursive_triggers=ON`인 연결에서 성립한다. 뒤의 설정이 없으면 `INSERT OR REPLACE`가 삭제 금지 트리거를 건너뛴다.\n"]
@@ -563,15 +564,12 @@ def page_html(doc: Doc) -> str:
         toc += part
         bodies.append(body)
     items = "".join(f"<li>{_inline(t)}</li>" for _, t in toc)
-    sources = ", ".join(doc.sources)
     return f"""<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"/><title>CaseStrata {doc.title}</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <style>{css(doc.title)}</style></head><body>
 <section class="cover"><div class="product">CaseStrata</div><h1>{doc.title}</h1>
-<div class="subtitle">{doc.subtitle}</div><div class="rule"></div>
-<dl><dt>문서 버전</dt><dd>R2 ({DATE})</dd><dt>원본</dt><dd>docs/spec/{sources}</dd>
-<dt>생성</dt><dd>scripts/build_spec_docs.py</dd></dl></section>
+<div class="subtitle">{doc.subtitle}</div><div class="rule"></div></section>
 <section class="toc"><h2>목차</h2><ol>{items}</ol></section>
 {"".join(bodies)}
 </body></html>"""

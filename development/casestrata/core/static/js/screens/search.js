@@ -37,16 +37,39 @@ async function searchTab(root, refresh) {
          : h("p", { class: "empty" }, "원문 전체에서 찾습니다. 한글은 앞부분 일치, 부분 문자열은 느리지만 빠짐이 없습니다."));
 }
 
+// Which rules ran: active and skipped are always shown together, and the skipped with their reasons,
+// so that a rule that was not evaluated is not read as a rule that found nothing (design spec 6.5).
+function rulesPanel(summary, refresh) {
+  if (!summary.ruleset) return h("p", { class: "empty" }, "아직 엔진이 규칙을 읽지 않았습니다.");
+  const rescan = h("button", { type: "button", class: "ghost small", onclick: async () => {
+    if (!(await ensureUnlocked())) return;
+    const asked = await api.post("/api/rules/rescan", {});
+    toast(asked.already ? "이미 기다리는 재탐지 작업이 있습니다." : "재탐지 작업을 요청했습니다. 엔진이 돌면 지금 규칙으로 다시 계산합니다.");
+    refresh();
+  } }, "지금 규칙으로 다시 탐지");
+  return h("div", { class: "panel" },
+    h("div", { class: "toolbar" },
+      h("div", { class: "grow" }, h("strong", {}, `활성 ${summary.active}개, 건너뜀 ${summary.skipped}개`),
+        h("span", { class: "mono" }, ` ${short(summary.ruleset.source, 120)}`)), rescan),
+    summary.skipped ? h("details", {}, h("summary", {}, "건너뛴 사유"),
+      table([{ title: "사유", render: (i) => h("span", { class: "mono" }, i.reason || "사유 없음") },
+             { title: "규칙 수", key: "count" }, { title: "예", render: (i) => short(i.example, 60) }], summary.reasons),
+      summary.reasons_more ? h("p", { class: "notice" }, `사유 ${summary.reasons_more}가지가 더 있습니다.`) : null) : null);
+}
+
 async function detectTab(root, refresh) {
-  const rules = (await api.get("/api/rules")).rules;
+  const { rules, summary } = await api.get("/api/rules");
   const filter = detected ? { rules: [detected] } : { detected: true };
   const page = await api.get("/api/events", { filter, cursor, limit: 100 });
   const counts = await api.get("/api/counts", { filter: { detected: true }, by: "host" });
-  const pick = choice("rule", [["", "모든 탐지"], ...Object.values(rules).map((r) => [r.uid, `${r.title} (${r.level})`])],
+  // a rule is called by its rule_uid, as the events name the rules that matched them
+  const active = Object.values(rules).filter((rule) => rule.state === "active");
+  const pick = choice("rule", [["", "모든 탐지"], ...active.map((rule) => [rule.rule_uid, rule.level ? `${rule.title} (${rule.level})` : rule.title])],
                       detected || "");
   pick.addEventListener("change", () => { detected = pick.value || null; cursor = null; refresh(); });
   const contradictions = await api.get("/api/contradictions");
   clear(root,
+    rulesPanel(summary, refresh),
     h("div", { class: "toolbar" }, h("div", { class: "grow" }, field("규칙", pick)),
       counts.items.map((c) => badge(`${c.key[0] || "호스트 미상"} ${c.count}`))),
     incomplete(page),

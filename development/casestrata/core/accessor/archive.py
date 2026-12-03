@@ -55,6 +55,7 @@ IMAGE = "image"
 
 ENCRYPTED = "encrypted"
 COMPRESSION = "unsupported_compression"  # a ZIP method other than stored and deflate
+UNSUPPORTED_ARCHIVE = "unsupported_archive"  # 7z/RAR archive that needs a person to unpack (decision 23)
 
 # Notice reasons.
 MEMBER_LIMIT = "member_limit"  # the listing stopped: the import reached its number of members
@@ -165,14 +166,25 @@ def kind_of(name: str, head: bytes) -> str | None:
     return None
 
 
+def is_unsupported_archive(name: str, head: bytes) -> bool:
+    """True for 7z and RAR archives whose name and magic bytes both agree (decision 23)."""
+    lower = name.lower()
+    if lower.endswith((".7z", ".7z.001")) and head[:6] == b"7z\xbc\xaf\x27\x1c":
+        return True
+    if lower.endswith(".rar") and head[:6] == b"Rar!\x1a\x07":
+        return True
+    return False
+
+
 def members(kind: str, source: SpooledSource, lineage: str, spool: Spool, budget: Budget,
-            parts: Iterable[SpooledSource] = ()) -> Iterator[Member | Notice | None]:
+            parts: Iterable[SpooledSource] = (), *, whole_disk: bool = False) -> Iterator[Member | Notice | None]:
     """The members of the archive ``source``, whose own lineage is ``lineage``.
 
     Raises ``Blocked`` (``archive_budget``) when the archive is nested deeper than the limit.
     Members of a tar come spooled; whoever takes them discards them. ``parts`` are the segments that
     follow the first of a split image (``.E02``, ``.002`` ...), in order. An image's listing gives
-    ``None`` now and then while it reads (a heartbeat: checking an E01's MD5 reads all of it).
+    ``None`` now and then while it reads (a heartbeat: checking an E01's MD5 reads all of it). Of the image
+    of a system disk the triage scope is listed (``triage.keep``), with ``whole_disk`` every file.
     """
     if lineage.count("!") >= budget.limits.depth:  # a raw "!" in a lineage is always a container level
         raise Blocked(BUDGET, f"nested deeper than {budget.limits.depth} archives")
@@ -183,7 +195,7 @@ def members(kind: str, source: SpooledSource, lineage: str, spool: Spool, budget
     if kind == GZIP:
         return _gzip_members(source, lineage, spool, budget)
     if kind == IMAGE:
-        return _image_members(source, lineage, budget, tuple(parts))
+        return _image_members(source, lineage, budget, tuple(parts), whole_disk)
     raise ValueError(f"not an archive kind: {kind!r}")
 
 
@@ -504,6 +516,95 @@ def _tar_content(archive: tarfile.TarFile, info: tarfile.TarInfo) -> Iterator[by
         raise Blocked(UNREADABLE, f"the archive is damaged inside this member: {exc}") from exc
 
 
+ALONG_BYTES = 256 * 2**20   # of files read along with others, taken from one tar ahead of its members
+ALONG_MEMBERS = 4096
+
+
+@dataclass
+class Along:
+    """What ``tar_along`` read ahead of a tar's members: the copies by lineage in lower case, the
+    lineages it had to pass over (past the limits, or unreadable), and whether it saw the tar to
+    its end. A file that is in neither, of a tar seen whole, is not in the tar."""
+    found: dict[str, SpooledSource] = field(default_factory=dict)
+    missed: set[str] = field(default_factory=set)
+    whole: bool = False
+
+
+def tar_along(source: SpooledSource, lineage: str, wanted: Callable[[str], bool], spool: Spool,
+              tick: Callable[[], None] | None = None, members: int | None = None) -> Along:
+    """The members of a tar that some parser reads along with another file (``wanted`` says which, by
+    their lineage): a hive's logs, a database's write-ahead log, /etc/hostname. A tar is read from
+    the front, and the file beside one may come after it, so these are taken in a pass of their own
+    before the members are read. A UAC collection is a tar: without this its time zone file names no
+    machine.
+
+    Within limits of its own (``ALONG_BYTES`` in all, ``ALONG_MEMBERS``), not the import's: what is
+    taken here is read again as a member. What does not fit or cannot be read is named in ``missed``,
+    and a damaged archive leaves ``whole`` false, so that the stream that wanted the file says it went
+    without (the pass that reads the members says what is wrong with the archive). ``tick`` is called
+    between members and may raise (a stop that was asked for): that goes up to the caller, and the
+    copies made so far are removed (nobody else knows of them).
+
+    ``members`` is how many members the import may still list (``Budget.members_left``): the pass
+    stops there too, without having seen the tar to its end. It walked a tar of any number of members
+    before, for as long as that took, where the pass that reads them stops at the limit."""
+    out = Along()
+    try:
+        return _tar_along(out, source, lineage, wanted, spool, tick, members)
+    except BaseException:
+        for copy in out.found.values():
+            copy.discard()
+        out.found.clear()
+        raise
+
+
+def _tar_along(out: Along, source: SpooledSource, lineage: str, wanted: Callable[[str], bool], spool: Spool,
+               tick: Callable[[], None] | None, members: int | None) -> Along:
+    left = ALONG_BYTES
+    with source.open() as handle:
+        mode = "r|gz" if source.head(2) == b"\x1f\x8b" else "r|"
+        try:
+            archive = tarfile.open(fileobj=handle, mode=mode, encoding="utf-8", errors="surrogateescape",
+                                   tarinfo=_CappedInfo)
+        except Exception:  # noqa: BLE001  any failure of tarfile here is a damaged archive
+            return out
+        passed = 0
+        while True:
+            try:
+                info = archive.next()
+            except Exception:  # noqa: BLE001  damaged from here on: what came before is kept
+                return out
+            if info is None:
+                # seen to its end only when the pass stopped at the end marker: tarfile ends the same
+                # quiet way for data that just stops and for a header that is not one (``_CappedInfo``)
+                out.whole = isinstance(getattr(archive, "stopped_by", None), tarfile.EOFHeaderError)
+                return out
+            archive.members.clear()
+            if members is not None and passed >= members:
+                return out      # as far as the import lists: ``whole`` stays false
+            passed += 1
+            if tick is not None and passed % 500 == 0:
+                tick()
+            if not info.isreg():
+                continue
+            member = _name(lineage, info.name)
+            if member is None or member.lower() in out.found or not wanted(member):
+                continue   # of two members of one name the first is the one that is read
+            if len(out.found) >= ALONG_MEMBERS or not 0 <= info.size <= left:
+                out.missed.add(member.lower())
+                continue
+            try:
+                copy = spool.stream(_tar_content(archive, info), max_bytes=left)
+            except Blocked:
+                out.missed.add(member.lower())
+                continue
+            except (tarfile.TarError, EOFError, zlib.error):   # the content is damaged: nothing after it is known
+                out.missed.add(member.lower())
+                return out
+            out.found[member.lower()] = copy
+            left -= copy.size
+
+
 def _tar_members(source: SpooledSource, lineage: str, spool: Spool, budget: Budget) -> Iterator[Member | Notice]:
     seen = _Seen()
     unpacked = bad_names = 0
@@ -618,12 +719,12 @@ def image_parent(source: SpooledSource, name: str) -> str | None:
 
 
 def _image_members(source: SpooledSource, lineage: str, budget: Budget,
-                   parts: tuple[SpooledSource, ...]) -> Iterator[Member | Notice | None]:
+                   parts: tuple[SpooledSource, ...], whole_disk: bool = False) -> Iterator[Member | Notice | None]:
     seen = _Seen()
     unpacked = bad_names = 0
     name = lineage.rsplit("!", 1)[-1].rsplit("/", 1)[-1]
     whole = SpooledSource(source.sha256, source.size + sum(p.size for p in parts))   # for the ratio: all segments
-    for found in disk.walk(source, name, parts):
+    for found in disk.walk(source, name, parts, whole=whole_disk):
         if found is None:
             yield None
             continue

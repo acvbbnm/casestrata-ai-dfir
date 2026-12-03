@@ -39,7 +39,7 @@ def found(conn: sqlite3.Connection) -> list[tuple[str, str, dict[str, Any], floa
     """(kind, target, why, score) of every candidate the evidence holds now."""
     out: list[tuple[str, str, dict[str, Any], float | None]] = []
     rules = store_query.rules_info(conn)
-    detected = store_query.scan(conn, {"detected": True}, budget=60.0)
+    detected = store_query.scan(conn, {"detected": True}, budget=60.0, include_rules=True)
     groups: dict[tuple[str, str], dict[str, Any]] = {}
     for row in detected.rows:
         for uid in row.get("rules") or ():
@@ -95,8 +95,13 @@ def refresh(conn: sqlite3.Connection) -> int:
                 "score = excluded.score, computed_gen = excluded.computed_gen, active = 1",
                 (candidate_uid(kind, target), kind, target, json.dumps(why, ensure_ascii=False, sort_keys=True), score,
                  now, now))
+        # A kind whose reading was stopped by its time looked at nothing: what the reading before it found is
+        # not gone. (The time-stomping candidates were put away, and the line saying the reading was cut was
+        # all that was left of them.)
+        unread = {kind for kind, target, why, _ in items if target == "cut" and why.get("stopped_by") == "time_budget"}
         for kind, target in conn.execute("SELECT kind, target FROM candidates WHERE active = 1").fetchall():
-            if (kind, target) not in seen:
+            if (kind, target) not in seen and kind not in unread:
                 conn.execute("UPDATE candidates SET active = 0, computed_gen = ? WHERE kind = ? AND target = ?",
                              (now, kind, target))
-    return len(items)
+        # the ones kept from the reading before count (this reading's alone were said)
+        return conn.execute("SELECT count(*) FROM candidates WHERE active = 1").fetchone()[0]

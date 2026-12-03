@@ -16,7 +16,7 @@
 </style>
 <defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#526074"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#1d4ed8"/></marker></defs>
 <rect x="20.0" y="30.0" width="280.0" height="200.0" rx="6" fill="#f1f4f8" stroke="#c5cedc" stroke-width="1.0"/>
-<text x="30.0" y="48.0" class="t" text-anchor="start">evidence.sqlite  표 28개</text>
+<text x="30.0" y="48.0" class="t" text-anchor="start">evidence.sqlite  표 29개</text>
 <text x="30.0" y="62.4" class="s" text-anchor="start">계보: evidence_roots·streams·imports</text>
 <text x="30.0" y="76.8" class="s" text-anchor="start">커버리지: hosts·log_units·unit_gaps</text>
 <text x="30.0" y="91.2" class="s" text-anchor="start">이벤트: events·records_raw·raw_fts</text>

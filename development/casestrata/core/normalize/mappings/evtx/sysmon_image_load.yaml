@@ -13,4 +13,7 @@ attrs:
   image_loaded: {from: Event.EventData.ImageLoaded}
   signed: {from: Event.EventData.Signed}
   hashes: {from: Event.EventData.Hashes}
+  description: {from: Event.EventData.Description, empty: ["-", "?"]}
+  product: {from: Event.EventData.Product, empty: ["-", "?"]}
+  company: {from: Event.EventData.Company, empty: ["-", "?"]}
 summary: '모듈 적재 {file_path} 프로세스 {process_name} 서명 {signed}'

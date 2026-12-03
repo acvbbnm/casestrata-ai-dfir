@@ -10,4 +10,6 @@ fields:
   session_id: {from: Event.EventData.SubjectLogonId}
 attrs:
   actor_sid: {from: Event.EventData.SubjectUserSid}
+  audit_subcategory: {from: Event.EventData.SubcategoryGuid}
+  audit_changes: {from: Event.EventData.AuditPolicyChanges}
 summary: "감사 정책 변경 {actor_account}"

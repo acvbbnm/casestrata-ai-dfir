@@ -1,6 +1,5 @@
 # CaseStrata 설계 명세서
 
-- 문서 버전: R2 (2026-11-27)
 - 지위: CaseStrata 코어의 규범 문서다(2026-11-27 채택). 독립 감사에서 나온 지적을 반영해 초안을 다시 쓴 R2다. 이 문서에서 "초안"은 대체된 그 초안을 가리킨다.
 - 함께 읽는 문서: [02_SRS_FR_NFR.md](02_SRS_FR_NFR.md)(요구사항), [03_ERD_DATA_MODEL.md](03_ERD_DATA_MODEL.md)(데이터 모델), [04_ARCHITECTURE_API_FUNCTIONS.md](04_ARCHITECTURE_API_FUNCTIONS.md)(구조와 인터페이스). 제품 흐름은 [PRODUCT_FLOW_AND_UI.md](../design/PRODUCT_FLOW_AND_UI.md), 화면은 [06_SCREEN_DESIGN.md](../deliverables/06_SCREEN_DESIGN.md)가 기준이다.
 - 충돌할 때: 요구사항은 02가, 구현 계약은 이 문서와 스키마 DDL이 이긴다. 03과 04는 이 문서를 데이터와 구조 관점으로 펼친 것이다.
@@ -86,7 +85,7 @@ API 연동과 실시간 커넥터는 두지 않는다. SRS 1.3이 범위 밖으�
 |---|---|---|---|
 | T1. 증거를 만든 공격자 | 증거 파일의 모든 바이트를 정한다. 파서 충돌, 자원 고갈, 뷰어 XSS, AI 프롬프트 주입을 노린다 | 한 스트림의 실패가 엔진과 다른 스트림에 번지지 않는다. 증거 문자열은 스크립트로 실행되지 않는다. 증거 내용으로는 승인이 일어나지 않는다 | 워커 서브프로세스와 자원 한도(5.5), 텍스트 노드 렌더링과 CSP, MCP에 승인 도구 없음 |
 | T2. MCP로 접속한 AI | MCP 도구만 호출한다 | 판정, 채택, 봉인, 증거 루트 등록, 내보내기 조건 선언, 정책 변경을 할 수 없다. `absent`를 임의 술어로 만들 수 없다 | 도구 목록에 없음, 서버 템플릿(9장), DB 트리거 |
-| T3. 같은 OS 계정의 로컬 에이전트 | 사건 폴더의 파일을 읽고 쓴다. 프로세스를 띄운다. Claude Code, Codex가 여기에 해당한다 | 막지 못한다. 승인 위조와 중간 삭제는 `verify-seals`에서 드러난다. 증거 DB 변조는 원본 재적재 대조로 드러난다 | 디스크에 없는 키로 만든 HMAC 체인(10장), `verify-originals` |
+| T3. 같은 OS 계정의 로컬 에이전트 | 사건 폴더의 파일을 읽고 쓴다. 프로세스를 띄운다. Claude Code, Codex가 여기에 해당한다 | 막지 못한다. 승인 위조와 중간 삭제는 `verify-seals`에서 드러난다. 증거 DB 변조는 원본 재적재 대조로 드러난다 | 디스크에 없는 키로 만든 HMAC 체인(10장), 원본을 다시 적재해 대조(`verify-originals` 명령은 아직 없다) |
 | T4. 브라우저 경유 공격 | 사용자가 연 다른 탭에서 `127.0.0.1`로 요청을 보낸다(CSRF, DNS 리바인딩) | 사람 전용 API를 호출할 수 없다 | Host·Origin 검사, 쿠키가 아닌 헤더 토큰 |
 | T5. 분석가의 실수 | 산출물 경로를 원본 폴더 안으로 잡는다. 원본을 고친다 | 산출물이 원본에 섞이지 않는다. 원본 변경을 알 수 있다 | 경로 겹침 검사(5.1), 스트림 해시 재검증 |
 
@@ -123,7 +122,7 @@ T3를 "차단"이 아니라 "탐지"로 적은 것이 초안과 가장 큰 차�
 
 - 3-프로세스 격리는 유지한다. 달라진 점은 `POST /mcp`를 뷰어에서 떼어 별도 프로세스(별도 포트, 실행마다 바뀌는 베어러 토큰)로 띄우는 것이다. 승인 키를 가진 프로세스는 AI 요청을 처리하지 않는다.
 - 공유 시야(`SharedFocusHub`)는 `analysis.sqlite`의 `focus_state` 표(사람 슬롯, AI 슬롯 각 1행)로 옮긴다. 초안이 메모리에 둔 이유는 적재 잠금과의 경합이었는데, 분석 DB는 적재와 파일이 달라 경합하지 않는다. 쓰기는 초당 1회로 묶는다.
-- MCP가 `analysis.sqlite`에서 쓸 수 있는 표는 22개다. AI 원장(`agent_sessions`, `tool_runs`, `inv_hypotheses`, `inv_expectations`, `inv_expectation_runs`, `inv_citations`, `inv_decisions`, `inv_gaps`, `inv_checks`, `candidate_proposals`, `audit_reports`), 보드와 메모(`pins`, `annotations`, `causal_chains`, `chain_steps`, `chain_links`, `chain_step_refs`), 보고서와 참고 자료(`report_sections`, `static_findings`, `coverage_matrix`, `case_memory`), `focus_state`다. 나머지 7개(`meta`, `seal_keys`, `approvals`, `inv_reviews`, `candidate_reviews`, `report_snapshots`, `saved_searches`)는 사람의 판정이거나 그 열쇠라서 MCP 연결로는 쓸 수 없다. 표 단위 경계는 연결 팩토리가 건다(3.3). 행 단위 경계(`focus_state`의 AI 슬롯, 초안 상태만, 정상 예외는 승인 필요)는 스키마의 CHECK와 MCP 핸들러가 맡는다. 이 경계는 T2에 대해서는 코드와 정적 검사로 지키고, T3에 대해서는 10장의 체인으로 탐지한다. 표별 쓰기 주체는 데이터 모델 문서 4장에 있고, 테스트가 그 표와 팩토리의 목록을 대조한다.
+- MCP가 `analysis.sqlite`에서 쓸 수 있는 표는 26개다(`connect.MCP_WRITABLE`). AI 원장(`agent_sessions`, `tool_runs`, `explore_steps`, `inv_hypotheses`, `inv_expectations`, `inv_expectation_runs`, `inv_citations`, `inv_decisions`, `inv_gaps`, `inv_checks`, `candidate_proposals`, `audit_reports`), 보드와 메모(`pins`, `annotations`, `causal_chains`, `chain_steps`, `chain_links`, `chain_step_refs`), 공격자 제안(`actors`, `actor_members`), 교차 검토 의견(`review_notes`), 보고서와 참고 자료(`report_sections`, `static_findings`, `coverage_matrix`, `case_memory`), `focus_state`다. 나머지 7개(`meta`, `seal_keys`, `approvals`, `inv_reviews`, `candidate_reviews`, `report_snapshots`, `saved_searches`)는 사람의 판정이거나 그 열쇠라서 MCP 연결로는 쓸 수 없다. 표 단위 경계는 연결 팩토리가 건다(3.3). 행 단위 경계(`focus_state`의 AI 슬롯, 초안 상태만, 정상 예외는 승인 필요)는 스키마의 CHECK와 MCP 핸들러가 맡는다. 이 경계는 T2에 대해서는 코드와 정적 검사로 지키고, T3에 대해서는 10장의 체인으로 탐지한다. 표별 쓰기 주체는 데이터 모델 문서 4장에 있고, 테스트가 그 표와 팩토리의 목록을 대조한다.
 
 ### 3.3 연결 팩토리
 
@@ -143,7 +142,7 @@ T3를 "차단"이 아니라 "탐지"로 적은 것이 초안과 가장 큰 차�
 - 읽다가 쓰기로 올라가는 트랜잭션은 `busy_timeout`을 무시하고 바로 실패하므로 금지한다.
 - 분석 DB 연결은 URI 방식(`uri=True`)으로 연다. 인용의 실존을 확인하려고 증거 DB를 `mode=ro`로 ATTACH하는데, 이 URI는 처음부터 URI 방식으로 연 연결에서만 해석된다(스키마 테스트를 옮기다 확인).
 - 팩토리는 그 파일이 CaseStrata의 해당 DB인지(`meta.schema_family`, 버전, `case_uid`)부터 확인하고, 그다음에 WAL 전환 같은 설정을 건다. Evidence Atlas DB나 엉뚱한 파일을 가리켰을 때 그 파일을 바꾸지 않기 위해서다. 쓰기 연결을 열 때도 이 확인은 읽기 전용 연결(`mode=ro`)로 먼저 한다. 쓰기 연결은 아무것도 쓰지 않아도 닫힐 때 WAL을 본 파일에 합치기 때문이다(Evidence Atlas는 WAL 모드라, 비정상 종료한 그 사건을 열었다 닫기만 해도 본 파일이 바뀌는 것을 독립 검수가 재현했다). 거부한 파일의 본 파일과 `-wal`은 그대로이고, WAL 색인 파일(`-shm`)은 새로 생길 수 있다. 없는 파일은 만들지 않고 `E_NOT_FOUND`를 낸다. `\\?\C:\...` 꼴의 경로는 접두를 떼고 같은 폴더로 다룬다.
-- 설정을 건 뒤에는 문장 컴파일 단계의 권한 검사(SQLite authorizer)를 단다. 역할 연결에서 막는 것은 네 가지다. (1) 가드에 해당하는 설정(`foreign_keys`, `recursive_triggers`, `query_only`, `ignore_check_constraints`, `writable_schema`, `journal_mode`, `synchronous` 등)을 다시 바꾸기. (2) 사건 DB의 표, 색인, 트리거, 뷰를 만들거나 지우거나 바꾸기. 불변 트리거를 코드 버그로 지우는 길을 막는다. 엔진 연결만 `ANALYZE`가 통계 표를 만드는 것을 허용한다. (3) ATTACH로 붙인 DB에 쓰기. 분석 DB 연결에 증거 DB를 `mode=rw`로 잘못 붙여도 쓸 수 없다. (4) MCP 역할이 3.2의 22개 밖의 표에 쓰기.
+- 설정을 건 뒤에는 문장 컴파일 단계의 권한 검사(SQLite authorizer)를 단다. 역할 연결에서 막는 것은 네 가지다. (1) 가드에 해당하는 설정(`foreign_keys`, `recursive_triggers`, `query_only`, `ignore_check_constraints`, `writable_schema`, `journal_mode`, `synchronous` 등)을 다시 바꾸기. (2) 사건 DB의 표, 색인, 트리거, 뷰를 만들거나 지우거나 바꾸기. 불변 트리거를 코드 버그로 지우는 길을 막는다. 엔진 연결만 `ANALYZE`가 통계 표를 만드는 것을 허용한다. (3) ATTACH로 붙인 DB에 쓰기. 분석 DB 연결에 증거 DB를 `mode=rw`로 잘못 붙여도 쓸 수 없다. (4) MCP 역할이 3.2의 26개 밖의 표에 쓰기.
 - 스키마를 만들거나 바꾸는 연결은 따로 둔다(`open_admin`). 패키지 안에서는 사건 폴더 생성(`store/casedir.py`)과 마이그레이션 러너(`store/migrate.py`)만 쓴다. 패키지 밖에서는 벤치 도구(`scripts/bench_core.py`)가 색인을 지웠다 다시 만들며 크기를 재느라 쓴다.
 - 이 권한 검사가 막는 것은 SQL이다. 핸들러의 버그를 막는 장치이고, 연결을 쥔 파이썬 코드가 검사를 떼거나(`set_authorizer`) `open_admin`이나 팩토리 내부 함수를 부르는 것까지 DB가 막지는 못한다. 마이그레이션용 검사로 바꿔 끼웠다가 떼는 `migration_statements`도 같은 부류다. 이 함수는 권한 검사가 걸린 역할 연결을 받으면 거부하고, 러너만 쓴다. 그래서 이 네 가지를 부르는 모듈을 정적 검사로 고정한다(`tests/test_import_boundaries.py`, `scripts/`도 본다). 정적 검사는 별칭을 끝까지 따라가지 못한다. 거기서 새는 것과 팩토리를 거치지 않고 파일을 여는 프로세스는 T3다.
 - 쓰기 트랜잭션은 `connect.immediate(conn)`으로 연다. `BEGIN IMMEDIATE`로 시작하고, 잠금 대기 시간을 넘기면 `E_BUSY_RETRY`로 바꿔 올린다.
@@ -172,6 +171,8 @@ casestrata/core/
   seal.py           다이제스트 정규형, HMAC 체인
   policy/           내장 정책 YAML
 ```
+
+이 목록은 설계 때 잡은 뼈대다. 그 뒤에 생긴 모듈(`decide.py`, `report.py`, `board.py`, `map.py`, `raw_view.py`, `stix.py`, `accuracy.py`, `accuracy_ai.py`, `mcp_server.py`, `viewer.py`, `ingest/tools.py` 등)까지 든 전체 목록과 공개 함수는 [아키텍처 문서](04_ARCHITECTURE_API_FUNCTIONS.md) 2장에 있다.
 
 정적 검사(`tests/test_import_boundaries.py`)로 강제하는 규칙:
 
@@ -205,6 +206,10 @@ casestrata/core/
 - 정수 PK(`event_id`, `fs_id`)는 DB 내부 조인 키다. API, MCP, 보고서, 반출물에는 `*_uid`만 나간다.
 - 내용이 같은 파일이 여러 위치에 있으면 스트림은 각각 등록하되 파싱은 한 번만 한다(`streams.duplicate_of`). 계보는 둘 다 남고 이벤트는 중복되지 않는다.
   - "같다"는 내용 해시, 파서와 그 버전, 출처 종류가 모두 같다는 뜻이다. 원본과 그 내보내기 사본은 바이트가 같아도 따로 센다(5.10).
+  - 파싱 결과가 파일이 놓인 자리에 달린 파서의 스트림은 사본으로 닫지 않고 각각 읽는다(2026-12-01). 같은 폴더의 동반 파일을 읽는 파서(하이브와 그 로그, `/etc/timezone`과 `hostname`)와 경로의 폴더를 읽는 파서(`path_bound = True`, 30개)가 그렇다. 셸 기록·브라우저 DB는 누구의 프로필인지를, Linux 설정 파일은 종류를 경로에서 안다. 두 계정의 `authorized_keys`가 바이트까지 같아도 레코드는 계정마다 다르다. 하나로 닫으면 두 번째 계정에는 그 키가 없는 것이 된다.
+  - 경로에서 파일 이름만 읽는 파서(`path_bound = "name"`, 18개: syslog, auditd, 옛 EVT, wtmp, 레지스트리, Zeek 등)는 이름과 내용이 모두 같을 때만 사본으로 닫는다. 수집 묶음과 그것을 푼 폴더를 함께 넣어도 큰 로그는 한 번만 읽힌다. 이름이 다르면(`auth.log`와 `secure`) 따로 읽는다.
+  - 대가: 폴더를 읽는 30개 파서의 파일은 같은 것이 두 자리에 있으면 이벤트가 두 번 들어간다(같은 프로필을 두 번 수집한 경우). 어느 쪽인지는 테스트가 소스를 보고 맞춘다(`tests/test_core_parser_loss_hardening.py`).
+  - 레코드에 어느 장비의 것인지가 적혀 있지 않은 파일(바로가기, 프리패치, `$MFT`, `$J`. 파서의 `root_bound = True`, 4개)은 같은 루트 안에서만 사본으로 닫는다(2026-12-01, 결정 기록 007). 그 레코드가 어느 장비의 것인지는 어느 수집본에 들어 있느냐로만 알 수 있다. 두 장비에 바이트까지 같은 바로가기가 있을 때 하나로 닫으면 두 번째 장비의 수집본에는 그 파일의 이벤트가 없는 것이 된다. 대가: 같은 수집본을 루트 두 개로 등록하면 이 네 종류는 루트마다 읽힌다.
   - 나중에 온 스트림은 자기 계보와 `stream_uid`를 갖고, 이벤트 없이 먼저 봉인된 스트림을 가리킨 채 그 스트림과 같은 상태로 봉인된다(`writer.close_duplicate`). 이미 다른 스트림을 가리키는 스트림은 대상이 되지 않는다.
   - 먼저 봉인된 스트림은 내용 해시 색인(`streams_sha256`, 스키마 버전 2)으로 찾는다.
 
@@ -220,8 +225,8 @@ casestrata/core/
 | 판단 | 분석 DB의 `approvals`, `inv_expectation_runs`, `report_snapshots`. 증거 DB의 `source_manifests`(사람의 선언, 5.10) | 추가 전용 | DB 트리거, HMAC 체인 |
 
 - 재현 원칙: 해석 값 = f(원문, 정규화 설정 해시, 시간 매개변수). 과거 해석 값은 따로 저장하지 않고 매개변수를 `interp_revisions`에 남긴다. 누구든 원문과 매개변수로 과거 값을 다시 계산할 수 있다.
-- 트리거는 버그를 막는 장치다. 파일을 직접 고치는 T3는 트리거를 지울 수 있고, 그 경우의 탐지는 10장과 `verify-originals`가 맡는다.
-- 재파싱: 스트림을 `rebuilding`(봉인 해제)으로 바꾸고 행을 지운 뒤 다시 적재한다. 같은 레코드는 같은 `event_uid`를 받으므로 인용이 유지된다. 사라진 `event_uid`를 가리키는 인용은 `doctor`가 고아 인용으로 보고하고, 그 인용을 포함한 승인은 stale이 된다.
+- 트리거는 버그를 막는 장치다. 파일을 직접 고치는 T3는 트리거를 지울 수 있고, 그 경우의 탐지는 10장과 원본 대조가 맡는다. `verify-originals` 명령은 아직 없어서, 지금은 원본을 새 사건에 다시 적재해 비교한다.
+- 재파싱(설계만 있다): 스트림을 `rebuilding`(봉인 해제)으로 바꾸고 행을 지운 뒤 다시 적재한다. 같은 레코드는 같은 `event_uid`를 받으므로 인용이 유지된다. `reparse` 작업은 엔진이 아직 하지 않는다(큐에 넣으면 `E_INVALID_PARAMS`로 끝난다). 고아 인용을 찾는 `doctor`도 아직 없는 명령이다. 지금 파서를 바꿔 다시 읽으려면 새 사건에 다시 적재한다. 같은 증거는 같은 ID를 받는다.
 
 ### 4.3 세대
 
@@ -286,7 +291,7 @@ casestrata/core/
 아카이브 멤버의 발견은 `core/accessor/archive.py`가 맡는다.
 
 - 아카이브 파일도 스트림이다. 먼저 스풀하고 해시한 뒤(5.3), 그 스풀 사본에서 멤버를 읽는다. 멤버는 `parent_stream_id`가 아카이브 스트림인 별도 스트림이고 계보는 `<아카이브 계보>!<저장된 멤버 이름>`이다.
-- 아카이브로 다루는 조건은 이름과 앞머리 바이트가 둘 다 맞는 것이다. ZIP은 이름이 `.zip`이고 `PK\x03\x04`(빈 ZIP은 `PK\x05\x06`)로 시작한다. tar는 이름이 `.tar`, `.tar.gz`, `.tgz`이고 gzip 매직이나 `ustar` 매직이 있다. 내용만 보면 `.docx`, `.jar`, `.apk`가 전부 ZIP이라 원하지 않은 스트림 수천 개로 풀린다. 단일 `.gz`, `.bz2`, `.xz`, `.7z`는 아직 아카이브로 다루지 않는다.
+- 아카이브로 다루는 조건은 이름과 앞머리 바이트가 둘 다 맞는 것이다. ZIP은 이름이 `.zip`이고 `PK\x03\x04`(빈 ZIP은 `PK\x05\x06`)로 시작한다. tar는 이름이 `.tar`, `.tar.gz`, `.tgz`이고 gzip 매직이나 `ustar` 매직이 있다. 내용만 보면 `.docx`, `.jar`, `.apk`가 전부 ZIP이라 원하지 않은 스트림 수천 개로 풀린다. 혼자 gzip으로 압축된 파일(이름이 `.gz`이고 gzip 매직)은 멤버 하나짜리 아카이브로 읽는다(Phase F17). `.bz2`, `.xz`, `.7z`는 아직 아카이브로 다루지 않는다.
 - ZIP은 끝에 있는 중앙 디렉터리를 항목 하나씩 읽어 멤버를 나열한다. 이때는 아무것도 풀지 않는다. 멤버 하나는 차례가 왔을 때 푼다(`open_member`). 저장(0)과 deflate(8)만 풀고 크기와 CRC-32를 확인한다. `zipfile` 모듈을 쓰지 않는 이유는 그 모듈이 첫 이름을 보기 전에 디렉터리 전체를 메모리에 올리기 때문이다. 항목 수천만 개짜리 ZIP에서 멈출 자리가 없다.
 - ZIP의 끝 레코드는 파일 끝에서 정확히 끝나는 것(레코드에 적힌 주석 길이가 남은 바이트 수와 같은 것)을 고른다. 서명 바이트는 주석 안에도 올 수 있다. 그런 레코드가 하나도 없으면(아카이브 뒤에 다른 바이트가 붙은 경우) 가장 뒤의 것을 쓴다.
 - tar는 `tarfile`의 스트림 모드로 한 번 통과하며 멤버를 나열하고 그 자리에서 스풀한다. `tarfile`은 긴 이름, pax 헤더, GNU sparse의 맵(구형 `S` 타입의 확장 블록과 1.0 형식)을 아카이브가 적은 만큼 그대로 메모리에 읽는다. 그래서 이것들에 1MiB 상한을 두고 넘으면 손상으로 보고 멈춘다.
@@ -369,7 +374,7 @@ casestrata/core/
 - 이미지 파일 자체는 다른 스트림처럼 한 번 스풀된다. 엔진은 루트에서 찾은 이미지를 차례로 모두 열고(나열은 디렉터리 읽기와 같다) 그다음 멤버를 읽으므로, 스풀 볼륨에는 그 루트의 이미지 크기의 합만큼 여유가 필요하다. 분할 조각과 차등 디스크의 부모는 그것을 쓰는 이미지마다 함께 스풀되고, 조각·부모 파일은 그와 따로 자기 스트림으로도 한 번 더 읽힌다(그 해시가 원장에 남는다).
 - 조각과 부모는 폴더 루트 아래에서만, 링크가 아닌 파일만 찾는다. 이미지 파일 하나를 루트로 등록했으면 사람이 승인한 것은 그 파일뿐이라 옆을 읽지 않는다(`needs_segments`, `needs_parent`로 보인다).
 - 비용: 큰 파일은 적재 중 디스크를 한 번 더 쓴다. 스트림이 봉인되면 스풀을 지운다.
-- `casestrata verify-originals`는 원본을 다시 해시해 `streams.sha256`과 비교한다. 다르면 `source_changed` 경고(blocking)를 남긴다.
+- `casestrata verify-originals`는 아직 없는 명령이다. 설계는 원본을 다시 해시해 `streams.sha256`과 비교하고 다르면 `source_changed` 경고(blocking)를 남기는 것이다. 지금 원본을 다시 해시해 대조하는 곳은 둘이다. 적재를 이어서 할 때 전에 읽기 시작했던 스트림의 내용이 달라졌으면 `source_changed`로 막는다(봉인된 스트림은 다시 읽지 않는다). 외부 도구를 돌리기 전에는 입력 스트림을 다시 읽어 원장의 해시와 대조한다(5.10).
 
 스풀은 `core/accessor/spool.py`가 맡는다.
 
@@ -543,7 +548,7 @@ casestrata/core/
 | `rebuilding` | 재파싱 중 | 아니오 |
 
 - 전이: `pending -> running -> {completed, partial, failed, blocked, cancelled}`, `pending -> {unsupported, parser_missing, blocked}`, `cancelled -> running`(같은 루트의 적재를 다시 요청했을 때), `cancelled -> {blocked, unsupported, parser_missing}`(다시 하려는데 읽을 수 없거나 내용이 바뀌었을 때. 엔진이 쓰는 것은 `blocked`다), `running -> cancelled`(취소, 또는 적재가 끝날 때까지 찾지 못함), `{completed, partial} -> rebuilding -> ...`. 같은 내용이 이미 봉인돼 있으면 `pending`, `running`, `cancelled`에서 파싱 없이 바로 `completed`나 `partial`로 간다(4.1의 사본).
-- `failed`는 다시 열지 않는다. 포이즌으로 격리한 것이다. 다시 시도하려면 재파싱 작업(`reparse`)을 거친다.
+- `failed`는 다시 열지 않는다. 포이즌으로 격리한 것이다. 설계는 재파싱 작업(`reparse`)으로 다시 시도하는 것인데 그 작업은 아직 없다. 지금은 새 사건에 다시 적재한다.
 - 텍스트로 읽히는 미지원 파일은 `unsupported`가 아니라 범용 텍스트 파서로 적재한다(`fidelity='raw_only'`). 줄 단위로 원문을 보존하고 전문 검색에 넣는다. SRS FR-01.5와 앞선 제품 설계의 원칙 2(전용 어댑터가 없어도 원문 보존과 검색)를 지킨다.
 - SRS의 `complete/partial/failed/unsupported` 어휘와 맞췄다. 초안의 스트림 상태 `incomplete`는 `partial`로 바꾼다. `incomplete`라는 말은 응답의 완결성(8장)에만 쓴다.
 - 작업(job)의 종료 상태는 `finished`, `failed`, `cancelled` 셋이다. "완료했지만 일부 스트림이 실패"는 작업 상태가 아니라 결과 요약(상태별 스트림 수)으로 보여 준다.
@@ -585,6 +590,7 @@ casestrata/core/
 - 행을 지울 때도 5,000건씩 끊는다. 레코드 하나를 이벤트 여러 개가 가리키면(시각 필드마다 이벤트 하나) 원문은 마지막 이벤트와 같이 지운다. 그 스트림만 쓰려던 로그 단위(연결된 스트림도 이벤트도 없는 단위)도 같이 지운다.
 - 프레임 버전 1(Phase A)에서는 프레임에 이벤트 열이 없었다. 레코드 하나가 `records_raw` 한 행(원문 그대로, `codec=0`), `raw_fts` 한 행(필드의 값 전체, 키 이름 제외), `events` 한 행이 되고, 그 이벤트는 시각을 읽지 않은 상태였다: `ts_us`와 `ts_naive_us`가 NULL, `tz_basis='unknown'`, `tz_conf='ambiguous'`, `time_kind='other'`, `ts_field='-'`(4.1), `lane='other'`, 호스트와 `summary`는 NULL.
 - 프레임 버전 2(Phase B): 요청에 스트림의 `origin`, `artifact`, 호스트별 시간대(`zones`, `hosts.tz_name`이 있는 것), `year_hint`, 적용할 규칙 세트의 `norm_hash`가 붙는다. 워커는 자기 규칙 세트의 해시가 다르면 요청을 거부한다(종료 코드 2). 그래서 `imports.norm_hash`가 실제로 적용된 규칙이다. 엔진은 기동할 때 규칙을 컴파일하고, 거부되면 `E_INVALID_PARAMS`(`detail`에 파일과 문제)로 뜨지 않는다.
+- 프레임 버전 3(2026-12-01): 요청에 규칙 폴더 목록(`rules_dirs`, 16개까지)이 붙고, 정규형에 규칙마다 일치한 필드 이름(`matched`, 규칙마다 32개까지)이 붙는다(6.5).
 - 워커는 레코드마다 정규화하고 시각 필드마다 Timeliner를 돌려, 레코드 프레임에 정규형(`norm`: 아티팩트, 호스트, 채널, 레인, 열, `attrs`, 요약, 시각 목록, 경고 사유)을 붙인다. 시각 필드 하나가 이벤트 하나다(`event_uid`의 `ts_field`). 시각 필드가 없으면 `ts_field='-'` 이벤트 하나다. 시각을 읽지 못한 필드도 이벤트를 남기고(`unknown`, 원문은 `ts_raw`) `timelining` 경고(`bad_time:<필드>`, `degraded`)로 센다. 프레임에 담을 수 없게 긴 값은 워커가 잘라 보낸다(값 32KiB, `ts_raw` 512자). 호스트 이름이 255자를 넘으면 호스트를 비우고 `host_too_long`으로 센다.
 - writer는 형식 검사(`frames`)에 더해 워커와 상관없는 규칙으로 정규형을 다시 본다. 사전에 없는 열이나 속성, 타입이 틀린 값, 레인 목록에 없는 레인, 스트림의 아티팩트와 다른 아티팩트, 출처 종류가 가질 수 없는 시각 근거(파생 스트림의 `explicit_offset`, `utc_by_format`, `host_config`, `year_assumed`와 원본 스트림의 `external_tool`)는 `Rejected(bad_normalized_form)`이고 스트림은 실패한다.
 - 이벤트는 레코드의 (호스트, 아티팩트, 채널)과 스트림 출처의 범위로 로그 단위에 들어간다. 단위는 처음 볼 때 만들고, 봉인할 때 스트림마다 `unit_streams`(처음·끝 시각, 이벤트 수)와 단위의 `first_us`, `last_us`, `event_count`를 맞춘다. 호스트는 `hosts`에 이름으로 만든다. 스트림의 레코드가 모두 한 호스트면 `streams.host_id`에 적고 `host_basis='records'`다.
@@ -652,7 +658,20 @@ casestrata/core/
 - 프로필은 `core/normalize/profiles/<이름>.yaml`이고 프로필마다 파서 하나(`export:<이름>`, `core/parsers/export.py`)가 된다. 파서 버전은 프로필 내용의 해시라 프로필이 바뀌면 파서가 바뀐 것이다. 형식은 `detect`(`jsonl`이나 `csv`, 있어야 할 키와 없어야 할 키), 논리 아티팩트(`artifact`), 레코드 만들기(`record`: 경로마다 `from` 또는 `const`, 또는 `when: {경로: [값]}`이 붙은 그런 대안의 목록으로 처음 맞는 것, `keep: true`면 내보내기의 필드로 시작)다. Defender 네트워크 표는 수신 연결(`InboundConnectionAccepted`)이면 원격 쪽을 출발지로 둔다. 파서는 `origin='tool_output'`이고, `query_export` 루트 아래에서는 `writer.open_stream`이 `query_export`로 적는다.
 - 기준 프로필(결정 항목 11, 2026-11-28): ECS(Winlogbeat·Elastic Agent의 `winlog` 필드, NDJSON) → 논리 아티팩트 `evtx`. EVTX 파서가 내는 레코드 모양으로 풀어서 EVTX 매핑을 그대로 쓴다. 이벤트 시각은 `@timestamp`이고 `event.ingested`는 쓰지 않는다. Defender XDR 고급 헌팅 CSV(`DeviceProcessEvents`, `DeviceLogonEvents`, `DeviceNetworkEvents`) → 논리 아티팩트 `mde`(매핑 `mappings/mde/`). 내보내기 파일에 표 이름이 없어서 열로 표를 알아보고 채널로 넣는다. 둘 다 실제 내보내기 샘플 없이 공개 스키마 문서로 만들었다.
 - 선언은 `core/ingest/coverage.py`: `validate(manifest)`, `declare(conn, root_id, approval_uid=..., **manifest)`, `effective(conn, stream_id)`(가장 구체적인 `rel_path`, 그다음 가장 늦은 행), `refresh(conn, unit_ids)`. `register_root` 작업의 `manifest` 매개변수로 들어오고, 루트를 등록하기 전에 검사한다(거부된 선언은 루트도 등록하지 않는다). 선언하면 파생 단위의 근거를 다시 계산하고 `generation`을 올린다. writer는 봉인할 때 그 스트림의 단위를 다시 계산한다. 파생 단위는 모든 스트림이 필터 `none` 선언에 덮일 때만 `declared`다.
-- 파생 출처 EVTX 스트림에는 `record_id_jump`를 계산하지 않는다(9.5). 승인 체인의 `source_manifest` 행과 암호구 재입력은 승인 API가 생기는 단계에서 붙인다.
+- 파생 출처 EVTX 스트림에는 `record_id_jump`를 계산하지 않는다(9.5). 승인 체인의 `source_manifest` 행과 암호구 재입력은 Phase D에서 붙였다(루트 등록과 함께 서명한다. `decide.GRANTS`).
+
+**외부 도구 실행(2026-12-01, 결정 기록 006).**
+
+- 기본은 실행하지 않는다. 사람이 엔진의 환경 변수 `CASESTRATA_TOOL_<프로그램>`에 실행 파일의 전체 경로를 적어 두고 `casestrata tool CASE TOOL STREAM`으로 요청한 경우에만, 엔진이 그 프로그램을 원본 스트림 하나의 사본에 돌린다. 도구를 싣거나 내려받거나 `PATH`에서 찾지 않는다. MCP에는 이 요청을 만드는 도구가 없다.
+- 어댑터(`core/ingest/tools.py`)는 넷이다. `hayabusa`(EVTX, 출력은 CSV 타임라인), `evtxecmd`(EVTX), `mftecmd`(`$MFT`), `plaso`(`log2timeline` 다음 `psort`, 어느 원본이든). 셸을 거치지 않고(`shell=False`) 표준 입력을 닫고 돌린다. 인자는 어댑터가 정한 목록이고 엔진이 만든 경로만 들어간다. 프로그램마다 한 시간이 지나면 멈춘다.
+- 프로그램에는 엔진의 환경 변수를 그대로 주지 않는다(2026-12-01, 재검수 반영). 시스템과 사용자 폴더의 위치, 실행 경로(`PATH`), 로캘, .NET 런타임 위치처럼 프로그램이 뜨는 데 필요한 이름만 넘기고(`tools.PASSED`), `CASESTRATA_*`(MCP 토큰 포함)와 그 밖의 값은 넘기지 않는다. 임시 폴더(`TEMP`, `TMP`, `TMPDIR`)는 그 실행의 작업 폴더다. 프로그램은 워커처럼 메모리 한도(프로세스마다 4GiB) 아래에서 돌고, 찍는 글은 오는 대로 읽어 끝 2,000자만 남긴다. 도는 동안 엔진은 0.25초마다 취소 요청을 보고 5초마다 살아 있다는 표시를 남긴다. 취소되면 프로그램과 그 자식을 끝내고 작업은 `cancelled`가 된다. 출력 파일은 아카이브 멤버 하나의 한도 안에서만 가져온다. 다시 읽을 수 없거나 한도를 넘으면 실행 기록만 남기고(출력 스트림 없음) 작업 로그에 사유를 적는다. 전에는 그 자리에서 엔진이 멈췄다.
+- 요청은 `ingest` 작업에 `tool`과 `stream`을 실은 것이다. 입력은 봉인된 `original` 스트림이고, 루트 바로 아래 파일이며, 어댑터가 읽는 종류여야 한다. 엔진이 원본을 스풀로 다시 읽어 원장의 SHA-256과 다르면 돌리지 않는다. 같으면 사건 폴더의 `spool/tool-<작업>/input<확장자>`에 사본을 쓰고 도구에는 그 경로만 준다. 작업 폴더는 실행이 끝나면 지운다.
+- 출력은 입력 스트림을 부모로 하는 스트림이다. 계보는 `<입력 계보>!tool/<도구>/<회차>/<출력 이름>`이고 `origin`은 원장에 올릴 때부터 `tool_output`이다. 어댑터가 정한 파서(`hayabusa_csv`, `ezt_csv`, `plaso_json`)가 읽는다. 그 파서가 내용을 알아보지 못해도 다른 파서로 넘기지 않고 `tool_output_unrecognised`(degraded) 경고를 붙인다. 열 이름이 낯선 CSV를 범용 CSV 파서가 원본으로 읽으면 "없음"의 근거가 되기 때문이다.
+- 실행마다 `external_tool_runs`에 한 행을 쓴다. 도구가 말하는 판, 실행 파일의 SHA-256, 인자(이 실행의 경로 대신 `{input}` 같은 자리 이름), 입력과 출력의 SHA-256, 종료 코드, 시작과 끝이다. 출력이 없거나 실패 종료해도 행은 남고 스트림은 생기지 않는다. 그때 작업은 `finished`이고 결과에 종료 코드가, 작업 로그에 도구가 찍은 마지막 글이 남는다.
+- 같은 출력이 다시 나오면 두 번째 스트림은 첫 번째의 사본으로 닫힌다. 이벤트는 한 벌이다.
+- 엔진이 죽은 뒤에는 다음 엔진이 작업 폴더를 지우고, 읽다 만 출력 스트림을 `blocked`(`tool_run_interrupted`)로 닫는다.
+- 도구 출력은 입력 스트림의 자식이지만 입력 스트림은 아카이브가 아니다. 해석 범위(6.1.2)는 자식이 도구 출력뿐인 스트림을 도구를 돌리기 전과 같이 센다(`scope._streams`). 그렇게 하지 않으면 `$MFT`에 도구를 돌린 뒤 `$MFT`가 해석 범위에서 빠진다.
+- 네 도구 가운데 실제로 돌려 본 것은 없다. 테스트는 대역 프로그램으로 한다(결정 기록 006의 "확인하지 못한 것").
 
 ---
 
@@ -699,6 +718,8 @@ class ParseContext:
 - `fields`에는 JSON으로 옮길 수 있는 값만 넣는다(문자열, 64비트에 들어가는 정수, 실수, 불리언, `None`, 리스트, 문자열 키의 dict). 바이트와 날짜 객체는 넣지 않는다. 시각은 원본에 적힌 글자나 숫자 그대로 둔다. 시각을 해석하는 곳은 Timeliner 하나다.
 - `record_ref`는 `event_uid`의 재료다. 같은 바이트를 다시 파싱하면 같은 값이 나와야 한다.
 - 파서가 넘어갈 수 있는 손상은 `ParseIssue`로 알리고 계속 읽는다. 잃은 레코드가 하나라도 있으면(`lost > 0`) 그 스트림은 `partial`이다. 몇 건을 잃었는지 모르면(파일이 레코드 중간에서 끝남) 1로 적는다. 잃은 것이 있는 문제는 항상 `degraded`다.
+- 원문만 남기고 필드를 읽지 못한 레코드도 잃은 것이다(2026-12-01). 그 종류의 이벤트로 읽히지 않았으므로 부재 판정이 그 로그에서 "없음"을 말하면 안 된다. EVTX의 JSON을 읽지 못한 레코드(`record_unreadable`, `too_deep`), CSV에서 열로 읽지 못해 글자로만 남긴 행(`bad_row`)과 한도에서 둘로 잘린 줄(`long_line`)이 그렇다. 레코드는 그대로 나가 검색·인용할 수 있다.
+- 워커가 보낸 레코드가 작성기에서 행이 되지 못해도 잃은 것이다. 시각을 읽지 못한 `$J` 레코드가 그렇다(`StreamWriter.unplaced`). `records_failed`에 더하고 `records_ok`에서 빼며, 스트림은 `partial`이고 단위에 `chunk_lost` 공백이 남는다.
 - 파서가 더 읽을 수 없으면 예외를 낸다. 워커가 끝 프레임 없이 끝나고 스트림은 `failed`가 된다(5.5).
 - 어느 파서가 읽을지는 `registry.choose(head, name)`이 정한다. 스트림의 앞 4096바이트와 파일 이름을 모든 파서의 `sniff`에 보여 주고 가장 높은 점수를 낸 파서를 고른다. 점수가 같으면 등록 순서가 앞선 파서다. 아무도 0보다 큰 점수를 내지 않으면 파서가 없고 스트림은 `unsupported`다.
 - `sniff`는 워커가 아니라 엔진에서 돈다. 워커를 띄우기 전에 파서, 버전, `artifact_guess`를 원장에 적어야 파싱이 워커를 죽여도 그 스트림이 무엇이었는지 남기 때문이다. 그래서 `sniff`는 받은 앞머리만 보고, 입출력을 하지 않고, 앞머리 크기를 넘는 일을 하지 않는다. `sniff`가 예외를 내거나 0~1 밖의 값을 내면 그 파서는 건너뛰고 이름을 `Choice.broken`에 담아 엔진이 보고하게 한다. 공격자가 만든 파일 하나가 엔진을 멈추게 두지 않는다.
@@ -709,7 +730,7 @@ class ParseContext:
 - 텍스트 판정: 앞 4096바이트에 NUL이 없고 제어 문자(탭, 줄바꿈, ESC 등 로그에 흔한 것 제외)가 20바이트에 1개 이하면 텍스트다. UTF-8·UTF-16 BOM이 있으면 텍스트다. BOM 없는 UTF-16은 ASCII가 대부분일 때만 알아본다(두 바이트 중 한쪽은 절반 이상이 NUL, 다른 쪽은 20분의 1 이하). 빈 파일은 텍스트다(레코드 0건으로 `completed`). UTF-32는 받지 않는다.
 - 줄마다 레코드 하나다. `record_ref`는 줄이 시작하는 바이트 오프셋(`off:<n>`), `raw`는 줄 끝 문자를 포함한 그 줄의 바이트, 필드는 `text` 하나다. 공백이나 NUL뿐인 줄은 레코드를 만들지 않는다. 그 밖의 모든 바이트는 정확히 한 레코드의 `raw`에 들어간다.
 - 줄 끝은 `\n`이다(`\r\n` 포함). `\r` 혼자는 줄을 끊지 않는다. UTF-16에서는 코드 단위 경계에 놓인 줄 끝만 센다.
-- 1MiB를 넘는 줄은 1MiB 이하의 레코드 여러 개로 자른다. 버리는 바이트는 없고 줄마다 `long_line` 문제(info)를 한 번 낸다. UTF-8 문자의 중간은 자르지 않는다. 파일이 줄바꿈 없는 한 덩어리여도 메모리는 줄 한도와 읽기 단위의 합을 넘지 않는다.
+- 1MiB를 넘는 줄은 1MiB 이하의 레코드 여러 개로 자른다. 버리는 바이트는 없고 줄마다 `long_line` 문제(info)를 한 번 낸다(CSV에서는 잘린 줄이 열이 어긋난 두 행이 되므로 `degraded`이고 잃은 것으로 센다). UTF-8 문자의 중간은 자르지 않는다. 파일이 줄바꿈 없는 한 덩어리여도 메모리는 줄 한도와 읽기 단위의 합을 넘지 않는다.
 - 줄이 UTF-8이 아니면 CP949로 읽어 보고(`decoded_as:cp949`, info), 그것도 아니면 읽히지 않는 바이트를 U+FFFD로 바꿔 읽는다(`undecodable_bytes`, info). 둘 다 `text`에 대한 추측이고 `raw`는 언제나 원래 바이트다. CP949를 먼저 보는 것은 한국어 Windows 로그 때문이고, 후보 목록은 `text.FALLBACKS`다.
 
 | 아티팩트 | 구현 | R2에서 정한 것 |
@@ -717,13 +738,13 @@ class ParseContext:
 | EVTX | `evtx` wheel (`core/parsers/windows_evtx.py`) | 메시지 문자열을 렌더링하지 않으므로 `summary`는 매핑 YAML의 템플릿으로 만든다. 손상 청크는 `partial` + `chunk_lost` 공백. wheel이 이진 레코드를 내주지 않으므로 원문은 wheel이 만든 레코드 JSON이다. 요소의 속성은 요소 안으로 접고(`TimeCreated.SystemTime`), 속성과 텍스트가 같이 있으면 `X`와 `X_attributes`로 나눈다. 이름 없는 `Data`는 `Data_0`부터 번호를 붙인다. `record_ref`는 `rec:<EventRecordID>`이고 같은 번호가 다시 나오면 `:<n>`을 붙인다. 할당되지 않은 청크 공간의 레코드도 읽는다(`recover_records`, `Recovered: true`, `recovered_records` 경고). 읽지 못한 레코드나 청크는 `record_unreadable`(잃은 레코드 1), CRC가 맞지 않는 청크는 `chunk_checksum`이다 |
 | `$MFT` | `mft` wheel (`core/parsers/mft.py`) | `fs_rows`로 적재(이벤트가 아니다). 레코드는 파일의 이름 하나다: 하드 링크 두 개는 `ordinal` 0과 1이고, DOS 8.3 이름은 따로 행을 만들지 않고 `short_name`으로 붙는다. 시각 8개는 `$SI`·`$FN` 속성 바이트에서 FILETIME 정수 그대로 읽는다(wheel의 날짜 객체는 마이크로초에서 끊겨 100ns 자리가 사라진다). 이름마다 경로는 그 이름의 폴더 엔트리를 따라가 만들고(첫 이름도 같다. wheel의 전체 경로는 Win32 이름을 앞세워 다른 이름일 수 있다), 폴더 엔트리가 재사용됐으면(시퀀스가 다르면) 비운다. 원문은 넣지 않는다(결정 항목 6). 읽지 못한 엔트리는 `record_unreadable`(잃은 레코드 1), 읽지 못한 속성은 `attribute_unreadable`, update sequence가 맞지 않는 엔트리는 `bad_fixup`, 확장 레코드는 `extension_record`(info) |
 | `$UsnJrnl:$J` | 순수 Python (USN_RECORD v2·v3 고정 구조, `core/parsers/usn.py`) | 초안에 파서가 없었다. 0으로 채워진 구간(희소 앞부분, 페이지 끝)은 건너뛴다. `usn_rows`로 적재. 이름으로 알아본다(`$J`, `$UsnJrnl:$J`). 레코드가 아닌 바이트는 다음 레코드처럼 보이는 곳까지 한 번만 `bad_record`(잃은 레코드 1), 파일 끝에서 잘린 레코드는 `truncated_record`, 앞보다 크지 않은 USN은 `usn_out_of_order`(둘 다 잃은 레코드 1). V4(범위 추적) 레코드는 읽지 않고 `usn_v4`(info) |
-| 레지스트리 | `regipy` (`core/parsers/windows_registry.py`) | 키 하나가 레코드 하나다(경로, 마지막 기록 시각 FILETIME, 값 최대 256개·값마다 2048자, 하위 키 수). 부모 키가 먼저 나온다. `record_ref`는 `key:<경로>`. 원문은 그 필드의 JSON이다. 트랜잭션 로그가 같이 있으면 적용한다: 엔진이 하이브와 같은 폴더의 `<이름>.LOG1`, `.LOG2`를 동반 파일로 스풀해 워커에 넘기고(`Parser.companions`, `frames.Companion`), 하이브가 dirty(두 시퀀스 번호가 다름)일 때 사본에 적용해 읽는다(`transaction_logs_applied`, info). 없는데 dirty면 `dirty_hive`(`degraded`), 적용에 실패하면 `transaction_log_unreadable`(`degraded`)이고 하이브를 그대로 읽는다. 아카이브 멤버인 하이브는 동반 파일을 찾지 않는다(`companions_not_looked_up`, info). 로그 파일 자체도 이 파서가 받아 레코드 없이 `transaction_log`(info)로 끝낸다. 읽지 못한 하위 키 목록은 `subkeys_unreadable`(잃은 레코드는 빠진 하위 키 수), 되돌아오는 목록은 `key_loop`. SYSTEM 하이브는 현재 컨트롤 세트(`Select\Current`)의 `ComputerName`을 모든 키의 호스트로 싣고, 그 세트의 `TimeZoneInformation` 키를 `time_zone` 레코드로 낸다. writer가 봉인할 때 그 `TimeZoneKeyName`을 호스트의 시간대(`host_config`)로 적는다(6.4). 2026-11-29 기준 해석하는 것은 키 목록과 시간대뿐이다. ShimCache, BAM, UserAssist, Amcache, ShellBags 같은 값은 hex나 ROT13 그대로 남는다. 해석은 6.1.1(Phase F)이다 |
+| 레지스트리 | `regipy` (`core/parsers/windows_registry.py`) | 키 하나가 레코드 하나다(경로, 마지막 기록 시각 FILETIME, 값 최대 256개·값마다 2048자, 하위 키 수). 부모 키가 먼저 나온다. `record_ref`는 `key:<경로>`. 원문은 그 필드의 JSON이다. 트랜잭션 로그가 같이 있으면 적용한다: 엔진이 하이브와 같은 폴더의 `<이름>.LOG1`, `.LOG2`를 동반 파일로 스풀해 워커에 넘기고(`Parser.companions`, `frames.Companion`), 하이브가 dirty(두 시퀀스 번호가 다름)일 때 사본에 적용해 읽는다(`transaction_logs_applied`, info). 없는데 dirty면 `dirty_hive`(`degraded`), 적용에 실패하면 `transaction_log_unreadable`(`degraded`)이고 하이브를 그대로 읽는다. 아카이브 멤버인 하이브는 ZIP이면 ZIP의 같은 폴더에서(F17), tar면 tar를 열 때 미리 읽어 둔 것에서(`archive.tar_along`, 2026-12-01) 동반 파일을 받는다. 미리 읽기의 한도(합계 256MiB, 4,096개)를 넘었거나 읽지 못한 동반 파일은 그것을 원한 스트림에 `companion_unreadable:<이름>`(degraded)으로, tar를 끝까지 보지 못했거나 `.gz` 한 파일이라 옆을 볼 수 없으면 `companions_not_looked_up`(info)으로 남는다. 로그 파일 자체도 이 파서가 받아 레코드 없이 `transaction_log`(info)로 끝낸다. 읽지 못한 하위 키 목록은 `subkeys_unreadable`(잃은 레코드는 빠진 하위 키 수), 되돌아오는 목록은 `key_loop`. SYSTEM 하이브는 현재 컨트롤 세트(`Select\Current`)의 `ComputerName`을 모든 키의 호스트로 싣고, 그 세트의 `TimeZoneInformation` 키를 `time_zone` 레코드로 낸다. writer가 봉인할 때 그 `TimeZoneKeyName`을 호스트의 시간대(`host_config`)로 적는다(6.4). 2026-11-29 기준 해석하는 것은 키 목록과 시간대뿐이다. ShimCache, BAM, UserAssist, Amcache, ShellBags 같은 값은 hex나 ROT13 그대로 남는다. 해석은 6.1.1(Phase F)이다 |
 | Prefetch | 순수 Python (`core/parsers/prefetch.py`, 압축 해제 `core/parsers/xpress.py`) | 파일 하나가 레코드 하나이고 마지막 실행 시각마다 이벤트 1개(`executed`). SCCA 17, 23, 26, 30, 31을 읽는다. 30·31은 메트릭 배열이 0x128에서 시작하면 실행 횟수가 0xC8, 아니면 0xD0이다. `MAM` 컨테이너(Windows 10 이후)는 MS-XCA의 LZ77+Huffman을 공개 명세만 보고 구현해 푼다. 이 PC의 `C:\Windows\Prefetch`를 읽을 수 없어 30·31은 실제 Windows 11 파일로 확인하지 못했다(작업 기록). 원문은 파일 바이트 그대로(압축된 채) |
 | LNK | `LnkParse3` (`core/parsers/windows_lnk.py`) | 시각 필드마다 이벤트 1개: 대상의 만든·수정·접근 시각(`created`, `modified`, `accessed`). 시각은 wheel의 날짜 객체가 아니라 헤더 바이트에서 FILETIME 정수로 읽는다. wheel이 본문을 읽지 못해도 헤더 시각은 남긴다(`details_unreadable`) |
 | PCAP | `dpkt` (`core/parsers/pcap.py`) | 패킷이 아니라 플로우(5-튜플) 단위로 이벤트를 만든다. 첫 패킷을 보낸 쪽이 출발지이고, 캡처 시각으로 600초 조용하면 플로우가 끝나며 그 뒤 패킷은 새 플로우다. `record_ref`는 `flow:<첫 패킷 번호>`, 이벤트는 첫 패킷 시각(`first_seen`) 하나, 원문은 플로우의 JSON(패킷은 캡처 파일에 남는다). TCP 재조립이 없어 HTTP(요청 줄, Host, User-Agent)·TLS(ClientHello의 SNI) 메타는 출발지의 첫 세그먼트 기준이고 `first_segment_only`(info) 경고를 남긴다. DNS는 첫 질문 이름. pcap과 pcapng, Ethernet·SLL·loopback·raw IP 링크를 읽는다. 잘린 캡처는 `truncated_capture`(잃은 레코드 1. dpkt가 잘린 마지막 레코드를 말없이 내주므로 고전 pcap은 레코드 헤더의 길이와 대조한다), 동시에 열린 플로우가 50만을 넘으면 가장 오래된 것을 먼저 끝낸다(`too_many_flows`) |
 | PE | `pefile` (`core/parsers/pe.py`) | 읽기 전용 정적 검사. 파일 하나가 레코드 하나: 머신, DLL 여부, 서브시스템, 해시(MD5·SHA-1·SHA-256), imphash, 섹션(이름·크기·엔트로피), 가져온 DLL, 서명 디렉터리 유무(서명이 있다는 것이지 유효하다는 것이 아니다), 버전 정보. 시각은 COFF 헤더의 TimeDateStamp로 누구나 바꿀 수 있어 `time_kind='other'`다 |
-| Linux, 클라우드, Zeek, Suricata | 순수 Python (`core/parsers/linux.py`, `cloud.py`, `network_logs.py`, 줄 공통 `lines.py`) | 줄 단위 로그는 줄 하나가 레코드 하나다(`off:<n>`, 원문은 그 줄). 읽지 못한 줄도 `text` 필드 하나로 남기고 `unparsed_line`(info)으로 센다. syslog(BSD 시각과 ISO 시각. 파일 이름에서 회전 번호를 뺀 것이 채널)는 sshd 로그온 성공·실패, sudo 명령, useradd를 메시지에서 읽어 옆에 둔다(`classify`). BSD 시각은 연도와 시간대가 없어서 엔진이 파일 수정 시각에 14시간(UTC보다 가장 앞선 시간대)을 더한 날짜를 `year_hint`로 주고, 호스트 시간대가 정해지면 `year_assumed`가 된다. auditd는 `type`이 이벤트 코드이고(execve·execveat 시스템 콜의 `SYSCALL`은 `SYSCALL_EXECVE`, `EXECVE`의 인자는 명령줄로), 16진으로 적힌 값(`proctitle`, `cmd`)은 글자로 풀어 옆에 둔다. journald는 `journalctl -o json`의 줄이다. `/etc/timezone`은 같은 폴더의 `hostname`을 동반 파일로 받아 호스트 시간대(`host_config`)의 근거가 된다. CloudTrail은 `{"Records": [...]}` 문서(이벤트마다 `rec:<n>`)와 이벤트 한 줄씩의 내보내기를 읽고, `recipientAccountId`를 호스트로, 리전을 채널로 쓴다. Zeek는 TSV(헤더로 필드 이름, `-`는 값 없음)와 JSON을, Suricata는 EVE JSON을 읽는다. Zeek 헤더 줄은 레코드를 만들지 않는다. 공백 표에 auditd `DAEMON_END`·`DAEMON_ABORT`·`CONFIG_CHANGE`와 CloudTrail `StopLogging`·`DeleteTrail`을 `logging_stopped`로 더했다(9.1). Azure·M365·Entra 감사 로그와 wtmp, 바이너리 journal 같은 Linux 수집본은 아직 없다(6.1.1, Phase F6·F7) |
-| 외부 도구 산출물 | 순수 Python (CSV, JSONL) | Plaso, Hayabusa, EZ Tools(MFTECmd, JLECmd, SrumECmd 등)의 결과 파일이 증거 폴더에 있으면 읽는다. 도구를 실행하지는 않는다. 시각 근거는 `external_tool`, 출처 종류는 `tool_output`(5.10). Jump List와 SRUM은 이 경로로 지원한다. 구현(`core/parsers/tool_output.py`): Hayabusa CSV·JSONL(아티팩트 `hayabusa`, 채널은 Hayabusa의 줄인 이름 `Sec`·`Sys`·`Sysmon`·`PwSh`), Plaso psort `dynamic` CSV와 `json_line`(`plaso`. 날짜와 시각이 두 열인 `l2tcsv`는 읽지 않는다), EZ Tools CSV(`ezt`, 열 이름으로 도구를 알아보고 `tool`이 채널: EvtxECmd, PECmd, LECmd, JLECmd, SrumECmd 네트워크 사용, MFTECmd). EZ Tools의 시각은 오프셋 없이 적히지만 도구 문서상 UTC라 매핑이 `format: utc`로 읽고, 파생 출처라 `external_tool`·`assumed`가 된다. AppCompatCacheParser, AmcacheParser, RECmd, SBECmd, RBCmd, WxTCmd, SQLECmd, Volatility3 JSON은 아직 읽지 않는다(Phase F7) |
+| Linux, 클라우드, Zeek, Suricata | 순수 Python (`core/parsers/linux.py`, `cloud.py`, `network_logs.py`, 줄 공통 `lines.py`) | 줄 단위 로그는 줄 하나가 레코드 하나다(`off:<n>`, 원문은 그 줄). 읽지 못한 줄도 `text` 필드 하나로 남기고 `unparsed_line`으로 센다. 등급은 `degraded`다(2026-12-01, 그 전에는 info). 손상된 줄인지 이 파서가 모르는 꼴인지 가릴 수 없고 찾던 기록이 그 줄에 있을 수 있으므로, 그 로그 단위는 완결이 아니고 부재 판정이 "없음"을 말하지 않는다. 스트림은 끝까지 읽었으므로 잃은 것으로 세지는 않는다(`completed`). syslog(BSD 시각과 ISO 시각. 파일 이름에서 회전 번호를 뺀 것이 채널)는 sshd 로그온 성공·실패, sudo 명령, useradd를 메시지에서 읽어 옆에 둔다(`classify`). BSD 시각은 연도와 시간대가 없어서 엔진이 파일 수정 시각에 14시간(UTC보다 가장 앞선 시간대)을 더한 날짜를 `year_hint`로 주고, 호스트 시간대가 정해지면 `year_assumed`가 된다. auditd는 `type`이 이벤트 코드이고(execve·execveat 시스템 콜의 `SYSCALL`은 `SYSCALL_EXECVE`, `EXECVE`의 인자는 명령줄로), 16진으로 적힌 값(`proctitle`, `cmd`)은 글자로 풀어 옆에 둔다. journald는 `journalctl -o json`의 줄이다. `/etc/timezone`은 같은 폴더의 `hostname`을 동반 파일로 받아 호스트 시간대(`host_config`)의 근거가 된다. CloudTrail은 `{"Records": [...]}` 문서(이벤트마다 `rec:<n>`)와 이벤트 한 줄씩의 내보내기를 읽고, `recipientAccountId`를 호스트로, 리전을 채널로 쓴다. Zeek는 TSV(헤더로 필드 이름, `-`는 값 없음)와 JSON을, Suricata는 EVE JSON을 읽는다. Zeek 헤더 줄은 레코드를 만들지 않는다. 공백 표에 auditd `DAEMON_END`·`DAEMON_ABORT`·`CONFIG_CHANGE`와 CloudTrail `StopLogging`·`DeleteTrail`을 `logging_stopped`로 더했다(9.1). Azure·M365·Entra 감사 로그와 wtmp, 바이너리 journal 같은 Linux 수집본은 Phase F6·F7에서 더했다(6.1.1) |
+| 외부 도구 산출물 | 순수 Python (CSV, JSONL) | Plaso, Hayabusa, EZ Tools(MFTECmd, JLECmd, SrumECmd 등)의 결과 파일이 증거 폴더에 있으면 읽는다. 도구는 사람이 경로를 정해 두고 요청할 때만 실행하고 그 출력도 이 파서들이 읽는다(5.10, 결정 기록 006). 시각 근거는 `external_tool`, 출처 종류는 `tool_output`(5.10). Jump List와 SRUM은 이 경로로 지원한다. 구현(`core/parsers/tool_output.py`): Hayabusa CSV·JSONL(아티팩트 `hayabusa`, 채널은 Hayabusa의 줄인 이름 `Sec`·`Sys`·`Sysmon`·`PwSh`), Plaso psort `dynamic` CSV와 `json_line`(`plaso`. 날짜와 시각이 두 열인 `l2tcsv`는 읽지 않는다), EZ Tools CSV(`ezt`, 열 이름으로 도구를 알아보고 `tool`이 채널: EvtxECmd, PECmd, LECmd, JLECmd, SrumECmd 네트워크 사용, MFTECmd). EZ Tools의 시각은 오프셋 없이 적히지만 도구 문서상 UTC라 매핑이 `format: utc`로 읽고, 파생 출처라 `external_tool`·`assumed`가 된다. AppCompatCacheParser, AmcacheParser, RECmd, SBECmd, RBCmd, WxTCmd, SQLECmd, Volatility3 JSON은 Phase F7에서 더했다(6.1.1) |
 | EDR·SIEM 내보내기 | 순수 Python (CSV, JSONL) + 내보내기 프로필 | 파일로 내보낸 질의 결과만 받는다. 프로필이 봉투를 풀고 기존 매핑이 적용된다. 프로필이 없으면 범용 텍스트·CSV. 출처 종류는 `query_export`(5.10) |
 | 범용 텍스트·CSV | 순수 Python (`text.py`, `csvfile.py`) | 줄 단위 원문 보존과 전문 검색 (`raw_only`). CSV는 이름이 `.csv`·`.tsv`이고 첫 줄들이 같은 개수로 나뉠 때만 받는다(점수 0.2). 행 하나가 레코드 하나이고(`off:<n>`, 원문은 따옴표 안 줄바꿈을 포함한 그 행의 바이트), 필드는 헤더 이름과 값이다. 열이 모자라면 `short_row`(info), 남으면 `_extra`, 끝에서 열린 따옴표는 `bad_row`로 그 바이트를 `text`로 남긴다 |
 | 디스크 이미지(E01, VHDX, VHD, VMDK, dd) | 순수 Python(Phase F18, 결정 22) | 2026-11-29 결정으로 읽는다(Phase F18). 열리지 않은 이미지와 분할 조각만 `unsupported`로 남는다 |
@@ -758,10 +779,10 @@ class ParseContext:
 | F6 Linux | 바이너리 로그 | wtmp·btmp·utmp(glibc x86-64의 384바이트 구조), `lastlog`(`/etc/passwd`를 동반 파일로), systemd journal 파일 형식(XZ는 `lzma`, ZSTD는 `zstandard`, LZ4는 순수 Python 블록 해제, 결정 항목 19) |
 | | UAC 산출물 | `bodyfile`(mactime 형식. 구현은 시각마다 이벤트 하나 `file_times`), `live_response`(ps, ss, netstat, lsof, who, last. 수집 시각과 호스트는 UAC 출력 이름 `uac-<호스트>-<OS>-<YYYYmmddHHMMSS>`에서 얻는다) |
 | | 텍스트와 설정 | bash `#<epoch>`·zsh `: <epoch>:0;` 셸 기록, cron, systemd 유닛, `rc.local`, `ld.so.preload`, `authorized_keys`, `sudoers`, `passwd`, `group`(상태 레코드), `dpkg.log`, apt `history.log`, Docker `*-json.log`, 웹 서버 combined 로그 |
-| F7 수집 도구와 클라우드 | Velociraptor 오프라인 수집 ZIP | `results/` 아래 아티팩트별 JSONL을 아티팩트 이름별 프로필로 읽는다. 모르는 아티팩트는 구조화된 일반 레코드다. `uploads/` 아래 파일은 URL 인코딩된 경로를 풀어 원래 호스트 경로로 일반 파서에 넘긴다. 수집 시각은 `collection_context.json`. 폴더 이름과 형식은 실제 수집본으로 확인한다 |
+| F7 수집 도구와 클라우드 | Velociraptor 오프라인 수집 ZIP | `results/` 아래 아티팩트별 JSONL을 아티팩트 이름별 프로필로 읽는다. 모르는 아티팩트는 구조화된 일반 레코드다. `uploads/` 아래 파일은 URL 인코딩된 경로를 풀어 원래 호스트 경로로 일반 파서에 넘긴다. 수집 시각은 `collection_context.json`. 폴더 이름과 형식은 실제 수집본으로 확인한다. 2026-12-01(재검수 반영): 결과 파일은 내용으로 알아본다. 한 줄에 객체 하나이거나 객체의 배열 하나(옛 수집기)이거나 빈 파일(행이 없는 출처)이다. 전에는 줄바꿈이 없는 파일을 무엇이든 결과 파일로 받았고 배열은 받지 않았다 |
 | | 도구 산출물 | AppCompatCacheParser, AmcacheParser(여러 CSV), RECmd 배치 CSV, SBECmd, RBCmd, WxTCmd, SQLECmd, Volatility3 JSON |
 | | 클라우드 감사 | M365 통합 감사 로그(CSV, Management API JSON), Entra 로그인·감사 로그, Azure 활동 로그 |
-| F8 ESE | SRUM `SRUDB.dat`, UAL(SUM), `Windows.edb` | 순수 Python ESE 리더(결정 항목 17). SrumECmd CSV 경로도 그대로 둔다 |
+| F8 ESE | SRUM `SRUDB.dat`, UAL(SUM), `Windows.edb` | `dissect.esedb`(Apache-2.0, 결정 기록 005). 2026-12-01 전에는 직접 만든 순수 Python 리더였는데 Windows 11의 ESE 엔진이 만든 데이터베이스를 읽지 못했다. 테스트 데이터는 Windows의 `esent.dll`이 만든다. DateTime 열은 값으로 가려 읽는다(`ese.date_time`): SRUM은 OLE 날짜를, UAL은 같은 8바이트에 FILETIME을 넣는다. SrumECmd CSV 경로도 그대로 둔다 |
 | 미지원 | `$LogFile`, ETL, RDP 비트맵 캐시, thumbcache, Defender 탐지 기록 바이너리, 디스크·메모리 이미지 원본 | 기준 표에 `unsupported`와 이유를 적는다 |
 
 **증거 SQLite.** import 경계(3.4)는 파서와 워커의 `sqlite3`를 막는다. 브라우저 기록과 Windows Timeline은 SQLite 파일이라, 이것만 여는 전용 모듈 하나를 둔다(결정 항목 18, ADR 003).
@@ -878,17 +899,25 @@ summary: "로그온 성공 {target_account} 유형 {logon_type} 출발 {src_ip}"
 - 값이 그 형식의 시각이 아니면 `TimeError`다. 호출하는 쪽이 그 이벤트를 시각 없이 남기고 `timelining` 경고로 센다. 파서가 `datetime` 객체를 넘기면 거부한다(6.1).
 - 연도 없는 시각은 `year_hint`(그 스트림이 담을 수 있는 가장 늦은 날짜: 파일 수정 시각이나 수집 시각)의 연도를 쓰고, 월·일이 힌트보다 뒤면 한 해 전으로 본다(해를 넘긴 로그). 힌트가 없으면 `ts_naive_us`도 비운다. 그해에 없는 2월 29일은 오류다.
 - 서머타임: 벽시계를 `fold=0`과 `fold=1`로 읽어 오프셋이 다르면(두 번 있는 시각과 없는 시각 모두) `fold=0` 값을 쓰고 `ts_unc_us`에 1시간, `tz_conf`는 `assumed`다.
-- 파생 출처의 naive 시각은 호스트 시간대가 있어도 7번이다. 사람이 그 스트림의 시간대를 지정한 경우에만 3번이 된다.
+- 파생 출처의 naive 시각은 호스트 시간대가 있어도 7번이다. 사람이 그 스트림의 시간대를 지정한 경우에만 3번이 된다. 사람이 호스트의 시간대를 지정할 때(`user_zone`)도 원본 스트림의 이벤트만 다시 놓는다(2026-12-01, 재검수 반영). 전에는 이 경로만 파생 스트림의 naive 시각까지 호스트 시간대로 놓았다. 워커와 `resolve_time`은 처음부터 원본만 놓았으므로, 지정 전에 적재한 파생 스트림과 지정 뒤에 적재한 것이 서로 달랐다.
 - Windows 시간대 이름(SYSTEM 하이브의 `TimeZoneKeyName`)은 CLDR windowsZones 표(지역 001)를 옮긴 `WINDOWS_ZONES`로 IANA 이름으로 바꾼다.
 - `resolve_time(conn, host_id, tz_name, tz_basis, rev)`도 `timeliner.py`에 있다. 호출하는 쪽이 연 트랜잭션 안에서, 넘겨받은 연결로 원본 스트림의 `unknown` 이벤트만 다시 해석한다. `ts_raw`가 연도 없는 syslog 형식이면 `year_assumed`로 둔다. DB 모듈을 import하지 않으므로 워커 경계 규칙에 걸리지 않는다.
 - 선후 판정 규칙: 두 이벤트의 순서를 확정 근거로 쓰려면 둘 다 `exact`나 `derived`이고 시각 차가 두 불확실 폭의 합보다 커야 한다. 호스트가 다르면 정책 상수(기본 5초) 안의 선후는 "시계 오차 범위"로 표시하고 단독 근거로 쓰지 않는다. `assumed`와 `ambiguous`는 초 단위 인과 확정의 단독 근거가 될 수 없다.
 
 ### 6.5 규칙 평가
 
-- Sigma 규칙은 워커 안에서 정규화가 끝난 레코드(컬럼과 `attrs`)에 평가한다. 원문은 보지 않는다.
-- 규칙의 필드 이름은 필드 사전의 `sigma` 별칭으로 표준 필드에 대응시킨다. 대응되지 않는 필드를 쓰는 규칙은 `rules.state='skipped'`, `skip_reason='unmapped_field:<이름>'`으로 남긴다. 탐지 화면과 MCP 응답은 "활성 N개, 건너뜀 M개"를 항상 같이 보여 준다. 규칙이 조용히 빠지는 일을 막는다.
-- 규칙셋을 바꾸면 `rescan_rules` 작업이 `events`를 훑어 다시 평가하고 `derive_runs`에 훑은 행 수와 전체 행 수를 남긴다.
-- 구현(Phase B): `core/rules/`가 Sigma의 부분 집합을 컴파일한다(`logsource`는 `LOGSOURCES` 표로 아티팩트·채널·이벤트 종류에, 선택은 매핑 또는 매핑 목록, 수정자 `contains`·`startswith`·`endswith`·`all`·`re`·`cidr`, 와일드카드, `null`, 조건의 `and`·`or`·`not`·괄호·`1 of`·`all of`·`them`). 키워드 목록, 집계, 상관 규칙, 그 밖의 수정자는 `skipped`(`unsupported:<무엇>`)다. 규칙은 패키지의 `core/rules/builtin/`(이 프로젝트가 쓴 규칙 23개: `core.yml` 8개, 호스트 아티팩트 `host.yml` 15개)이고 파일 이름과 내용(줄 끝 무시)의 해시가 규칙셋 ID다. 엔진은 시작할 때 `rulesets`·`rules` 행을 맞추고(`core/ingest/detections.py`), 요청에 규칙 해시를 실어 워커가 같은 규칙셋인지 확인한 뒤 정규화한 레코드마다 일치한 규칙을 `Norm.rules`로 보낸다. writer는 그 레코드의 첫 이벤트에 `detections` 행을 같은 배치 트랜잭션에서 쓰고, 스트림을 포기하면 같이 지운다. `rescan_rules`는 탐지 행을 지우고 봉인된 모든 이벤트를 다시 평가한다(취소하면 `derive_runs`가 `running`으로 훑은 만큼 남는다). 결과에 활성·건너뜀 수를 같이 싣는다. 사용자 규칙 폴더를 붙이는 일은 아직 없다.
+- Sigma 규칙은 워커 안에서 정규화가 끝난 레코드(컬럼과 `attrs`)에 평가한다. 처음 설계는 원문을 보지 않는 것이었다. 2026-12-01부터 SigmaHQ의 이름으로 적은 필드는 그 레코드가 원래 가진 값을 먼저 본다(아래 "원래 값").
+- 규칙의 필드 이름은 필드 사전의 `sigma` 별칭으로 표준 필드에 대응시킨다. 대응되지 않는 필드를 쓰는 규칙은 `rules.state='skipped'`, `skip_reason='unmapped_field:<이름>'`으로 남긴다. 탐지 화면과 MCP 응답은 "활성 N개, 건너뜀 M개"를 항상 같이 보여 준다. 규칙이 조용히 빠지는 일을 막는다. 구현(2026-12-01, 재검수 반영): `store/query.rules_summary`가 엔진이 마지막으로 돌린 규칙셋의 활성·건너뜀 수와 사유별 건수를 준다. 탐지 화면은 그 수와 "건너뛴 사유" 표를 보이고, MCP는 `case_overview`의 `rules`와 탐지로 거른(`detected`, `rules`) `query_events` 응답의 `rules`에 싣는다. 그전에는 화면에도 MCP 응답에도 이 수가 없었다.
+- 규칙셋을 바꾸면 `rescan_rules` 작업이 `events`를 훑어 다시 평가하고 `derive_runs`에 훑은 행 수와 전체 행 수를 남긴다. 사람은 탐지 화면의 "지금 규칙으로 다시 탐지"로 요청한다(`POST /api/rules/rescan`, 잠금 해제 세션. 이미 기다리거나 도는 작업이 있으면 그것을 돌려준다). 맞을 수 있는 규칙이 없는 이벤트(아티팩트·이벤트 코드·채널·이벤트 종류로 가린다)는 세기만 하고 원문을 다시 읽지 않는다. 엔진은 규칙을 직접 평가하지 않고 자기 프로세스(`core/rules/serve.py`)에 묻는다(`ingest/ruleguard.py`). 공격자가 쓴 글에 패턴을 돌리는 일이고, Python은 끝나지 않는 일치를 밖에서 멈출 수 없기 때문이다. 한 묶음(200건)의 답이 30초 안에 오지 않으면 그 프로세스를 끝내고 한 건씩 다시 물어, 끝나지 않는 이벤트만 포기하고 결과의 `given_up`과 `given_up_events`에 적는다. 포기가 50건을 넘으면 작업은 실패한다. 재정규화(`reinterpret`)도 규칙을 같은 방식으로 묻는다(결과의 `rules_given_up`). 적재 때는 워커가 평가하고 워커의 시간 제한(5.5)이 같은 일을 한다. 재정규화가 중간에 멈추면(취소, 규칙 프로세스에 묻지 못함) 그때까지 다시 쓴 스트림이 있는 한 세대를 올리고 그 호스트의 범위와 공백을 다시 따른다. 개정 행은 바뀐 이벤트 수만 적고 `finished_at`은 비워 둔다(2026-12-01. 전에는 이벤트는 바뀌었는데 세대가 그대로여서 그 이벤트에 기댄 승인이 stale이 되지 않았다). 재탐지는 규칙에 물은 이벤트 200건마다, 재정규화는 한 스트림 안에서도 레코드 200건마다 살아 있다는 표시를 남기고 취소 요청을 본다(2026-12-01, 검수 2회차 반영. 재정규화는 스트림을 시작할 때만 봐서 큰 스트림 하나를 읽는 동안 취소가 들리지 않았다). 스트림을 읽는 도중에 멈추면 그 스트림은 다시 쓰지 않는다. 멈추는 길에서 세대를 올리는 쓰기가 DB 잠금 대기 초과로 실패해도 올라가는 것은 취소이고 작업은 `cancelled`다. 그때는 세대가 그대로 남는다. 증거 DB에 쓰는 것은 엔진 하나라서 다른 프로그램이 그 파일을 쥐고 있을 때만 생기는 일이다.
+- 재검수 반영(2026-12-01). `cidr`는 IPv6로 적힌 IPv4 주소(`::ffff:10.1.2.3`)를 그 IPv4 주소로 본다. 내부 대역을 빼는 필터가 그런 주소를 놓치지 않는다. 16진수로 적힌 수(`0x1a2c`, Security 4688의 프로세스 ID)는 `gt`·`gte`·`lt`·`lte`와 값 일치에서 그 수다. 10진수 글자끼리는 적힌 대로 비교한다(`04`는 `4`가 아니다). `base64offset`에 1바이트 이하 값을 주면 세 자리 가운데 하나가 빈 글자가 되어 모든 글에 맞으므로 `unsupported:base64offset_short`로 건너뛴다. 조건식의 낱말은 대소문자를 가리지 않고(`sel AND NOT filter`), 선택 이름에 하이픈을 쓸 수 있다(`filter-main`). `a and b`와 `all of`는 앞의 것이 아니라고 하면 뒤의 것을 평가하지 않는다. `re` 패턴이 글을 나누는 모든 방법을 시도하는 꼴이면(`(a+)+$`처럼 반복 안의 반복을 다른 종류의 글자가 갈라 주지 않는 것) `unsupported:regex_backtracking`으로 건너뛴다(`core/rules/patterns.py`). 흔한 꼴만 가려내는 검사이고, 통과한 패턴이 빠르다는 증명은 아니다. 나머지는 워커와 재탐지의 시간 제한이 막는다.
+- 구현(Phase B): `core/rules/`가 Sigma의 부분 집합을 컴파일한다(`logsource`는 `LOGSOURCES` 표로 아티팩트·채널·이벤트 종류에, 선택은 매핑 또는 매핑 목록, 수정자 `contains`·`startswith`·`endswith`·`all`·`re`·`cidr`, 와일드카드, `null`, 조건의 `and`·`or`·`not`·괄호·`1 of`·`all of`·`them`). 집계와 상관 규칙은 `skipped`(`unsupported:<무엇>`)다. Phase B에서는 키워드 목록과 그 밖의 수정자도 건너뛰었고 2026-12-01에 아래처럼 넓혔다. 규칙은 패키지의 `core/rules/builtin/`(이 프로젝트가 쓴 규칙 23개: `core.yml` 8개, 호스트 아티팩트 `host.yml` 15개)이고 파일 이름과 내용(줄 끝 무시)의 해시가 규칙셋 ID다. 엔진은 시작할 때 `rulesets`·`rules` 행을 맞추고(`core/ingest/detections.py`), 요청에 규칙 해시를 실어 워커가 같은 규칙셋인지 확인한 뒤 정규화한 레코드마다 일치한 규칙을 `Norm.rules`로 보낸다. writer는 그 레코드의 첫 이벤트에 `detections` 행을 같은 배치 트랜잭션에서 쓰고, 스트림을 포기하면 같이 지운다. `rescan_rules`는 탐지 행을 지우고 봉인된 모든 이벤트를 다시 평가한다(취소하면 `derive_runs`가 `running`으로 훑은 만큼 남는다). 결과에 활성·건너뜀 수를 같이 싣는다.
+- 문법(2026-12-01, 고도화 Phase 3-2). 수정자는 `contains`, `startswith`, `endswith`, `all`, `cased`, `exists`, `re`(`i`·`m`·`s`), `cidr`, `gt`·`gte`·`lt`·`lte`, `windash`, `base64`, `base64offset`, `utf16le`·`utf16be`·`utf16`·`wide`다. 필드 이름이 없는 키워드 selection은 표준 필드의 글자 값과, 파서가 읽은 레코드의 모든 값(4,000개, 깊이 12까지)에서 찾는다. 매핑이 없는 레코드는 값이 거기에만 있다. 조건은 `and`·`or`·`not`·괄호·`1 of`·`all of`·`them`과 이름 와일드카드다. `cased`가 없으면 대소문자를 가리지 않는다. 집계(`| count()`)와 상관 규칙은 `skipped`다. `detection`에 `timeframe`이 있는 규칙도 `skipped`(`unsupported:timeframe`)다. 세는 창이지 selection이 아니다.
+- 원래 값(2026-12-01, 검수 반영). SigmaHQ의 규칙은 로그에 적힌 값을 보고 쓴 것이다. 주소가 없으면 `-`, 계정은 도메인 없는 이름, 대소문자는 로그 그대로다. 표준 필드는 매핑이 바꾼 값이다(`-`는 값 없음, 계정은 `도메인\이름` 소문자). 표준 필드로만 비교하면 `IpAddress: '-'` 필터가 걸리지 않아 오탐이 나고 `TargetUserName|startswith: 'Admin'`이 맞지 않아 미탐이 난다. 그래서 규칙이 SigmaHQ의 이름(별칭)으로 적은 필드는 파서가 읽은 레코드에 그 이름의 값이 있으면 그 값으로 비교하고, 없으면 표준 필드로 비교한다. Windows 이벤트에서는 `EventData`와 `UserData`의 이름이고, 그 밖의 레코드에서는 키나 점으로 이은 경로다(`userIdentity.type`). 표준 이름으로 적은 필드(내장 규칙이 그렇다)는 표준 필드다. 원래 값은 저장한 원문에서 필드를 다시 꺼낼 수 있는 파서(`fields_of`가 있는 파서: EVTX, 줄 단위 로그, CloudTrail 등)의 레코드에만 준다. `rescan_rules`가 적재 때 워커가 본 것과 같은 것을 보아야 하기 때문이고, 테스트가 둘의 결과를 대조한다. CSV 내보내기처럼 다시 꺼낼 수 없는 레코드는 표준 필드로만 평가한다. 그때 규칙이 `-`나 빈 값을 찾으면 값 없음을 맞는 것으로 본다. 그런 레코드에서는 계정 이름만 적은 규칙이 맞지 않는다.
+- 색인. 규칙셋은 규칙마다 아티팩트, 채널, 이벤트 종류, 이벤트 코드를 미리 뽑아 둔다. 이벤트 코드는 조건의 최상위 `and` 항 가운데 홀로 선 selection의 `EventID`에서만 뽑는다. `or`나 `not` 아래의 것으로 좁히면 일치할 규칙을 놓치기 때문이다. 레코드마다 색인에서 후보만 꺼내 평가한다(`Ruleset.candidates`). 색인의 이벤트 코드는 소문자로 맞춘다. 규칙의 비교가 대소문자를 가리지 않으므로 색인이 더 엄격하면 일치할 규칙을 후보에서 뺀다. 테스트가 후보만 본 결과와 모든 규칙을 본 결과를 대조한다.
+- 일치한 필드. 규칙이 일치하면 어느 필드가 맞았는지 남긴다(`Rule.explain`, 프레임의 `Norm.matched`, `detections.matched`의 JSON 배열). 조회 응답의 행에 `rule_fields`(규칙 ID마다 필드 이름들)로 실린다. `not` 아래에서 본 필드는 싣지 않는다.
+- 태그. 규칙의 `tags`를 `rules.tags`(JSON 배열 글자)에 남긴다(스키마 버전 8).
+- 규칙 폴더. `casestrata engine --rules FOLDER`(여러 번 줄 수 있다)나 환경 변수 `CASESTRATA_RULES`(폴더들, 경로 구분자로 나눈다)로 준 폴더를 내장 규칙과 함께 읽는다. 하위 폴더까지 읽으므로 SigmaHQ 저장소의 `rules`를 그대로 가리키면 된다. 폴더는 16개까지다. 그 폴더에서 열 수 없는 파일(`unsupported:unreadable`)과 YAML이 아닌 파일(`unsupported:not_yaml`)은 엔진을 멈추지 않고 `skipped` 행이 된다. 이름이 `.yml`로 끝나는 폴더는 폴더로 본다. ID가 같은 규칙은 먼저 읽은 것을 쓰고, 내용이 다른 둘째는 `skipped`(`duplicate_id:<ID>`) 행으로 남긴다. 내장 규칙의 ID를 단 사용자 규칙도 그렇다. 내용까지 같으면(폴더를 두 번 준 경우) 한 번만 센다. 200자를 넘는 ID(ID 없는 규칙은 경로가 ID다)는 잘라서 전체의 해시를 붙인다. 프레임이 받는 길이가 200자라, 자르지 않으면 그 규칙에 일치한 레코드가 유실된다. 폴더 목록은 워커 요청에 실리고(`Request.rules_dirs`, 프레임 버전 3) 워커가 같은 규칙셋을 만들어 해시로 확인한다. 워커는 스트림마다 규칙을 새로 읽는다(합성 규칙 3,000개 폴더에 1.2초, 이 PC. YAML은 libyaml 로더로 읽는다). 그래서 엔진은 그 스트림의 아티팩트에 맞는 규칙이 하나라도 있을 때만 워커에 규칙을 요청하고(`engine.rule_artifacts`), 파일시스템 스트림(`$MFT`, `$J`)에서는 읽지 않는다. 규칙을 싣거나 내려받지 않는다(13.3).
+- `LOGSOURCES`는 SigmaHQ가 쓰는 logsource 76가지를 아티팩트·채널·이벤트 코드에 대응시킨다. Windows 51가지(`category`의 `process_creation`, `network_connection`, `file_event`, `registry_event`, `image_load`, `dns_query`, `ps_script` 등과 `service`의 `security`, `system`, `sysmon`, `powershell`, `taskscheduler` 등), Linux 9가지, 클라우드 10가지(AWS, Azure, M365, GCP, Google Workspace, Okta), Kubernetes 1가지, Zeek 2가지, 제품 없는 분류 3가지(`firewall`, `webserver`, `proxy`)다. 대응되지 않는 logsource는 `skipped`(`unmapped_logsource:<제품>/<분류>`)다. 테스트는 이 프로젝트가 SigmaHQ 형식으로 쓴 규칙 25개(`tests/sigma_rules/`, 22개 활성·3개 건너뜀)로 정탐, 미탐, 색인을 본다. SigmaHQ 저장소 전체를 넣어 본 적은 없다.
 
 ---
 
@@ -896,11 +925,11 @@ summary: "로그온 성공 {target_account} 유형 {logon_type} 출발 {src_ip}"
 
 DDL 전문은 [부록 A](05a_SCHEMA_DDL.md)에 있고 원본은 `casestrata/core/store/schema/*.sql`이다. 여기서는 구조와 이유만 적는다.
 
-### 7.1 `evidence.sqlite` (28개)
+### 7.1 `evidence.sqlite` (29개)
 
 | 묶음 | 표 | 역할 |
 |---|---|---|
-| 계보 | `meta`, `evidence_roots`, `source_manifests`, `imports`, `import_streams`, `streams`, `ingest_warnings` | 루트 등록, 파생 출처의 선언, 적재 실행, 스트림 원장, 집계 경고 |
+| 계보 | `meta`, `evidence_roots`, `source_manifests`, `imports`, `import_streams`, `streams`, `ingest_warnings`, `external_tool_runs` | 루트 등록, 파생 출처의 선언, 적재 실행, 스트림 원장, 집계 경고, 외부 도구 실행 기록(5.10) |
 | 호스트·커버리지 | `hosts`, `host_aliases`, `log_units`, `unit_streams`, `unit_gaps` | 호스트 정규화, 로그 단위별 수집 범위와 공백 |
 | 이벤트 | `events`, `records_raw`, `codec_dicts`, `raw_fts`, `interp_revisions` | 표준 이벤트, 압축 원문, 압축 사전, 전문 색인, 재해석 기록 |
 | 파일시스템 | `fs_sources`, `fs_rows`, `usn_rows` | `$MFT`, `$J` 색인 |
@@ -922,14 +951,16 @@ DDL 전문은 [부록 A](05a_SCHEMA_DDL.md)에 있고 원본은 `casestrata/core
 | `ev_code` | `artifact, event_code, ts_us` | 이벤트 종류별 조회 |
 | `ev_unit` | `unit_id, ts_us` | 커버리지, 부재 판정 |
 | `ev_host` | `host_id, ts_us` | 호스트 피벗 |
-| `ev_actor`, `ev_target` | 계정, `ts_us` | 계정 피벗 (행위자와 대상 분리) |
+| `ev_actor`, `ev_target` | 계정(`COLLATE NOCASE`), `ts_us` | 계정 피벗 (행위자와 대상 분리). 조회가 대소문자를 가리지 않으므로 색인도 같은 비교 규칙이다(마이그레이션 0007) |
 | `ev_src`, `ev_dst` | IP, `ts_us` | IP 피벗 |
-| `ev_proc` | `process_name, ts_us` | 프로세스 피벗 |
+| `ev_proc` | `process_name`(`COLLATE NOCASE`)`, ts_us` | 프로세스 피벗 |
+| `ev_type` | `event_type, ts_us` (NULL 제외) | 이벤트 종류로 거르는 조회(횡이동의 `logon`, 교차 조회의 계정 기록). 마이그레이션 0007 |
+| `ev_lane` | `lane, ts_us` | 레인으로 거르는 조회(타임라인, 교차 조회의 `auth`). 마이그레이션 0007 |
 | `ev_session` | `session_id, host_id` | 로그온 세션 묶기 |
 | `ev_hash` | `file_hash` | 해시 조회 |
 | `ev_stream`, `ev_raw` | `stream_id`, `raw_id` | 스트림 정리, 원문·형제 이벤트 연결 |
 
-색인이 7개에서 15개로 늘었지만 합계 크기는 줄었다(7.5). 선두의 `case_id`를 빼고 빈 값을 색인에서 뺀 효과다.
+색인이 7개에서 15개로(2026-12-01에 17개로) 늘었지만 합계 크기는 줄었다(7.5). 선두의 `case_id`를 빼고 빈 값을 색인에서 뺀 효과다.
 
 **정규화 컬럼과 `attrs`.** 초안의 16개에서 `env_category`를 빼고(아티팩트에서 유도할 수 있고, 증거를 환경 몇 종으로 가두지 않는다는 원칙과도 맞다) `event_type`, `outcome`, `logon_type`, 포트 2개, `domain`, `process_path`, `parent_name`, `file_hash`, `registry_key`를 더해 25개다. SQLite에서 NULL 열은 행마다 1바이트라 열을 넓혀도 비용이 작다. 그 밖의 필드는 필드 사전에 `storage: attr`로 등록한 것만 `attrs` JSON에 넣는다. 분석 코드가 읽을 수 있는 것은 컬럼과 등록된 `attrs` 키뿐이다.
 
@@ -941,13 +972,13 @@ DDL 전문은 [부록 A](05a_SCHEMA_DDL.md)에 있고 원본은 `casestrata/core
 
 - 구현(`core/ingest/fsrows.py`): `$MFT`·`$J` 스트림의 레코드는 `records_raw`·`events`를 거치지 않고 스트림마다 `fs_sources` 한 행 아래 `fs_rows`·`usn_rows`가 된다. 워커는 이 아티팩트를 정규화하지 않는다. 작성기는 필드를 하나씩 검사하고(타입이 틀리면 `Rejected(bad_fs_row)`, 같은 자리 두 행은 `duplicate_record_ref`) FILETIME을 Timeliner로 바꾼다.
 - `si_lt_fn`: `$SI`의 생성 또는 수정 시각이 `$FN`의 같은 시각보다 이르다. `usec_zero`: `$SI`의 생성 또는 수정 시각이 정확히 초 단위다(100ns 자리가 0). 둘 다 FILETIME 정수에서 계산한다.
-- 읽을 수 없는 시각은 열을 비우고 `bad_time:<필드>`(timelining, info). USN 행은 `ts_us`가 필수라 시각을 읽을 수 없으면 행을 쓰지 않고 `bad_time:ts`(degraded)를 남긴다.
+- 읽을 수 없는 시각은 열을 비우고 `bad_time:<필드>`(timelining, info). USN 행은 `ts_us`가 필수라 시각을 읽을 수 없으면 행을 쓰지 않고 `bad_time:ts`(degraded)를 남긴다. 그 레코드는 잃은 것으로 세어 스트림이 `partial`이 된다(2026-12-01).
 - `volume`은 KAPE식 배치(`.../C/$MFT`, `.../C/$Extend/$J`)의 드라이브 문자 폴더다. 없으면 NULL.
 - 로그 단위는 (호스트 0, `mft`|`usn`, '')이고 개수는 행 수다. `$J`의 첫·끝 시각은 행의 시각, `$MFT`는 비운다.
 
 **그래프.** `edges`는 (출발, 도착, 종류, 근거 등급)으로 집계한 행이고 근거 이벤트는 `edge_events`에 둔다. 이벤트마다 엣지 한 행을 두는 것보다 작고, 엣지마다 근거 이벤트가 실존한다는 조건은 유지된다.
 
-### 7.3 `analysis.sqlite` (29개)
+### 7.3 `analysis.sqlite` (33개)
 
 초안의 AI 추론, 남은 후보, 수사 보드, 보고서 표는 제품 설계의 일부라 유지한다. 공통 변경은 세 가지다. `case_id` 열을 뺀다. 증거 참조 열(`event_id_uid`)을 인용 문자열 `cite`(`ev:`, `fs:`, `usn:`)와 `cite_rev`로 바꾼다. 사람 판정은 `approvals`의 행으로만 존재한다.
 
@@ -966,11 +997,11 @@ DDL 전문은 [부록 A](05a_SCHEMA_DDL.md)에 있고 원본은 `casestrata/core
 | `report_sections` | 추가 전용(트리거). 잠금 절 `auto_gaps_candidates`는 저장 자체를 막는다(CHECK). 부정 주장의 근거를 담는 `negative_claims_json` 추가(9.4) |
 | `candidates` | 엔진이 계산하는 파생 표라 증거 DB로 옮긴다 |
 
-두 DB 사이에는 FK를 걸 수 없다. 인용의 실존은 쓸 때 확인하고, `casestrata doctor`가 고아 인용을 주기적으로 찾는다.
+두 DB 사이에는 FK를 걸 수 없다. 인용의 실존은 쓸 때 확인한다. 고아 인용을 찾는 `casestrata doctor`는 아직 없는 명령이다. 보고서 본문의 인용 키는 초안을 저장할 때와 봉인할 때 증거와 대조한다(10.7).
 
 ### 7.4 `control.sqlite` (4개)
 
-`jobs`, `job_events`, `inflight_streams`, `engine_state`. 작업 종류는 `register_root`, `ingest`, `reparse`, `reinterpret`, `rescan_rules`, `derive_graph`, `derive_candidates`, `export`, `verify_originals`. AI가 요청한 작업 중 증거나 해석을 바꾸는 것은 `approval_uid` 없이는 `awaiting_human`을 벗어날 수 없다(CHECK 제약). 사건 DB와 제어 DB 사이에는 원자성이 없으므로 진실은 사건 DB(`imports`, `streams`)이고 엔진이 기동할 때 제어 DB를 거기에 맞춘다.
+`jobs`, `job_events`, `inflight_streams`, `engine_state`. 작업 종류는 `register_root`, `ingest`, `reparse`, `reinterpret`, `rescan_rules`, `derive_graph`, `derive_candidates`, `export`, `verify_originals`. 이 가운데 엔진이 지금 하는 것은 `register_root`, `ingest`(외부 도구 요청 포함), `reinterpret`(재정규화, 시간대 지정), `rescan_rules`, `derive_graph`다. `reparse`, `derive_candidates`, `export`, `verify_originals`는 큐에 넣을 수는 있지만 엔진이 `E_INVALID_PARAMS`로 끝낸다. 남은 후보는 적재 끝에 다시 계산하고, 사건 패키지 반출은 `casestrata export`가 직접 한다(보고서·영향 범위·STIX 파일은 뷰어가 직접 내려 준다). AI가 요청한 작업 중 증거나 해석을 바꾸는 것은 `approval_uid` 없이는 `awaiting_human`을 벗어날 수 없다(CHECK 제약). 사건 DB와 제어 DB 사이에는 원자성이 없으므로 진실은 사건 DB(`imports`, `streams`)이고 엔진이 기동할 때 제어 DB를 거기에 맞춘다.
 
 작업의 상태 전이는 `core/control.py`가 맡는다.
 
@@ -984,7 +1015,7 @@ DDL 전문은 [부록 A](05a_SCHEMA_DDL.md)에 있고 원본은 `casestrata/core
 
 ### 7.5 실행 검증과 실측
 
-DDL을 Python 3.13.17 / SQLite 3.50.4에서 실행했다. 증거 DB는 표 28개·색인 35개·트리거 19개(색인 하나는 스키마 버전 2에서 더한 `streams_sha256`), 분석 DB는 표 29개·색인 19개·트리거 22개, 제어 DB는 표 4개·색인 1개다. 가드 동작은 `tests/test_core_schema.py`의 테스트가 확인한다. 차단을 확인하는 단언은 90건이 넘고(식별 열은 열마다 하나씩 본다), 각 차단 옆에 같은 표의 정상 경로가 통과하는지도 같이 본다.
+DDL을 Python 3.13.17 / SQLite 3.50.4에서 실행했다. 2026-12-01 현재(스키마 버전 8) 증거 DB는 표 29개·색인 38개·트리거 20개, 분석 DB는 표 33개·색인 21개·트리거 26개, 제어 DB는 표 4개·색인 1개다. Phase 0에서 처음 쟀을 때 증거 DB는 표 28개·색인 35개·트리거 19개(색인 하나는 스키마 버전 2에서 더한 `streams_sha256`), 분석 DB는 표 29개·색인 19개·트리거 22개, 제어 DB는 표 4개·색인 1개다. 가드 동작은 `tests/test_core_schema.py`의 테스트가 확인한다. 차단을 확인하는 단언은 90건이 넘고(식별 열은 열마다 하나씩 본다), 각 차단 옆에 같은 표의 정상 경로가 통과하는지도 같이 본다.
 
 - 차단: 해시 없는 스트림 봉인, `running` 상태 봉인, naive 시각을 `ts_us`에 쓰기, 없는 스트림을 가리키는 이벤트, 중복 `event_uid`, 이벤트 식별 열 변경, 원문 변경, 봉인된 스트림의 행 삭제, 봉인된 스트림의 해시 변경, 읽기 전용 연결로 쓰기, ATTACH한 증거 DB에 쓰기, 승인 번호 건너뛰기, 승인 수정·삭제, 자유 술어의 `absent`, 스캔 미완료의 `absent`, 형식이 틀린 인용, 승인 없는 AI 적재 요청의 큐 진입.
 - 차단(파생 출처, 개정에서 추가): 내보내기 스트림을 관측 단위에 넣기, 원본 스트림을 내보내기 단위에 넣기, 내보내기 단위를 `observed`로 바꾸기, 기간 없이 "필터 없음"을 선언하기, 선언 수정·삭제, 봉인된 스트림의 출처 종류 변경, 선언 커버리지에서의 `absent`, 사유 없는 `unverifiable`, 자유 문장으로 쓴 사유.
@@ -1023,6 +1054,8 @@ DDL을 Python 3.13.17 / SQLite 3.50.4에서 실행했다. 증거 DB는 표 28개
 | 색인이 없는 술어의 전체 스캔 | 94~272ms | 99~244ms |
 | 로그온 유형 = 10 건수 | 13~31ms | 45~114ms |
 | 구문 검색 후보의 원문 확인 | 초당 5.9만~19만 행 | 초당 7.7만~15.2만 행 |
+
+색인 17개(2026-12-01, 마이그레이션 0007). 같은 벤치를 새 스키마로 한 번 다시 쟀다. 색인 합계는 100만 건 환산 0.236GB에서 0.257GB로, 전체는 0.961GB에서 0.982GB로 늘었다. 늘어난 것은 `ev_lane`이다(20만 건에 4.2MB). 합성 데이터에는 이벤트 종류가 없어 `ev_type`은 0으로 나온다. 실제 사건에서는 `ev_lane`과 비슷한 크기가 더 든다(추정). 계정·프로그램 색인은 비교 규칙만 바뀌어 크기가 같다. 색인 2개가 삽입 속도에 주는 영향은 재지 않았다(이 PC는 위 표의 PC와 달라 값을 견줄 수 없다). 20만 건 사건의 마이그레이션은 0.66초였다.
 | 삽입 (색인 15개 + FTS 유지, 캐시 256MB) | 초당 6,037건 | 초당 18,237건 / 3,765건 / 3,775건 |
 | 삽입 (기본 캐시) | 초당 2,475건 | 초당 10,590건 / 1,501건 / 1,428건 |
 | 봉인 전 스트림 3,333건 정리 | 0.9초 | 0.25초 / 1.37초 / 1.22초 |
@@ -1084,7 +1117,7 @@ class AnalysisResult(Generic[T]):   # anomaly, corroborate, lateral, vss_diff, p
 3. "없다"고 읽을 수 있는 응답은 `total=0`, `exact`, `scan_complete=true`, `completeness='complete'`를 모두 만족할 때뿐이다. 하나라도 아니면 화면과 MCP 응답이 "확인 불가"로 표시한다. 가설의 부재 판정은 이것과 별개로 9장을 거친다.
 4. 정렬은 `(ts_us, event_id)` keyset이다. 시각 미상 행은 본 목록 뒤의 별도 구간으로 나온다.
 5. 커서는 `{v, filter_sha256, segment, last_key, generation}`을 base64url로 싼 불투명 문자열이다. 필터가 다르면 `E_CURSOR_INVALID`. 세대가 달라도 keyset이라 계속 쓸 수 있고 응답에 `generation_changed=true`만 붙는다.
-6. 페이지는 기본 200행, 최대 1,000행이다. MCP 응답은 여기에 바이트 예산(기본 24KiB)이 더 붙는다. 서버가 긴 필드를 자르고 `clipped_fields`에 적으며 행 수를 줄여 `has_more`로 넘긴다. 클라이언트가 출력을 자르면 서버는 알 수 없으므로 서버가 먼저 맞춘다.
+6. 페이지는 기본 200행, 최대 1,000행이다. MCP 응답은 여기에 바이트 예산(기본 24KiB)이 더 붙는다. 행은 온전한 것만 싣는다(2026-12-01). 예산 때문에 덜 실었으면 `truncated`와 `limit_lowered_to`를 붙이고 `next_cursor`로 넘긴다. 행 밖의 긴 필드는 자르고 `clipped_fields`에 적는다. 클라이언트가 출력을 자르면 서버는 알 수 없으므로 서버가 먼저 맞춘다.
 7. 목록 응답에는 원문을 넣지 않는다. 원문은 `get_raw(event_uid)`로 한 건씩 받는다.
 8. 표본 추출과 상위 N개 집계도 절단이다. `ScanReport.sampled`와 `rows_considered`로 드러낸다.
 9. 읽기 트랜잭션은 페이지 하나에서 끝낸다. 긴 읽기 트랜잭션은 WAL 체크포인트를 막는다.
@@ -1122,13 +1155,20 @@ class AnalysisResult(Generic[T]):   # anomaly, corroborate, lateral, vss_diff, p
 - `QueryPage`에 `unclassified`(분류하지 못한 스트림 수)와 `reasons`(완결이 아닌 이유 코드)를 더했다. `AnalysisResult`에는 결과가 보증하지 못하는 것을 코드로 적는 `notes`를 더했다.
 - 건수는 쪽의 예산이 끝나도 예산의 4분의 1을 따로 받는다. 그래도 못 끝내면 `lower_bound`이고, 다음 커서가 센 곳부터 이어 센다. 행이 더 없어도 셀 것이 남았으면 세기만 하는 커서를 준다.
 - 시간 창이 있으면 시각 미상 행은 쪽에 나오지 않고 `excluded['no_time']`로 센다(`from_us <= ts_us < to_us`).
-- 계정과 프로세스 이름은 대소문자를 무시하고 비교한다(`COLLATE NOCASE`, ASCII만 접는다). Prefetch의 `EVIL.EXE`와 4688의 `evil.exe`를 다르게 보면 9장의 판정이 대소문자만 다른 실행을 `absent`로 말한다. 대가로 그 열의 색인을 쓰지 못한다. 해시는 대소문자 양쪽을 본다.
+- 계정과 프로세스 이름은 대소문자를 무시하고 비교한다(`COLLATE NOCASE`, ASCII만 접는다). Prefetch의 `EVIL.EXE`와 4688의 `evil.exe`를 다르게 보면 9장의 판정이 대소문자만 다른 실행을 `absent`로 말한다. 그 열의 색인도 `NOCASE`라서 색인으로 찾는다(2026-12-01, 마이그레이션 0007. 그 전에는 색인이 BINARY여서 events를 끝까지 읽었다). 해시는 대소문자 양쪽을 본다.
+- 어느 색인으로 답할지는 조회 계층이 정한다(2026-12-01, `Conditions.lead`). 사건 DB에는 통계가 없어 SQLite는 등식 조건을 모두 드문 값으로 본다. 레인 색인이 드문 검색어를 밀어내면 조회가 느려진다. 그래서 조건을 종류로 나눈다.
+  - 강한 조건(해시, 세션, 주소, 규칙 탐지, 본문 검색)이 있으면 계정·프로그램·종류·레인 조건은 색인 후보에서 뺀다(단항 `+`). 전과 같은 계획이다.
+  - 강한 조건이 없으면 계정·프로그램 조건 하나가 이끈다. 그것도 없고 호스트·채널·출처·이벤트 코드 조건도 없을 때만 이벤트 종류나 레인이 이끈다.
+  - 이끄는 조건의 값이 여럿이면(레인 둘, 계정의 행위자·대상 양쪽) 값마다 색인을 시간 순서로 쪽 크기만큼만 읽어 합친다(`UNION`). 두 레인의 행을 모두 읽어 정렬한 뒤 50행을 돌려주지 않는다. 값이 16개를 넘으면 이끌지 않는다.
+  - 다음 쪽의 자리는 행 값 비교 `(ts_us, event_id) > (?, ?)`로 적어 색인의 그 자리에서 시작한다.
+  - `detected=true`와 `rules`는 `e.event_id IN (SELECT event_id FROM detections ...)`로 찾는다. 상관 `EXISTS`는 이벤트마다 탐지 여부를 물어 events를 끝까지 읽었다. `detected=false`는 사건의 대부분이라 행마다 보는 그대로다.
+  - 실제로 실행된 문장의 계획을 테스트가 고정한다(`tests/test_core_query_plans.py`: 연결의 trace로 문장을 받아 `EXPLAIN QUERY PLAN`).
 - 구문 검색은 OR·NOT과 섞을 수 없다. 구문 확인이 결과 전체에 걸리는 조건이기 때문이다. 원문 부분 문자열·정규식은 작업으로 돌릴 것이라 아직 없다.
 - MCP 응답의 바이트 예산(기본 24KiB). 줄이는 순서는 다음과 같고, 무엇을 잘랐는지는 `clipped_fields`에 경로로 적는다.
-  - 쪽 응답: 512자 넘는 문자열과 200개 넘는 목록을 자른다. 그래도 넘으면 `limit`을 반씩 줄여 다시 묻는다. 그래서 커서는 마지막으로 준 행 뒤를 가리킨다.
-  - 행 하나로도 넘으면 그 행을 더 짧게 자른다(128·64·32자). 행을 빼지 않는다(`over_budget`).
-  - 목록 결과: 목록 밖의 필드(커버리지 등)를 먼저 줄인다. 그다음 맞는 만큼의 항목을 주고 `next_offset`으로 잇는다. 항목 하나가 커도 잘라서라도 하나는 준다. 그래서 `next_offset`은 항상 앞으로 간다.
-  - 커서와 인용 키는 자르지 않는다.
+  - 쪽 응답(2026-12-01, 고도화 Phase 3-3): 행은 자르지 않는다. 행 밖의 것(커버리지, 사유)이 길면 그것을 먼저 줄이고, 예산에 온전히 들어가는 행 수를 세어 그 수로 다시 묻는다. 그래서 커서는 마지막으로 준 행 뒤를 가리킨다. 예산 때문에 덜 실었을 때만 `truncated: true`와 `limit_lowered_to`(실은 행 수)를 붙인다. 데이터가 끝나서 적게 온 쪽(마지막 쪽, 결과 없는 조회)에는 붙이지 않는다. 붙이면 AI가 온전한 답을 일부로 읽는다. 전에는 512자 넘는 문자열을 잘라 맞춰서, 요약이나 필드가 중간에 끊긴 행이 AI에게 갔다.
+  - 첫 행 하나가 혼자 예산을 넘으면 그 행만 잘라서 준다(512·128·64·32자 순서). 행을 빼지 않고, 그래도 넘으면 `over_budget`을 붙인다.
+  - 목록 결과: 목록 밖의 필드(커버리지 등)를 먼저 줄인다. 그다음 맞는 만큼의 항목을 주고 `next_offset`으로 잇는다. 예산 때문에 끊었으면 `truncated: true`가 붙는다. 항목 하나가 커도 잘라서라도 하나는 준다. 그래서 `next_offset`은 항상 앞으로 간다.
+  - 커서와 인용 키는 자르지 않는다. 응답의 어느 깊이에 있든 그렇다(2026-12-01, 재검수 반영: 자르지 않을 필드 목록이 응답의 맨 위에만 적용돼, 목록의 행 안에 든 인용 키가 32자로 잘렸다. 잘린 키는 어떤 증거도 가리키지 않는다).
   - 원문(`get_raw`)은 예산 안의 바이트를 주고 `next_offset`으로 끝까지 이어 읽는다.
 - 부분 문자열 비교는 찾는 말과 데이터를 같은 방식(Python `casefold`)으로 접는다. SQLite `lower()`는 ASCII만 접는다.
 - 커서에 실린 건수는 이 프로세스의 키로 서명한다. 서명이 맞지 않는 건수는 믿지 않고 다시 센다.
@@ -1155,9 +1195,10 @@ class AnalysisResult(Generic[T]):   # anomaly, corroborate, lateral, vss_diff, p
 
 - `record_id_jump`: 로그 단위마다 `attrs.record_id`(EVTX `EventRecordID`) 순서로 정렬해 다음 번호가 1보다 크게 뛰면 공백이다. 시작·끝은 양쪽 이벤트의 시각, `detail`은 `{after, before, missing}`이다. 같은 번호가 두 번 있는 것(복구된 레코드)은 공백이 아니다.
 - `log_cleared`: Security 1102, System 104. 끝은 그 이벤트의 시각, 시작은 모른다(NULL). `evidence_event_id`가 그 이벤트다.
-- `logging_stopped`: Security 4719(감사 정책 변경), 1100(이벤트 로그 서비스 종료). 그 이벤트부터 같은 단위의 다음 이벤트까지다. 다음 이벤트가 없으면 끝은 NULL이다.
+- `logging_stopped`: Security 1100(이벤트 로그 서비스 종료)은 그 이벤트부터 같은 단위의 다음 이벤트까지다. 다음 이벤트가 없으면 끝은 NULL이다. Security 4719(감사 정책 변경)는 다르게 본다(2026-12-01). 로그는 다른 이벤트를 계속 기록하므로 다음 이벤트는 꺼진 감사가 다시 켜졌다는 뜻이 아니다. 변경 내용(`attrs.audit_changes`)이 감사를 뺀 것(`%%8448` 성공 제거, `%%8450` 실패 제거)이면 그 이벤트부터 같은 하위 범주(`attrs.audit_subcategory`)에서 뺀 것이 모두 되돌아올 때까지가 공백이다. 성공 감사는 `%%8449`(성공 추가)로만, 실패 감사는 `%%8451`(실패 추가)로만 되돌아온다. 성공 감사를 뺀 뒤 실패 감사만 더해도 성공 감사는 꺼진 채이므로 공백은 계속된다(4624 같은 성공 이벤트가 그 구간에 없는 것은 당연하다). 되돌아오지 않으면 끝은 NULL이다. 감사를 더하기만 한 4719는 공백이 아니다. 숫자와 뜻의 대응은 msaudite.dll의 메시지 번호다(Microsoft Learn의 4719 문서에는 네 가지 뜻과 예시 값 `%%8448, %%8450`이 있다). 무엇이 바뀌었는지 적히지 않은 4719(매핑이 그 속성을 싣기 전에 읽은 것)는 끝이 NULL인 공백이다.
 - `chunk_lost`: 읽지 못한 레코드가 있는 스트림(`lost > 0`). 어디인지 모르므로 시작·끝은 NULL이고 `detail`에 스트림과 잃은 건수를 적는다.
-- 어떤 이벤트 코드가 공백을 뜻하는지는 `gaps.MARKERS` 표다((아티팩트, 채널 또는 아무 채널, 코드)). EVTX 1102·104·1100·4719, auditd `DAEMON_END`·`DAEMON_ABORT`·`CONFIG_CHANGE`, CloudTrail `StopLogging`·`DeleteTrail`이 들어 있다. `time_jump`(정책 임계)와 `rotation_missing`(회전 파일 목록)은 아직 없다.
+- 어떤 이벤트 코드가 공백을 뜻하는지는 `gaps.MARKERS` 표다((아티팩트, 채널 또는 아무 채널, 코드)). EVTX 1102·104·1100·4719, auditd `DAEMON_END`·`DAEMON_ABORT`·`CONFIG_CHANGE`, CloudTrail `StopLogging`·`DeleteTrail`이 들어 있다. `time_jump`(정책 임계)와 `rotation_missing`(회전 파일 목록)은 아직 없다. 4719는 파일에 놓인 순서가 아니라 시각 순서로 읽는다(2026-12-01, 재검수 반영). 순환했거나 복구한 로그는 레코드가 시간순이 아니다. "11시에 감사를 뺐다"를 "9시에 넣었다"보다 먼저 읽으면 끝이 시작보다 앞선 공백이 되어, 감사가 꺼져 있던 시간에 "없음"이 나왔다. 시각을 모르는 4719는 아무것도 말하지 않는 것으로 둔다.
+- 단위의 시작·끝 시각과 공백은 이벤트 시각으로 만든다. 호스트의 시간대가 확인되거나, 사람이 시간대나 연도를 지정하거나, 재정규화로 이벤트의 시각이나 속성이 바뀌면 그 호스트의 단위 범위(`log_units`와 `unit_streams`의 `first_us`·`last_us`)와 공백을 지금의 이벤트로 다시 만든다(`gaps.follow`, 2026-12-01). 다시 만들지 않으면 몇 시간 옮겨 간 로그가 예전 시간대를 덮는 것으로 남아 부재 판정이 틀린 창에 답한다.
 
 초안의 `source_channels`는 첫·끝 시각만 가져 중간 공백을 볼 수 없었다.
 
@@ -1191,6 +1232,8 @@ AI는 템플릿 ID와 매개변수를 넘긴다. 자유 술어(`predicate_json`)
 | d | 그 이벤트가 기록되는 설정이었다. `logged_by_default: false`인 템플릿은 `logging_evidence` 중 하나가 확인돼야 한다 | `event_not_logged` |
 | e | 그 단위의 검사 창 주변 이벤트 시각이 `exact`나 `derived`다. 검사 창은 불확실 폭과 호스트 간 오차만큼 넓혀서 본다 | `ambiguous_time` |
 | f | 템플릿 술어를 대상 전체에 평가했고(`scan_complete`) 0건이다 | `scan_incomplete` |
+
+조건 a와 c의 세부(2026-12-01). 템플릿이 채널을 여럿 적으면(자동 실행 키의 `software`와 `ntuser`) 이벤트는 그중 어느 채널에나 있을 수 있다. 그래서 적힌 채널마다 관측 단위가 있어야 하고 채널마다 검사 창을 덮어야 한다. 관측 단위가 없는 채널은 `not_collected`(`why: channel_not_collected`)다. 한 채널에 범위(scope)가 여럿이면 서로 닿는 범위만 이어 붙인다. 두 범위 사이의 빈 구간은 덮이지 않은 것이다. 조건 c의 "해석했다"는 수집된 그대로 읽은 스트림(`origin = 'original'`)만 센다. 도구나 질의가 만든 사본은 그 종류의 기록을 보여 줄 수는 있어도 "없다"의 근거가 되지 않는다.
 
 조건 d는 SRS FR-04.2의 "이벤트 기록 여부"다. 초안에서 빠져 있었다. 4688처럼 기본으로 꺼진 이벤트는 Security 채널이 온전해도 없는 것이 정상이다.
 
@@ -1298,8 +1341,10 @@ AI는 템플릿 ID와 매개변수를 넘긴다. 자유 술어(`predicate_json`)
 - `seq`는 1부터 빈틈없이 증가하고, `prev_mac`은 직전 행의 `mac`(첫 행은 0으로 채운 32바이트), `mac = HMAC-SHA256(봉인 키, 정규형(mac를 뺀 모든 열))`이다.
 - DB에 직접 넣은 행은 키가 없어 `mac`이 맞지 않는다. 중간 행을 지우거나 고치면 체인이 끊긴다.
 - 끝에서부터 잘라내는 것은 체인만으로 알 수 없다. 체인 머리(마지막 `mac`)를 반출 보고서와 `case_export`에 인쇄하고 `casestrata seal-head`로도 출력해, 사람이 사건 폴더 밖에 적어 둘 수 있게 한다. 봉인한 보고서의 스냅숏에는 그 시점의 체인 머리가 들어간다.
-- `casestrata verify-seals`는 암호구를 받아 전 행의 `mac`, 번호 연속성, 승인마다 현재 다이제스트를 확인하고 행별로 `valid`, `stale`, `forged`, `unverifiable_key`를 출력한다. `forged`가 하나라도 있으면 종료 코드 3이다.
-- 암호구를 바꾸면 옛 키로 서명한 `rekey` 행이 새 키의 검증값을 담는다. 암호구를 잃으면 새 키로 다시 시작하고 옛 행은 지우지 않고 `unverifiable_key`로 표시한다.
+- `casestrata verify-seals`는 암호구를 받아 전 행의 `mac`, 번호 연속성, 승인마다 현재 다이제스트를 확인하고 행별로 `valid`, `stale`, `forged`, `unverifiable_key`를 출력한다. `forged`가 하나라도 있으면 종료 코드 3이다. 증거 루트와 출처 선언 가운데 체인의 승인에 기대지 않는 것(`unapproved`: 승인이 없다, 위조된 승인이다, 다른 대상의 승인이다, 승인한 것과 다른 선언이다)이 하나라도 있어도 온전하지 않은 것으로 보고 종료 코드 3이다(2026-12-01). 선언은 루트 승인의 ID를 적는 것만으로는 부족하고, 승인한 제안에 든 선언과 내용이 같아야 한다. 열지 못한 키로 서명된 승인에 기대는 것은 `unverifiable`로 따로 적고 온전함을 깨지 않는다(틀렸다고 드러난 것이 아니라 확인하지 못한 것이다). 루트를 등록한 뒤 선언만 따로 승인한 경우(`target_kind = source_manifest`, 대상은 루트 라벨)에는 그 승인이 담은 선언과 내용이 같으면 선언이 그 승인에 기댄 것으로 본다(2026-12-01, 재검수 반영. 전에는 무조건 거부했다). 루트는 그런 승인에 기대지 못한다.
+- 한 대상에 지금 걸린 판정은 그 대상의 가장 최근 승인 행이다. 가장 최근 행이 `revoke`이면 걸린 판정이 없다. 철회한 승인보다 앞선 승인이 되살아나지 않는다(2026-12-01: `digest.state_of`, `reasoning.REVOKED`, 수사 지도의 기록, 표시용 `adopted_by`가 같은 규칙을 쓴다. 전에는 앞의 둘이 옛 승인으로 돌아가 셋이 서로 달랐다).
+- 반출 패키지 검사(`casestrata verify-export`)는 파일 해시에 더해 DB마다 SQLite `integrity_check`, 승인 체인 전 행의 번호 연속성·`prev_mac`·`sealed_digest`를 암호구 없이 확인한다(2026-12-01). 중간 행을 지우고 manifest의 해시를 다시 계산한 패키지는 여기서 걸린다. 행을 지운 뒤 번호와 `prev_mac`을 다시 이어 붙인 체인은 구조로는 알 수 없고, `--passphrase`로 행마다 `mac`을 확인해야 드러난다. manifest의 체인 머리와 세대는 사건이 아니라 사본에서 읽는다. 반출하는 동안 들어온 판정은 패키지와 manifest에 함께 있거나 함께 없다. 패키지의 증거 루트와 출처 선언이 체인의 승인에 기대는지도 `verify-seals`와 같은 규칙으로 본다(2026-12-01, 재검수 반영. 암호구가 없으면 승인 행이 말하는 대상과 경로까지, 있으면 서명까지). 승인에 기대지 않는 루트가 있으면 "승인 체인에 없는 증거"로 실패하고 결과의 `chain.unapproved`에 수를 적는다.
+- 암호구를 바꾸면 옛 키로 서명한 `rekey` 행이 새 키의 검증값을 담는다. 암호구를 잃으면 새 키로 다시 시작하고 옛 행은 지우지 않고 `unverifiable_key`로 표시한다. `unverifiable_key`는 암호구가 보증하는 행이 그렇다고 말하는 자리에만 붙는다(2026-12-01, 재검수와 그 검수 반영). 암호구를 잃고 새로 시작할 때(`seal.reset_key`) 새 키의 첫 행이 표시 행이다(`target_kind = seal_key`, `decision = rekey`, 본문에 `decision: reset`, 은퇴한 키 번호 `retired_key_ids`, 그때의 체인 머리 `head_before`, 그때까지의 모든 행을 열 전부와 `mac`까지 해시한 `rows_sha256`). 검증은 열리지 않는 키의 행을, 열리는 키로 `mac`이 맞는 표시 행이 그 키를 은퇴시켰고 그 행이 표시 행 앞에 있고 표시 행 앞의 행들이 해시와 같을 때만 `unverifiable_key`로 둔다. 그 밖의 열리지 않는 키의 행은 `forged`(`key_not_covered`)다. 어떤 키가 있고 몇 번이고 은퇴했는지는 `seal_keys`에 적혀 있는데, 파일을 쓸 수 있는 사람은 그 표도 쓸 수 있다. 그래서 키 번호나 행의 자리로 가리면 안 된다. 처음 고친 판은 그렇게 가렸고, 검수가 세 가지로 뚫었다: 진짜 키의 번호를 옮기고 그 자리에 가짜 키를 넣기, 새 키의 행을 표시 행까지 잘라내기, 정상 교체한 옛 키의 검증값을 덮어쓰기. 셋 다 가짜 승인과 증거 루트를 붙여도 `verify-seals`가 온전하다고 했다. 재설정 뒤에 재설정 이전 행의 내용을 바꾼 것도 (`mac`은 그대로 두고) 이제 해시가 달라져 드러난다. 암호구 없이 구조만 볼 때(`verify-export`에 `--passphrase`를 주지 않은 경우)는 키에 대해 아무것도 말하지 않는다. 암호구를 잃었을 때 새로 시작하는 길(`reset_key`)은 함수만 있고 명령이나 화면이 없다. 암호구를 바꾸기 전의 키는 그 키의 행을 검증하려고 여는 것이지 서명에 쓰는 것이 아니다. 옛 키가 자기를 은퇴시킨 `rekey` 행보다 뒤에 서명한 행은 `mac`이 맞아도 `forged`(`key_retired`)다(2026-12-01, 검수 2회차 반영. 서명은 은퇴한 키를 거부했지만 검증은 거부하지 않아, 바꾸기 전 암호구를 아는 사람이 옛 키를 다시 만들어 체인 끝에 승인을 붙여도 온전하다고 했다. 이번 재검수 전부터 있던 것이다). 닫지 못한 것: 교체 앞의 이력은 새 키가 서명한 첫 행이 앞 행의 `mac`을 담으면서 고정된다. 교체한 뒤 새 키로 아무것도 서명하지 않은 동안에는, 옛 암호구를 아는 사람이 교체 앞에 승인을 끼우고 그 뒤의 행(교체 행까지 모두 옛 키가 서명한 것이다)을 다시 서명해도 드러나지 않는다. 새 키가 한 번이라도 서명한 뒤에는 그 행의 `prev_mac`에서 드러난다. 교체할 때 새 키가 그때까지의 체인을 보증하는 행을 쓰게 하면 닫히지만, 체인에 행이 하나 더 생기고 이미 암호구를 바꾼 사건의 검증 결과가 달라지므로 따로 정한다.
 
 ### 10.4 다이제스트 정규형
 
@@ -1338,15 +1383,20 @@ AI는 템플릿 ID와 매개변수를 넘긴다. 자유 술어(`predicate_json`)
 | 인용한 이벤트가 재파싱으로 사라졌다 | stale + 고아 인용 |
 | 인용한 이벤트의 로그 단위에 스트림이 추가됐거나 상태·경고·선언이 바뀌었다 | stale |
 | 참조한 검사의 최신 결과가 달라졌다 | stale |
+| 기대 증거가 판정된 로그 단위(그 호스트의, 템플릿의 아티팩트와 채널)에 스트림이 추가됐거나 상태·경고·선언이 바뀌었다(2026-12-01. "없음" 판정은 인용이 없어서 전에는 그 로그가 늘어나도 유지됐다) | stale |
+| 봉인한 보고서가 기댄 판정(스냅숏의 `approvals`)이 철회됐거나, 다시 판정됐거나, stale이 됐다(2026-12-01) | stale |
 | 관계없는 로그 단위에 새 증거가 적재됐다 | 유지 |
 
-stale은 조회할 때 계산한다. 저장된 승인 행은 그대로이고, 다시 승인하면 새 행이 생긴다. 철회는 `revoke` 행이다.
+stale은 조회할 때 계산한다. 저장된 승인 행은 그대로이고, 다시 승인하면 새 행이 생긴다. 철회는 `revoke` 행이다. 기대 증거가 판정된 단위는 다이제스트 입력의 `judged`에 단위마다 범위(`first_us`, `last_us`)와 공백 목록으로도 들어간다. 호스트에 시간대를 주면 스트림이 늘지 않아도 범위와 공백이 옮겨 가고, 같은 검사가 다르게 답할 수 있기 때문이다. 그 항목이 생기기 전에 봉인한 승인은 그 항목 없이 다시 계산해 그대로 둔다.
 
 ### 10.7 보고서 봉인
 
 - 봉인할 때 보고서 전체(모든 절 본문, 잠금 절 `auto_gaps_candidates`의 그 시점 집계, 영향 범위 목록(10.9), 인용 목록, `generation`, 체인 머리)를 정규형 JSON으로 `report_snapshots`에 저장한다.
 - HTML, PDF, Markdown은 스냅숏에서 결정론적으로 렌더링한다. 렌더러 버전을 기록하고 렌더링 시각 같은 가변 값을 본문에 넣지 않는다.
 - 초안은 잠금 절이 실시간 집계이고 봉인본을 담는 표가 없어, 봉인 당시의 보고서를 다시 만들 수 없었다.
+- DOCX 뼈대도 잠금 절(확인 불가·미처리 후보)을 싣는다(2026-12-01. 전에는 빠져서 Word 파일만 보면 남은 것이 없는 보고서로 읽혔다). 시각은 1970년부터의 마이크로초를 직접 더해 적는다. Windows에서 `fromtimestamp`는 1970년 이전 값(빈 Windows 시각 1601년)에 실패한다. XML 1.0이 담지 못하는 글자(제어 문자, 짝 없는 서로게이트, U+FFFE·U+FFFF)는 공백으로 바꾼다.
+- 인용 점검(2026-12-01, 고도화 Phase 3-3). 절 본문에 적힌 인용 키를 증거와 기계로 대조한다(`report.check_citations`). 키가 가리키는 증거가 없으면 `cite_not_found`다. 한 줄에 적힌 호스트 이름(사건에 있는 호스트), IPv4 주소, UTC라고 적은 시각이 그 줄에서 인용한 이벤트 어느 것과도 맞지 않으면 `host_mismatch`, `ip_mismatch`, `time_mismatch`다. 초까지 적은 시각은 앞뒤 90초, 분까지만 적은 시각은 그 분 전체에 앞뒤 90초를 둔다. 이벤트에 그 값이 없거나(시각 없는 이벤트, 주소 없는 이벤트), 시간대를 적지 않았거나, `UTC+9`처럼 다른 시간대로 적은 시각이면 따지지 않는다. 괄호 안의 `(UTC)`는 UTC로 읽는다. 계정이나 "무슨 일이 있었나"는 보지 않는다. 인용이 엉뚱한 사실 옆에 붙은 것을 찾는 점검이고, 맞는 증거를 틀리게 읽은 것은 찾지 못한다.
+- 초안을 저장할 때(MCP `draft_report_section`, 뷰어의 절 저장) 없는 키가 있으면 `E_CITE_NOT_FOUND`로 거부한다. 어긋남은 저장하고 응답의 `citation_checks`로 돌려준다. 봉인할 때도 없는 키가 있으면 거부한다. 어긋남은 봉인을 막지 않고 스냅숏의 `citation_checks`와 Markdown·HTML·DOCX 렌더링의 "인용 점검 (기계 대조)" 절에 남는다(세 렌더링이 `docx.citation_rows` 하나를 쓴다). 보고서 화면에도 같은 목록이 나오고(`GET /api/report`의 `citation_checks`), 봉인 대화상자가 건수와 앞의 20건을 보여 준다. 없는 키는 몇 건이든 모두 싣는다. 어긋남은 500건까지 싣고 나머지는 건수만 적는다(`checks_not_listed`). 처음에는 목록 전체를 500건에서 끊어서, 어긋난 줄이 500개 넘는 보고서는 없는 키를 인용하고도 봉인됐다. 두 장비를 함께 말하는 줄처럼 사람이 맞게 쓴 것을 기계가 어긋났다고 볼 수 있어서다. 인용 키는 붙여 쓴 한글 조사 앞에서 끝난다(`ev:<32자>에서`. 2026-12-01, 재검수 반영: 낱말 경계 `\b`가 한글을 낱말의 일부로 보아 그런 키를 키로 읽지 못했고, 없는 증거를 가리키는 키가 검사 없이 저장됐다).
 
 ### 10.8 증거 문자열 취급
 
@@ -1380,7 +1430,7 @@ stale은 조회할 때 계산한다. 저장된 승인 행은 그대로이고, �
 - **권한 부여의 재입력.** 루트·선언·적재 요청·재해석(신원 매핑 포함)의 승인은 세션만으로 받지 않는다(`POST /api/approvals/grant`, 본문의 암호구).
 - **봉인 전 점검 목록(9.4).** 미리 보기가 `checklist`를 준다: "흔적 없음" 같은 부정 문장이 있는데 `negative_claims`가 빈 절. 낱말로 찾는 보조 수단이라는 문장을 같이 준다. 봉인을 막지는 않는다.
 - **스냅숏의 렌더링.** 스냅숏 본문에 양식 이름을 싣고, 렌더러는 지금의 양식 파일을 읽지 않는다.
-- **봉인.** 보고서가 기대는 승인은 체인과 가설의 유효 승인 전부다. 그중 하나라도 stale이면 `E_SEAL_STALE`이다. 스냅숏 본문은 정규형 JSON을 zstd로 압축해 `codec=2`로 저장한다.
+- **봉인.** 보고서가 기대는 승인은 체인과 가설의 유효 승인 전부다. 그중 하나라도 stale이면 `E_SEAL_STALE`이다. 스냅숏 본문은 정규형 JSON을 zstd로 압축해 `codec=2`로 저장한다. 기대 증거(사람이 받아들인 "없음")와 주석(채택한 IOC)의 유효 승인도 든다(2026-12-01, 재검수 반영. 빠져 있어서 근거가 바뀐 "없음" 위에 보고서가 봉인됐다).
 - **루트 등록의 승인.** 엔진은 제어 DB 요청의 `approval_uid`가 분석 DB에 있는지 보지 않는다(엔진은 분석 DB를 열지 않는다). 대신 `verify-seals`가 `unapproved`를 알린다: 루트와 선언의 승인 ID가 위조되지 않고 철회되지 않은 `evidence_root`의 `authorize`이고, 그 대상이 같은 라벨이며, 승인한 경로가 등록된 경로와 같은 곳을 가리켜야 한다.
 - **`norm_hash`.** 인용한 스트림을 적재한 import의 해시, 그리고 사건 전체이거나 그 스트림을 범위에 넣은 재정규화의 해시만 넣는다.
 - **사건 패키지 검증.** 멤버는 세 DB의 고정된 이름만 쓰고 그 밖의 이름은 디스크에 쓰지 않는다. 사본의 `case_uid`와 `generation`, 체인 머리를 manifest와 대조한다. 반출 위치는 junction을 푼 실제 경로로 사건 폴더 밖인지 본다.
@@ -1401,7 +1451,7 @@ stale은 조회할 때 계산한다. 저장된 승인 행은 그대로이고, �
 - **점과 선의 채택.** 점은 핀·체인 단계, 선은 체인 연결을 따로 채택한다. 선의 근거 등급(`direct_reference`, `cross_artifact_corroboration`, `temporal_hypothesis`)이 지도에 선 모양으로 보인다.
 - **AI 증거 폴더 제안.** `propose_evidence_root`가 제어 DB에 AI의 `register_root` 요청(`ingest: true`)을 넣는다. 제안 단계에서는 경로를 글자로만 본다(절대 경로, UNC·장치 경로와 Windows 네트워크 드라이브 거부, 사건 폴더와 글자로 겹치는지). AI가 증거에서 읽은 경로일 수 있으므로 서명 전에 디스크를 건드리지 않는다(네트워크 경로라면 서명 전에 이 PC의 인증 정보가 나간다). 있는지와 실제 겹침은 서명 뒤 엔진의 등록이 본다. 사람이 `evidence_root`로 승인(`authorize`)하거나 이유를 적어 거절(`reject`)한다. 승인하면 엔진이 등록하고 같은 승인 ID로 적재를 이어 요청한다. 엔진은 사람이 요청한 루트와 같은 조건(승인 ID가 있어야 한다)으로 이것을 받는다. `verify-seals`의 `unapproved`는 이 승인을 요청의 작업 ID와 `params`의 경로·라벨로 대조한다.
 - **같이 보는 화면.** MCP 서버가 시작할 때 `launch.ensure`로 뷰어를 별도 프로세스로 띄운다(`viewer.json`으로 찾아 재사용). 승인 키는 계속 뷰어 메모리에만 있다.
-- **호스트 시간대.** 사람이 `reinterpretation`(대상 `tz:<호스트>`, 제안 `{kind: user_tz}`)을 승인하면 엔진이 호스트에 `tz_basis = user_override`를 적고, 그 호스트의 시간대 없는 이벤트를 저장된 벽시계 값으로 UTC로 바꾼다(`derived`, 일광절약시간 전환 구간은 `assumed`와 1시간 불확실성). 재정규화로 하지 않는 이유: 연도 없는 시각은 첫 읽기의 연도 단서가 없어 다시 읽으면 더 나빠진다. `interp_revisions`에 `user_tz_override`로 남는다.
+- **호스트 시간대.** 사람이 `reinterpretation`(대상 `tz:<호스트>`, 제안 `{kind: user_tz}`)을 승인하면 엔진이 호스트에 `tz_basis = user_override`를 적고, 그 호스트의 시간대 없는 이벤트를 저장된 벽시계 값으로 UTC로 바꾼다(`derived`, 일광절약시간 전환 구간은 `assumed`와 1시간 불확실성). 재정규화로 하지 않는 이유: 연도 없는 시각은 첫 읽기의 연도 단서가 없어 다시 읽으면 더 나빠진다. `interp_revisions`에 `user_tz_override`로 남는다. 파일 날짜가 없어 연도 없이 읽힌 줄(벽시계 값도 없는 BSD syslog 시각)은 시간대만으로는 날짜를 줄 수 없다. 사람이 연도를 주면 그 연도로 날짜를 주고, 한 로그 안에서 달이 반년 넘게 거꾸로 가면 다음 해로, 반년 넘게 앞으로 튀면 다시 그 전 해로 본다(새해 첫 줄 뒤에 적힌 묵은해의 줄 하나가 그 뒤 줄을 모두 한 해 밀어내지 않게). 줄의 순서로 해를 가른 로그의 시각은 `assumed`다. 그 연도에 없는 날(2월 29일)이라 날짜를 주지 못한 줄은 전과 같이 벽시계 값 없이 남는다(2026-12-01).
 - **교차 검토 의견.** `review_notes`(추가 전용). 처리는 승인 체인의 `review_note` 대상에 `apply`·`dismiss`, 되돌리기는 `revoke`(철회 대상 승인의 노트 목록을 다시 읽는다). 여러 건을 한 번에 처리하면 대상 ID는 노트 ID 목록의 해시(`rvn_set_…`)이고 다이제스트에 각 노트의 본문이 들어간다. 무시는 이유가 필요 없다.
 - **보고서 봉인의 대상.** 봉인 본문에 `record`(채택한 점·선·공격자·공격자별 킬체인 단계·근거 이벤트의 스트림·사람이 표시한 IOC)를 넣는다. 봉인 승인의 다이제스트에 지금의 `record` 해시가 들어가므로, 봉인 뒤 채택이 바뀌면 그 봉인이 stale이 된다(Phase D까지는 보고서 봉인을 stale 판정에서 뺐다). 다이제스트의 `checks`에 `record`가 있는 봉인만 이렇게 판정하고, 그 전에 만든 봉인은 전처럼 스냅숏만 고정한 것으로 본다. 봉인 전 stale 검사 대상에 체인 단계·연결·핀·공격자를 더했다.
 - **보고서 뼈대.** DOCX는 표준 라이브러리로 쓴 최소 WordprocessingML이다(새 의존성 없음). 첫 쪽에 봉인 번호, 승인 ID, 스냅숏 해시. CSV(타임라인, IOC, 영향 범위)는 첫 줄에 스냅숏 해시, 수식 주입 차단을 거친다.
@@ -1471,10 +1521,10 @@ AI의 적재 요청이 사람 승인 대기로 등록된 경우는 오류가 아
 
 ### 13.1 의존성
 
-- 필수: `evtx`, `mft`, `orjson`, `zstandard`, `regipy`, `dpkt`, `LnkParse3`, `pefile`, `PyYAML`, `tzdata`(Windows). 버전은 초안 표와 같다. 2026-11-27에 PyPI에서 초안의 10종이 모두 있고 최신 버전과 같음을 확인했다.
-- 선택(`pip install casestrata[ml]`): `scikit-learn`. numpy, scipy가 따라오고 설치 크기가 크다. 없으면 이상 탐지 화면과 도구가 "사용 불가"를 보고한다(결정 항목 5).
+- 필수: `evtx`, `mft`, `orjson`, `zstandard`, `regipy`, `dpkt`, `LnkParse3`, `pefile`, `PyYAML`, `tzdata`(Windows). 버전은 초안 표와 같다. 2026-12-01에 `dissect.esedb`(3.18대로 묶음. 따라오는 것은 `dissect.cstruct`, `dissect.util`)를 더했다(결정 기록 005). 2026-11-27에 PyPI에서 초안의 10종이 모두 있고 최신 버전과 같음을 확인했다.
+- 선택(`pip install casestrata[ml]`): `scikit-learn`. numpy, scipy가 따라오고 설치 크기가 크다. 없으면 이상 탐지 화면과 도구가 "사용 불가"를 보고한다(결정 항목 5). 미구현(2026-12-01 확인): 이 묶음과 Isolation Forest는 아직 없다. 지금의 이상 탐지는 새 의존성 없는 점수 네 가지다(`analysis/anomaly.py`). 요구사항 FR-03.2는 그대로이고 SRS 6장의 미구현 목록에 있다.
 - `zstandard`가 없으면 zlib로 동작한다. 코덱은 행마다 기록되므로 섞여도 읽을 수 있다.
-- Phase F는 새 의존성을 넣지 않는다(결정 항목 16·17·19). MS-CFB, ESE, LZ4 블록 해제는 공개 명세로 순수 Python에 직접 구현한다.
+- Phase F는 새 의존성을 넣지 않았다(결정 항목 16·17·19). MS-CFB와 LZ4 블록 해제는 공개 명세로 순수 Python에 직접 구현했다. ESE도 그렇게 만들었다가 2026-12-01에 `dissect.esedb`로 바꿨다(결정 기록 005).
 
 ### 13.2 라이선스 정책
 
@@ -1487,7 +1537,9 @@ AI의 적재 요청이 사람 승인 대기로 등록된 경우는 오류가 아
 - 구현 세션은 `dfir-study/hayabusa`, `dfir-study/velociraptor`(AGPL)의 코드와 설정 파일을 읽지 않는다. 이 클론을 레포 작업 트리 밖으로 옮기는 것을 권한다(결정 항목 8). `dfir-study/notes`는 직접 쓴 글이라 참고해도 된다.
 - 초안의 "Hayabusa의 설정 패턴 도입"은 선언적 YAML로 매핑한다는 아이디어까지다. 매핑 표, 필드 목록, 규칙 변환 코드를 옮기지 않는다. 매핑 YAML의 `source` 필드가 공개 문서 출처를 남긴다.
 - Prefetch 압축 해제는 공개 명세만 보고 구현한다. AGPL이나 LGPL 구현을 보고 옮기지 않는다.
-- Sigma 규칙은 저장소에 싣지 않는다. 사용자가 지정한 폴더나 `casestrata rules fetch`로 받은 규칙셋을 읽고, `rulesets.license`에 라이선스를, 탐지 출력에 규칙 ID와 작성자를 남긴다. 규칙 라이선스(DRL 1.1)의 조건은 배포 전에 원문으로 확인한다(결정 항목 10).
+- Sigma 규칙은 저장소에 싣지 않는다. 내장 규칙은 이 프로젝트가 쓴 것이다. 사용자가 지정한 폴더(`casestrata engine --rules`, `CASESTRATA_RULES`)의 규칙을 있는 자리에서 읽고, `rulesets.source`에 폴더 경로를, `rulesets.license`에 그 폴더의 라이선스를 따른다는 것을, 탐지 출력에 규칙 ID와 작성자를 남긴다. 규칙을 내려받는 `casestrata rules fetch`는 아직 없는 명령이다.
+- `dissect` 가운데 Apache-2.0인 `dissect.esedb`, `dissect.cstruct`, `dissect.util`만 쓴다. `dissect.target`, `dissect.ntfs`, `dissect.regf` 등 나머지는 AGPL-3.0-or-later다(PyPI 표기, 2026-12-01 확인. 결정 기록 005).
+- 외부 도구는 싣지 않는다(Hayabusa는 AGPL-3.0). 사람이 자기 PC에 둔 실행 파일을 경로로 가리킬 때만 별도 프로세스로 돌리고, 그 코드를 읽거나 옮기지 않는다(결정 기록 006). 규칙 라이선스(DRL 1.1)의 조건은 배포 전에 원문으로 확인한다(결정 항목 10).
 
 ### 13.4 재현 가능한 설치
 
@@ -1517,7 +1569,7 @@ AI의 적재 요청이 사람 승인 대기로 등록된 경우는 오류가 아
 | 요구사항 | R2의 처리 | SRS 개정 |
 |---|---|---|
 | FR-01 (증거 범주, EDR) | EDR·SIEM은 파일로 내보낸 질의 결과만 받고 파생 출처로 표시한다. API 연동과 실시간 수집은 범위 밖 그대로다 | "내보내기 파일은 파생 출처로 적재하고 부재 판정의 근거로 쓰지 않는다" 문장 추가 |
-| FR-01.2 (Jump List, SRUM 등) | 외부 도구를 실행하지 않는다. 증거 폴더에 있는 도구 산출물은 읽는다 | "외부 도구 실행"을 "외부 도구 산출물 가져오기"로 |
+| FR-01.2 (Jump List, SRUM 등) | 외부 도구를 기본으로 실행하지 않는다. 증거 폴더에 있는 도구 산출물은 읽는다. 2026-12-01 개정: 사람이 경로를 정해 두고 요청하면 원본 스트림의 사본에 돌리고 출력을 파생 출처로 적재한다(결정 기록 006) | "외부 도구 실행"을 "외부 도구 산출물 가져오기"로. 개정 뒤에는 "사람이 요청할 때만 실행"을 더한다 |
 | FR-01.2·01.8 (해석 범위, 2026-11-29) | 끝까지 적재되는 것만으로는 채우지 못한다. 기준 아티팩트 표의 "해석" 항목마다 종류가 붙은 이벤트가 나와야 하고, 해석하지 못한 항목은 커버리지에 보인다(6.1.1, 6.1.2, Phase F) | 수용 기준 교체, FR-01.8 추가 |
 | FR-01.5 (적재 상태) | `completed`, `partial`, `failed`, `unsupported`에 `parser_missing`, `blocked`, `cancelled` 추가. 미지원 텍스트는 범용 파서로 보존 | 상태 어휘 추가 |
 | FR-02.2 (시각 근거) | `time_basis`를 `tz_basis`와 `tz_conf`로 나누고 `time_kind` 유지. "연도 가정"은 `year_assumed` | 열 이름 |
@@ -1575,7 +1627,7 @@ NFR-04 개정안:
 | **Phase A** 계보와 적재 뼈대 | 루트 등록, 발견, 스풀, 자원 한도. 엔진 감독자, 워커, writer. 스트림 상태 기계, 집계 경고, 제어 DB. 범용 텍스트 파서 | 충돌 주입(워커 종료, 엔진 종료, 디스크 부족) 뒤 보이는 부분 행 0. junction 출력 경로 거부. 포이즌 파일 격리. SQLite 증거 적재 뒤 원본 폴더 변화 0. 같은 입력 두 번 적재 시 ID 동일 |
 | **Phase B** 파서, 정규화, 시각, 저장 | 6.1의 파서 전부. 필드 사전과 매핑. Timeliner. 규칙 평가. 전문 색인. `fs_rows`, `usn_rows`. 로그 단위와 공백. 출처 종류, 선언, 내보내기 프로필 계약과 기준 프로필 1~2종 | 골든 매핑 전수 통과. naive 시각이 `ts_us`에 0건. 파생 출처의 시각이 `exact`로 0건, 파생 스트림이 관측 단위에 0건. 외부 CLI 0개 환경에서 혼합 수집본 E2E. 100만 이벤트 + 100만 `fs_rows`에서 NFR-04 개정안 전 항목 실측. 재정규화 뒤 ID 불변 |
 | **Phase C** 조회와 분석 전환 | `QueryPage`, `AnalysisResult`, 검색 방식, 완결성, 부재 판정, 구조화된 사유와 추가 수집 요청 목록. 분석 모듈, MCP, 뷰어 읽기 경로 전환 | Evidence Atlas 절단 반례 0건. 반환형과 import 정적 검사 통과. 부재 반례 묶음(기본으로 꺼진 이벤트, 공백, 적재 중, 자유 술어, 필터 걸린 내보내기). 분석 정확도 벤치의 엔진 층 통과(17.3): 틀린 `absent` 0건. 동명이인·공유 IP의 `verified` 오승격 차단 |
-| **Phase D** 승인, 보고서, 배포 | 암호구와 잠금 해제, 승인 체인, 다이제스트, 보고서 스냅숏, `verify-seals`. 영향 범위 목록. 9개 화면 연동. 잠금 파일, wheel 묶음, 라이선스 보고 | 직접 삽입·중간 삭제·끝 삭제(머리 대조) 탐지. 클릭 직전 변경 시 409. 채택 전 항목이 영향 범위 목록에 `confirmed`로 0건. CSV 수식 주입 무력화. 분석 정확도 벤치의 AI 층 지표 보고(합격선 없음). 오프라인 설치. 67/100 감사의 5대 반례 전수 통과. 실브라우저 Light/Dark. 독립 `reviewer` PASS |
+| **Phase D** 승인, 보고서, 배포 | 암호구와 잠금 해제, 승인 체인, 다이제스트, 보고서 스냅숏, `verify-seals`. 영향 범위 목록. 9개 화면 연동. 잠금 파일, wheel 묶음, 라이선스 보고 | 직접 삽입·중간 삭제·끝 삭제(머리 대조) 탐지. 클릭 직전 변경 시 409. 채택 전 항목이 영향 범위 목록에 `confirmed`로 0건. CSV 수식 주입 무력화. 분석 정확도 벤치의 AI 층 지표 보고(합격선 없음). 오프라인 설치. 67/100 감사의 5대 반례 전수 통과. 실브라우저 Light/Dark. 독립 검수 통과 |
 | **Phase F** 호스트 아티팩트 해석 (2026-11-29 추가) | 기준 아티팩트 표, 해석 범위 커버리지, `not_interpreted`(6.1.2). 레지스트리 실행 흔적·지속성·사용자 활동, 예약 작업 XML, WMI, Jump List, 휴지통, 브라우저, Linux 수집본, Velociraptor, 도구 산출물 보강, M365·Entra·Azure(6.1.1). 2026-11-29 기준 적합성 대조로 더한 것: 증거 등급과 적합성 테스트(F0), EVTX·레지스트리·Windows 추가 형식(F9~F11), Linux·macOS 추가(F12), 수집 도구 기록(F13), 기존 파서의 종류 확장(F14), 표에 없던 클라우드·경계 장비·EDR·메일(F15), 템플릿·규칙·분석에서 쓰기(F16), 적재 보강(F17), 결정 뒤 VHDX·암호 ZIP 등(F18). 계획은 `docs/design/PHASE_F_PLAN.md`, 증거별 기준은 `docs/design/EVIDENCE_HANDLING.md` | KAPE·UAC·Velociraptor·CyLR 모양의 합성 수집본에서 표에 없는 파일 0. 해석 항목마다 골든 샘플. 해석하지 않은 종류의 `absent` 0건. 증거 SQLite 적재 뒤 원본과 스풀의 새 파일 0. 기준 적합성 테스트(`tests/test_core_evidence_standard.py`, F0) 통과: 매핑마다 종류·레인·증거 등급, 증거 등급마다 부재 판정 템플릿, 기준 표와 `docs/design/EVIDENCE_HANDLING.md` 일치. 이상 탐지가 실행 등급만 센다. 목적 검수에서 기준에 맞지 않는 형식이 결정 22~25 말고 0개 |
 
 - 승인의 구현은 Phase D지만 `approvals` 스키마, MCP 경계, 에러 코드는 Phase 0에서 고정한다. 나중에 바꾸면 분석 DB의 모든 판정 표가 따라 바뀐다.
@@ -1691,7 +1743,7 @@ NFR-04 개정안:
 | 2 | `uv.lock` 커밋 금지를 유지할지 | 유지하되 `requirements.lock`을 릴리스 산출물로 | 잠금 파일이 없으면 재현 가능한 설치와 오프라인 설치가 안 된다 |
 | 3 | 승인 방식 | 암호구 + HMAC 체인 | 실행별 PIN을 유지하면 T2와 T4만 막고 T3의 위조를 알 수 없다. Windows Hello(WebAuthn)는 더 강하지만 다음 판 후보다 |
 | 4 | 사건 DB를 두 파일로 나눌지 | 나눈다 | 한 파일이면 적재 중 승인 실패와 다중 쓰기 문제가 남는다. 나누면 DB 사이 FK가 없고 백업 단위가 폴더가 된다 |
-| 5 | `scikit-learn`을 선택 설치로 뺄지 | 뺀다 | 필수로 두면 설치 크기와 라이선스 검토 범위가 커진다 |
+| 5 | `scikit-learn`을 선택 설치로 뺄지 | 뺀다. 미구현(2026-12-01 확인): 선택 설치 묶음과 Isolation Forest가 아직 없다(SRS 6장) | 필수로 두면 설치 크기와 라이선스 검토 범위가 커진다 |
 | 6 | `fs_rows` 원문을 DB에 넣지 않을지 | 넣지 않는다(보관 옵션은 둔다) | 넣으면 100만 행에 약 0.3GB가 늘고 원본 없이도 MFT 레코드를 볼 수 있다 |
 | 7 | 배포 이름·버전과 CaseStrata 자체 라이선스 | `casestrata` 1.0.0, Apache-2.0 | 미정이면 배포할 수 없다 |
 | 8 | `dfir-study/`의 AGPL 클론을 레포 폴더 밖으로 옮길지 | 옮긴다 | 그대로 두면 구현 세션이 실수로 읽을 수 있다 |
@@ -1703,7 +1755,7 @@ NFR-04 개정안:
 | 14 | 사건을 넘나드는 전역 정상 예외(Evidence Atlas `case_memory`의 `global` 범위)를 둘지 | 사건 단위만 둔다. 다른 사건으로는 반출과 가져오기로 옮긴다 | 두려면 사건 폴더 밖에 공용 저장소와 그 승인 체인이 따로 필요하다 |
 | 15 | 루트 바로 아래의 ZIP을 루트의 우선순위 파일보다 먼저 열지(5.2) | 지금은 먼저 연다(구현됨). ZIP 안의 우선순위 스트림을 빨리 찾는다 | 우선순위 파일 다음에 열면 큰 ZIP을 스풀하는 동안 그 파일이 기다리지 않는다. 대신 `leads` 단계를 끝내는 조건에 "아직 열지 않은 ZIP이 없다"를 더해야 한다 |
 | 16 | Jump List의 MS-CFB를 무엇으로 읽을지(6.1.1) | 2026-11-29 결정: 공개 명세(MS-CFB)로 순수 Python 리더를 직접 만든다. 사용자 지시 "최대한 많은 환경에 대응"에 따라 새 패키지 없이 오프라인 설치와 모든 플랫폼에서 돈다. 처음 권고는 `olefile`(BSD-2) 추가였다 | 섹터 체인, 미니 스트림, 손상 디렉터리 처리를 직접 시험해야 한다 |
-| 17 | SRUM과 ESE 데이터베이스(6.1.1 F8) | 2026-11-29 결정: F8에서 공개 포맷 문서와 Microsoft가 MIT로 공개한 ESE 소스를 참고해 순수 Python ESE 리더를 만든다. SrumECmd CSV 경로도 그대로 둔다 | GPL·AGPL 리더는 쓰지 않는다 |
+| 17 | SRUM과 ESE 데이터베이스(6.1.1 F8) | 2026-11-29 결정: F8에서 공개 포맷 문서와 Microsoft가 MIT로 공개한 ESE 소스를 참고해 순수 Python ESE 리더를 만든다. SrumECmd CSV 경로도 그대로 둔다. 2026-12-01 개정(결정 기록 005): 그 리더가 Windows 11의 데이터베이스를 읽지 못해 `dissect.esedb`(Apache-2.0)로 바꿨다 | GPL·AGPL 리더는 쓰지 않는다. `dissect`의 다른 모듈은 AGPL이라 쓰지 않는다 |
 | 18 | 증거 SQLite를 워커 안에서 열지(import 경계 예외, 6.1.1) | 2026-11-29 결정: 연다. 전용 모듈 하나, 워커 임시 사본, 읽기 전용, authorizer, 정적 검사로 묶고 ADR 003으로 남긴다 | 열지 않으면 브라우저 기록과 Timeline은 SQLECmd·WxTCmd CSV로만 들어온다 |
 | 19 | LZ4(systemd journal) | 2026-11-29 결정: LZ4 블록 형식의 압축 해제를 공개 명세로 순수 Python에 직접 구현한다. 새 패키지 없이 LZ4로 압축하는 배포판의 journal도 읽는다 | 해제만 하므로 크기는 작다. 속도는 C 구현보다 느리다 |
 | 20 | 시각 종류(`time_kind`)에 새 값(예: 삭제 시각)을 더할지 | 2026-11-29 결정: 더하지 않는다. 휴지통 삭제 시각은 `changed`로 두고 요약과 속성에 무슨 시각인지 적는다. 다룰 수 있는 환경과는 상관이 없고, CHECK를 바꾸려면 `events` 표를 다시 만드는 마이그레이션이 필요하다 | 지난 사건 모두가 표 재작성 비용을 진다 |

@@ -162,6 +162,25 @@ def _phrase_check(phrases: tuple[tuple[str, ...], ...]):
     return check
 
 
+def holding(conn: sqlite3.Connection, text: str, flt: Filter | Mapping[str, Any] | None = None, *,
+            budget: float = store_query.SCAN_BUDGET_S, rows: int = store_query.SCAN_ROWS) -> store_query.Scanned:
+    """Every event within ``flt`` whose raw record holds all the words of ``text``, in any order: for a
+    caller that then compares the value itself (an attribute that equals a hash, an account of that
+    name). The index finds the records, and only those are looked at: a filter on an attribute alone
+    reads every event of the case to compare each.
+
+    It finds a record by the words of its raw values. A value that is in the raw record only as a part of
+    a longer word (no space or punctuation around it) is not found this way."""
+    flt = Filter.of(flt)
+    tokens = _tokens(text) if isinstance(text, str) else []
+    if not tokens:
+        raise _invalid("검색어에 낱말이 없습니다", field="text")
+    c = store_query.conditions(flt)
+    c.add("e.raw_id IN (SELECT rowid FROM raw_fts WHERE raw_fts MATCH ?)",
+          " AND ".join(_term(token, False) for token in tokens[:TERMS_MAX]))
+    return store_query.scan(conn, flt, budget=budget, rows=rows, given=c)
+
+
 def search(conn: sqlite3.Connection, text: str, mode: str = "word",
            flt: Filter | Mapping[str, Any] | None = None, *, cursor: str | None = None,
            limit: int | None = None, budget: float | None = None) -> QueryPage:

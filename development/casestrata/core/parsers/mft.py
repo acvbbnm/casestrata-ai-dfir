@@ -40,6 +40,7 @@ MAGIC = b"FILE"
 ROOT = 5
 UNRESOLVED = ("[UNKNOWN]", "[Orphaned]")  # what the wheel writes for a folder it cannot name
 SI, FN, DATA = 0x10, 0x30, 0x80
+USA_OFFSETS = (bytes((0x30, 0)), bytes((0x2A, 0)))  # where a FILE record keeps its update sequence: NTFS 3.1, 3.0
 DOS = "DOS"  # a namespace whose name is only the 8.3 form of another
 _TIMES = struct.Struct("<QQQQ")
 
@@ -61,10 +62,13 @@ class MftParser:
     artifacts = ("mft",)
     origin = "original"
     fidelity = "structured"
+    root_bound = True   # its records name no machine: the same bytes in another collection are that collection's
 
     def sniff(self, head: bytes, name: str) -> float:
         # Entry 0 is the $MFT's own record; a file of FILE records under another name is one too.
-        return 0.95 if head.startswith(MAGIC) and len(head) >= 48 and head[4:6] == b"\x30\x00" else 0.0
+        # The update sequence is at 0x30 since NTFS 3.1 (XP), which put the record number before it,
+        # and at 0x2A in NTFS 3.0 (Windows 2000): both are an $MFT.
+        return 0.95 if head.startswith(MAGIC) and len(head) >= 48 and head[4:6] in USA_OFFSETS else 0.0
 
     def parse(self, src: SpooledSource, ctx: ParseContext) -> Iterator[RawRecord | ParseIssue]:
         import mft  # the wheel; imported here so that sniffing in the engine does not load it

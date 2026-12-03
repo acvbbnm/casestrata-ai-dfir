@@ -89,14 +89,26 @@ def propose(analysis: sqlite3.Connection, name: str, members: Iterable[str] = ()
 
 def assign(analysis: sqlite3.Connection, uid: str, add: Iterable[str] = (), remove: Iterable[str] = (), *,
            origin: str = "ai") -> int:
-    """Add and remove members; the attacker's ``rev`` after (it rises when the members change)."""
-    add, remove = _members(list(add)), _members(list(remove))
+    """Add and remove members; the attacker's ``rev`` after (it rises when the members change).
+
+    The AI does not change the members of an attacker a person made: nothing would show that a
+    person's own grouping changed. One it proposed and a person adopted it may change, and the adoption
+    is then stale (function spec FUNC-024): the person sees it and looks again."""
+    add = _members(list(add) if isinstance(add, (list, tuple)) else add)
+    remove = _members(list(remove) if isinstance(remove, (list, tuple)) else remove)
     if not add and not remove:
         raise _invalid("더하거나 뺄 구성원을 주세요", field="members")
+    both = sorted(set(add) & set(remove))
+    if both:
+        raise _invalid("같은 구성원을 더하면서 뺄 수 없습니다", field="members", refs=[r[:40] for r in both[:5]])
     if origin not in ORIGINS:
         raise _invalid("origin은 ai나 human입니다", field="origin")
     with immediate(analysis):
         actor_id = _actor_id(analysis, uid)
+        if origin == "ai":
+            made_by = analysis.execute("SELECT origin FROM actors WHERE actor_id = ?", (actor_id,)).fetchone()[0]
+            if made_by == "human":
+                raise CaseStrataError("E_HUMAN_ONLY", "사람이 만든 공격자의 구성원은 사람만 바꿉니다")
         changed = 0
         for ref in add:
             changed += analysis.execute("INSERT OR IGNORE INTO actor_members (actor_id, ref, origin, created_at) "

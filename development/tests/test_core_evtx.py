@@ -110,10 +110,11 @@ def test_damage_is_said_and_counted(monkeypatch):
     issues = [f for f in found if isinstance(f, ParseIssue)]
     assert issues[0] == ParseIssue("chunk_checksum", "chunk:1", "extraction", "degraded")
     assert (issues[1].reason, issues[1].lost, issues[1].sample) == ("record_unreadable", 1, "bad record at 0x1200")
-    assert ParseIssue("record_unreadable", "rec:4", "extraction", "degraded") in issues
+    # a record kept without its fields was not read as an event: it is counted lost too (2026-12-01)
+    assert ParseIssue("record_unreadable", "rec:4", "extraction", "degraded", lost=1) in issues
     kept = {r.record_ref: r.fields for r in found if isinstance(r, RawRecord)}
     assert kept["rec:4"] == {} and kept["rec:5"] == {"value": [1, 2]}
-    assert sum(i.lost for i in issues) == 1
+    assert sum(i.lost for i in issues) == 2
 
 
 def test_a_record_nested_too_deep_is_kept_raw(monkeypatch):
@@ -121,7 +122,7 @@ def test_a_record_nested_too_deep_is_kept_raw(monkeypatch):
     for _ in range(230):  # deeper than the parser folds (200), not deeper than orjson writes (254)
         deep = {"a": deep}
     found = parsed(monkeypatch, [record(1, data=orjson.dumps({"Event": deep}).decode())])
-    assert ParseIssue("too_deep", "rec:1", "extraction", "degraded") in found
+    assert ParseIssue("too_deep", "rec:1", "extraction", "degraded", lost=1) in found
     assert found[-1].fields == {} and found[-1].raw
 
 

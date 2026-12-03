@@ -13,4 +13,5 @@ fields:
 attrs:
   process_guid: {from: Event.EventData.ProcessGuid}
   registry_value: {from: Event.EventData.Details}
+  registry_operation: {from: Event.EventData.EventType}
 summary: "레지스트리 값 설정 {registry_key} 프로세스 {process_name}"

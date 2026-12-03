@@ -16,7 +16,8 @@ a recovered record) gets ``:<n>`` after it, so that no two records share a place
 
 Damage is said, not stepped around in silence:
 
-    record_unreadable   a record or chunk the wheel could not parse (lost 1 each, degraded)
+    record_unreadable   a record or chunk the wheel could not parse, or a record whose JSON could not be
+                        read (lost 1 each, degraded; the latter is kept with its raw text and no fields)
     chunk_checksum      a chunk whose CRC32 does not match (degraded; its records are still read)
     recovered_records   records read back from unallocated chunk space (recovery, info)
     too_deep            a record nested too deep to fold; kept with its raw JSON only (degraded)
@@ -138,11 +139,14 @@ class EvtxParser:
         try:
             fields = _fold(orjson.loads(text))
             _data_items(fields.get("Event") if isinstance(fields, dict) else None)
+        # A record whose fields could not be read is kept (its raw text can be searched and cited) but
+        # it is no event of its kind: counted lost, so that the stream is partial and nothing is said
+        # to be absent from a log one of whose records was not read.
         except RecursionError:
-            yield ParseIssue("too_deep", ref, "extraction", "degraded")
+            yield ParseIssue("too_deep", ref, "extraction", "degraded", lost=1)
             fields = {}
         except orjson.JSONDecodeError:
-            yield ParseIssue("record_unreadable", ref, "extraction", "degraded")
+            yield ParseIssue("record_unreadable", ref, "extraction", "degraded", lost=1)
             fields = {}
         if not isinstance(fields, dict):
             fields = {"value": fields}

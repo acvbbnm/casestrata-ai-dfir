@@ -73,7 +73,8 @@ def test_an_unterminated_quote_at_the_end_is_kept_as_text():
 
 @pytest.mark.parametrize(("lines", "delimiter"), [
     (["a,b,c", "1,2,3"], ","), (["a\tb", "1\t2"], "\t"), (["a;b", "1;2"], ";"), (["one column", "x"], None),
-    (["a,b", "1,2,3", "x,y"], None),
+    (["a,b", "1,2,3", "x,y"], ","),          # a row longer than the header is a row (patch 4: it was no table)
+    (["a,b", "plain", "text"], None),
 ])
 def test_the_delimiter_is_the_one_the_first_lines_agree_on(lines, delimiter):
     assert dialect(lines) == delimiter

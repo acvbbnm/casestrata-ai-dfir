@@ -36,7 +36,9 @@ REASONS = {"not_collected": "a", "log_not_retained": "a", "derived_source": "a",
            # collection requests only (9.6, decisions 23 and 24): no absence check gives them
            "memory_not_analyzed": "", "memory_plugin_missing": "", "locked_archive": "",
            "unified_log_not_exported": "", "collection_failed": "", "collected_file_changed": "",
-           "collected_file_missing": ""}
+           "collected_file_missing": "",
+           # the second alpha test: a volume of an image that is not read, and a file read to no record
+           "lvm_not_read": "", "read_no_records": ""}
 
 
 class PolicyError(ValueError):

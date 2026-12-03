@@ -89,6 +89,7 @@ class _Database:
 
 class ChromiumHistoryParser(_Database):
     name = "chromium_history"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("browser",)
     base = ("history",)
@@ -121,6 +122,7 @@ class ChromiumHistoryParser(_Database):
 
 class FirefoxPlacesParser(_Database):
     name = "firefox_places"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("browser",)
     base = ("places.sqlite",)
@@ -149,6 +151,7 @@ class FirefoxPlacesParser(_Database):
 
 class ActivitiesCacheParser(_Database):
     name = "activities_cache"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("timeline",)
     base = ("activitiescache.db",)

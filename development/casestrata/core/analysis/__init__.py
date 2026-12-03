@@ -75,12 +75,19 @@ def is_remote(value: Any) -> bool:
     return bool(ip and not ip.is_loopback and not ip.is_unspecified)
 
 
+def stop_of(stops: Iterable[str]) -> str:
+    """Why several scans stopped, in one word: the time budget when any of them ran out of time (asked
+    again, it may get further; a row budget stops at the same row every time), else the first reason."""
+    stops = list(stops)
+    return "time_budget" if "time_budget" in stops else stops[0] if stops else "end"
+
+
 def merged(scans: Sequence[Scanned]) -> tuple[ScanReport, str, tuple[Any, ...], int]:
     """One report for several scans: complete only when all were; the worst completeness."""
     considered = sum(s.scan.rows_considered for s in scans)
     total = sum(s.scan.rows_total for s in scans)
     complete = all(s.scan.complete for s in scans)
-    stopped = next((s.scan.stopped_by for s in scans if not s.scan.complete), "end")
+    stopped = stop_of(s.scan.stopped_by for s in scans if not s.scan.complete)
     order = {"incomplete": 0, "unknown": 1, "complete": 2}
     worst = min((s.completeness for s in scans), key=lambda c: order.get(c, 1), default="unknown")
     units: dict[tuple, Any] = {}
@@ -92,8 +99,12 @@ def merged(scans: Sequence[Scanned]) -> tuple[ScanReport, str, tuple[Any, ...], 
 
 
 def result(items: Iterable[Any], scans: Sequence[Scanned], params: str,
-           notes: Iterable[Mapping[str, Any]] = ()) -> AnalysisResult:
+           notes: Iterable[Mapping[str, Any]] = (), *, stopped: str | None = None) -> AnalysisResult:
+    """``stopped``: why the analysis itself stopped before it had looked at all its scans read (its time
+    was up while it put the rows together). The result is then not complete, whatever the scans say."""
     report, completeness, coverage, generation = merged(scans)
+    if stopped and report.complete:
+        report = ScanReport(report.rows_considered, report.rows_total, False, report.sampled, stopped)
     notes = list(notes)
     if not report.complete:
         notes.append({"code": "scan_incomplete", "stopped_by": report.stopped_by,

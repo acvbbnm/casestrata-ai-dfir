@@ -14,13 +14,14 @@ import contextlib
 import hashlib
 import json
 import os
+import sqlite3
 import tempfile
 import zipfile
 from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from casestrata.core import CORE_VERSION, connect, seal
+from casestrata.core import CORE_VERSION, connect, digest as digest_mod, seal
 from casestrata.core.errors import CaseStrataError
 from casestrata.core.store import query as store_query
 
@@ -49,9 +50,7 @@ def export(case_dir: str | os.PathLike[str], out: str | os.PathLike[str]) -> dic
     real_parent = Path(os.path.realpath(target.parent))
     if real_folder == real_parent or real_folder in real_parent.parents:
         raise CaseStrataError("E_OUTPUT_UNDER_INPUT", "반출 파일은 사건 폴더 밖에 둡니다")
-    with closing(connect.open_evidence(folder, "viewer")) as ev, closing(connect.open_analysis(folder, "viewer")) as an:
-        generation = store_query.generation(ev)
-        head = seal.head(an)
+    with closing(connect.open_evidence(folder, "viewer")) as ev:
         case_uid = connect.read_format(ev, "evidence")[1]
     with tempfile.TemporaryDirectory(prefix="casestrata-export-") as scratch:
         files: dict[str, dict[str, Any]] = {}
@@ -62,6 +61,15 @@ def export(case_dir: str | os.PathLike[str], out: str | os.PathLike[str]) -> dic
             copy = Path(scratch) / f"{name}.sqlite"
             with closing(opened[name]()) as conn:
                 connect.backup(conn, copy)
+        # The head and the generation are read from the copies, not from the case: a judgment that
+        # lands while the databases are being copied is then either in the package and in its
+        # manifest, or in neither.
+        with closing(connect.open_analysis(scratch, "engine", expect_case_uid=case_uid)) as an:
+            head = seal.head(an)
+        with closing(connect.open_evidence(scratch, "viewer", expect_case_uid=case_uid)) as ev:
+            generation = store_query.generation(ev)
+        for name in DATABASES:   # hashed last: as the files are once every connection to them is closed
+            copy = Path(scratch) / f"{name}.sqlite"
             files[f"{name}.sqlite"] = {"sha256": _sha(copy), "size": copy.stat().st_size}
         manifest = {"format": FORMAT, "version": 1, "case_uid": case_uid, "generation": generation,
                     "chain_head": head, "files": files, "exported_by": f"casestrata {CORE_VERSION}"}
@@ -83,10 +91,47 @@ def export(case_dir: str | os.PathLike[str], out: str | os.PathLike[str]) -> dic
     return manifest
 
 
-def verify(package_path: str | os.PathLike[str], *, expected_head: str | None = None) -> dict[str, Any]:
-    """Each file against its manifest hash, nothing extra in the package, the chain head as recorded
-    in the copied analysis database, and (given) the head written down earlier."""
+def _sound(conn: Any) -> str | None:
+    """What SQLite's own check says is wrong with a database, or None."""
+    found = [row[0] for row in conn.execute("PRAGMA integrity_check").fetchmany(3)]
+    return None if found == ["ok"] else "; ".join(str(line)[:120] for line in found)
+
+
+def _chain(analysis: Any, passphrase: str | None, problems: list[str]) -> dict[str, Any]:
+    """Every row of the approval chain, not its last one alone: the run of ``seq``, each ``prev_mac``
+    and each ``sealed_digest`` are checked without the key, so a row taken out of the middle shows
+    whatever the manifest says. Each row's own ``mac`` is checked when the passphrase is given; a
+    chain put back together after a cut hangs together and shows only then."""
+    ring = seal.keyring(analysis, passphrase) if passphrase is not None else {}
+    rows = seal.verify_chain(analysis, ring)["rows"]
+    forged = [row for row in rows if row.status == "forged"]
+    for row in forged[:5]:
+        problems.append(f"승인 체인이 끊겼습니다: seq {row.seq} ({row.reason})")
+    return {"checked": "mac" if passphrase is not None else "structure", "rows": len(rows), "forged": len(forged),
+            "unverifiable": sum(1 for row in rows if row.status == "unverifiable_key") if passphrase is not None else 0}
+
+
+def _roots(scratch: str, case_uid: Any, evidence: Any, passphrase: str | None, problems: list[str],
+           chain: dict[str, Any]) -> None:
+    """The evidence roots and the declarations of the package against its approval chain, as
+    ``verify-seals`` holds them in a case: a root no approval of the chain stands behind is evidence
+    put in outside the chain, whatever the chain itself looks like. Without the passphrase the rows
+    are looked at for what they say (which root, which path), not for who signed them."""
+    with closing(connect.open_analysis(scratch, "engine", expect_case_uid=case_uid)) as analysis:
+        ring = seal.keyring(analysis, passphrase) if passphrase is not None else {}
+        found = digest_mod.verify_seals(evidence, analysis, ring)
+    for item in found["unapproved"][:5]:
+        problems.append(f"승인 체인에 없는 증거입니다: {item['kind']} {item['label']} ({item['reason']})")
+    chain["unapproved"] = len(found["unapproved"])
+
+
+def verify(package_path: str | os.PathLike[str], *, expected_head: str | None = None,
+           passphrase: str | None = None) -> dict[str, Any]:
+    """Each file against its manifest hash, nothing extra in the package, each database sound by
+    SQLite's own check, every row of the approval chain (``_chain``), the chain head as recorded in the
+    copied analysis database, and (given) the head written down earlier."""
     problems: list[str] = []
+    chain: dict[str, Any] | None = None
     with zipfile.ZipFile(package_path) as package:
         names = set(package.namelist())
         try:
@@ -122,19 +167,39 @@ def verify(package_path: str | os.PathLike[str], *, expected_head: str | None = 
             head = None
             if not problems:
                 case_uid = manifest.get("case_uid")
-                try:
-                    with closing(connect.open_analysis(scratch, "engine", expect_case_uid=case_uid)) as an:
-                        head = seal.head(an)
-                    with closing(connect.open_evidence(scratch, "viewer", expect_case_uid=case_uid)) as ev:
-                        generation = store_query.generation(ev)
-                except CaseStrataError as exc:
-                    problems.append(f"{exc.code}: 사본이 사건 {case_uid}의 것이 아닙니다")
-                else:
+                generation = None
+                opened = {"analysis": lambda: connect.open_analysis(scratch, "engine", expect_case_uid=case_uid),
+                          "evidence": lambda: connect.open_evidence(scratch, "viewer", expect_case_uid=case_uid),
+                          "control": lambda: connect.open_control(scratch)}
+                for name in ("analysis", "evidence", "control"):
+                    try:
+                        with closing(opened[name]()) as conn:
+                            wrong = _sound(conn)
+                            if wrong is not None:
+                                problems.append(f"{name}.sqlite가 손상됐습니다: {wrong}")
+                                continue
+                            if name == "analysis":
+                                head = seal.head(conn)
+                                chain = _chain(conn, passphrase, problems)
+                            elif name == "evidence":
+                                generation = store_query.generation(conn)
+                            if name == "evidence" and chain is not None:
+                                _roots(scratch, case_uid, conn, passphrase, problems, chain)
+                    except CaseStrataError as exc:
+                        if exc.code in ("E_UNLOCK_INVALID", "E_UNLOCK_REQUIRED"):
+                            # Mistyped, or the package's seal key is not the case's: either way the
+                            # chain was not checked with the key the person knows.
+                            problems.append("암호구가 이 패키지의 봉인 키를 열지 못합니다")
+                        else:
+                            problems.append(f"{exc.code}: {name}.sqlite가 사건 {case_uid}의 것이 아니거나 열리지 않습니다")
+                    except sqlite3.DatabaseError as exc:
+                        problems.append(f"{name}.sqlite가 손상됐습니다: {str(exc)[:120]}")
+                if not problems:
                     if head != manifest.get("chain_head"):
                         problems.append("패키지의 체인 머리가 manifest와 다릅니다")
                     if generation != manifest.get("generation"):
                         problems.append("패키지의 세대가 manifest와 다릅니다")
-    found = {"manifest": manifest, "problems": problems, "chain_head": head}
+    found = {"manifest": manifest, "problems": problems, "chain_head": head, "chain": chain}
     if expected_head is not None:
         found["expected_head_matches"] = (manifest["chain_head"] or {}).get("mac") == expected_head.lower()
         if not found["expected_head_matches"]:

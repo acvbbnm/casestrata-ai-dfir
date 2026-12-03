@@ -1,12 +1,5 @@
 # 기능명세서
 
-| 항목 | 내용 |
-|---|---|
-| 문서 ID | DOC-05 |
-| 작성일 | 2026-11-28 |
-| 근거 | `casestrata/core/*.py`(구현), `docs/spec/05_DESIGN_SPEC.md`(설계 계약), DOC-02 요구사항 |
-| 관련 문서 | DOC-06 화면설계서, DOC-09 API 명세서, DOC-11 테스트 케이스 |
-
 ## 1. 작성 규칙
 
 - 기능 ID는 `FUNC-001`부터 매긴다. 각 기능은 요구사항 ID(`REQ-`)와 화면 ID(`SCR-`, `POP-`)로 추적한다.
@@ -80,19 +73,19 @@
 
 | 항목 | 내용 |
 |---|---|
-| 추적 | REQ-004~009, REQ-052 · SCR-11, CLI `ingest`·`engine` |
+| 추적 | REQ-004~009, REQ-052 · SCR-11, CLI `ingest`·`engine`·`tool` |
 | 사전 조건 | 루트가 등록됐다. 엔진이 떠 있다 |
-| 입력 | 루트(라벨이나 번호) |
+| 입력 | 루트(라벨이나 번호). 외부 도구 요청은 도구 이름과 원본 스트림 하나(인용 키나 계보) |
 | 처리 | 발견: 모든 파일을 스트림 원장에 `pending`으로 올린다(링크·접근 거부·특수 파일은 `blocked`). 아카이브는 이름과 앞머리 바이트가 함께 맞을 때 연다: ZIP, tar·tar.gz, 그리고 혼자 gzip 압축된 파일(`auth.log.2.gz`, S3에 보관된 CloudTrail `*.json.gz`). `.gz` 파일은 멤버 하나(`.gz`를 뗀 이름)짜리 아카이브로 읽으며, 이어 붙인 gzip 멤버는 한 파일로 푼다. 연도 없는 시각의 파일 날짜는 gzip 헤더가 남긴 원본의 수정 시각(logrotate의 gzip이 남긴다), 없으면 `.gz` 파일의 수정 시각이다. ZIP·tar 멤버는 파일 날짜를 쓰지 않는다. CloudTrail 문서는 1MiB씩 읽으며 `Records`의 이벤트를 하나씩 꺼내 문서 크기와 상관없이 워커 메모리 안에서 읽는다. 이벤트 하나는 64MiB까지다. 문서에서 그보다 크거나 깨진 이벤트를 만나면 앞의 이벤트를 남기고 거기서 멈춘다. 줄 단위 내보내기는 64MiB를 넘는 줄 하나만 건너뛰고 계속 읽는다(줄 끝은 LF, CRLF, CR 모두). 64비트를 넘는 정수는 실수로 읽고, 다시 쓸 수 없는 이벤트(짝 없는 서로게이트)는 그 이벤트만 잃는다. 아카이브 안의 아카이브도 같은 한도(멤버 크기, 풀린 합, 멤버 수, 깊이)로 연다. 스풀: 원본을 순차 1회 읽으며 SHA-256을 계산한다(64MiB까지 메모리). 워커: 스트림마다 서브프로세스가 파싱·정규화·시각 해석·규칙 평가를 한다. writer: 5,000건 단위로 쓰고, 스트림이 끝나면 봉인한다. 원문은 스트림별 사전(첫 배치에서 고르게 뽑은 기록 100건의 끝 32KiB, `codec_dicts`)으로 zstd 압축해 둔다(`zstandard`가 없으면 zlib). 사전은 고칠 수 없다. 압축해도 작아지지 않는 원문은 그대로 둔다. 봉인 전 행은 조회에 보이지 않는다. 같은 내용이 이미 봉인됐으면 파싱하지 않는다. 끝나면 관계 그래프를 다시 만든다 |
-| 출력 | 작업 결과 `{import_id, root_id, streams: {상태별 수}, graph: {nodes, edges, scanned}}`, 단계 `leads → evidence → graph` |
-| 예외 | 손상·잘림은 `partial`과 경고 · 워커 사망은 1회 재시도 뒤 `failed`(포이즌) · 자원 한도는 `blocked` · 디스크 부족 `E_STORAGE`(엔진도 멈춘다) · 등록 안 된 루트 `E_ROOT_NOT_REGISTERED` |
+| 출력 | 작업 결과 `{import_id, root_id, streams: {상태별 수}, graph: {nodes, edges, scanned}}`, 단계 `leads → evidence → graph`. 외부 도구 요청(`casestrata tool`, 작업 인자 `tool`·`stream`)이면 엔진이 그 스트림의 사본에 사람이 경로를 정해 둔 프로그램을 셸 없이 돌리고, 출력을 그 스트림을 부모로 하는 `tool_output` 스트림으로 적재하며, 실행(도구 판, 실행 파일·입력·출력 해시, 인자, 종료 코드)을 `external_tool_runs`에 적는다. 결과에 `tool_run: {run_id, tool, tool_version, exit_code, input, output}`이 붙는다(결정 기록 006) |
+| 예외 | 손상·잘림은 `partial`과 경고. 읽지 못한 레코드가 하나라도 있으면 `partial`이다: 원문만 남고 필드를 읽지 못한 EVTX 레코드, 열로 읽지 못한 CSV 행, 시각이 없어 행이 되지 못한 `$J` 레코드도 `records_failed`에 든다. 줄 단위 로그의 읽지 못한 줄은 `unparsed_line`(degraded) 경고로 남아 그 로그의 "없음" 판정을 막는다 · 워커 사망은 1회 재시도 뒤 `failed`(포이즌) · 자원 한도는 `blocked` · 디스크 부족 `E_STORAGE`(엔진도 멈춘다) · 등록 안 된 루트 `E_ROOT_NOT_REGISTERED` · 외부 도구 요청: 경로를 정하지 않은 도구 `E_NOT_FOUND`, 원본이 아니거나 아카이브 안에 있거나 도구가 읽지 않는 종류의 스트림과 적재 뒤 바뀐 원본 `E_INVALID_PARAMS`. 도구가 실패 종료하면 작업은 `finished`이고 결과의 `exit_code`와 작업 로그에 남는다 |
 
 ### FUNC-006 엔진 단일성과 작업 큐
 
 | 항목 | 내용 |
 |---|---|
 | 추적 | REQ-006 · CLI `engine`, `jobs` |
-| 처리 | 사건 폴더의 `engine.lock`에 OS 락을 건다. 다른 엔진이 쥐고 있으면 표준 오류에 한 줄을 쓰고 0으로 끝난다. 작업 큐에서 하나씩 집어 처리하고 진행 로그를 남긴다. 재기동 때 봉인 안 된 행을 지운다 |
+| 처리 | 사건 폴더의 `engine.lock`에 OS 락을 건다. 다른 엔진이 쥐고 있으면 표준 오류에 한 줄을 쓰고 0으로 끝난다. 작업 큐에서 하나씩 집어 처리하고 진행 로그를 남긴다. 재기동 때 봉인 안 된 행을 지운다. `jobs CASE <작업 ID> --cancel`로 사람이 작업을 멈춘다: 기다리는 작업은 바로 `cancelled`가 되고, 도는 적재·외부 도구·재탐지·재정규화는 엔진이 취소 요청을 알아채 끝낸다 |
 | 출력 | `jobs`: 작업 ID·종류·상태·단계·에러 코드(탭 구분) |
 | 예외 | 엔진 사망은 OS가 락을 푼다. 워커가 남아도 다음 엔진을 막지 않는다 |
 
@@ -123,8 +116,8 @@
 | 항목 | 내용 |
 |---|---|
 | 추적 | REQ-018 · SCR-07 |
-| 처리 | 적재 중 워커가 규칙셋을 평가해 탐지 후보를 남긴다. 규칙마다 활성·건너뜀과 건너뛴 사유를 둔다. `rescan_rules` 작업으로 다시 평가한다 |
-| 출력 | 탐지 목록과 "활성 N개, 건너뜀 M개" |
+| 처리 | 적재 중 워커가 규칙셋을 평가해 탐지 후보를 남긴다. 규칙셋은 내장 규칙과 사람이 준 폴더(`casestrata engine --rules`, `CASESTRATA_RULES`)의 Sigma 규칙이다. 규칙을 아티팩트·채널·이벤트 코드로 미리 색인해 레코드마다 후보만 평가한다. SigmaHQ의 이름으로 적은 필드는 레코드가 원래 가진 값을 먼저 보고 없으면 표준 필드를 본다. 일치한 규칙마다 맞은 필드 이름을 남기고 규칙의 태그를 둔다. ID가 같은 다른 규칙, 열 수 없는 파일, YAML이 아닌 파일은 건너뛴 규칙으로 남는다. 규칙마다 활성·건너뜀과 건너뛴 사유를 둔다. `rescan_rules` 작업으로 다시 평가한다 |
+| 출력 | 탐지 목록과 "활성 N개, 건너뜀 M개". 조회 행의 `rule_fields`(규칙 ID마다 맞은 필드). 탐지 화면은 건너뛴 사유별 건수와 "지금 규칙으로 다시 탐지"(`POST /api/rules/rescan`)를, MCP는 `case_overview`와 탐지로 거른 `query_events` 응답의 `rules`를 싣는다. 재탐지 결과에는 평가가 끝나지 않아 포기한 이벤트 수(`given_up`)가 든다 |
 
 ### FUNC-010 관계 그래프 파생
 
@@ -142,7 +135,7 @@
 |---|---|
 | 추적 | REQ-017 · SCR-06, HTTP `GET /api/events`, MCP `query_events` |
 | 입력 | `filter`(JSON: hosts, artifacts, channels, lanes, event_codes, event_types, outcomes, accounts, actors, targets, ips, src_ips, dst_ips, processes, sessions, hashes, origins, rules, detected, attrs, contains, from_us, to_us), `cursor`, `limit` |
-| 처리 | 시간순으로 한 쪽을 읽는다. 스캔 예산을 넘기면 하한값과 이어 세는 커서를 준다 |
+| 처리 | 시간순으로 한 쪽을 읽는다. 스캔 예산을 넘기면 하한값과 이어 세는 커서를 준다. 계정·프로그램·이벤트 종류·레인·규칙 탐지로 거르는 조회는 색인으로 찾는다(계정과 프로그램은 대소문자를 가리지 않는 색인). 값이 여럿이면 값마다 시간 순서로 쪽 크기만큼만 읽어 합친다 |
 | 출력 | 봉투: `rows, total, total_kind(exact·lower_bound), scan_complete, has_more, next_cursor, excluded, completeness, coverage, generation, generation_changed` |
 | 예외 | 모르는 필터 필드 `E_INVALID_PARAMS` · 다른 필터의 커서 `E_CURSOR_INVALID` |
 
@@ -176,9 +169,9 @@
 
 | 기능 ID | 기능 | 입력 | 출력 | 추적 |
 |---|---|---|---|---|
-| FUNC-015 | 교차 조회 | `key_type`(account·host·ip·session), `value`, `filter` | 출처별 일치와 필드 근거 | REQ-021 · SCR-06 |
+| FUNC-015 | 교차 조회 | `key_type`(account·host·ip·session·hash·process), `value`, `filter` | 출처별 일치와 필드 근거. 계정은 같은 SID를 가진 다른 이름의 기록을 `mapped`로 잇고, 두 이름을 함께 적은 기록을 근거로 붙인다(SID는 저장된 소문자 꼴로 찾는다). 이은 기록이 다른 장비에 있으면 `sid_joins_across_hosts`로 알린다(복제 이미지의 로컬 계정은 SID가 같다) | REQ-021 · SCR-06 |
 | FUNC-016 | 교차 확인 | 인용 키, `window_seconds` | 다른 출처의 뒷받침(사본은 독립 근거 아님) | REQ-022 · SCR-06 |
-| FUNC-017 | 호스트 간 이동·하이브리드 피벗 | `filter`, `window_minutes` | 이동(출발·도착·방법·계정·건수), 온프레미스-클라우드 연결 | REQ-022 · SCR-09 |
+| FUNC-017 | 호스트 간 이동·하이브리드 피벗 | `filter`, `window_minutes` | 이동(출발·도착·방법·계정·건수)과 이어진 경로(20개를 넘어 잘렸으면 `chains_truncated`), 온프레미스-클라우드 연결. 이동은 성공한 로그온에서 가린다: 로그온 유형 3·10(EVTX, 옛 EVT, 유형을 숫자로 싣는 내보내기), SSH, 운영체제 로그인 원장의 다른 주소에서 온 로그인(auditd `USER_LOGIN`, wtmp). 방화벽·DB의 자체 로그인과 UAC `last` 출력은 이동이 아니다. 클라우드 쪽은 CloudTrail만이 아니라 클라우드 감사 기록 전부이고, 필터의 `artifacts`는 온프레미스 쪽만 좁힌다. 세션이 같아도 시각을 모르면 `high`가 아니다 | REQ-022 · SCR-09 |
 | FUNC-018 | 모순·이상치 | `filter` | 로그 공백·삭제(로그 서비스 종료 1100 뒤 10분 안에 Windows 시작 4608이 있으면 재시작 공백 `logging_stopped:restart`), 타임스톰핑, 기록 없는 실행 / 점수와 기여 특성, 근거 기록의 처음·마지막 시각 | REQ-019, REQ-020 · SCR-04, SCR-07 |
 | FUNC-019 | 트리아지 브리프 | `filter` | 첫 판단용 항목(등급, 수준, 근거 계열, 인용) | REQ-022 · SCR-09 |
 
@@ -192,7 +185,7 @@
 | 입력 | 가설: `title`·`statement`(필수), `parent_uid`. 상태 제안: `open·supported·refuted·inconclusive`와 이유. 기대 증거: `polarity`(`expect_present`·`expect_absent`), 서버 템플릿 ID와 매개변수 또는 자유 술어(필터 객체) |
 | 처리 | 검사 결과는 `present`·`absent`·`unverifiable` 중 하나와 구조화된 사유, 근거 로그 단위, 정책 해시를 추가 전용으로 남긴다. `absent`는 서버 템플릿이고 여섯 조건을 모두 만족할 때만 나온다: 원본에서 관측한 로그 단위가 검사 창을 덮는다, 창과 겹치는 공백이 없다, 그 단위의 스트림이 모두 적재 완료다, 그 이벤트가 기록되는 설정이었다, 주변 시각이 `exact`·`derived`다, 술어를 전체에 평가해 0건이다. 거짓인 조건이 사유로 남는다 |
 | 출력 | 가설 ID `hyp_…`, 기대 증거 ID `exp_…`, 검사 번호와 판정 |
-| 예외 | 자유 술어의 `absent` 기록 시도 `E_ABSENT_POLICY` · 모르는 필터 필드 `E_INVALID_PARAMS` |
+| 예외 | 자유 술어의 `absent` 기록 시도 `E_ABSENT_POLICY` · 모르는 필터 필드 `E_INVALID_PARAMS` · 상태 없이 이유만 준 `update_hypothesis` `E_INVALID_PARAMS` · 사람이 쓴 가설의 본문을 AI가 고치려 함 `E_HUMAN_ONLY`(AI가 쓴 가설은 사람이 판정한 뒤에도 AI가 고칠 수 있고, 그러면 판정이 stale이 된다) |
 
 ### FUNC-021 인용·공백·분기 판단
 
@@ -230,7 +223,7 @@
 | 추적 | REQ-027 · MCP `propose_actor`·`assign_actor`·`actors` |
 | 입력 | 이름, 구성원 참조 목록(`ev:`·`step:`·`pin:`·`hyp:` 등), 근거(왜 다른 공격자로 보는지) |
 | 처리 | 색 슬롯은 0~9를 차례로 준다(5색, 여섯째부터 같은 색에 점선 무늬). 채택된 공격자의 구성원을 바꾸면 그 채택이 stale이 된다. 이름·색 변경은 stale을 만들지 않는다 |
-| 예외 | 잘못된 참조 `E_INVALID_PARAMS` |
+| 예외 | 잘못된 참조 `E_INVALID_PARAMS` · 같은 구성원을 더하면서 뺌 `E_INVALID_PARAMS` · 사람이 만든 공격자의 구성원을 AI가 바꾸려 함 `E_HUMAN_ONLY` |
 
 ### FUNC-025 공유 시야
 
@@ -295,7 +288,7 @@
 | 기능 ID | 기능 | 입력과 처리 | 오류 | 추적 |
 |---|---|---|---|---|
 | FUNC-030 | 철회 | 제안 `{revokes: <지금 유효한 승인 ID>}`와 이유. 의견 처리의 철회는 그 승인이 처리한 의견 목록을 다시 읽는다 | 유효하지 않은 승인 `E_INVALID_PARAMS` | REQ-046 · POP-02 |
-| FUNC-031 | stale 판정 | 승인 때의 다이제스트와 지금 다시 계산한 값이 다르면 stale. 인용 증거의 판, 본문, 로그 단위, 정책 해시, 공격자 구성원, 보고서 봉인의 수사 기록 해시가 재료다 | 없음(표시) | REQ-046 · SCR 전체 |
+| FUNC-031 | stale 판정 | 승인 때의 다이제스트와 지금 다시 계산한 값이 다르면 stale. 인용 증거의 판, 본문, 로그 단위, 정책 해시, 공격자 구성원, 보고서 봉인의 수사 기록 해시, 기대 증거가 판정된 로그 단위, 봉인한 보고서가 기댄 판정의 상태가 재료다 | 없음(표시) | REQ-046 · SCR 전체 |
 | FUNC-032 | 남은 후보 처리 | 결정 `accept`(연결됨)·`unrelated`(무관, 사유 필수)·`needs_more`(추가 조사), 또는 정상 예외 등록(승인 필수). 저장되는 상태 이름은 `linked`·`unrelated`·`more`다 | 사유 없음 `E_INVALID_PARAMS` | REQ-038 · SCR-04 |
 | FUNC-033 | 지도에 사실로 올리기 | 핀: 인용 키, 제목, 태그, 메모. 메모·IOC: 종류(comment·tag·ioc), IOC 종류와 값. 사람이 만든 점은 처음부터 채택 | 형식이 틀린 인용 `E_INVALID_PARAMS` | REQ-040 · POP-09 |
 | FUNC-034 | 공격자 채택·이름·색 | 채택은 POP-02(`actor`·`adopt`). 이름과 색 슬롯(0~9)은 POP-10에서 `PUT /api/actors/label`로 바꾼다. 채택 다이제스트는 구성원만 보므로 채택은 그대로다 | 범위 밖 색 `E_INVALID_PARAMS` | REQ-027 · SCR-01 · POP-10 |
@@ -326,8 +319,8 @@
 |---|---|
 | 추적 | REQ-047, REQ-048 · SCR-02, HTTP `POST /api/report/section`, MCP `draft_report_section` |
 | 입력 | 절 ID, 본문, 부정 주장 근거(흔적 없음 주장마다 부재 검사 번호) |
-| 처리 | 절마다 추가 전용 버전으로 남긴다. 사람의 판이 본문이고 그 뒤 AI 초안은 `pending_ai`다. 자동 고정 절(확인 불가 · 미처리 후보)은 저장하지 않고 매번 만든다 |
-| 예외 | 잠금 절에 쓰기 `E_LOCKED_SECTION` |
+| 처리 | 절마다 추가 전용 버전으로 남긴다. 사람의 판이 본문이고 그 뒤 AI 초안은 `pending_ai`다. 자동 고정 절(확인 불가 · 미처리 후보)은 저장하지 않고 매번 만든다. 저장할 때 본문의 인용 키를 증거와 대조한다: 키가 가리키는 증거가 있는지, 같은 줄에 적은 호스트·IPv4 주소·UTC 시각이 인용한 이벤트와 맞는지. 어긋남은 응답의 `citation_checks`로 돌려주고, 보고서 화면의 "인용 점검" 목록에 나온다 |
+| 예외 | 잠금 절에 쓰기 `E_LOCKED_SECTION` · 없는 증거를 인용 `E_CITE_NOT_FOUND` |
 
 ### FUNC-038 보고서 봉인
 
@@ -336,8 +329,8 @@
 | 추적 | REQ-049 · POP-07, HTTP `GET /api/report/preview`, `POST /api/report/seal` |
 | 사전 조건 | 잠금 해제, 암호구 재입력. stale 판정이 없다 |
 | 처리 | 보고서 본문과 수사 기록(채택한 점·선·공격자·근거 이벤트의 스트림·IOC)을 정규형 JSON 스냅숏으로 저장하고, 수사 기록 해시를 다이제스트에 넣어 서명한다. 그 뒤 채택이 바뀌면 이 봉인이 stale이 된다(이 규칙이 생기기 전의 봉인은 스냅숏만 고정) |
-| 출력 | 봉인 승인 ID, 스냅숏 SHA-256 |
-| 예외 | `E_SEAL_STALE` · `E_DIGEST_MISMATCH` · `E_REAUTH_REQUIRED` |
+| 출력 | 봉인 승인 ID, 스냅숏 SHA-256. 스냅숏에 인용 점검 결과(`citation_checks`)가 들어가고 Markdown·HTML·DOCX 렌더링에 "인용 점검" 절로 나온다. 봉인 대화상자가 건수와 앞의 20건을 보여 준다 |
+| 예외 | `E_SEAL_STALE` · `E_DIGEST_MISMATCH` · `E_REAUTH_REQUIRED` · 본문이 없는 증거를 인용 `E_CITE_NOT_FOUND` |
 
 ### FUNC-039 ~ FUNC-042 내보내기
 
@@ -352,10 +345,10 @@
 
 | 기능 ID | 기능 | 입력 | 처리와 출력 | 추적 |
 |---|---|---|---|---|
-| FUNC-043 | 승인 체인 검증 | `casestrata verify-seals CASE [--head MAC]`, 암호구 | 행마다 `valid`·`stale`·`forged`·`unverifiable_key`, 승인 체인에 없는 루트·선언, 체인 머리. 위조나 머리 불일치면 종료 코드 3 | REQ-045, REQ-053 · SCR-11 |
-| FUNC-044 | 사건 패키지 반출·검증 | `export CASE OUT.zip`, `verify-export ZIP [--head MAC]` | 세 DB의 일관된 사본과 `manifest.json`(해시, 세대, 체인 머리). 1바이트·1행 변조, 남는 멤버, 다른 사건의 패키지를 찾는다(종료 코드 3) | REQ-051 |
+| FUNC-043 | 승인 체인 검증 | `casestrata verify-seals CASE [--head MAC]`, 암호구 | 행마다 `valid`·`stale`·`forged`·`unverifiable_key`, 승인 체인에 없는 루트·선언(`unapproved`, 이유와 함께. 선언은 승인한 제안에 든 것과 내용이 같아야 한다), 열지 못한 키의 승인에 기대는 것(`unverifiable`), 체인 머리. 위조, 머리 불일치, `unapproved`가 하나라도 있으면 종료 코드 3 | REQ-045, REQ-053 · SCR-11 |
+| FUNC-044 | 사건 패키지 반출·검증 | `export CASE OUT.zip`, `verify-export ZIP [--head MAC] [--passphrase]` | 세 DB의 일관된 사본과 `manifest.json`(해시, 세대, 체인 머리. 머리와 세대는 사본에서 읽는다). 검증은 1바이트·1행 변조, 남는 멤버, 다른 사건의 패키지, DB 손상(SQLite 무결성 검사), 승인 체인의 끊김(전 행의 번호·`prev_mac`·`sealed_digest`)을 찾고 체인 요약(확인 방식 `structure`·`mac`, 행 수, 위조 수)을 낸다. `--passphrase`를 주면 행마다 서명을 확인한다(종료 코드 3) | REQ-051 |
 | FUNC-045 | 같이 보는 화면 띄우기 | `casestrata mcp CASE [--no-viewer] [--no-browser]` | `viewer.json`의 포트에서 응답하는 뷰어가 같은 사건 ID와 같은 PID일 때만 다시 쓴다. 없으면 뷰어를 별도 프로세스로 띄우고 20초까지 기다린 뒤 브라우저로 `#map`을 연다. 승인 키는 뷰어 프로세스에만 있다 | REQ-030 |
-| FUNC-046 | MCP 응답 예산과 권한 | 모든 MCP 도구 | 응답을 24KiB 예산에 맞추고 자른 필드를 `clipped_fields`로 알린다. 쪽은 행을 줄여 다시 묻는다. 증거 문자열에 `untrusted_evidence: true`. 모르는 인자는 거부한다. 사람 전용 도구가 없다 | REQ-028, REQ-029 |
+| FUNC-046 | MCP 응답 예산과 권한 | 모든 MCP 도구 | 응답을 24KiB 예산에 맞춘다. 쪽은 온전한 행만 싣고, 예산 때문에 덜 실었을 때만 `truncated`와 `limit_lowered_to`를 붙여 `next_cursor`로 잇는다(마지막 쪽과 결과 없는 조회에는 붙이지 않는다). 행 밖에서 자른 필드는 `clipped_fields`로 알린다. 증거 문자열에 `untrusted_evidence: true`. 모르는 인자는 거부한다. 사람 전용 도구가 없다 | REQ-028, REQ-029 |
 
 ## 11. 호스트 아티팩트 해석 (Phase F)
 

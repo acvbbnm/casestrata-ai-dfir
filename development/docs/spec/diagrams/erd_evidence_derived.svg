@@ -74,7 +74,7 @@
 <text x="228" y="221" text-anchor="end" class="y">blob</text>
 <text x="44" y="236" class="c">loaded_at</text>
 <text x="228" y="236" text-anchor="end" class="y">text</text>
-<rect x="260" y="184" width="222" height="152" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<rect x="260" y="184" width="222" height="167" rx="5" fill="#ffffff" stroke="#c5cedc"/>
 <path d="M260 208 H482" stroke="#e2e7ef"/>
 <text x="270" y="200" class="t">rules</text>
 <text x="270" y="221" class="y">PK</text>
@@ -95,6 +95,8 @@
 <text x="474" y="311" text-anchor="end" class="y">text</text>
 <text x="290" y="326" class="c">skip_reason</text>
 <text x="474" y="326" text-anchor="end" class="y">text</text>
+<text x="290" y="341" class="c">tags</text>
+<text x="474" y="341" text-anchor="end" class="y">text</text>
 <rect x="506" y="94" width="222" height="92" rx="5" fill="#ffffff" stroke="#c5cedc"/>
 <path d="M506 118 H728" stroke="#e2e7ef"/>
 <text x="516" y="110" class="t">detections</text>

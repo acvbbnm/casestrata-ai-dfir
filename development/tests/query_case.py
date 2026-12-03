@@ -105,3 +105,29 @@ class Case:
 
 def reader(case: Case):
     return closing(connect.open_evidence(case.dir, "viewer"))
+
+
+def approve_roots(case: Case, key) -> None:
+    """Sign, as a person does, the approval of every root of the case that names one nobody signed.
+
+    The fixture registers its root with a made-up approval id, which is enough for what most tests
+    look at. A case as a person makes it has the approval in its chain, and ``verify-seals`` and the
+    check of a package hold a root to that: a test about either calls this first."""
+    from contextlib import closing
+
+    from casestrata.core import decide, digest
+
+    made = {}
+    with closing(connect.open_analysis(case.dir, "viewer")) as analysis, reader(case) as evidence:
+        signed = {row[0] for row in analysis.execute("SELECT approval_uid FROM approvals")}
+        for label, path, uid, source_class in evidence.execute(
+                "SELECT label, registered_path, approval_uid, source_class FROM evidence_roots ORDER BY root_id").fetchall():
+            if uid in signed:
+                continue
+            proposal = decide.root_proposal(path, label, query_export=source_class == "query_export")
+            seen = digest.review(evidence, analysis, "evidence_root", label, "authorize", proposal=proposal)["view_digest"]
+            made[label] = decide.approve(evidence, analysis, key, target_kind="evidence_root", target_id=label,
+                                         decision="authorize", view_digest=seen, proposal=proposal).approval_uid
+    with connect.immediate(case.conn):
+        for label, uid in made.items():
+            case.conn.execute("UPDATE evidence_roots SET approval_uid = ? WHERE label = ?", (uid, label))

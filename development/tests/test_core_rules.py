@@ -69,9 +69,9 @@ def test_a_rule_of_another_log_does_not_match():
 
 @pytest.mark.parametrize(("text", "reason"), [
     (f"{WIN}detection: {{sel: {{NoSuchField: 1}}, condition: sel}}", "unmapped_field:NoSuchField"),
-    (f"{WIN}detection: {{sel: [mimikatz], condition: sel}}", "unsupported:keywords"),
+    (f"{WIN}detection: {{sel: [[mimikatz]], condition: sel}}", "unsupported:keywords"),   # keywords are texts, not lists
     (f"{WIN}detection: {{sel: {{EventID: 1}}, condition: sel | count() > 5}}", "unsupported:aggregation"),
-    (f"{WIN}detection: {{sel: {{CommandLine|base64: x}}, condition: sel}}", "unsupported:modifier:base64"),
+    (f"{WIN}detection: {{sel: {{CommandLine|expand: x}}, condition: sel}}", "unsupported:modifier:expand"),
     (f"{WIN}detection: {{sel: {{EventID: 1}}, condition: other}}", "unsupported:condition_names:other"),
     (f"{WIN}detection: {{sel: {{CommandLine|re: '('}}, condition: sel}}", "unsupported:bad_value"),
     ("logsource: {product: macos, service: unified}\ndetection: {sel: {EventID: 1}, condition: sel}",
@@ -87,7 +87,7 @@ def test_a_folder_of_rules_has_one_hash_whatever_its_line_endings(tmp_path):
     (tmp_path / "a").mkdir()
     (tmp_path / "b").mkdir()
     text = f"id: r1\ntitle: t\n{WIN}detection: {{sel: {{EventID: 1}}, condition: sel}}\n---\nid: r2\ntitle: u\n" \
-           f"{WIN}detection: {{sel: [x], condition: sel}}\n"
+           f"{WIN}detection: {{sel: {{NoSuchField: 1}}, condition: sel}}\n"
     (tmp_path / "a" / "x.yml").write_bytes(text.encode())
     (tmp_path / "b" / "x.yml").write_bytes(text.replace("\n", "\r\n").encode())
     one = rules.load(tmp_path / "a", ALIASES, STANDARD, source="s", license="l")
@@ -162,12 +162,12 @@ EXPECTED = [("cs-0001-security-log-cleared", "evtx"), ("cs-0006-ssh-logon-failed
 def test_ingest_stores_what_the_rules_matched_and_a_rescan_finds_it_again(ingested):
     from test_core_engine import job, query, run
     assert found(ingested) == EXPECTED
-    assert query(ingested, "SELECT count(*), sum(state = 'active') FROM rules") == [(23, 23)]   # 8 + 15 of F16
+    assert query(ingested, "SELECT count(*), sum(state = 'active') FROM rules") == [(26, 26)]   # 8 + 15 of F16 + 3 of the first alpha test
     job_uid = jobs(ingested, "rescan_rules")
     assert run(ingested)
     result = job(ingested, job_uid)
     assert result.state == "finished" and result.result["detections"] == 3
-    assert (result.result["active"], result.result["skipped"]) == (23, 0)
+    assert (result.result["active"], result.result["skipped"]) == (26, 0)
     assert result.result["scanned"] == result.result["total"] == query(ingested, "SELECT count(*) FROM events")[0][0]
     assert found(ingested) == EXPECTED
     assert query(ingested, "SELECT kind, state, rows_scanned = rows_total FROM derive_runs "

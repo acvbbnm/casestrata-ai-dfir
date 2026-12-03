@@ -46,7 +46,7 @@ from typing import TYPE_CHECKING, Any
 import orjson
 
 from casestrata.core.parsers import ParseContext, ParseIssue, RawRecord
-from casestrata.core.parsers.registry_artifacts import Interpreter
+from casestrata.core.parsers.registry_artifacts import SCOPES, SINGLE_KEYS, SYSTEM_AT_ROOT, Interpreter
 
 if TYPE_CHECKING:
     from casestrata.core.accessor.source import SpooledSource
@@ -63,6 +63,7 @@ HIVES = {"system": "system", "software": "software", "sam": "sam", "security": "
          "components": "components", "bcd": "bcd"}
 COUNT_MAX = 2**63 - 1
 RAW_VALUES_MAX = 65536   # values of one key handed to the interpreter whole (a key holds far fewer)
+FULL = "CASESTRATA_REGISTRY_FULL"   # set to 1 where the engine runs: every key of every hive is a record
 
 
 def is_log(name: str) -> bool:
@@ -104,8 +105,10 @@ def _claim(base: str, seen: dict[str, int]) -> str:
 
 class RegistryParser:
     name = "registry"
-    version = "3"   # 2: what the values mean (registry_artifacts: ShimCache, BAM, UserAssist, Amcache, ...);
-                    # 3: host identity, remote access, Defender, more persistence and user activity (F10)
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
+    version = "4"   # 2: what the values mean (registry_artifacts: ShimCache, BAM, UserAssist, Amcache, ...);
+                    # 3: host identity, remote access, Defender, more persistence and user activity (F10);
+                    # 4: a SYSTEM or SOFTWARE hive is read where its meaning is, not key by key
     artifacts = ("registry",)
     origin = "original"
     fidelity = "structured"
@@ -142,7 +145,7 @@ class RegistryParser:
                 yield from issues
                 if restored is not None:
                     hive = RegistryHive(restored)
-            yield from _walk(hive, hive_kind(ctx.name))
+            yield from _walk(hive, hive_kind(ctx.name), whole=os.environ.get(FULL) == "1")
         finally:
             shutil.rmtree(folder, ignore_errors=True)
 
@@ -194,15 +197,63 @@ def _system(hive: Any) -> tuple[str | None, str | None]:
     return control, name or None
 
 
-def _walk(hive: Any, kind: str) -> Iterator[RawRecord | ParseIssue]:
+def _child(nk: Any, name: str) -> Any:
+    """The subkey of ``nk`` with this name (lower case), or None."""
+    if not nk.subkey_count:
+        return None
+    try:
+        for child in nk.iter_subkeys():
+            if hasattr(child, "header") and child.name.lower() == name:
+                return child
+    except Exception:   # a subkey list that does not read: what is below is not reached
+        return None
+    return None
+
+
+def _starts(hive: Any, kind: str, control: str | None) -> list[tuple[Any, str, int, bool]] | None:
+    """Where a SYSTEM or SOFTWARE hive is read: (key, its path, its depth, whether what is below it is
+    read too) for each scope the hive has. None for a hive that is read whole."""
+    if kind not in SCOPES or (kind == "system" and not control):
+        return None
+    base = control.lower() if kind == "system" else ""
+    wanted = [(base + scope, True) for scope in SCOPES[kind]]
+    wanted += [(key, False) for key in SINGLE_KEYS.get(kind, ())]
+    wanted += [(key, True) for key in (SYSTEM_AT_ROOT if kind == "system" else ())]
+    found: dict[str, tuple[Any, str]] = {"": (hive.root, "")}     # lower-case path -> (key, the path as the hive spells it)
+
+    def reach(low: str) -> tuple[Any, str] | None:
+        if low in found:
+            return found[low]
+        parent, _, name = low.rpartition("\\")
+        above = reach(parent)
+        child = _child(above[0], name) if above else None
+        found[low] = (child, f"{above[1]}\\{child.name}") if child is not None else None   # type: ignore[assignment]
+        return found[low]
+
+    starts = []
+    for low, below in sorted(wanted, reverse=True):          # the stack gives them back in path order
+        got = reach(low)
+        if got is not None:
+            starts.append((got[0], got[1], got[1].count("\\"), below))
+    return starts
+
+
+def _walk(hive: Any, kind: str, whole: bool = False) -> Iterator[RawRecord | ParseIssue]:
     control, host = _system(hive) if kind == "system" else (None, None)
     zone_key = f"{control}\\Control\\TimeZoneInformation".lower() if control else None
     seen_refs: dict[str, int] = {}
     seen_keys: set[tuple[int, str, int]] = set()
     meaning = Interpreter(kind, control)
-    stack: list[tuple[Any, str, int]] = [(hive.root, "\\", 0)]
+    starts = None if whole else _starts(hive, kind, control)
+    if starts is None:
+        stack: list[tuple[Any, str, int, bool]] = [(hive.root, "\\", 0, True)]
+    else:
+        # Said once, so that a search that finds nothing in this hive is not read as "it is not there".
+        yield ParseIssue("registry_scope", severity="info",
+                         sample=f"{len(starts)} subtrees read; the keys outside them are not (set {FULL}=1 for every key)")
+        stack = starts
     while stack:
-        nk, path, depth = stack.pop()
+        nk, path, depth, below = stack.pop()
         ref = _ref(path, seen_refs)
         values: list[dict[str, Any]] = []
         whole: list[tuple[str, str, Any]] = []   # what the interpreter reads: every value, not cut
@@ -249,7 +300,7 @@ def _walk(hive: Any, kind: str) -> Iterator[RawRecord | ParseIssue]:
             if host:
                 found["host"] = host
             yield RawRecord(_claim(f"{ref}#{made}", seen_refs), found, orjson.dumps(found))
-        if not nk.subkey_count:
+        if not nk.subkey_count or not below:
             continue
         if depth + 1 > DEPTH_MAX:
             yield ParseIssue("too_deep", ref, lost=1)
@@ -277,4 +328,4 @@ def _walk(hive: Any, kind: str) -> Iterator[RawRecord | ParseIssue]:
                 yield ParseIssue("key_loop", ref)
                 continue
             seen_keys.add(identity)
-            stack.append((child, f"{prefix}\\{child.name}", depth + 1))
+            stack.append((child, f"{prefix}\\{child.name}", depth + 1, True))

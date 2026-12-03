@@ -32,6 +32,8 @@ cases:
       provider: p
       record_id: 17
       script_block: 'CommandInvocation(Invoke-WebRequest): "Invoke-WebRequest"'
+      context_info: "Severity = Informational\r\n        Host Application = powershell.exe\
+        \ -nop\r\n        User = CORP\\bob"
     summary: PowerShell 파이프라인 powershell.exe -nop 계정 corp\bob
     times:
     - - Event.System.TimeCreated.SystemTime

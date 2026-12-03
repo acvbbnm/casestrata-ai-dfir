@@ -19,6 +19,7 @@ row of this run (kind ``renormalize``, with the ``norm_hash`` applied).
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import sqlite3
 from collections.abc import Callable, Mapping, Sequence
@@ -28,15 +29,32 @@ from typing import Any
 from casestrata.core import frames, normalize, worker
 from casestrata.core import rules as rule_engine
 from casestrata.core.connect import immediate
+from casestrata.core.errors import CaseStrataError
+from casestrata.core.ingest import gaps
 from casestrata.core.ingest.fsrows import KINDS as FS_KINDS
 from casestrata.core.parsers import ParseContext, Parser, RawRecord, registry
 from casestrata.core.store import rawstore
 
 COLUMNS = tuple(sorted(normalize.COLUMNS))
+ASK = 200                # records of one stream read again between two calls of ``tick``
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def fields_of(conn: sqlite3.Connection, raw_id: int, parser: Any, context: ParseContext) -> Mapping[str, Any] | None:
+    """The record as its parser read it, from what the case keeps of it; None when it cannot be had
+    again (a record that does not read). For the rescan of the rules, which matches a rule's field
+    against the record's own value as the worker did when it was read."""
+    try:
+        codec, payload, dictionary = conn.execute(
+            "SELECT r.codec, r.payload, d.dict FROM records_raw r LEFT JOIN codec_dicts d ON d.dict_id = r.dict_id "
+            "WHERE r.raw_id = ?", (raw_id,)).fetchone()
+        found = parser.fields_of(rawstore.decode(codec, payload, dictionary), context)
+    except Exception:  # noqa: BLE001  what was kept does not read: the rule sees the standard fields alone
+        return None
+    return found if isinstance(found, Mapping) else None
 
 
 def run(conn: sqlite3.Connection, normalizer: normalize.Normalizer, ruleset: rule_engine.Ruleset,
@@ -62,28 +80,62 @@ def run(conn: sqlite3.Connection, normalizer: normalize.Normalizer, ruleset: rul
         "SELECT name, tz_name, tz_basis FROM hosts WHERE tz_name IS NOT NULL AND tz_basis IS NOT NULL")}
     done = {"rev": rev, "streams": 0, "events_changed": 0, "unsupported_streams": 0, "unread_records": 0,
             "times_kept": 0, "unit_changes": 0}
-    for stream_id, lineage, parser_name, origin, artifact in streams:
-        tick()
-        parser = registry.get(parser_name, parsers)
-        if parser is None or artifact in FS_KINDS or getattr(parser, "fields_of", None) is None:
-            done["unsupported_streams"] += 1
-            continue
-        request = frames.Request(parser.name, lineage, b"\x00" * 32, 0, None, origin, artifact or "", zones, None,
-                                 normalizer.norm_hash.hex(), (), ruleset.sha256.hex())
-        normalizing = worker._Normalizing(request, parser, normalizer)
-        context = ParseContext(lineage, registry.stream_name(lineage))
-        _stream(conn, stream_id, parser, normalizing, context, rev, rule_ids, done)
-        done["streams"] += 1
-    with immediate(conn):
-        conn.execute("UPDATE interp_revisions SET rows_changed = ?, finished_at = ? WHERE rev = ?",
-                     (done["events_changed"], _now(), rev))
-        # What was approved or derived on the events as they were is stale now (4.3, 10.6).
-        conn.execute("UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'generation'")
+    read_again: list[int] = []
+    try:
+        for stream_id, lineage, parser_name, origin, artifact in streams:
+            tick()
+            parser = registry.get(parser_name, parsers)
+            if parser is None or artifact in FS_KINDS or getattr(parser, "fields_of", None) is None:
+                done["unsupported_streams"] += 1
+                continue
+            request = frames.Request(parser.name, lineage, b"\x00" * 32, 0, None, origin, artifact or "", zones, None,
+                                     normalizer.norm_hash.hex(), (), "")   # the rules are matched below, not by a worker
+            normalizing = worker._Normalizing(request, parser, normalizer)
+            normalizing.ruleset = ruleset      # the engine's own, with the folders a person named: not loaded again
+            context = ParseContext(lineage, registry.stream_name(lineage))
+            _stream(conn, stream_id, parser, normalizing, context, rev, rule_ids, done, tick)
+            done["streams"] += 1
+            read_again.append(stream_id)
+    except BaseException:
+        # Stopped half way (a stop that was asked for, rules that could not be asked): each stream read
+        # again is rewritten already, in its own transaction. What rests on those events as they were
+        # is stale all the same, and the revision says how many changed without saying it finished.
+        if read_again:
+            # The stop is what goes up, not a database that fails here too (``immediate`` gives a wait
+            # that ran out as E_BUSY_RETRY). The generation then stays where it was: only the engine
+            # writes this database, so that is another program holding it.
+            with contextlib.suppress(sqlite3.Error, CaseStrataError):
+                _settle(conn, rev, read_again, done, whole=False)
+        raise
+    _settle(conn, rev, read_again, done, whole=True)
     return done
 
 
+def _settle(conn: sqlite3.Connection, rev: int, read_again: Sequence[int], done: Mapping[str, Any], *,
+            whole: bool) -> None:
+    """After the streams were read again: the spans and gaps follow, the revision is closed (only when
+    the run came to its end) and the generation goes up."""
+    with immediate(conn):
+        # The times and the attributes of these streams' events may have changed, and the spans and
+        # gaps of their log units are made of them (a gap is told by an event's code and attributes).
+        hosts: set[int] = set()
+        for start in range(0, len(read_again), 500):
+            part = read_again[start:start + 500]
+            hosts |= {h for (h,) in conn.execute(
+                "SELECT DISTINCT u.host_id FROM unit_streams us JOIN log_units u ON u.unit_id = us.unit_id "
+                f"WHERE us.stream_id IN ({','.join('?' * len(part))})", part)}
+        for host_id in sorted(hosts):
+            gaps.follow(conn, host_id)
+        conn.execute("UPDATE interp_revisions SET rows_changed = ?, finished_at = ? WHERE rev = ?",
+                     (done["events_changed"], _now() if whole else None, rev))
+        # What was approved or derived on the events as they were is stale now (4.3, 10.6).
+        conn.execute("UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'generation'")
+
+
 def _stream(conn: sqlite3.Connection, stream_id: int, parser: Any, normalizing: Any, context: ParseContext,
-            rev: int, rule_ids: Mapping[str, int], done: dict[str, int]) -> None:
+            rev: int, rule_ids: Mapping[str, int], done: dict[str, int], tick: Callable[[], None] = lambda: None) -> None:
+    """One stream read again and rewritten, in one transaction at its end. ``tick`` is called every
+    ``ASK`` records: a stop it raises is before that transaction, and leaves the stream as it was."""
     rows = conn.execute(
         "SELECT e.event_id, e.raw_id, e.record_ref, e.ts_field, e.tz_basis, r.payload, coalesce(h.name, ''), "
         "coalesce(u.channel, ''), e.ts_naive_us, r.codec, d.dict FROM events e JOIN records_raw r ON r.raw_id = e.raw_id "
@@ -94,7 +146,9 @@ def _stream(conn: sqlite3.Connection, stream_id: int, parser: Any, normalizing: 
     for row in rows:
         by_raw.setdefault(row[1], []).append(row)
     updates, detected, cleared = [], [], []
-    for raw_id, events in by_raw.items():
+    for read, (raw_id, events) in enumerate(by_raw.items()):
+        if read and read % ASK == 0:
+            tick()
         payload = rawstore.decode(events[0][9], events[0][5], events[0][10])
         fields = parser.fields_of(payload, context)
         if fields is None:
@@ -118,7 +172,9 @@ def _stream(conn: sqlite3.Connection, stream_id: int, parser: Any, normalizing: 
             updates.append((keep, t, norm.lane, norm.summary, attrs, columns, rev, event_id))
         first = events[0][0]
         cleared.append((first,))
-        detected += [(rule_ids[u], first) for u in norm.rules if u in rule_ids]
+        rested = norm.matched or ((),) * len(norm.rules)
+        detected += [(rule_ids[u], first, json.dumps(list(fields)) if fields else None)
+                     for u, fields in zip(norm.rules, rested) if u in rule_ids]
     sets = ", ".join(f"{c} = ?" for c in COLUMNS)
     with immediate(conn):
         for keep, t, lane, summary, attrs, columns, rev_, event_id in updates:
@@ -133,5 +189,5 @@ def _stream(conn: sqlite3.Connection, stream_id: int, parser: Any, normalizing: 
                      t.tz_conf, rev_, event_id)).rowcount
             done["events_changed"] += changed
         conn.executemany("DELETE FROM detections WHERE event_id = ?", cleared)
-        conn.executemany("INSERT OR IGNORE INTO detections (rule_id, event_id) VALUES (?, ?)", detected)
+        conn.executemany("INSERT OR IGNORE INTO detections (rule_id, event_id, matched) VALUES (?, ?, ?)", detected)
 

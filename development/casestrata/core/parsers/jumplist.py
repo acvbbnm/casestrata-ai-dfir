@@ -62,6 +62,7 @@ def _destlist(data: bytes) -> tuple[dict[int, dict[str, Any]], bool]:
 
 class JumpListParser:
     name = "jumplist"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("jumplist",)
     origin = "original"

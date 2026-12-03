@@ -1,6 +1,7 @@
 // 1. 추론 검증: the hypothesis tree, evidence for and against, checks, gaps, and the person's judgment.
 import * as api from "../api.js";
 import { citeLink, ensureUnlocked, judge, revoke } from "../common.js";
+import { HYPOTHESIS, REASON, coverageReason } from "../labels.js";
 import { area, badge, clear, dialog, field, h, judgment, origin, tabs, text, toast } from "../ui.js";
 
 const RESULT = { present: ["있음", "ok"], absent: ["없음(판정)", "accent"], unverifiable: ["판정 불가", "warn"] };
@@ -14,28 +15,45 @@ function result(latest) {
 
 function reasons(latest) {
   if (!latest || !latest.reasons || !latest.reasons.length) return null;
-  return h("ul", { class: "meta" }, latest.reasons.slice(0, 5).map((r) => h("li", {}, r.code || JSON.stringify(r))));
+  return h("ul", { class: "meta" }, latest.reasons.slice(0, 5).map((r) => h("li", {}, coverageReason(r) || JSON.stringify(r))));
 }
 
+// The reason an AI gave for the state it proposes. Where it only says the statement again (an AI often
+// writes the same sentence in both), it is not printed a second time under it.
+const said = (text) => String(text || "").replace(/\s+/g, " ").trim();
+function proposedReason(n) {
+  const reason = said(n.status_reason);
+  if (!reason || reason === said(n.statement) || said(n.statement).includes(reason)) return null;
+  return h("p", { class: "meta" }, `제안 이유: ${n.status_reason}`);
+}
+
+// A hypothesis is headed by three things: its title, where its judgment stands (the person's, or the AI's
+// proposal while no person judged), and how much evidence is for and against. Who wrote it, what the AI
+// proposes once a person judged, and its revision are folded under the head.
 function node(n, refresh) {
   const supports = n.citations.filter((c) => c.stance === "supports");
   const refutes = n.citations.filter((c) => c.stance === "refutes");
   const state = n.judgment;
+  const proposed = HYPOTHESIS[n.proposed_status] || n.proposed_status;
   return h("li", { class: "node" },
-    h("div", { class: "node-head" }, h("span", { class: "node-title" }, n.title), origin(n.origin),
-      badge(`AI 제안 상태: ${n.proposed_status}`), judgment(state), h("span", { class: "meta mono" }, `rev ${n.rev}`)),
+    h("div", { class: "node-head" }, h("span", { class: "node-title" }, n.title),
+      state ? judgment(state) : badge(`AI 제안: ${proposed} · 사람 판정 전`, "accent"),
+      h("span", { class: "node-weigh" }, `근거 ${supports.length} / 반대 ${refutes.length}`)),
     h("p", {}, n.statement),
-    n.status_reason ? h("p", { class: "meta" }, `제안 이유: ${n.status_reason}`) : null,
+    proposedReason(n),
+    h("details", { class: "node-more" }, h("summary", { class: "meta" }, "세부"),
+      h("p", { class: "meta" }, origin(n.origin), ` AI 제안 상태 ${proposed} · `, h("span", { class: "mono" }, `rev ${n.rev}`))),
     n.expectations.length ? h("div", {}, h("h3", {}, "기대 증거와 검사"),
-      h("ul", {}, n.expectations.map((e) => h("li", {},
+      h("ul", {}, n.expectations.map((e) => h("li", { title: e.template_id ? `템플릿 ${e.template_id}` : null },
         `${e.polarity === "expect_absent" ? "없어야 함" : "있어야 함"} · ${e.description} `, result(e.latest),
-        e.template_id ? badge(`템플릿 ${e.template_id}`) : badge("자유 술어(부재 판정 불가)"), reasons(e.latest))))) : null,
-    supports.length || refutes.length ? h("div", {}, h("h3", {}, `근거 ${supports.length} · 반대 ${refutes.length}`),
+        e.template_id ? null : h("span", { class: "badge", title: "템플릿이 없는 검사는 \"없음\"을 판정하지 못합니다" }, "자유 술어"),
+        reasons(e.latest))))) : null,
+    supports.length || refutes.length ? h("div", {}, h("h3", {}, "인용한 증거"),
       h("div", { class: "node-actions" }, n.citations.map((c) => h("span", {},
         badge(c.stance === "supports" ? "근거" : c.stance === "refutes" ? "반대" : "맥락",
               c.stance === "refutes" ? "bad" : ""), citeLink(c.cite))))) : null,
     n.gaps.length ? h("div", {}, h("h3", {}, "확인 불가"), h("ul", {}, n.gaps.map((g) =>
-      h("li", {}, badge(g.reason, "warn"), " ", g.description)))) : null,
+      h("li", {}, badge(REASON[g.reason] || g.reason, "warn"), " ", g.description)))) : null,
     n.decisions.length ? h("div", {}, h("h3", {}, "판단 기록"), h("ul", {}, n.decisions.map((d) =>
       h("li", {}, `${d.question} → ${d.chosen}: ${d.rationale}`)))) : null,
     h("div", { class: "node-actions" },
@@ -58,7 +76,8 @@ function ledger(roots) {
   return h("div", { class: "table-wrap" }, h("table", {},
     h("thead", {}, h("tr", {}, ["가설", "작성", "AI 제안", "사람 판정", "근거", "반대", "판정 불가 검사", "확인 불가"].map((t) => h("th", {}, t)))),
     h("tbody", {}, rows.map((n) => h("tr", {},
-      h("td", {}, n.title), h("td", {}, origin(n.origin)), h("td", {}, n.proposed_status), h("td", {}, judgment(n.judgment)),
+      h("td", {}, n.title), h("td", {}, origin(n.origin)), h("td", {}, HYPOTHESIS[n.proposed_status] || n.proposed_status),
+      h("td", {}, judgment(n.judgment)),
       h("td", {}, String(n.citations.filter((c) => c.stance === "supports").length)),
       h("td", {}, String(n.citations.filter((c) => c.stance === "refutes").length)),
       h("td", {}, String(n.expectations.filter((e) => e.latest && e.latest.result === "unverifiable").length)),

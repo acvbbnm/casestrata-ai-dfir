@@ -1,12 +1,5 @@
 # ERD (개체-관계 다이어그램)
 
-| 항목 | 내용 |
-|---|---|
-| 문서 ID | DOC-07 |
-| 작성일 | 2026-11-28 (스키마 버전 3) |
-| 원본 | `casestrata/core/store/schema/{evidence,analysis,control}.sql`. 그림은 SQLite가 실행한 스키마를 읽어 `scripts/build_deliverables.py`가 그린다 |
-| 관련 문서 | DOC-08 테이블 정의서, `docs/spec/03_ERD_DATA_MODEL.md`(설계 근거) |
-
 ## 1. 사건 폴더의 세 DB
 
 사건 하나는 폴더 하나다. 그 안에 쓰는 주체가 다른 SQLite DB 세 개가 있다. 세 DB는 같은 `case_uid`를 가지며, 연결할 때 기대한 값과 다르면 `E_CASE_MISMATCH`로 거부한다.

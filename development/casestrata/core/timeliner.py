@@ -395,6 +395,10 @@ def user_zone(conn: Any, host_id: int, tz_name: str, rev: int, year: int | None 
     zone until now, so a host never ends up with its times in two zones. A time a record wrote with an
     offset or as UTC is not touched.
 
+    Only the events of original streams, as in ``resolve_time`` and in the worker: a host's zone is
+    the zone of the host's own logs. What a tool or a SIEM wrote without an offset is in the zone that
+    tool was set to, and stays without a time until a person says that zone for the stream (6.4).
+
     Without ``year``: ``user_override``, ``derived`` (``assumed`` with an hour of uncertainty inside a
     daylight-saving change). A time written without a year keeps the year it had (from the file's date,
     as Plaso estimates it: ``year_assumed``, ``assumed``, and the screen says so; or a person's).
@@ -408,10 +412,24 @@ def user_zone(conn: Any, host_id: int, tz_name: str, rev: int, year: int | None 
     left = 0
     unplaced: list[tuple[int, datetime]] = []   # (event, its wall clock) that no longer has a place
     yearless_rows: list[tuple] = []
+    bare: list[tuple] = []   # (event, stream, month and time) written without a year and never dated
     for event_id, stream_id, ts_us, naive, raw, basis, conf in conn.execute(
             "SELECT event_id, stream_id, ts_us, ts_naive_us, ts_raw, tz_basis, tz_conf FROM events WHERE host_id = ? "
-            "AND ((ts_us IS NULL AND ts_naive_us IS NOT NULL) OR tz_basis IN ('user_override', 'host_config', 'year_assumed'))",
-            (host_id,)).fetchall():
+            "AND stream_id IN (SELECT stream_id FROM streams WHERE origin = 'original') "
+            "AND ((ts_us IS NULL AND ts_naive_us IS NOT NULL) OR tz_basis IN ('user_override', 'host_config', 'year_assumed') "
+            "OR (ts_us IS NULL AND ts_naive_us IS NULL AND ts_raw IS NOT NULL AND tz_basis = 'unknown')) "
+            "ORDER BY event_id", (host_id,)).fetchall():
+        if ts_us is None and naive is None:
+            # A time written without a year, read where no file date gave it one (``resolve``): it has
+            # no wall clock to place. A person's year is the one thing that can date it.
+            parts = yearless(raw)
+            if parts is None:
+                continue   # not a time of that kind (one that could not be read at all): as it was
+            if year is None:
+                left += 1
+            else:
+                bare.append((event_id, stream_id, parts))
+            continue
         wall = _wall_now(ts_us, naive, before or tz, raw)
         if wall is None:
             left += 1
@@ -439,10 +457,20 @@ def user_zone(conn: Any, host_id: int, tz_name: str, rev: int, year: int | None 
         ts, unc = placed
         changed.append((ts, unc, "user_override", "derived" if not unc else "assumed", rev, event_id))
     if year is not None:
+        # The never-dated lines join the others in the year the earliest of those has now, so that
+        # ``_dated`` moves them all by the same number of years; alone, they start in the person's year.
+        walls, lost, guessed = _bare_walls(bare, min((wall.year for _, _, wall in yearless_rows), default=year))
+        yearless_rows += walls
+        left += lost
         dated, not_dated = _dated(yearless_rows, tz, rev, year)
-        changed += dated
+        # A year told from the order of the lines (a log that ran over New Year) is a guess, and is said so.
+        changed += [(ts, unc, basis, "assumed" if event_id in guessed else conf, rev_, event_id)
+                    for ts, unc, basis, conf, rev_, event_id in dated]
         left += len(not_dated)
-        unplaced += not_dated
+        # A never-dated line that could not be dated now either stays as it was: the wall clock made
+        # for it here is not one the record wrote.
+        never = {event_id for event_id, _, _ in bare}
+        unplaced += [(event_id, wall) for event_id, wall in not_dated if event_id not in never]
     # A time that cannot be placed now is not left where the zone until now put it: the host's zone is
     # the new one from here on, and the next zone would read it with that. It has no time again, with
     # the wall clock it had, as if it had never been given a zone.
@@ -485,6 +513,35 @@ def _placed(wall: datetime, tz: ZoneInfo) -> tuple[int, int] | None:
         return _local(wall, tz)
     except (OverflowError, ValueError):
         return None
+
+
+def _bare_walls(rows: list[tuple], base: int) -> tuple[list[tuple], int, set[int]]:
+    """Wall clocks for lines written without a year that no file date ever dated: (event, stream,
+    wall clock), how many have no day in their year, and the events of the logs whose years were told
+    from the order of their lines.
+
+    Within one log, in the order of its lines, the first is in ``base``. A month that falls back by
+    half a year or more is the next year (the log ran over New Year), and one that jumps ahead by as
+    much is the year before again (a line of the old year written after the first of the new one: lines
+    a few seconds out of order must not put everything after them a year off). ``year_for`` settles
+    the same at ingest, line by line, with a file's date to go by; here there is only the order."""
+    out, lost = [], 0
+    state: dict[int, tuple[int, int]] = {}   # stream -> (the month of its line before, years since its first)
+    crossed: set[int] = set()                # the streams whose lines are not all in one year
+    for event_id, stream_id, (month, day, h, m, s, us) in rows:
+        before, ahead = state.get(stream_id, (month, 0))
+        if before - month >= 6:
+            ahead += 1
+        elif month - before >= 6:
+            ahead -= 1
+        if ahead:
+            crossed.add(stream_id)
+        state[stream_id] = (month, ahead)
+        try:
+            out.append((event_id, stream_id, datetime(base + ahead, month, day, h, m, s, us)))
+        except ValueError:   # 29 February of a year that has none, or a year no date holds
+            lost += 1
+    return out, lost, {event_id for event_id, stream_id, _ in out if stream_id in crossed}
 
 
 def _dated(rows: list[tuple], tz: ZoneInfo, rev: int, year: int) -> tuple[list[tuple], list[tuple[int, datetime]]]:

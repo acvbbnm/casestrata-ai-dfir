@@ -24,11 +24,11 @@
 | 1 등록 | 사람이 폴더·파일·아카이브를 증거 루트로 정한다. 출처 종류(수집본 `collection`, 내보내기 `query_export`)도 사람이 고른다. AI는 등록을 요청만 하고(`propose_evidence_root`, `request_ingest`) 사람이 승인한다 | `accessor/roots.py` | 승인 체인에 `evidence_root` 행 |
 | 2 발견 | 루트 아래 파일과 ZIP·tar·gz 멤버, 디스크 이미지 안의 파일(F18, 3.14)을 모두 나열해 스트림 원장에 `pending`으로 넣는다. 이름과 앞머리 바이트로 `artifact_guess`를, 수집 도구 폴더 구조로 호스트를 추정한다. 이름으로 우선순위를 정한다(Security·System EVTX, SYSTEM 하이브, Defender·Sysmon EVTX, Prefetch 순) | `accessor/discover.py`, `ingest/engine.py` | 파일마다 행 하나, 못 읽는 것은 `blocked`와 사유 |
 | 3 스풀 | 원본을 한 번 순서대로 읽어 SHA-256(과 SHA-1)을 구하고 사본을 만든다. 원본은 다시 열지 않는다. 디스크 이미지 안에서 고르는 파서가 없는 파일은 복사하지 않고 이미지 사본에서 제자리로 해시만 한다(F18) | `accessor/spool.py` | 스트림 해시, 계보 |
-| 4 파서 선택 | 앞머리 바이트, 이름, 경로(`sniff_path`)로 파서를 고른다. 같은 폴더의 동반 파일(하이브 LOG1·LOG2, SQLite `-wal`, `/etc/hostname`)을 함께 넘긴다. ZIP 멤버는 ZIP의 같은 폴더에서(F17), 이미지 안의 파일은 그 파일 시스템의 같은 폴더에서(F18) 찾는다. tar는 앞에서부터 읽어 뒤에 오는 파일을 볼 수 없어 찾지 않는다(`companions_not_looked_up`) | `parsers/registry.py` `choose` | 파서 이름과 판 |
+| 4 파서 선택 | 앞머리 바이트, 이름, 경로(`sniff_path`)로 파서를 고른다. 같은 폴더의 동반 파일(하이브 LOG1·LOG2, SQLite `-wal`, `/etc/hostname`)을 함께 넘긴다. ZIP 멤버는 ZIP의 같은 폴더에서(F17), 이미지 안의 파일은 그 파일 시스템의 같은 폴더에서(F18) 찾는다. tar(UAC의 `.tar.gz`)는 앞에서부터 읽어 뒤에 오는 파일을 볼 수 없으므로, 열 때 동반 파일 이름의 멤버만 먼저 한 번 훑어 읽어 둔다(`archive.tar_along`, 2026-12-01. 합계 256MiB, 4,096개까지. 넘거나 읽지 못한 것은 `companion_unreadable`, tar를 끝까지 보지 못했으면 `companions_not_looked_up`으로 그 스트림에 남는다) | `parsers/registry.py` `choose` | 파서 이름과 판 |
 | 5 파싱 | 격리된 워커가 레코드(필드 사전)를 만든다. 원문 바이트는 레코드마다 남는다 | `worker.py`, `parsers/*.py` | 레코드, 파싱 문제(잘림, 손상) |
 | 6 정규화 | 매핑 YAML이 레코드를 이벤트로 바꾼다: 이벤트 종류, 레인(`auth`, `process`, `file`, `registry`, `network`, `web`, `cloud`, `system`, `other`), 표준 열(계정, 호스트, IP, 경로, 해시), `attrs`, 시각과 시각 종류, 요약 문장 | `normalize/`, `mappings/` | 이벤트 |
 | 7 시각 | Timeliner가 시각 근거를 붙인다: 오프셋 명시 > 형식상 UTC > 사람 지정 > 같은 호스트의 시간대(SYSTEM 하이브, `/etc/timezone`) > 파생 출처 > 연도 추정 > 미상 | `timeliner.py` | `ts_us`, `tz_basis`, `tz_conf` |
-| 8 규칙 | 내장 Sigma 규칙 23개(`rules/builtin/core.yml` 8개, `host.yml` 15개)를 정규화된 이벤트에 평가한다 | `rules/` | `detections` |
+| 8 규칙 | 내장 Sigma 규칙 23개(`rules/builtin/core.yml` 8개, `host.yml` 15개)와 사람이 준 폴더의 규칙(`casestrata engine --rules`, `CASESTRATA_RULES`)을 정규화된 이벤트에 평가한다. SigmaHQ의 이름으로 적은 필드는 그 레코드가 원래 가진 값(`-`, 도메인 없는 계정 이름, 원래 대소문자)을 먼저 보고, 없으면 표준 필드를 본다. 원래 값을 다시 꺼낼 수 없는 레코드(CSV 내보내기)는 표준 필드로만 평가한다. 일치한 규칙마다 어느 필드가 맞았는지 남긴다 | `rules/` | `detections`(`matched`), `rules`(`tags`) |
 | 9 쓰기 | 이벤트, 압축한 원문, 전문 검색 색인을 한 트랜잭션에 쓴다. $MFT·$J는 이벤트가 아니라 `fs_rows`·`usn_rows`로 간다 | `ingest/writer.py`, `ingest/fsrows.py` | 봉인된 스트림 |
 | 10 범위 | 로그 단위(호스트·아티팩트·채널)와 공백을 계산한다. 기준 표와 대조해 아티팩트마다 해석 상태를 셈한다 | `coverage.py`, `scope.py` | 커버리지 화면, `artifact_scope` |
 
@@ -50,7 +50,7 @@
 | 묶음 | MCP 도구 | 화면 |
 |---|---|---|
 | 조회 | `query_events`, `search`, `get_event`, `get_raw`, `files`(fs_rows), `group_counts`, `timeline_lanes` | 이벤트 탐색, 타임라인 레인 |
-| 교차검증 | `cross_reference`(계정·세션·IP), `lateral_movement`(`auth` 레인, `network_connect`), `hybrid_pivot`, `contradictions`, `anomalies`(`process`·`network` 레인), `corroborate`, `triage_brief`, `candidates` | 브리프, 남은 후보 |
+| 교차검증 | `cross_reference`(계정·호스트·IP·세션·파일 해시·프로그램 이름), `lateral_movement`(이벤트 종류 `logon`·`explicit_credentials`·`network_connect`, 로그 이름이 아니라 기록이 말하는 것으로 가른다: 성공한 `logon`만 읽는다. 로그온 유형이 있으면 Windows 방식(3·10), `ssh_accepted`면 SSH, 운영체제의 로그인 원장(wtmp, auditd)에서 다른 주소나 호스트 이름에서 온 로그인은 `remote_login`. 방화벽·DB의 자체 로그인, 유형을 싣지 않는 EDR 로그온, UAC `last` 출력은 이동으로 세지 않는다), `hybrid_pivot`(기본 레인이 `cloud`인 모든 아티팩트가 클라우드 쪽이다), `contradictions`, `anomalies`(`process`·`network` 레인), `corroborate`, `triage_brief`, `candidates` | 브리프, 남은 후보 |
 | 부재 판정 | `templates`, `check_expected`, `coverage_units`, `artifact_scope`, `collection_requests` | 커버리지, 해석 범위 |
 | 수사 기록 | `cite`, `open_hypothesis`, `add_expectation`, `mark_gap`, `record_decision`, `draft_chain`, `draft_step`(ATT&CK 기법), `draft_link`, `actors` | 수사 지도, 공격 흐름, 보고서 |
 
@@ -83,7 +83,7 @@
 
 ### 3.1 Windows 이벤트 로그(EVTX)
 
-넣는 것: `*.evtx`(KAPE, Velociraptor, CyLR). 적재: `evtx` 파서 ●, 채널·이벤트 ID별 매핑. 매핑이 없는 이벤트 ID도 이벤트로 들어가지만 종류 없이 원 필드만 있다. 시각: `SystemTime`(형식상 UTC, `exact`).
+넣는 것: `*.evtx`(KAPE, Velociraptor, CyLR). 적재: `evtx` 파서 ●, 채널·이벤트 ID별 매핑. 매핑이 없는 이벤트 ID도 이벤트로 들어가지만 종류 없이 원 필드만 있다. 시각: `SystemTime`(형식상 UTC, `exact`). 읽지 못한 레코드가 하나라도 있으면 스트림은 `partial`이고 그 로그 단위에 `chunk_lost` 공백이 남아 부재 판정이 "없음"을 말하지 않는다. wheel이 읽지 못한 레코드와 청크, 그리고 원문만 남기고 필드를 읽지 못한 레코드(JSON 손상, 너무 깊은 중첩)가 여기에 든다(뒤의 것은 2026-12-01부터).
 
 | 채널 · ID | 이벤트 종류 · 레인 | 활용 | 해석 기준 |
 |---|---|---|---|
@@ -96,7 +96,7 @@
 | Security 4720·4722~4738·4728·4732·4756 ● ◆ | `account_created`·`account_changed`·`group_member_added` · auth | 템플릿 `win_account_created` | 계정·그룹 변경 행위자와 대상 |
 | Security 4768·4769·4776 ◆ | `kerberos_ticket`·`credential_validation` · auth | 교차 조회 | 4768·4769는 도메인 컨트롤러에만 있다. 4776은 NTLM 검증을 한 쪽(DC나 로컬)에 남는다 |
 | Security 4778·4779 ◆ | `remote_session` · auth | 횡이동 | RDP 세션 재연결·끊김 |
-| Security 4662·4719·4799 ● | `object_operation`·`audit_policy_changed`·`group_enumerated` | 교차 조회(계정), ATT&CK 힌트(4719 T1562.002) | 4662는 디렉터리 객체 접근(DCSync 후보), 4719는 감사 정책 변경(방어 회피), 4799는 그룹 구성원 조회(정찰) |
+| Security 4662·4719·4799 ● | `object_operation`·`audit_policy_changed`·`group_enumerated` | 교차 조회(계정), ATT&CK 힌트(4719 T1562.002). 4719는 로그 공백(`logging_stopped`)의 근거다: 속성 `audit_subcategory`·`audit_changes`로 무엇이 바뀌었는지 싣고, 감사를 뺀 변경은 같은 하위 범주의 감사를 다시 더하는 4719가 나올 때까지 부재 판정을 막는다(더하기만 한 변경은 공백이 아니다, 2026-12-01) | 4662는 디렉터리 객체 접근(DCSync 후보), 4719는 감사 정책 변경(방어 회피), 4799는 그룹 구성원 조회(정찰) |
 | Security 1102, System 104 ● | `log_cleared` · system | 규칙 "Security event log cleared", 공백 계산 | 안티포렌식 신호. 지운 시각 이전 기록은 이 로그에서 볼 수 없다 |
 | Security 1100, System 6005·6006·1074, 4608 ● | `logging_stopped`·`log_service_*`·`shutdown_requested`·`system_startup` · system | 공백 계산 | 기록이 끊긴 구간을 설명한다 |
 | System 7045 ● | `service_installed` · system | 템플릿 `win_service_installed`, 규칙 "PsExec service installed" | 서비스 설치. 레지스트리 서비스 키(3.2)와 맞춰 본다 |
@@ -125,7 +125,7 @@ EVT(XP·2003) ◆: `evt` 파서가 `EVENTLOGRECORD`를 `LfLe` 서명으로 찾�
 | 서비스(SYSTEM `Services`) ◆ | `service_configured` · system | 템플릿 `win_service_configured`, 규칙 `cs-0103`, triage 요약(설정), ATT&CK 힌트(T1543.003) | ImagePath, 시작 유형, ServiceDll. 7045와 맞춰 설치 시점을 본다 |
 | USB·외부 저장장치(SYSTEM `USBSTOR`, `Enum\USB`, `MountedDevices`) ◆ | `device_connected`·`device_first_installed`·`device_removed`·`volume_mounted` · system · 처음 설치(`first_seen`)·마지막 연결(`last_seen`)·마지막 제거 | 템플릿 `win_usb_device`, triage 요약(장치) | 장치가 연결됐다는 증거다. 파일을 복사했다는 증거는 아니다. 파일 열람(LNK, Jump List, ShellBags)과 볼륨 일련번호로 이어 본다 |
 | 마지막 종료(SYSTEM `ShutdownTime`) ◆ | `system_shutdown` · system · `event` | 공백 설명 | 정상 종료 시각 |
-| 자동 실행(SOFTWARE·NTUSER `Run`, `RunOnce`, `Winlogon`, `IFEO`, `AppInit_DLLs`) ◆ | `autorun_configured` · system | 템플릿 `win_autorun_set`, 규칙 `cs-0101`·`cs-0102`·`cs-0104`·`cs-0105`, triage 요약(설정), ATT&CK 힌트(T1547.001, T1546.012, T1547.004) | 지속성 설정이 있다. 키 마지막 쓰기 시각은 설정 시점에 가깝지만 값 단위가 아니다 |
+| 자동 실행(SOFTWARE·NTUSER `Run`, `RunOnce`, `Winlogon`, `IFEO`, `AppInit_DLLs`) ◆ | `autorun_configured` · system | 템플릿 `win_autorun_set`(SOFTWARE와 NTUSER 두 채널이 모두 관측돼야 "없음"을 낸다. 한쪽만 수집됐으면 `not_collected`다, 2026-12-01), 규칙 `cs-0101`·`cs-0102`·`cs-0104`·`cs-0105`, triage 요약(설정), ATT&CK 힌트(T1547.001, T1546.012, T1547.004) | 지속성 설정이 있다. 키 마지막 쓰기 시각은 설정 시점에 가깝지만 값 단위가 아니다 |
 | 예약 작업 등록(SOFTWARE `TaskCache`) ◆ | `task_registered` · process · 등록(`created`)·마지막 실행(`executed`) | 규칙 `cs-0108`, triage 요약(설정), ATT&CK 힌트(T1053.005) | 작업 XML 파일을 지워도 남는다. XML(3.4)과 비교해 숨긴 작업을 찾는다 |
 | 네트워크 프로필(SOFTWARE `NetworkList`) ◆ | `network_joined` · network · 처음·마지막 연결 | triage 요약(설정) | 현지 시각 SYSTEMTIME이라 호스트 시간대로 바꾼다. 접속한 무선망·도메인망 이름과 게이트웨이 MAC |
 | 설치된 프로그램(SOFTWARE `Uninstall`) ◆ | `program_installed` · system | 규칙 `cs-0110`(원격 제어 도구), triage 요약(있었음) | 설치 날짜(날짜만), 경로, 제거 명령 |
@@ -142,7 +142,7 @@ EVT(XP·2003) ◆: `evt` 파서가 `EVENTLOGRECORD`를 `LfLe` 서명으로 찾�
 | 아티팩트 | 적재 · 가공 | 활용 | 해석 기준 |
 |---|---|---|---|
 | $MFT ● | `mft` 파서. 이벤트가 아니라 `fs_rows`(이름 하나당 행). $STANDARD_INFORMATION과 $FILE_NAME 시각 8개, 사용 중 여부, 경로 | `files`, 인용, 원본 행 | SI 시각은 사용자 도구로 바꿀 수 있다. FN 시각과 비교하고, 100ns 자리가 0이면 조작 신호다. 삭제됐지만 덮이지 않은 항목도 있다. MFT에 없다는 것은 근거로 쓰지 않는다 |
-| $UsnJrnl:$J ● | `usn` 파서 → `usn_rows`. 파일 번호, 이유(생성, 이름 바꿈, 삭제, 덮어쓰기), 시각 | `files`, 인용 | 파일 변경 순서. 회전하므로 기간이 짧다(보통 며칠~몇 주) |
+| $UsnJrnl:$J ● | `usn` 파서 → `usn_rows`. 파일 번호, 이유(생성, 이름 바꿈, 삭제, 덮어쓰기), 시각 | `files`, 인용 | 파일 변경 순서. 회전하므로 기간이 짧다(보통 며칠~몇 주). 시각을 읽지 못한 레코드는 행이 되지 못하고, 그 스트림은 `partial`이다(2026-12-01) |
 | $Boot ◆ | `ntfs_boot` · `volume_info`(`configuration`) · 시각 없음. 볼륨 일련번호 64비트와 그 아래 32비트(`XXXX-XXXX`), 클러스터 크기 | 교차 조회(볼륨 일련번호) | LNK의 DriveSerialNumber와 `vol` 명령이 보이는 값이 아래 32비트다. 바깥 장치에서 연 파일인지 이 볼륨의 파일인지 가른다 |
 | $LogFile, $Volume·$Secure·$ObjId·$Reparse ◇ F19 | | | 트랜잭션 기록과 색인 메타 파일. NTFS 색인(INDX)과 보안 설명자 스트림을 풀어야 한다 |
 
@@ -167,9 +167,9 @@ EVT(XP·2003) ◆: `evt` 파서가 `EVENTLOGRECORD`를 `LfLe` 서명으로 찾�
 | Defender MPLog ◆ | `mplog` 판 2 → 탐지 줄 `malware_detected`(`detection`), 예외 변경 `antivirus_changed`(`configuration`), 검사 시작·끝 `antivirus_scan`(`other`), 나머지는 종류 없이 · `event` | triage 요약(설정: 예외), ATT&CK 힌트(예외 T1562.001) | Defender 자체 기록. 줄의 낱말로 나눈다(DETECTION, Exclusion, Scan start·end). EVTX 1116·1117이 지워졌을 때의 탐지 근거다 |
 | Defender DetectionHistory `Scans/History/Service/DetectionHistory/*` ◆ | `defender_history` · `malware_detected`(`detection`) · 시각 없음. 위협 이름, 대상(`file:_`·`regkey:_` 등), 사용자 SID를 UTF-16 문자열에서 찾는다(`partial_interpretation`) | 검색, 교차 조회(경로) | 구조가 공개되지 않아 부분 해석이다. 시각과 조치는 EVTX 1116·1117과 MPLog에서 본다. EVTX가 지워졌을 때 탐지가 있었다는 근거가 된다 |
 | Defender 격리 `Quarantine/Entries`·`ResourceData` ◇ F19 | | | 공개된 RC4 키를 공개 자료에서 확인한 뒤 메타데이터만 푼다. 격리된 파일 본문은 꺼내지 않는다 |
-| SRUM `System32/sru/SRUDB.dat` ◆ | `ese`(순수 Python ESE 리더) → 네트워크 사용 `network_usage`(`network`), 앱 자원 사용 `app_resource_usage`(`execution`), 네트워크 연결 `network_connected`(`network`). 앱과 사용자는 SruDbIdMapTable로 푼다(사용자는 SID) | 템플릿 `win_srum_network`, triage 요약(실행: 앱 자원 사용) | 앱별 시간당 송수신 바이트, 약 30일. 유출량을 앱 단위로 본다. 시각은 한 시간 합계의 시각이지 행위의 순간이 아니다. 마지막 1시간은 아직 안 써졌을 수 있다. 실제 SRUDB.dat로 아직 확인하지 않았다 |
-| UAL `LogFiles/Sum/*.mdb` ◆ | `ese` → CLIENTS `server_access_recorded`(`logon`, 처음·마지막 접속), DNS `name_resolved`(`network`) | 교차 조회(계정, IP) | 서버 역할별 접속 사용자·IP(Windows Server 2012 이후). 역할 이름은 같은 파일에 ROLE_IDS가 있을 때만 풀린다(보통 SystemIdentity.mdb에 따로 있다). 실제 파일로 아직 확인하지 않았다 |
-| Windows.edb ◆ | `ese` → `file_indexed`(`presence`): 경로, 이름, 소유자, 크기, 생성·수정·접근·색인 시각 | triage 요약(있었음) | 색인된 파일 메타데이터. 지운 파일 이름이 남을 수 있다. 열 이름(`<id>-System_<속성>`)의 끝으로 찾는다. 실제 파일로 아직 확인하지 않았다 |
+| SRUM `System32/sru/SRUDB.dat` ◆ | `ese`(`dissect.esedb`로 읽는다, 결정 기록 005) → 네트워크 사용 `network_usage`(`network`), 앱 자원 사용 `app_resource_usage`(`execution`), 네트워크 연결 `network_connected`(`network`). 앱과 사용자는 SruDbIdMapTable로 푼다(사용자는 SID) | 템플릿 `win_srum_network`, triage 요약(실행: 앱 자원 사용) | 앱별 시간당 송수신 바이트, 약 30일. 유출량을 앱 단위로 본다. 시각은 한 시간 합계의 시각이지 행위의 순간이 아니다. 마지막 1시간은 아직 안 써졌을 수 있다. Windows의 ESE 엔진(`esent.dll`)이 만든 같은 표 구조의 데이터베이스로 확인했다(2026-12-01). 실제 장비의 SRUDB.dat로는 아직 확인하지 않았다 |
+| UAL `LogFiles/Sum/*.mdb` ◆ | `ese` → CLIENTS `server_access_recorded`(`logon`, 처음·마지막 접속. UAL은 DateTime 열에 FILETIME을 넣으므로 그렇게 읽는다. 2026-12-01 전에는 OLE 날짜로 읽어 모두 1899-12-30이 됐다), DNS `name_resolved`(`network`) | 교차 조회(계정, IP) | 서버 역할별 접속 사용자·IP(Windows Server 2012 이후). 역할 이름은 같은 파일에 ROLE_IDS가 있을 때만 풀린다(보통 SystemIdentity.mdb에 따로 있다). 실제 파일로 아직 확인하지 않았다 |
+| Windows.edb ◆ | `ese` → `file_indexed`(`presence`): 경로, 이름, 소유자, 크기, 생성·수정·접근·색인 시각 | triage 요약(있었음) | 색인된 파일 메타데이터. 지운 파일 이름이 남을 수 있다. 열 이름(`<id>-System_<속성>`)의 끝으로 찾는다. ESE 엔진이 만든 같은 열 이름의 데이터베이스로 확인했고(2026-12-01), 실제 장비의 Windows.edb로는 아직 확인하지 않았다 |
 | ESE 로그 `.jrs`, `edb*.log` ✕ | | | DB에 반영되기 전 변경이다 |
 | Windows Timeline `ActivitiesCache.db` ◆ | `activities_cache` · `user_activity` · process · 시작(`event`)·끝 | 검색만. 앱과 연 파일의 기록이지만 Windows 11에서 꺼져 판정에 기대지 않는다 | 앱 사용과 연 파일(Windows 10 1803~). 최신 Windows 11에서는 꺼져 있다 |
 | RDP 비트맵 캐시, ETL ✕ | | | 그림 조각이거나 매니페스트 없는 이진 추적이다 |
@@ -203,9 +203,9 @@ EVT(XP·2003) ◆: `evt` 파서가 `EVENTLOGRECORD`를 `LfLe` 서명으로 찾�
 
 | 아티팩트 · 넣는 것 | 적재 · 이벤트 종류 · 시각 | 활용 | 해석 기준 |
 |---|---|---|---|
-| syslog·auth.log·secure·messages ● | `syslog` · `logon`(ssh 성공·실패, PAM 실패)·`privileged_command`(sudo)·`account_created` · auth·process · 연도 없는 시각은 파일 날짜로 추정(`year_assumed`) | 템플릿 `linux_ssh_login`, 규칙 "Failed SSH logon"·"Shell started as root through sudo", 교차 조회 | 배포판마다 파일 이름이 다르다. 연도가 원본에 없다는 것을 표시한다 |
+| syslog·auth.log·secure·messages ● | `syslog` · `logon`(ssh 성공·실패, PAM 실패)·`privileged_command`(sudo)·`account_created` · auth·process · 연도 없는 시각은 파일 날짜로 추정(`year_assumed`). 파일 날짜가 없어 시각 없이 남은 줄은 사람이 연도를 지정하면 날짜가 붙는다(해를 넘긴 로그는 줄의 순서로 해를 가르고 `assumed`로 표시한다, 2026-12-01) | 템플릿 `linux_ssh_login`, 규칙 "Failed SSH logon"·"Shell started as root through sudo", 교차 조회 | 배포판마다 파일 이름이 다르다. 연도가 원본에 없다는 것을 표시한다 |
 | Sysmon for Linux(syslog 안의 XML) ◆ · `ufw.log` ◆ | `syslog` 판 3: 메시지가 `<Event>`이면 EVTX와 같은 모양(`Event.System`, `Event.EventData`)으로 풀어 `sysmon_<ID>`로 둔다 → 1 `process_start`, 3 `network_connect`, 5 `process_end`, 11 `file_create`, 23 `file_deleted` · 시각은 XML의 `SystemTime`(UTC). ufw.log는 syslog 줄로 들어간다 | 이상 탐지·그래프 exec(실행 등급), 교차 조회(IP) | Sysmon을 설치한 호스트에만 있다. DTD가 든 XML은 풀지 않고 보통 syslog 줄로 둔다. UFW 차단 줄의 종류 나누기는 F14다 |
-| auditd `audit.log*` ● | `auditd` · `process_start`(execve, 16진수 해독)·`logon`·계정 변경·`logging_stopped` | 템플릿 `auditd_execve`(기록 증거 필요) | execve는 규칙이 있어야 남는다 |
+| auditd `audit.log*` ● | `auditd` · `process_start`(execve, 16진수 해독)·`logon`·계정 변경·`logging_stopped` | 템플릿 `auditd_execve`(기록 증거 필요), 횡이동(`USER_LOGIN`이 다른 주소에서 온 성공 로그인이면 `remote_login`. `USER_AUTH`는 같은 출발·도착·계정의 `USER_LOGIN`이 없을 때만 센다, 2026-12-01) | execve는 규칙이 있어야 남는다 |
 | auditd F14로 더한 종류 ◆ | `auditd` 판 2: USER_START `session_started`, USER_END `logoff`, CRED_ACQ·CRED_REFR `credential_acquired`, CRED_DISP `credential_released`, USER_ACCT `account_validated`(모두 `logon`), ADD_GROUP·DEL_GROUP·GRP_MGMT `group_changed`, USER_CHAUTHTOK·USER_MGMT·ACCT_LOCK `account_changed`(`account`), SERVICE_START·STOP `service_state_changed`, KERN_MODULE·init_module `kernel_module_loaded`(`execution`), ANOM_* `anomaly_reported`(`detection`), AVC·USER_AVC `access_denied`(`access`), TTY·USER_TTY `tty_input`(`execution`, 16진수 해독), connect·accept·bind 시스템 콜 `network_connect`·`network_accept`·`network_bind`, SOCKADDR `socket_address`(주소·포트 해독) | 교차 조회(계정·IP), 이상 탐지(실행 등급) | 한 감사 이벤트의 줄들은 `audit_event`로 묶인다(SYSCALL과 SOCKADDR). CRED_ACQ는 로그온 성공과 같지 않다. AVC는 막힌 시도다 |
 | journal 내보내기(`journalctl -o json`) ● | `journald` · ssh·sudo | 교차 조회(계정·IP), 횡이동(ssh), 그래프 exec·이상 탐지(실행 등급)(sudo·cron) | syslog와 같은 분류를 쓴다. 시각은 `__REALTIME_TIMESTAMP`(UTC 마이크로초)라 연도 추정이 없다. 내보낸 범위만 들어 있어 "없다"의 근거가 되지 않는다 |
 | syslog·journal F14로 더한 메시지 ◆ | `syslog` 판 4, `journald` 판 2, `journal_file` 판 2가 같은 분류를 쓴다: su `user_switched`(성공·실패), PAM 세션 열림 `session_started`·닫힘 `logoff`, 암호 변경·usermod `account_changed`, 그룹 추가 `group_member_added`, groupadd `group_changed`, sshd 연결 끊김 `logoff`, CRON 명령 `scheduled_task_run`(`execution`), systemd 유닛 `service_state_changed`, 커널 USB `usb_device_connected`(`device`: 제조사:제품 ID, 일련번호), UFW·iptables LOG `network_connect`(차단은 실패). journal의 Sysmon for Linux XML도 읽는다 | 교차 조회(계정·IP), 장치 등급은 F16 템플릿 | journald는 분류 결과를 `cs_` 아래에 둔다. iptables LOG 접두어는 설정마다 달라 그대로 `rule_name`에 둔다 |
@@ -287,6 +287,14 @@ EVT(XP·2003) ◆: `evt` 파서가 `EVENTLOGRECORD`를 `LfLe` 서명으로 찾�
 | Volatility 3(JSON, JSONL, CSV, quick·pretty 표), Volatility 2 표, MemProcFS CSV ◆ | `volatility`·`memprocfs` → 아티팩트 `memory`, 열로 플러그인을 알아봄: 프로세스·명령줄·연결·서비스·모듈(`collection_state`), malfind(`detection`), linux.bash(`execution`), MemProcFS 타임라인 | 연결(netscan)은 교차 조회(IP), linux.bash는 그래프 exec·이상 탐지(실행 등급), 나머지는 검색·타임라인. 원본만 있거나 기본 플러그인이 빠지면 추가 수집 요청 | 메모리를 뜬 순간의 상태다. 메모리 원본만 있으면 `memory_not_analyzed`, 기본 플러그인(pslist, cmdline, netscan, malfind, svcscan, dlllist) 결과가 빠지면 `memory_plugin_missing`이 추가 수집 요청에 오른다(결정 24) |
 | ECS winlog, NXLog, Defender XDR ● · XDR 표 추가 ◆ | `export:*` 프로필 → EVTX·MDE 매핑. F14: DeviceFileEvents(생성 `file_create`, 수정·이름 바꿈 `file_modified`, 삭제 `file_deleted`), DeviceRegistryEvents(`registry_set`·`registry_deleted`), DeviceImageLoadEvents(`image_loaded`), DeviceEvents(AntivirusDetection `malware_detected`, PowerShellCommand, ScheduledTaskCreated, UsbDriveMounted·PnpDeviceConnected `usb_device_connected`), AlertInfo `security_alert`, AlertEvidence `alert_evidence`. 표는 열로 가린다(DeviceEvents는 다른 표의 열을 다 가져서 네트워크·프로세스 프로필에 `without`을 더했다) | EVTX·MDE 매핑을 그대로 써서 등급에 따른 분석(그래프 exec·이상 탐지·triage 요약·교차 조회)이 같이 읽는다 | 질의로 걸러진 파일이다. 원본과 독립 출처로 세지 않는다. 시각은 `assumed`다 |
 
+**사건 안에서 돌린 도구의 출력(2026-12-01, 결정 기록 006).**
+
+- 넣는 것: 사람이 `casestrata tool CASE TOOL STREAM`으로 요청한 원본 스트림 하나다. `hayabusa`와 `evtxecmd`는 EVTX, `mftecmd`는 `$MFT`, `plaso`는 어느 원본이든 받는다. 엔진은 사람이 경로를 정해 둔 프로그램을 그 스트림의 사본에 돌린다.
+- 적재: 출력 파일이 입력 스트림을 부모로 하는 `tool_output` 스트림이 되고 위 표의 파서(`hayabusa_csv`, `ezt_csv`, `plaso_json`)가 읽는다. 파서가 알아보지 못한 출력에는 `tool_output_unrecognised` 경고가 붙는다. 도구가 실패했거나 출력이 없으면 스트림은 없고 실행 기록만 남는다.
+- 가공: 위 표와 같다(`tool_detection`, `tool_timeline`, EZ 도구별 종류). 시각은 `assumed`를 넘지 못한다.
+- 활용: 검색, 타임라인, 리드. 부재 판정에는 "있음"만 준다. 로그 단위는 `scope='tool'`, `coverage_basis='none'`이다.
+- 해석: 도구가 원본을 읽고 고른 것이다. 출력에 없다는 것은 원본에 없다는 뜻이 아니다. 어느 도구의 어느 판이 어떤 인자로 무엇을 읽었는지는 `external_tool_runs`에 남는다. 네 도구를 실제로 돌려 확인하지는 않았다.
+
 ### 3.12 수집 도구 기록 (F13)
 
 | 넣는 것 | 적재 · 이벤트 종류 · 시각 | 활용 | 해석 기준 |
@@ -351,7 +359,7 @@ EVT(XP·2003) ◆: `evt` 파서가 `EVENTLOGRECORD`를 `LfLe` 서명으로 찾�
 1. **(F16에서 고침) 부재 판정 템플릿이 이벤트 로그뿐이었다.** 지금은 31개이고, 호스트 아티팩트 템플릿 19개(`policy/expectations/host_artifacts.yaml`)가 모두 `needs`로 기준 표 항목을 지목한다. 그 항목이 해석되지 않았거나 그 호스트에 수집되지 않았으면 `absent`가 아니다(F19 검수 뒤: 수집되지 않은 항목도 막는다).
 2. **(F16에서 고침) 내장 규칙이 이벤트 로그·syslog·CloudTrail뿐이었다.** 지금은 23개이고 `host.yml` 15개가 자동 실행 값, 서비스, 예약 작업, PowerShell 기록 같은 호스트 아티팩트를 본다.
 3. **(F0에서 고침) 이상 탐지가 실행 증거가 아닌 목록을 실행으로 셌다.** 같은 결함이 클라우드 반출 준비 순서와 관계 그래프의 `exec` 선에도 있었다. 지금은 모두 증거 등급 `execution`만 본다. 아래는 고치기 전의 기록이다. `analysis/anomaly.py`의 `detect`는 `process` 레인 이벤트를 모두 읽는다. `process_name`이 있으면 "드문 프로그램(rare_program)" 후보로 센다. ShimCache(`registry/shimcache.yaml`)와 RecentFileCache(`recentfilecache/_artifact.yaml`)는 `process` 레인이고 `process_name`을 채운다. 그래서 한 번도 실행되지 않은 파일 수백 개가 "드문 프로그램"으로 올라올 수 있다. Phase F에서 생긴 결함이다. 레인을 바꾸거나, 이상 탐지가 시각 종류 `executed`·`event`인 행만 세게 고친다.
-4. **Evidence Atlas가 읽던 형식이 CaseStrata에서 빠졌다.** Evidence Atlas는 EZ Tools를 실행해 Amcache, ShimCache, BAM, UserAssist, SRUM, Jump List를 읽었다. M365 UAL, Entra, Azure 활동, UAC 라이브 응답, Volatility3, Velociraptor 결과도 읽었다. R2에서 외부 도구 실행을 뺐다(FR-01.2). 그런데 직접 파서를 같이 만들지 않았고, 재설계 때 이 표와 대조하지도 않았다. Phase F가 이 빈자리를 메운다. ◆는 메웠고 ◇는 아직이다.
+4. **Evidence Atlas가 읽던 형식이 CaseStrata에서 빠졌다.** Evidence Atlas는 EZ Tools를 실행해 Amcache, ShimCache, BAM, UserAssist, SRUM, Jump List를 읽었다. M365 UAL, Entra, Azure 활동, UAC 라이브 응답, Volatility3, Velociraptor 결과도 읽었다. R2에서 외부 도구 실행을 뺐다(FR-01.2. 2026-12-01에 사람이 요청할 때만 돌리는 길을 다시 두었다, 결정 기록 006). 그런데 직접 파서를 같이 만들지 않았고, 재설계 때 이 표와 대조하지도 않았다. Phase F가 이 빈자리를 메운다. ◆는 메웠고 ◇는 아직이다.
 5. **동반 파일은 같은 폴더에서만 찾는다.** (F17에서 ZIP은 해결: ZIP의 같은 폴더에서 찾는다. F18에서 디스크 이미지도 해결: 그 파일 시스템의 같은 폴더에서 찾는다. tar는 남았다.) ZIP·tar 안의 하이브 LOG1·LOG2와 SQLite `-wal`은 함께 읽히지 않는다.
 6. **(F11에서 고침) XP 예약 작업 `.job`** 은 `job` 파서가 읽는다(기준 표 `scheduled_tasks_job`).
 7. **(F10~F15에서 고침) 수집 도구가 가져오는데 기준 표에 없던 형식 60개쯤** 은 표에 넣고 해석하거나 이유를 적었다(PCA, 원격 제어 도구, 방화벽·DHCP·DNS 서버 로그, Defender, `known_hosts`, PAM, macOS, GCP·Okta·VPC 흐름, 경계 장비, EDR, 메일). 목적 검수(F19 뒤)가 아직 표에 없는 것으로 짚은 것(Chrome Bookmarks·Preferences, SQLite `-journal` 동반 파일 일부, `WebCacheV01.dat`, Windows 11 `Windows.db`, `/etc/audit` 규칙 등)은 원본 수집 목록과 대조하지 않은 추정이라 작업 기록에 남겼다.

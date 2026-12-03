@@ -16,6 +16,8 @@
 <path d="M506 48 H500 V293 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="293" r="2.1" fill="#526074"/>
 <path d="M506 63 H495 V463 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="463" r="2.1" fill="#526074"/>
 <path d="M506 158 H495 V463 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="463" r="2.1" fill="#526074"/>
+<path d="M506 358 H495 V463 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="463" r="2.1" fill="#526074"/>
+<path d="M506 373 H495 V463 H482" fill="none" stroke="#526074" stroke-width="0.9"/><circle cx="482" cy="463" r="2.1" fill="#526074"/>
 <rect x="14" y="14" width="222" height="137" rx="5" fill="#ffffff" stroke="#c5cedc"/>
 <path d="M14 38 H236" stroke="#e2e7ef"/>
 <text x="24" y="30" class="t">evidence_roots</text>
@@ -155,6 +157,38 @@
 <text x="720" y="251" text-anchor="end" class="y">text</text>
 <text x="536" y="266" class="c">sample_json</text>
 <text x="720" y="266" text-anchor="end" class="y">text</text>
+<rect x="506" y="294" width="222" height="227" rx="5" fill="#ffffff" stroke="#c5cedc"/>
+<path d="M506 318 H728" stroke="#e2e7ef"/>
+<text x="516" y="310" class="t">external_tool_runs</text>
+<text x="516" y="331" class="y">PK</text>
+<text x="536" y="331" class="k">tool_run_id</text>
+<text x="720" y="331" text-anchor="end" class="y">integer</text>
+<text x="536" y="346" class="c">job_uid</text>
+<text x="720" y="346" text-anchor="end" class="y">text</text>
+<text x="516" y="361" class="y">FK</text>
+<text x="536" y="361" class="c">input_stream_id</text>
+<text x="720" y="361" text-anchor="end" class="f">-&gt; streams</text>
+<text x="516" y="376" class="y">FK</text>
+<text x="536" y="376" class="c">output_stream_id</text>
+<text x="720" y="376" text-anchor="end" class="f">-&gt; streams</text>
+<text x="536" y="391" class="c">tool</text>
+<text x="720" y="391" text-anchor="end" class="y">text</text>
+<text x="536" y="406" class="c">tool_version</text>
+<text x="720" y="406" text-anchor="end" class="y">text</text>
+<text x="536" y="421" class="c">tool_sha256</text>
+<text x="720" y="421" text-anchor="end" class="y">blob</text>
+<text x="536" y="436" class="c">args_json</text>
+<text x="720" y="436" text-anchor="end" class="y">text</text>
+<text x="536" y="451" class="c">input_sha256</text>
+<text x="720" y="451" text-anchor="end" class="y">blob</text>
+<text x="536" y="466" class="c">output_sha256</text>
+<text x="720" y="466" text-anchor="end" class="y">blob</text>
+<text x="536" y="481" class="c">exit_code</text>
+<text x="720" y="481" text-anchor="end" class="y">integer</text>
+<text x="536" y="496" class="c">started_at</text>
+<text x="720" y="496" text-anchor="end" class="y">text</text>
+<text x="536" y="511" class="c">finished_at</text>
+<text x="720" y="511" text-anchor="end" class="y">text</text>
 <rect x="14" y="169" width="222" height="62" rx="5" fill="#ffffff" stroke="#c5cedc"/>
 <path d="M14 193 H236" stroke="#e2e7ef"/>
 <text x="24" y="185" class="t">meta</text>

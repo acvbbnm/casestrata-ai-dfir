@@ -10,8 +10,8 @@ chain steps (``chain_steps``), three ways:
   between two steps of a track, as one arrow.
 - matrix: the steps by MITRE ATT&CK tactic, and in each tactic by technique ID.
 
-A step is ``adopted`` when a person wrote or adopted it, ``ai`` otherwise: the screen draws both, the
-AI's lighter. Times and hosts are those of the cited records (the map's), never the step's own words.
+A step is ``adopted`` when a person wrote it, or adopted it or its chain on evidence that has not changed
+since (the board's rule), ``ai`` otherwise: the screen draws both, the AI's lighter. Times and hosts are those of the cited records (the map's), never the step's own words.
 """
 from __future__ import annotations
 
@@ -55,12 +55,14 @@ def _place(evidence: Any, cite: str, host: str | None) -> tuple[str, str, str]:
 def build(evidence: Any, analysis: Any) -> dict[str, Any]:
     drawn = map_mod.build(evidence, analysis)
     points = {p["id"]: p for p in drawn["points"]}
-    decisions = {k: v[0] for k, v in map_mod._latest_decisions(analysis).items()}
+    written = analysis.execute(
+        "SELECT s.step_uid, s.stage, s.technique, s.cite, s.title, s.summary, s.origin, s.position, c.chain_uid, "
+        "c.name FROM chain_steps s JOIN causal_chains c ON c.chain_id = s.chain_id ORDER BY c.chain_id, s.position"
+    ).fetchall()
+    taken = map_mod.adopted_steps(evidence, analysis)      # the board's rule (the latest decision of the step was read)
     steps: list[dict[str, Any]] = []
     zones: dict[str, dict[str, Any]] = {}
-    for uid, stage, technique, cite, title, summary, origin, position, chain_uid, chain_name in analysis.execute(
-            "SELECT s.step_uid, s.stage, s.technique, s.cite, s.title, s.summary, s.origin, s.position, c.chain_uid, "
-            "c.name FROM chain_steps s JOIN causal_chains c ON c.chain_id = s.chain_id ORDER BY c.chain_id, s.position"):
+    for uid, stage, technique, cite, title, summary, origin, position, chain_uid, chain_name in written:
         point = points.get(cite) or {}
         time = point.get("time") or {}
         host = time.get("host")
@@ -70,7 +72,7 @@ def build(evidence: Any, analysis: Any) -> dict[str, Any]:
             "step": uid, "chain": chain_uid, "chain_name": chain_name, "position": position, "cite": cite,
             "title": title, "summary": summary, "technique": technique,
             "stage": map_mod.stage_of(stage) or map_mod.stage_of(title),
-            "state": "adopted" if origin == "human" or decisions.get(("chain_step", uid)) == "adopt" else "ai",
+            "state": "adopted" if uid in taken else "ai",
             "ts_us": time.get("ts_us"), "tz_conf": time.get("tz_conf"), "host": host, "zone": key,
             "actors": list(point.get("actors") or []), "missing": bool(point.get("missing")),
         })

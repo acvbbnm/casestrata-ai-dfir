@@ -2,13 +2,30 @@
 
     casestrata init CASE                       make a case folder and set its approval passphrase
     casestrata root add CASE PATH --label L    register a folder or file as an evidence root (passphrase)
-    casestrata ingest CASE ROOT                ask for a registered root (label or number) to be ingested
+    casestrata ingest CASE ROOT [--full-disk]  ask for a registered root (label or number) to be ingested;
+                                               the image of a system disk is read as a triage collection is
+                                               unless every file of it is asked for
+    casestrata tool CASE TOOL STREAM           ask for an external tool (hayabusa, evtxecmd, mftecmd, plaso)
+                                               to be run on a copy of one original stream; the engine
+                                               runs the program named in CASESTRATA_TOOL_<PROGRAM>
     casestrata engine CASE [--once]            run the engine: it does what was asked for
-    casestrata jobs CASE [JOB]                 what was asked for and how it went
-    casestrata verify-seals CASE [--head MAC]  check the approval chain (passphrase); exit 3 when forged
+    casestrata jobs CASE [JOB] [--cancel]      what was asked for and how it went; ask a job to stop
+    casestrata viewer CASE [--port N]          serve the person's screens on 127.0.0.1
+    casestrata mcp CASE [--http]               serve the case to an AI over MCP
+    casestrata migrate CASE                    bring a case of an earlier version to this schema
+    casestrata verify-seals CASE [--head MAC]  check the approval chain (passphrase); exit 3 when a row is
+                                               forged, the head is not the one given, or a root or a
+                                               declaration has no approval
+    casestrata verify-originals CASE           read every original that was read once more and compare its
+                                               SHA-256 with the ledger; exit 3 when one changed, is
+                                               missing or cannot be read
     casestrata seal-head CASE                  the head of the approval chain, to write down elsewhere
+    casestrata export CASE OUT.zip             write the case package (the three databases and a manifest)
+    casestrata verify-export ZIP [--head MAC] [--passphrase]
+                                               check a package: hashes, each database, every row of the
+                                               approval chain (its signatures with --passphrase); exit 3
 
-``root add`` and ``ingest`` only put a request into the queue; the engine process does the work,
+``root add``, ``ingest`` and ``tool`` only put a request into the queue; the engine process does the work,
 so it goes on when this command has returned. An error is one line on standard error, the code
 first, and the exit code of its kind (design spec 11).
 
@@ -29,7 +46,7 @@ import sys
 from collections.abc import Sequence
 from contextlib import closing
 
-from casestrata.core import connect, control, decide, digest, seal
+from casestrata.core import connect, control, decide, digest, ids, seal
 from casestrata.core.accessor import roots
 from casestrata.core.errors import EXIT_INTEGRITY, EXIT_OK, CaseStrataError
 from casestrata.core.ingest import engine
@@ -83,11 +100,26 @@ def _verify_seals(args: argparse.Namespace) -> int:
     for row in found["rows"]:
         print("\t".join([str(row["seq"]), row["approval_uid"], row["target_kind"], row["target_id"], row["decision"],
                          row["status"], row["reason"] or "-"]))
-    for item in found["unapproved"]:
-        print(f"unapproved\t{item['kind']}\t{item['label']}\t{item['approval_uid']}")
+    for name in ("unapproved", "unverifiable"):
+        for item in found[name]:
+            print(f"{name}\t{item['kind']}\t{item['label']}\t{item['approval_uid']}\t{item['reason']}")
     print(f"head\t{found['head']['seq']}\t{found['head']['mac']}")
     if found["expected_head_found"] is False:
         print("the head written down is not in the chain: rows were cut off the end", file=sys.stderr)
+    return EXIT_OK if found["intact"] else EXIT_INTEGRITY
+
+
+def _verify_originals(args: argparse.Namespace) -> int:
+    from casestrata.core import originals
+    with closing(connect.open_evidence(args.case, "viewer")) as evidence:
+        found = originals.check(evidence)
+    for state in ("changed", "missing", "unreadable", "added"):
+        for item in found[state]:
+            print("\t".join([state, item["root"], item["lineage"], item.get("note") or "-"]))
+    print("\t".join(f"{name}={count}" for name, count in found["counts"].items()))
+    if found["counts"]["added"]:
+        print("files are under a root that were not there when it was read: ingest the root again to read them",
+              file=sys.stderr)
     return EXIT_OK if found["intact"] else EXIT_INTEGRITY
 
 
@@ -101,11 +133,18 @@ def _export(args: argparse.Namespace) -> int:
 
 def _verify_export(args: argparse.Namespace) -> int:
     from casestrata.core import case_export
-    found = case_export.verify(args.package, expected_head=args.head)
+    passphrase = _ask("approval passphrase: ") if args.passphrase else None
+    found = case_export.verify(args.package, expected_head=args.head, passphrase=passphrase)
     for problem in found["problems"]:
         print(f"problem\t{problem}")
     head = found["manifest"]["chain_head"]
     print(f"head\t{head['seq']}\t{head['mac']}")
+    if found["chain"] is not None:
+        chain = found["chain"]
+        print(f"chain\t{chain['checked']}\trows={chain['rows']}\tforged={chain['forged']}"
+              f"\tunverifiable={chain['unverifiable']}")
+        if chain["checked"] == "structure" and not chain["forged"]:
+            print("the rows hang together; their signatures were not checked (give --passphrase)", file=sys.stderr)
     return EXIT_OK if found["intact"] else EXIT_INTEGRITY
 
 
@@ -135,17 +174,42 @@ def _ingest(args: argparse.Namespace) -> int:
     if not match:
         raise CaseStrataError("E_ROOT_NOT_REGISTERED", detail={"root": args.root})
     with closing(connect.open_control(args.case)) as conn:
-        job = control.request(conn, "ingest", {"root_id": match[0].root_id}, requested_by="human")
+        params: dict[str, object] = {"root_id": match[0].root_id}
+        if args.full_disk:      # of the image of a system disk every file, not the triage scope
+            params["full_disk"] = True
+        job = control.request(conn, "ingest", params, requested_by="human")
+    print(job.job_uid)
+    return EXIT_OK
+
+
+def _tool(args: argparse.Namespace) -> int:
+    """Ask for an external tool to be run on one stream: by its key (``st:...``) or its lineage. The
+    request names the tool and the stream and nothing else: where the program is, is the engine's
+    setting (``CASESTRATA_TOOL_<PROGRAM>``), which a person gives it."""
+    from casestrata.core.ingest import tools
+    found = tools.adapter(args.tool)
+    with closing(connect.open_evidence(args.case, "viewer")) as evidence:
+        if args.stream.startswith("st:"):
+            row = evidence.execute("SELECT root_id, stream_uid FROM streams WHERE stream_uid = ?",
+                                   (ids.parse_cite(args.stream).uid,)).fetchone()
+        else:
+            row = evidence.execute("SELECT root_id, stream_uid FROM streams WHERE lineage = ? AND sealed = 1 "
+                                   "AND origin = 'original' ORDER BY stream_id DESC LIMIT 1", (args.stream,)).fetchone()
+    if row is None or row[1] is None:
+        raise CaseStrataError("E_NOT_FOUND", "그런 스트림이 없습니다", {"stream": args.stream[:200]})
+    with closing(connect.open_control(args.case)) as conn:
+        job = control.request(conn, "ingest", {"root_id": row[0], "tool": found.name,
+                                               "stream": ids.format_cite("st", bytes(row[1]))}, requested_by="human")
     print(job.job_uid)
     return EXIT_OK
 
 
 def _engine(args: argparse.Namespace) -> int:
     try:
-        ran = engine.Engine(args.case, workers=args.workers).run(once=args.once)
+        ran = engine.Engine(args.case, workers=args.workers, rules_dirs=args.rules).run(once=args.once)
     except (OSError, sqlite3.Error) as exc:  # the engine stopped; the job it was doing has failed with this code
         raise CaseStrataError("E_STORAGE", detail={"error": f"{type(exc).__name__}: {exc}"}) from exc
-    except KeyboardInterrupt:  # how an engine is stopped: the next one goes on with what this one was doing
+    except KeyboardInterrupt:  # how an engine is stopped: its job is back in the queue for the next one
         print("the engine was stopped", file=sys.stderr)
         return EXIT_OK
     if not ran:  # not an error: the case has its engine
@@ -156,10 +220,20 @@ def _engine(args: argparse.Namespace) -> int:
 def _jobs(args: argparse.Namespace) -> int:
     with closing(connect.open_control(args.case)) as conn:
         if args.job is None:
+            if args.cancel:
+                raise CaseStrataError("E_INVALID_PARAMS", "취소할 작업의 ID를 같이 줍니다", {"argument": "JOB"})
             for job in reversed(control.list_jobs(conn, limit=args.limit)):
                 print("\t".join([job.job_uid, job.type, job.state, job.stage or "-", job.error_code or "-"]))
             return EXIT_OK
-        job = control.get(conn, args.job)
+        if args.cancel:
+            # A job that waits is cancelled at once; one that runs is asked to stop, and the engine ends
+            # what it has started for it (workers, an external tool, the rules process) when it next
+            # looks: every quarter second while it reads or runs a tool, every 200 records while it
+            # matches the rules or renormalizes. The other kinds of job (a root registered, the graph,
+            # a host's zone) do not look, and run to their end.
+            job = control.cancel(conn, args.job)
+        else:
+            job = control.get(conn, args.job)
         print(json.dumps({"job_uid": job.job_uid, "type": job.type, "state": job.state, "stage": job.stage,
                           "params": job.params, "result": job.result, "error_code": job.error_code,
                           "error_detail": job.error_detail}, ensure_ascii=False, indent=2))
@@ -190,29 +264,53 @@ def _parser() -> argparse.ArgumentParser:
     ingest = commands.add_parser("ingest", help="ask for a registered root to be ingested")
     ingest.add_argument("case")
     ingest.add_argument("root", help="label or number of the root")
+    ingest.add_argument("--full-disk", action="store_true",
+                        help="read every file of a system disk image; by default it is read as a triage collection is "
+                             "(logs, hives, user folders, what is not the system) and what was left is counted")
     ingest.set_defaults(run=_ingest)
+
+    tool = commands.add_parser("tool", help="ask for an external tool to be run on a copy of one original stream; "
+                                            "its output is ingested as that tool's output (leads and 'present', "
+                                            "never 'absent')")
+    tool.add_argument("case")
+    tool.add_argument("tool", help="hayabusa, evtxecmd, mftecmd or plaso; the engine runs the program whose whole "
+                                   "path is in CASESTRATA_TOOL_<PROGRAM> (HAYABUSA, EVTXECMD, MFTECMD, LOG2TIMELINE "
+                                   "and PSORT), and none when that is not set")
+    tool.add_argument("stream", help="the stream to run it on: its key (st:...) or its lineage (root:<label>/<path>)")
+    tool.set_defaults(run=_tool)
 
     run = commands.add_parser("engine", help="run the engine of the case")
     run.add_argument("case")
     run.add_argument("--once", action="store_true", help="stop when the queue is empty")
     run.add_argument("--workers", type=int)
+    run.add_argument("--rules", action="append", metavar="FOLDER",
+                     help="a folder of Sigma rules to read besides the rules shipped, with the folders in it "
+                          "(the rules of SigmaHQ as they are laid out); may be given more than once. "
+                          "Without it the folders named in CASESTRATA_RULES are read")
     run.set_defaults(run=_engine)
 
     jobs = commands.add_parser("jobs", help="what was asked for and how it went")
     jobs.add_argument("case")
     jobs.add_argument("job", nargs="?")
     jobs.add_argument("--limit", type=int, default=20)
+    jobs.add_argument("--cancel", action="store_true",
+                      help="with JOB: cancel it if it waits, ask the engine to stop it if it runs")
     jobs.set_defaults(run=_jobs)
 
-    view = commands.add_parser("viewer", help="serve the viewer's read paths on 127.0.0.1")
+    view = commands.add_parser("viewer", help="serve the person's screens on 127.0.0.1: reading, judging, the report")
     view.add_argument("case")
     view.add_argument("--port", type=int, default=0)
     view.set_defaults(run=_viewer)
 
-    seals = commands.add_parser("verify-seals", help="check the approval chain; exit 3 when a row is forged")
+    seals = commands.add_parser("verify-seals", help="check the approval chain, and that every root and declaration has its approval; exit 3 when a row is forged, the head is not the one given with --head, or one has none")
     seals.add_argument("case")
     seals.add_argument("--head", help="the chain head written down earlier (its mac)")
     seals.set_defaults(run=_verify_seals)
+
+    originals = commands.add_parser("verify-originals", help="read every original that was read once more and compare "
+                                    "its SHA-256 with the ledger; exit 3 when one changed, is missing or cannot be read")
+    originals.add_argument("case")
+    originals.set_defaults(run=_verify_originals)
 
     out = commands.add_parser("export", help="write the case package (the three databases and a manifest)")
     out.add_argument("case")
@@ -222,6 +320,8 @@ def _parser() -> argparse.ArgumentParser:
     check = commands.add_parser("verify-export", help="check a case package; exit 3 when it does not match")
     check.add_argument("package")
     check.add_argument("--head", help="the chain head written down earlier (its mac)")
+    check.add_argument("--passphrase", action="store_true",
+                       help="ask for the approval passphrase and check every approval's signature with it")
     check.set_defaults(run=_verify_export)
 
     upgrade = commands.add_parser("migrate", help="bring a case made by an earlier version to this schema "

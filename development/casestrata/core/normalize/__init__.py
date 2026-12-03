@@ -294,8 +294,11 @@ class Normalized:
 
 # ---------------------------------------------------------------- loading
 
-class _Loader(yaml.SafeLoader):
-    """SafeLoader that refuses a key given twice: PyYAML would keep the last one without a word."""
+class _Loader(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):   # type: ignore[misc]
+    """SafeLoader that refuses a key given twice: PyYAML would keep the last one without a word.
+    libyaml's where PyYAML was built with it (as the rules are read): a worker is started for every
+    stream and reads the six hundred mapping files first, which took half a second with the loader
+    written in Python."""
 
 
 def _no_duplicates(loader: _Loader, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
@@ -717,6 +720,11 @@ class Normalizer:
     def artifacts(self) -> tuple[str, ...]:
         return tuple(sorted(self._commons))
 
+    def artifacts_of_lane(self, lane: str) -> tuple[str, ...]:
+        """The artifacts whose records are of ``lane`` unless a mapping of theirs says otherwise, sorted
+        (``cloud``: the audit records a cloud keeps of itself, whichever cloud)."""
+        return tuple(sorted(a for a, common in self._commons.items() if common.lane == lane))
+
     def evidence_of(self, event_type: str | None) -> str | None:
         """The evidence class of an event type; None for an untyped event or a type no file names."""
         return self._classes.get(event_type) if event_type else None
@@ -746,6 +754,19 @@ class Normalizer:
         if mapping is not None and mapping.event_type:
             return mapping.attack
         return common.attack if common.event_type else ()
+
+    def attack_by_type(self) -> dict[str, tuple[str, ...]]:
+        """event type -> the ATT&CK technique hints of the mapping files that give that type, sorted.
+        For counting what in a case may be a sign of which technique, by event type (an index)."""
+        found: dict[str, set[str]] = {}
+        for common in self._commons.values():
+            if common.event_type and common.attack:
+                found.setdefault(common.event_type, set()).update(common.attack)
+        for mappings in self._mappings.values():
+            for mapping in mappings:
+                if mapping.event_type and mapping.attack:
+                    found.setdefault(mapping.event_type, set()).update(mapping.attack)
+        return {name: tuple(sorted(hints)) for name, hints in sorted(found.items())}
 
     def catch_all(self, artifact: str) -> bool:
         """Whether the artifact's records that no mapping matches stay untyped."""

@@ -372,8 +372,11 @@ def extended(primary: bytes, logical: bytes) -> bytes:
 BASIC_DATA = uuid.UUID("EBD0A0A2-B9E5-4433-87C0-68B6B72699C7")
 
 
-def gpt(volume: bytes) -> bytes:
-    count = -(-len(volume) // SECTOR)
+def gpt(*volumes: bytes, kinds: tuple[uuid.UUID, ...] = ()) -> bytes:
+    """A disk with a GPT and a partition for each volume, the first at LBA 2048; ``kinds`` are their type
+    GUIDs (a basic data partition when not given)."""
+    counts = [-(-len(volume) // SECTOR) for volume in volumes]
+    count = sum(counts)
     disk = bytearray((2048 + count + 34) * SECTOR)
     struct.pack_into("<B3xB3xII", disk, 446, 0, 0xEE, 1, len(disk) // SECTOR - 1)
     disk[510:512] = b"\x55\xaa"
@@ -382,9 +385,13 @@ def gpt(volume: bytes) -> bytes:
     struct.pack_into("<IIIIQQQQ16sQII", header, 8, 0x10000, 92, 0, 0, 1, len(disk) // SECTOR - 1, 34,
                      len(disk) // SECTOR - 34, uuid.uuid4().bytes_le, 2, 128, 128)
     disk[512:604] = header
-    entry = BASIC_DATA.bytes_le + uuid.uuid4().bytes_le + struct.pack("<QQQ", 2048, 2048 + count - 1, 0)
-    disk[1024:1024 + len(entry)] = entry
-    disk[2048 * SECTOR:2048 * SECTOR + len(volume)] = volume
+    lba = 2048
+    for i, (volume, sectors) in enumerate(zip(volumes, counts)):
+        kind = kinds[i] if i < len(kinds) else BASIC_DATA
+        entry = kind.bytes_le + uuid.uuid4().bytes_le + struct.pack("<QQQ", lba, lba + sectors - 1, 0)
+        disk[1024 + 128 * i:1024 + 128 * i + len(entry)] = entry
+        disk[lba * SECTOR:lba * SECTOR + len(volume)] = volume
+        lba += sectors
     return bytes(disk)
 
 

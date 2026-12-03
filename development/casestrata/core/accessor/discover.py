@@ -26,6 +26,7 @@ later keeps its ``blocked`` row next to the rows of the files found in it.
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import sqlite3
 import stat
@@ -163,16 +164,21 @@ _INSERT = ("INSERT INTO streams (root_id, parent_stream_id, lineage, byte_size, 
 
 
 def record(conn: sqlite3.Connection, root: Root, entries: Sequence[Entry], *,
-           parent_stream_id: int | None = None) -> list[Discovered]:
+           parent_stream_id: int | None = None, origin: str = "original") -> list[Discovered]:
     """Make sure the ledger has a row for each entry, in one transaction. Returns them with their rows.
 
     ``parent_stream_id`` is the archive the entries are members of; files found under a root have none.
+    ``origin`` is ``tool_output`` for what an external tool wrote while the engine ran it (it is
+    never an original, not even while it waits to be read). Nested in a write transaction already
+    open, it is that one.
     """
+    if origin not in ("original", "tool_output"):
+        raise ValueError(f"not what a stream is recorded as: {origin!r}")
     # Under a query-export root every stream is a query export (design spec 5.10).
-    origin = "query_export" if root.source_class == "query_export" else "original"
+    origin = "query_export" if root.source_class == "query_export" else origin
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
     out = []
-    with immediate(conn):
+    with (contextlib.nullcontext(conn) if conn.in_transaction else immediate(conn)):
         for entry in entries:
             if entry.state == "blocked":
                 known = conn.execute(_KNOWN_BLOCK, (root.root_id, entry.lineage, entry.reason)).fetchone()

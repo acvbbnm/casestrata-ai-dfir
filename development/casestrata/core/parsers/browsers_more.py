@@ -55,6 +55,7 @@ class _Named(_Database):
 
 class ChromiumCookiesParser(_Named):
     name = "chromium_cookies"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("browser",)
     base = ("cookies",)
@@ -69,6 +70,7 @@ class ChromiumCookiesParser(_Named):
 
 class ChromiumLoginsParser(_Named):
     name = "chromium_logins"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("browser",)
     base = ("login data",)
@@ -83,6 +85,7 @@ class ChromiumLoginsParser(_Named):
 
 class ChromiumWebDataParser(_Named):
     name = "chromium_webdata"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("browser",)
     base = ("web data",)
@@ -100,6 +103,7 @@ class ChromiumWebDataParser(_Named):
 
 class FirefoxCookiesParser(_Named):
     name = "firefox_cookies"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("browser",)
     base = ("cookies.sqlite",)
@@ -115,6 +119,7 @@ class FirefoxCookiesParser(_Named):
 
 class FirefoxFormsParser(_Named):
     name = "firefox_forms"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("browser",)
     base = ("formhistory.sqlite",)
@@ -129,6 +134,7 @@ class FirefoxFormsParser(_Named):
 
 class SafariHistoryParser(_Named):
     name = "safari_history"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("browser",)
     base = ("history.db",)
@@ -149,6 +155,7 @@ class SafariHistoryParser(_Named):
 
 class NotificationsParser(_Named):
     name = "windows_notifications"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("windows_notifications",)
     base = ("wpndatabase.db",)
@@ -173,6 +180,7 @@ class NotificationsParser(_Named):
 class FirefoxLoginsParser:
     """``logins.json``: one JSON document; a login a record."""
     name = "firefox_logins"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("browser",)
     origin = "original"

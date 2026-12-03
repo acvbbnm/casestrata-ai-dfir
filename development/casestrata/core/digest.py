@@ -17,6 +17,14 @@ leaves every approval as it was (10.6).
 The screen that asks for a judgment draws from ``review()`` and sends back ``view_digest``; the
 approval compares it with a digest recomputed inside its write transaction (10.5). An approval is
 stale when the digest of its target, recomputed now, differs from the one it sealed.
+
+The gaps of a log unit go into the input as sums the store computes for each kind of gap (``gap_sums``:
+how many, the first start and the last end, how many have each end, and the sum of the starts and of
+the ends, each modulo a prime), not as the list of every gap (patch 4: a unit of 50,000 gaps was read,
+sorted and written out for every judgment). A gap added, taken away or moved changes them. An approval
+made before holds the list in its input and is recomputed in that form (``_lists_gaps``): none goes
+stale by the change of form. ``states_of`` gives the judgments of many targets in one reading of the
+approvals.
 """
 from __future__ import annotations
 
@@ -84,8 +92,9 @@ def _citations(analysis: sqlite3.Connection, targets: Iterable[tuple[str, str]])
 
 
 def _target(evidence: sqlite3.Connection, analysis: sqlite3.Connection, kind: str, target_id: str,
-            proposal: Mapping[str, Any] | None,
-            bodies: dict[str, Any] | None = None) -> tuple[dict[str, Any], list[tuple[str, str]], list[dict[str, Any]]]:
+            proposal: Mapping[str, Any] | None, bodies: dict[str, Any] | None = None,
+            record: Mapping[str, Any] | None = None
+            ) -> tuple[dict[str, Any], list[tuple[str, str]], list[dict[str, Any]]]:
     """(target block, citations as (cite, stance), checks)."""
     checks: list[dict[str, Any]] = []
     if kind == "hypothesis":
@@ -201,8 +210,9 @@ def _target(evidence: sqlite3.Connection, analysis: sqlite3.Connection, kind: st
         if proposal is None or not isinstance(proposal.get("snapshot_sha256"), str):
             raise CaseStrataError("E_INVALID_PARAMS", "보고서 봉인에는 스냅숏이 있어야 합니다", {"field": "proposal"})
         from casestrata.core import map as map_mod
-        # the investigation record as it is now: an adoption revoked after the seal makes the seal stale (E10a)
-        record = _sha(map_mod.record(evidence, analysis))
+        # the investigation record as it is now: an adoption revoked after the seal makes the seal stale
+        # (E10a). ``record``: the one the caller made in this same state of the case, for the report's body
+        record = _sha(map_mod.record(evidence, analysis) if record is None else record)
         body = {"snapshot_sha256": proposal["snapshot_sha256"], "chain_head": proposal.get("chain_head"),
                 "record_sha256": record}
         return {"kind": kind, "id": target_id, "rev": 0, "body_sha256": proposal["snapshot_sha256"],
@@ -311,17 +321,82 @@ def _norm_hash(evidence: sqlite3.Connection, stream_ids: set[int]) -> str:
 
 # --- public --------------------------------------------------------------------------------------
 
+# The gaps of a unit as a digest holds them: of each kind how many there are, where the first begins and
+# the last ends, how many have a start and an end, and the sums of their starts and ends (each taken modulo
+# a prime, so that the sum of fifty thousand of them stays a number SQLite adds). A gap added, taken away
+# or moved changes them. A log cut out of a busy one had fifty thousand gaps: each was read, sorted and
+# hashed for every judgment that rests on the unit, at every look at whether it is stale.
+GAP_SUMS = ("SELECT kind, count(*), min(start_us), max(end_us), count(start_us), count(end_us), "
+            "coalesce(sum(start_us % 1000000007), 0), coalesce(sum(end_us % 998244353), 0) "
+            "FROM unit_gaps WHERE unit_id = ? GROUP BY kind ORDER BY kind")
+
+
+def _judged(evidence: sqlite3.Connection, analysis: sqlite3.Connection, checks: list[dict[str, Any]],
+            policy: policy_mod.Policy, gap_lists: bool = False
+            ) -> tuple[list[tuple[int | None, int | None, int | None]], list[dict[str, Any]]]:
+    """The log units the expectations of ``checks`` are judged on: as ``_resolve`` gives evidence (one
+    entry per stream of each unit), and each with the span and the gaps an absence check goes by.
+
+    A check that found nothing cites nothing, so without these an accepted "none there" would stand
+    whatever is read into that very log afterwards (10.6). The span and the gaps are there because a
+    zone given to the host moves them without adding a stream, and the same check may then answer
+    another way.
+
+    The gaps are summed by the database (``gap_sums``, ``GAP_SUMS``). ``gap_lists``: every gap listed
+    (``gaps``), as an approval sealed before patch 4 holds them; it is made that way again when that
+    approval is looked at, and stands as it was."""
+    from casestrata.core import expect
+
+    behind: list[tuple[int | None, int | None, int | None]] = []
+    spans: dict[int, dict[str, Any]] = {}
+    for check in checks:
+        row = analysis.execute("SELECT template_id, params_json, predicate_json FROM inv_expectations "
+                               "WHERE expectation_uid = ?", (check.get("expectation"),)).fetchone()
+        if row is None:
+            continue
+        units = expect.judged_units(evidence, row[0], json.loads(row[1] or "{}"),
+                                    json.loads(row[2]) if row[2] else None, policy)
+        for unit_id in units:
+            if unit_id in spans:
+                continue
+            behind += [(0, stream_id, unit_id) for (stream_id,) in evidence.execute(
+                "SELECT stream_id FROM unit_streams WHERE unit_id = ? ORDER BY stream_id", (unit_id,))]
+            host, artifact, channel, scope, first, last = evidence.execute(
+                "SELECT h.name, u.artifact, u.channel, u.scope, u.first_us, u.last_us FROM log_units u "
+                "JOIN hosts h ON h.host_id = u.host_id WHERE u.unit_id = ?", (unit_id,)).fetchone()
+            span = {"unit": f"{host}/{artifact}/{channel}/{scope}", "first_us": first, "last_us": last}
+            if gap_lists:
+                span["gaps"] = sorted(([kind, start, end] for kind, start, end in evidence.execute(
+                    "SELECT kind, start_us, end_us FROM unit_gaps WHERE unit_id = ?", (unit_id,))),
+                    key=lambda g: (g[0], g[1] is None, g[1] or 0, g[2] is None, g[2] or 0))
+            else:
+                span["gap_sums"] = [list(row) for row in evidence.execute(GAP_SUMS, (unit_id,))]
+            spans[unit_id] = span
+    return behind, sorted(spans.values(), key=lambda s: s["unit"])
+
+
 def digest_input(evidence: sqlite3.Connection, analysis: sqlite3.Connection, target_kind: str, target_id: str,
                  decision: str, *, proposal: Mapping[str, Any] | None = None,
-                 policy: policy_mod.Policy | None = None, bodies: dict[str, Any] | None = None) -> dict[str, Any]:
+                 policy: policy_mod.Policy | None = None, bodies: dict[str, Any] | None = None,
+                 judged_units: bool = True, gap_lists: bool = False,
+                 record: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """``judged_units=False`` builds the input as it was before the units an expectation is judged on
+    were part of it, and ``gap_lists`` as it was while every gap of those units was listed in it
+    (``is_stale`` uses them for the approvals sealed then, which stand as they were). ``record``: the
+    investigation record of this state of the case, when the caller has made it (a report's seal)."""
     policy = policy or policy_mod.builtin()
-    target, cites, checks = _target(evidence, analysis, target_kind, target_id, proposal, bodies)
+    target, cites, checks = _target(evidence, analysis, target_kind, target_id, proposal, bodies, record)
     resolved = [_resolve(evidence, cite) for cite, _stance in cites]
     citations = sorted(({"cite": cite, "rev": r[0], "stance": stance} for (cite, stance), r in zip(cites, resolved)),
                        key=lambda c: (c["cite"], c["stance"]))
+    judged = (_judged(evidence, analysis, checks, policy, gap_lists)
+              if judged_units and target_kind in REVIEW_KINDS else None)
+    behind = resolved + (judged[0] if judged else [])
     out = {"v": DIGEST_VERSION, "target": target, "decision": decision, "citations": citations,
-           "checks": checks, "units": _units(evidence, resolved), "policy_hash": policy.policy_hash.hex(),
-           "norm_hash": _norm_hash(evidence, {r[1] for r in resolved if r[1] is not None})}
+           "checks": checks, "units": _units(evidence, behind), "policy_hash": policy.policy_hash.hex(),
+           "norm_hash": _norm_hash(evidence, {r[1] for r in behind if r[1] is not None})}
+    if judged is not None:
+        out["judged"] = judged[1]
     if proposal is not None:
         out["proposal"] = dict(proposal)
     return out
@@ -332,13 +407,15 @@ def view_digest(digest: Mapping[str, Any]) -> str:
 
 
 def review(evidence: sqlite3.Connection, analysis: sqlite3.Connection, target_kind: str, target_id: str,
-           decision: str, *, proposal: Mapping[str, Any] | None = None) -> dict[str, Any]:
+           decision: str, *, proposal: Mapping[str, Any] | None = None,
+           record: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """What the judgment screen draws (10.5 step 1): the digest input, its value, the body of the target
     whose hash is in it (``target_body``: the screen draws the target from this, not from an earlier
     read) and the state now. All of it is read in one snapshot of each database."""
     bodies: dict[str, Any] = {}
     with reading(evidence), reading(analysis):
-        body = digest_input(evidence, analysis, target_kind, target_id, decision, proposal=proposal, bodies=bodies)
+        body = digest_input(evidence, analysis, target_kind, target_id, decision, proposal=proposal, bodies=bodies,
+                            record=record)
         state = state_of(evidence, analysis, target_kind, target_id)
     return {"digest_input": body, "view_digest": view_digest(body), "target_body": bodies.get("body"),
             "orphans": [c["cite"] for c in body["citations"] if c["rev"] is None], "state": state}
@@ -360,12 +437,52 @@ def is_stale(evidence: sqlite3.Connection, analysis: sqlite3.Connection, row: Ma
         return False   # sealed before Phase E: it fixed the snapshot only, and the snapshot is kept as sealed
     try:
         body = digest_input(evidence, analysis, row["target_kind"], row["target_id"], row["decision"],
-                            proposal=_proposal_of(row["digest_input"]))
+                            proposal=_proposal_of(row["digest_input"]),
+                            judged_units=_sealed_with(row["digest_input"], "judged"),
+                            gap_lists=_lists_gaps(row["digest_input"]))
     except CaseStrataError:
         return True   # the target is gone
     if any(c["rev"] is None for c in body["citations"]):
         return True   # an orphan citation
-    return digest_of(body) != bytes(row["sealed_digest"])
+    if digest_of(body) != bytes(row["sealed_digest"]):
+        return True
+    return row["target_kind"] == "report" and _rests_on_stale(evidence, analysis, row)
+
+
+def _sealed_with(text: str, key: str) -> bool:
+    """Whether the input an approval sealed has ``key`` (a part added to the input later is left out
+    when an approval sealed before it is looked at again: that approval stands as it was)."""
+    try:
+        return key in json.loads(text)
+    except (ValueError, TypeError):
+        return False
+
+
+def _lists_gaps(text: str) -> bool:
+    """Whether the input an approval sealed lists every gap of the units it is judged on (``gaps``), as
+    it did before patch 4, and not their sums."""
+    try:
+        return any(isinstance(unit, dict) and "gaps" in unit for unit in json.loads(text).get("judged") or ())
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
+def _rests_on_stale(evidence: sqlite3.Connection, analysis: sqlite3.Connection, row: Mapping[str, Any]) -> bool:
+    """Whether a judgment a sealed report rests on is no longer the one it was sealed with: taken
+    back, made anew, or stale. Sealing refuses a report with a stale judgment under it
+    (``decide.seal_report``); one that goes stale after the seal makes the seal stale the same way."""
+    from casestrata.core import report
+
+    sha = (_proposal_of(row["digest_input"]) or {}).get("snapshot_sha256")
+    try:
+        sealed = report.snapshot(analysis, sha)["approvals"]
+    except (CaseStrataError, KeyError, TypeError, ValueError):
+        return True   # the body this seal names is gone or does not match its hash: it seals no report now
+    for item in sealed:
+        now = state_of(evidence, analysis, item.get("kind"), item.get("id"))
+        if now is None or now["approval_uid"] != item.get("approval_uid") or now["stale"]:
+            return True
+    return False
 
 
 def _seals_record(text: str) -> bool:
@@ -386,15 +503,50 @@ def _rows_for(analysis: sqlite3.Connection, target_kind: str, target_id: str) ->
 
 def state_of(evidence: sqlite3.Connection, analysis: sqlite3.Connection, target_kind: str,
              target_id: str) -> dict[str, Any] | None:
-    """The approval in force for a target: the latest one not revoked, with whether it is stale."""
+    """The approval in force for a target: its latest row, with whether it is stale. After a
+    revocation the target has no judgment: an older approval of it does not come back into force
+    (``reasoning.REVOKED`` and the map's record go by the same rule)."""
     rows = _rows_for(analysis, target_kind, target_id)
-    revoked = {_revokes(r["digest_input"]) for r in rows if r["decision"] == "revoke"}
-    live = [r for r in rows if r["decision"] != "revoke" and r["approval_uid"] not in revoked]
-    if not live:
+    if not rows or rows[-1]["decision"] == "revoke":
         return None
-    last = live[-1]
+    last = rows[-1]
     return {"approval_uid": last["approval_uid"], "seq": last["seq"], "decision": last["decision"],
             "note": last["note"], "approved_at": last["approved_at"], "stale": is_stale(evidence, analysis, last)}
+
+
+TARGETS_AT_ONCE = 500     # targets of one kind whose latest approvals one statement reads
+
+
+def states_of(evidence: sqlite3.Connection, analysis: sqlite3.Connection,
+              targets: Iterable[tuple[str, str]]) -> dict[tuple[str, str], dict[str, Any] | None]:
+    """``state_of`` for many targets, by (kind, id), in one state of both databases. The latest approvals
+    are read ``TARGETS_AT_ONCE`` targets of a kind a statement: a page of two hundred candidates nobody
+    judged was two hundred statements that found nothing. Whether an approval is stale is worked out for
+    those that have one."""
+    asked = list(dict.fromkeys((str(kind), str(uid)) for kind, uid in targets))
+    out: dict[tuple[str, str], dict[str, Any] | None] = dict.fromkeys(asked)
+    by_kind: dict[str, list[str]] = {}
+    for kind, uid in asked:
+        by_kind.setdefault(kind, []).append(uid)
+    with reading(evidence), reading(analysis):
+        for kind, uids in by_kind.items():
+            for start in range(0, len(uids), TARGETS_AT_ONCE):
+                part = uids[start:start + TARGETS_AT_ONCE]
+                cur = analysis.execute(
+                    "SELECT a.seq, a.approval_uid, a.target_kind, a.target_id, a.decision, a.note, a.digest_input, "
+                    "a.sealed_digest, a.approved_at FROM approvals a WHERE a.target_kind = ? AND a.target_id IN "
+                    f"({','.join('?' * len(part))}) AND a.seq = (SELECT max(seq) FROM approvals "
+                    "WHERE target_kind = a.target_kind AND target_id = a.target_id)", (kind, *part))
+                names = [d[0] for d in cur.description]
+                for values in cur.fetchall():
+                    last = dict(zip(names, values))
+                    if last["decision"] == "revoke":
+                        continue
+                    out[(kind, last["target_id"])] = {
+                        "approval_uid": last["approval_uid"], "seq": last["seq"], "decision": last["decision"],
+                        "note": last["note"], "approved_at": last["approved_at"],
+                        "stale": is_stale(evidence, analysis, last)}
+    return out
 
 
 def _revokes(text: str) -> str | None:
@@ -445,30 +597,85 @@ def verify_seals(evidence: sqlite3.Connection, analysis: sqlite3.Connection, rin
             out_rows.append({"seq": check.seq, "approval_uid": check.approval_uid, "target_kind": check.target_kind,
                              "target_id": check.target_id, "decision": check.decision, "status": status,
                              "reason": check.reason})
-        valid = {r["approval_uid"] for r in out_rows if r["status"] in ("valid", "stale")}
+        status = {r["approval_uid"]: r["status"] for r in out_rows}
         revoked = {_revokes(r["digest_input"]) for r in by_uid.values() if r["decision"] == "revoke"}
 
-        def granted(uid: str, label: str, path: str) -> bool:
+        def refused(uid: str, label: str, path: str, declared: Mapping[str, Any] | None) -> str | None:
+            """Why a root (or, with ``declared``, a declaration) does not rest on an approval of the
+            chain; None when it does."""
             row = by_uid.get(uid)
-            if row is None or uid not in valid or uid in revoked or row["decision"] != "authorize":
-                return False
+            if row is None:
+                return "no_such_approval"
+            if status[uid] == "forged":
+                return "forged"
+            if uid in revoked or row["decision"] != "authorize":
+                return "not_an_authorization"
+            if row["target_kind"] == "source_manifest":
+                # A declaration a person approved by itself, for a root registered before: the approval
+                # names the root by its label and carries the declaration. A root does not rest on it.
+                alone = _proposal_of(row["digest_input"]) or {}
+                if declared is None:
+                    return "not_an_authorization"
+                if row["target_id"] != label or alone.get("label", label) != label:
+                    return "another_target"
+                if not _declared(alone.get("manifest"), declared):
+                    return "declaration_not_approved"
+                return "unverifiable_key" if status[uid] == "unverifiable_key" else None
             if row["target_kind"] != "evidence_root":
-                return False
+                return "not_an_authorization"
             proposal = _proposal_of(row["digest_input"]) or {}
             if proposal.get("type") == "register_root" and isinstance(proposal.get("params"), Mapping):
                 # an AI's root request a person authorized (Phase E, E7): the approval names the request
                 if row["target_id"] != proposal.get("job_uid"):
-                    return False
+                    return "another_target"
                 proposal = proposal["params"]
             elif row["target_id"] != label:
-                return False
-            return proposal.get("label") == label and _same_path(proposal.get("path"), path)
+                return "another_target"
+            if proposal.get("label") != label or not _same_path(proposal.get("path"), path):
+                return "another_root"
+            # A declaration is registered with its root, under the root's approval (engine
+            # ``_register_root``). Naming that approval is not enough: the declaration has to be the
+            # one the person saw and signed, or anyone who can write the table declares what they like.
+            if declared is not None and not _declared(proposal.get("manifest"), declared):
+                return "declaration_not_approved"
+            if status[uid] == "unverifiable_key":
+                return "unverifiable_key"
+            return None
 
-        unapproved = [{"kind": kind, "label": label, "approval_uid": uid} for kind, label, path, uid in evidence.execute(
-            "SELECT 'evidence_root', label, registered_path, approval_uid FROM evidence_roots UNION ALL "
-            "SELECT 'source_manifest', r.label, r.registered_path, m.approval_uid FROM source_manifests m "
-            "JOIN evidence_roots r ON r.root_id = m.root_id").fetchall() if not granted(uid, label, path)]
+        listed: list[tuple[str, str, str, str, Mapping[str, Any] | None]] = [
+            ("evidence_root", label, path, uid, None) for label, path, uid in evidence.execute(
+                "SELECT label, registered_path, approval_uid FROM evidence_roots ORDER BY root_id")]
+        cur = evidence.execute(
+            "SELECT r.label, r.registered_path, m.approval_uid, m.rel_path, m.product, m.query_text, m.window_from_us, "
+            "m.window_to_us, m.hosts_json, m.filter_kind, m.exported_at, m.exported_by FROM source_manifests m "
+            "JOIN evidence_roots r ON r.root_id = m.root_id ORDER BY m.manifest_id")
+        names = [d[0] for d in cur.description]
+        listed += [("source_manifest", row[0], row[1], row[2], dict(zip(names, row))) for row in cur.fetchall()]
+        unapproved, unverifiable = [], []
+        for kind, label, path, uid, declared in listed:
+            why = refused(uid, label, path, declared)
+            if why is not None:
+                (unverifiable if why == "unverifiable_key" else unapproved).append(
+                    {"kind": kind, "label": label, "approval_uid": uid, "reason": why})
     forged = any(r["status"] == "forged" for r in out_rows)
+    # A root or a declaration no approval stands behind is evidence put in outside the chain: the seals
+    # are not intact with one. What rests on a key that was not opened (a lost passphrase) is listed
+    # apart: it is not shown to be wrong, it could not be checked.
     return {"rows": out_rows, "head": found["head"], "expected_head_found": found.get("expected_head_found"),
-            "unapproved": unapproved,
-            "intact": not forged and found.get("expected_head_found", True) is not False}
+            "unapproved": unapproved, "unverifiable": unverifiable,
+            "intact": not forged and not unapproved and found.get("expected_head_found", True) is not False}
+
+
+def _declared(approved: Any, row: Mapping[str, Any]) -> bool:
+    """Whether a stored declaration is the one an approval carries (``coverage.declare`` writes the
+    approved one as it is, the host names trimmed and the path with forward slashes)."""
+    if not isinstance(approved, Mapping) or not isinstance(approved.get("hosts"), list):
+        return False
+    try:
+        hosts = json.loads(row["hosts_json"])
+    except ValueError:
+        return False
+    rel = str(approved.get("rel_path") or "").replace("\\", "/").strip("/")
+    return ([h.strip() if isinstance(h, str) else h for h in approved["hosts"]] == hosts and rel == row["rel_path"]
+            and all(approved.get(key) == row[key] for key in ("product", "filter_kind", "window_from_us", "window_to_us",
+                                                              "query_text", "exported_at", "exported_by")))

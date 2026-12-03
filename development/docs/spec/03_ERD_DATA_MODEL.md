@@ -1,8 +1,7 @@
 # CaseStrata 데이터 모델과 ERD
 
-- 문서 버전: R2 (2026-11-27)
 - 지위: CaseStrata의 데이터 모델 문서다. 이전 프로젝트 Evidence Atlas의 ERD를 대체한다.
-- 원본: 스키마의 원본은 `casestrata/core/store/schema/*.sql`이다. 이 문서의 그림과 부록 A는 그 파일에서 `scripts/build_spec_docs.py`가 만든다. 그림을 손으로 고치지 않는다.
+- 원본: 스키마의 원본은 `casestrata/core/store/schema/*.sql`이다. 이 문서의 그림과 부록 A는 그 파일에서 만든다.
 - 검증: 같은 SQL을 `tests/test_core_schema.py`가 실행한다.
 - 함께 읽는 문서: [05_DESIGN_SPEC.md](05_DESIGN_SPEC.md) 4장(식별자와 불변 등급), 7장(저장 스키마)
 
@@ -10,11 +9,11 @@
 
 ## 1. 물리 구성
 
-사건 하나는 폴더 하나이고 그 안에 SQLite 파일 세 개가 있다. 표는 모두 61개다.
+사건 하나는 폴더 하나이고 그 안에 SQLite 파일 세 개가 있다. 표는 모두 66개다.
 
 | 파일 | 표 | 담는 것 | 쓰는 주체 | 내구성 설정 |
 |---|---|---|---|---|
-| `evidence.sqlite` | 28 | 증거 계보, 표준 이벤트, 원문, 전문 색인, 파일시스템 색인, 파생 그래프와 탐지 | 엔진만 | WAL, `synchronous=NORMAL` (원본에서 다시 만들 수 있다) |
+| `evidence.sqlite` | 29 | 증거 계보, 표준 이벤트, 원문, 전문 색인, 파일시스템 색인, 파생 그래프와 탐지 | 엔진만 | WAL, `synchronous=NORMAL` (원본에서 다시 만들 수 있다) |
 | `analysis.sqlite` | 33 | 가설, 인용, 보드, 보고서, 승인 체인, 공유 시야 | 뷰어(사람)와 MCP(AI) | WAL, `synchronous=FULL` (사람 판정은 정전에도 남아야 한다) |
 | `control.sqlite` | 4 | 작업 큐, 엔진 상태 | 엔진, 뷰어, MCP | WAL, `synchronous=NORMAL` |
 
@@ -51,7 +50,7 @@
 
 - 쓸 때: 분석 DB 연결에 증거 DB를 읽기 전용으로 붙여(ATTACH) 실존을 확인한다. 없으면 `E_CITE_NOT_FOUND`.
 - 형식: `cite`가 `ev:`, `fs:`, `usn:`으로 시작하지 않으면 DB가 거부한다(CHECK).
-- 사후: `casestrata doctor`가 고아 인용을 찾는다. 재파싱으로 사라진 대상을 가리키는 인용이 있으면 그 인용을 포함한 승인은 stale이 된다.
+- 사후: 고아 인용을 찾는 `casestrata doctor`는 아직 없는 명령이다. 재파싱으로 사라진 대상을 가리키는 인용이 있으면 그 인용을 포함한 승인은 stale이 된다.
 
 인용에는 `cite_rev`가 같이 저장된다. 인용할 당시 그 이벤트의 해석 개정 번호(`interp_rev`)다. 나중에 시각이 재해석되면 번호가 달라지고 승인이 stale이 된다.
 
@@ -66,7 +65,7 @@
 
 `INSERT OR REPLACE`는 기존 행을 지우고 새로 넣는 동작이라 수정 금지 트리거를 건너뛴다. 삭제 금지 트리거가 그 삭제를 막는데, SQLite는 `recursive_triggers=ON`인 연결에서만 그 삭제에 트리거를 건다. 그래서 연결 팩토리가 모든 연결에 이 설정을 건다(`schema.REQUIRED_PRAGMAS`).
 
-트리거는 코드의 실수를 막는 장치다. 파일을 직접 고치는 로컬 에이전트는 트리거를 지울 수 있고, 그 경우는 승인 체인 검증(`verify-seals`)과 원본 대조(`verify-originals`)로 드러난다.
+트리거는 코드의 실수를 막는 장치다. 파일을 직접 고치는 로컬 에이전트는 트리거를 지울 수 있고, 그 경우는 승인 체인 검증(`verify-seals`)과 원본 대조로 드러난다(`verify-originals` 명령은 아직 없다. 지금은 원본을 새 사건에 다시 적재해 비교한다).
 
 ### 2.4 세대
 
@@ -74,7 +73,7 @@
 
 ---
 
-## 3. `evidence.sqlite` (28개)
+## 3. `evidence.sqlite` (29개)
 
 ### 3.1 계보와 적재
 
@@ -89,6 +88,7 @@
 | `streams` | 스트림 원장. 발견 즉시 `pending`으로 올라온다. 해시, 계보, 출처 종류, 상태, 봉인 여부 | 사실 | 해시 없는 봉인 불가, `completed`·`partial`만 봉인 가능(CHECK). 식별 열은 값이 정해진 뒤, 출처 종류는 봉인되거나 로그 단위에 연결된 뒤 고정. 행 삭제 불가(트리거) |
 | `import_streams` | 적재 실행과 스트림의 다대다 | 사실 | |
 | `ingest_warnings` | (스트림, 종류, 사유)로 집계한 경고. 건수, 첫·끝 위치, 표본 | 사실 | `UNIQUE(stream_id, kind, reason)`. 심각도는 `info`, `degraded`, `blocking` |
+| `external_tool_runs` | 사람이 요청해 엔진이 돌린 외부 도구의 실행 기록(2026-12-01, 결정 기록 006). 도구 판, 실행 파일 해시, 인자, 입력·출력 스트림과 해시, 종료 코드 | 사실 | 해시는 32바이트(CHECK). 출력 스트림은 `tool_output`이고 입력 스트림이 부모다 |
 
 ### 3.2 호스트와 커버리지
 
@@ -142,7 +142,7 @@
 
 ---
 
-## 4. `analysis.sqlite` (29개)
+## 4. `analysis.sqlite` (33개)
 
 ### 4.1 승인 체인과 사람 판정
 
@@ -204,9 +204,9 @@
 | 표 | 역할 | 쓰는 주체 | 핵심 제약 |
 |---|---|---|---|
 | `report_sections` | 보고서 절의 버전 이력. 부정 주장의 근거 목록 | MCP, 뷰어 | 추가 전용(트리거). 잠금 절은 저장되지 않는다(CHECK) |
-| `static_findings` | 외부 정적 분석과 역분석 결과의 앵커 | MCP, 뷰어 | 대상 SHA-256 필수(CHECK) |
-| `coverage_matrix` | 공격 영역별 커버리지 상태 | MCP, 뷰어 | |
-| `audit_reports` | Skeptic 반증 감사의 스냅숏 | 검사기 | 추가 전용 |
+| `static_findings` | 외부 정적 분석과 역분석 결과의 앵커. 표와 뷰어의 읽기 경로만 있고, 쓰는 도구는 아직 없다 | MCP, 뷰어 | 대상 SHA-256 필수(CHECK) |
+| `coverage_matrix` | 공격 영역별 커버리지 상태. 표와 뷰어의 읽기 경로만 있고, 쓰는 도구는 아직 없다 | MCP, 뷰어 | |
+| `audit_reports` | Skeptic 반증 감사의 스냅숏. 감사를 돌리는 코드는 아직 없다(표와 뷰어의 읽기 경로만 있다) | 검사기 | 추가 전용 |
 | `meta` | 스키마 계열과 버전, `case_uid` | 뷰어 | |
 
 ---
@@ -252,7 +252,7 @@
 
 | 항목 | Evidence Atlas | CaseStrata |
 |---|---|---|
-| 파일 | 사건 DB 1개(39표) + 제어 DB 1개(3표) | 증거 DB(28) + 분석 DB(29) + 제어 DB(4) |
+| 파일 | 사건 DB 1개(39표) + 제어 DB 1개(3표) | 증거 DB(29) + 분석 DB(33) + 제어 DB(4) |
 | 사건 격리 | 행마다 `case_id` | 사건마다 파일, `meta.case_uid` |
 | 증거 레코드 | `records`(원문 인라인), `sources` | `events` + `records_raw`(사전 압축) + `streams`(원장) |
 | 증거 참조 | `record_id`, `fs:<정수>` | 인용 문자열 `ev:`, `fs:`, `usn:`(결정론) |
@@ -263,6 +263,6 @@
 | 사람 판정 | `inv_reviews`, `candidate_reviews`의 행 | `approvals`의 HMAC 체인. 나머지는 표시용 |
 | 기대 증거 | 결과를 같은 행에 덮어쓴다 | 정의와 결과(`inv_expectation_runs`, 추가 전용)를 나눈다 |
 | 공유 시야 | 뷰어 메모리 | `focus_state` 표 |
-| 조회 기록 | `tool_runs`(외부 도구 실행 포함) | 조회 기록만. 외부 도구는 실행하지 않는다 |
+| 조회 기록 | `tool_runs`(외부 도구 실행 포함) | 분석 DB의 `tool_runs`는 조회 기록만이다. 외부 도구는 사람이 요청할 때만 돌리고 증거 DB의 `external_tool_runs`에 따로 적는다(2026-12-01) |
 | 없앤 표 | | `cases`, `records_fts_map`, `source_graph`, `source_channels`, `issues` |
 | 새 표 | | `evidence_roots`, `source_manifests`, `import_streams`, `host_aliases`, `log_units`, `unit_streams`, `unit_gaps`, `codec_dicts`, `interp_revisions`, `usn_rows`, `edge_events`, `rulesets`, `rules`, `derive_runs`, `seal_keys`, `approvals`, `report_snapshots`, `agent_sessions`, `focus_state`, `inv_expectation_runs`, `inflight_streams` |

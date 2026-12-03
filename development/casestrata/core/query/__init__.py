@@ -27,7 +27,7 @@ import hmac
 import json
 import re
 import secrets
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any, Generic, Literal, Protocol, TypeVar
 
@@ -108,6 +108,30 @@ class QueryPage:
         out["says_none"] = self.says_none
         return out
 
+    def cursor_after(self, count: int) -> str | None:
+        """The cursor that goes on after the first ``count`` rows of this page: for whoever hands out fewer
+        rows than the page holds (an answer cut to a size in bytes). None when the page does not know where
+        its rows stand (``placed``). The rows were asked for a second time, with the smaller limit, to get
+        that cursor: the page, its count and its coverage were made twice."""
+        places = getattr(self, "_places", None)
+        if places is None:
+            return None
+        key, keys, generation, counted = places
+        if not 1 <= count <= len(keys):
+            return None
+        segment, last = keys[count - 1]
+        return encode_cursor(key, Position(segment, tuple(last), generation, counted))
+
+
+def placed(page: QueryPage, key: str, keys: Sequence[tuple[str, Sequence[int]]], generation: int,
+           counted: Mapping[str, Any]) -> QueryPage:
+    """``page`` with where each of its rows stands ((segment, last key) of each, in order), the key its
+    cursors are bound to and the count they carry: what ``cursor_after`` makes a cursor of. It is beside the
+    fields of the page, in none of its forms (``to_json``)."""
+    if len(keys) == len(page.rows):
+        object.__setattr__(page, "_places", (key, tuple(keys), generation, dict(counted)))
+    return page
+
 
 @dataclass(frozen=True)
 class ScanReport:
@@ -165,6 +189,24 @@ def _values(name: str, value: Any) -> tuple[str, ...]:
     return tuple(dict.fromkeys(out))
 
 
+def _numbers(name: str, value: Any) -> tuple[int, ...]:
+    """Whole numbers (a port, a logon type): one or a list. A number written as text is taken as the number."""
+    if value is None:
+        return ()
+    if isinstance(value, (str, int)) and not isinstance(value, bool):
+        value = (value,)
+    if not isinstance(value, (list, tuple)) or len(value) > VALUES_MAX:
+        raise _invalid(f"{name}은(는) 수 하나나 {VALUES_MAX}개까지의 목록입니다", field=name)
+    out = []
+    for item in value:
+        if isinstance(item, str) and item.strip().lstrip("-").isdigit() and len(item) <= 12:
+            item = int(item)
+        if isinstance(item, bool) or not isinstance(item, int) or not 0 <= item <= 2 ** 32:
+            raise _invalid(f"{name}은(는) 0 이상의 수를 받습니다", field=name)
+        out.append(item)
+    return tuple(dict.fromkeys(out))
+
+
 def _time(name: str, value: Any) -> int | None:
     if value is None:
         return None
@@ -197,6 +239,8 @@ class Filter:
     origins: tuple[str, ...] = ()
     rules: tuple[str, ...] = ()         # matched by one of these rules (rule_uid)
     detected: bool | None = None        # True: matched by some rule
+    dst_ports: tuple[int, ...] = ()     # the port a connection went to
+    logon_types: tuple[int, ...] = ()   # how a Windows logon came (3 over the network, 10 by RDP ...)
     attrs: tuple[tuple[str, str], ...] = ()   # attrs.<key> equals the text (no index: a scan)
     contains: str | None = None         # substring of command_line, file_path, process_path, summary (a scan)
     from_us: int | None = None
@@ -204,6 +248,7 @@ class Filter:
 
     LISTS = ("hosts", "artifacts", "channels", "lanes", "event_codes", "event_types", "outcomes", "accounts",
              "actors", "targets", "ips", "src_ips", "dst_ips", "processes", "sessions", "hashes", "origins", "rules")
+    NUMBERS = ("dst_ports", "logon_types")
 
     @classmethod
     def of(cls, value: Mapping[str, Any] | Filter | None) -> Filter:
@@ -244,6 +289,8 @@ class Filter:
         if detected is not None and not isinstance(detected, bool):
             raise _invalid("detected는 true나 false입니다", field="detected")
         made["detected"] = detected
+        for name in cls.NUMBERS:
+            made[name] = _numbers(name, value.get(name))
         made["from_us"] = _time("from_us", value.get("from_us"))
         made["to_us"] = _time("to_us", value.get("to_us"))
         if made["from_us"] is not None and made["to_us"] is not None and made["from_us"] >= made["to_us"]:

@@ -83,7 +83,8 @@ def kind_of(path: str) -> str | None:
 
 class EseParser:
     name = "ese"
-    version = "1"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
+    version = "2"   # 2: read with dissect.esedb; version 1 did not read the databases Windows writes
     artifacts = ("ese",)
     origin = "original"
     fidelity = "structured"

@@ -1,7 +1,9 @@
 // 3. 수사 보드: the causal graph, pins and chains (adopt what the AI drafted), and the KISA report.
 import * as api from "../api.js";
 import { citeLink, ensureUnlocked, judge, revoke } from "../common.js";
-import { area, badge, choice, clear, dialog, field, h, judgment, origin, short, table, tabs, text, toast } from "../ui.js";
+import { CARD, layout } from "../board_layout.js";
+import { CANDIDATE_KIND, GAP, REASON, STREAM_STATE, count as amount, countedKind } from "../labels.js";
+import { area, badge, choice, clear, dialog, field, h, judgment, loading, origin, short, table, tabs, text, toast } from "../ui.js";
 
 let tab = "graph";
 const NS = "http://www.w3.org/2000/svg";
@@ -15,40 +17,60 @@ function svg(tag, attrs = {}, ...children) {
   return el;
 }
 
-function graph(chains, onPick) {
-  const W = 220, H = 64, GX = 60, GY = 40;
-  const g = svg("svg", { class: "graph", role: "img", "aria-label": "인과 그래프" });
-  let y = 20, width = 600;
+// The causal graph: the steps of each chain as cards in rows (board_layout.js), drawn at ``zoom`` of their own
+// size. The size is the SVG's width and height, so the picture is as large as it says and its box scrolls: a
+// viewBox alone shrank eleven steps into the width of the panel, with text of three pixels.
+function graph(chains, onPick, zoom) {
+  const box = layout(chains);
+  const g = svg("svg", { class: "graph", role: "group", "aria-label": "인과 그래프. 단계는 Tab으로 옮겨 가며 Enter로 엽니다",
+                         width: Math.ceil(box.width * zoom), height: Math.ceil(box.height * zoom),
+                         viewBox: `0 0 ${box.width} ${box.height}` });
   const marker = svg("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7,
                                  orient: "auto-start-reverse" }, svg("path", { d: "M0,0 L10,5 L0,10 z" }));
   g.append(svg("defs", {}, marker));
-  for (const chain of chains) {
-    g.append(svg("text", { x: 16, y: y + 12 }, `${chain.name}${chain.judgment && !chain.judgment.stale ? " · 채택" : ""}`));
-    y += 22;
-    const pos = {};
-    chain.steps.forEach((s, i) => {
-      const x = 16 + i * (W + GX);
-      pos[s.step_uid] = { x, y };
+  for (const { chain, y, boxes, links } of box.chains) {
+    g.append(svg("text", { x: CARD.left, y: y + 12, class: "chain-name" },
+                 `${chain.name}${chain.judgment && !chain.judgment.stale ? " · 채택" : ""} · ${chain.steps.length}단계`));
+    for (const l of links) g.append(svg("path", { d: l.d, "marker-end": "url(#arrow)", class: l.temporal ? "temporal" : "" }));
+    for (const { step: s, x, y: top } of boxes) {
       const adopted = (s.judgment && !s.judgment.stale) || (chain.judgment && !chain.judgment.stale);
-      const box = svg("g", { tabindex: 0, role: "button" },
-        svg("rect", { x, y, width: W, height: H, rx: 6, class: `box ${adopted ? "adopted" : "draft"}` }),
-        svg("text", { x: x + 10, y: y + 22 }, short(`${s.position}. ${s.title}`, 28)),
-        svg("text", { x: x + 10, y: y + 42, class: "sub" }, short(s.stage || s.cite, 32)));
-      box.addEventListener("click", () => onPick(chain, s));
-      g.append(box);
-      width = Math.max(width, x + W + 20);
-    });
-    for (const l of chain.links) {
-      const a = pos[l.from_step], b = pos[l.to_step];
-      if (!a || !b) continue;
-      const d = a.x === b.x ? `M${a.x + W / 2},${a.y + H} v${GY}` :
-        `M${a.x + W},${a.y + H / 2} C${a.x + W + GX / 2},${a.y + H / 2} ${b.x - GX / 2},${b.y + H / 2} ${b.x},${b.y + H / 2}`;
-      g.append(svg("path", { d, "marker-end": "url(#arrow)", class: l.basis === "temporal_hypothesis" ? "temporal" : "" }));
+      const card = svg("g", { tabindex: 0, role: "button", "aria-label": `${s.position}. ${s.title}` },
+        svg("title", {}, `${s.position}. ${s.title}`),
+        svg("rect", { x, y: top, width: CARD.w, height: CARD.h, rx: 6, class: `box ${adopted ? "adopted" : "draft"}` }),
+        svg("text", { x: x + 10, y: top + 24 }, short(`${s.position}. ${s.title}`, 24)),
+        svg("text", { x: x + 10, y: top + 45, class: "sub" }, short(s.stage || s.cite, 30)));
+      card.addEventListener("click", () => onPick(chain, s));
+      card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(chain, s); } });
+      g.append(card);
     }
-    y += H + GY;
   }
-  g.setAttribute("viewBox", `0 0 ${width} ${Math.max(y, 120)}`);
-  return g;
+  return { el: g, box };
+}
+
+const ZOOMS = { min: 0.4, max: 2, step: 0.2 };
+let graphZoom = 1;
+
+// The graph in a box that scrolls, with its size in a person's hands: smaller, larger, its own size, or the
+// whole of it in the width of the box.
+export function graphView(chains, onPick) {
+  const scroll = h("div", { class: "graph-scroll" });
+  const shown = h("span", { class: "meta zoom-now", "aria-live": "polite" });
+  let width = 1;
+  const draw = () => {
+    const made = graph(chains, onPick, graphZoom);
+    width = made.box.width;
+    scroll.replaceChildren(made.el);
+    shown.textContent = `${Math.round(graphZoom * 100)}%`;
+  };
+  const to = (zoom) => { graphZoom = Math.min(ZOOMS.max, Math.max(ZOOMS.min, Math.round(zoom * 100) / 100)); draw(); };
+  const tools = h("div", { class: "graph-tools" },
+    h("button", { type: "button", class: "ghost small", "aria-label": "축소", onclick: () => to(graphZoom - ZOOMS.step) }, "−"),
+    h("button", { type: "button", class: "ghost small", "aria-label": "확대", onclick: () => to(graphZoom + ZOOMS.step) }, "+"),
+    h("button", { type: "button", class: "ghost small", onclick: () => to(1) }, "100%"),
+    h("button", { type: "button", class: "ghost small", onclick: () => to((scroll.clientWidth - 4) / width) }, "전체 맞춤"),
+    shown);
+  draw();
+  return h("div", { class: "graph-view" }, tools, scroll);
 }
 
 function adoptButtons(kind, id, state, refresh) {
@@ -98,16 +120,37 @@ function inspector(chain, step, refresh) {
     step.refs.length ? h("ul", {}, step.refs.map((r) => h("li", { class: "mono" }, `${r.target_kind} ${r.target_id}`))) : null);
 }
 
+// Which chain the board shows: one of them, or all (null). A case with several chains (a cloud case had one a
+// stretch of activity) drew them all one under another, and the one a person was reading scrolled away.
+let pickedChain = null;
+
+// The choice of a chain, as buttons: "전체 N" and one a chain. Nothing where there is one chain or none.
+export function chainPicker(chains, picked, onPick) {
+  if (!chains || chains.length < 2) return null;
+  const button = (label, uid) => h("button", { type: "button", class: `ghost small${picked === uid ? " on" : ""}`,
+    "aria-pressed": String(picked === uid), onclick: () => onPick(uid) }, label);
+  return h("div", { class: "toolbar chain-pick", role: "group", "aria-label": "볼 킬체인" },
+    button(`전체 ${chains.length}`, null), chains.map((c) => button(c.name, c.chain_uid)));
+}
+
+// The chains the choice leaves. A chain that is gone (deleted, another case) is no choice: all are shown.
+function shownChains(chains) {
+  if (pickedChain !== null && !chains.some((c) => c.chain_uid === pickedChain)) pickedChain = null;
+  return pickedChain === null ? chains : chains.filter((c) => c.chain_uid === pickedChain);
+}
+
 async function graphTab(root, data, refresh) {
-  const side = h("div", {}, h("div", { class: "panel" }, h("p", { class: "meta" }, "단계를 누르면 상세가 보입니다. 실선 테두리는 사람이 채택한 단계, 점선은 AI 초안입니다.")));
+  const side = h("div", {}, h("div", { class: "panel" }, h("p", { class: "meta" }, "실선 테두리는 사람이 채택한 단계, 점선은 AI 초안입니다.")));
+  const shown = shownChains(data.chains);
   clear(root, h("div", { class: "split" },
-    h("div", { class: "panel" }, data.chains.length ? graph(data.chains, (c, s) => clear(side, inspector(c, s, refresh)))
-                                                     : h("p", { class: "empty" }, "킬체인이 없습니다.")),
+    h("div", { class: "panel" }, chainPicker(data.chains, pickedChain, (uid) => { pickedChain = uid; refresh(); }),
+      data.chains.length ? graphView(shown, (c, s) => clear(side, inspector(c, s, refresh)))
+                         : h("p", { class: "empty" }, "킬체인이 없습니다.")),
     side));
 }
 
 function editTab(root, data, refresh) {
-  const chains = data.chains.map((c) => h("div", { class: "panel" },
+  const chains = shownChains(data.chains).map((c) => h("div", { class: "panel" },
     h("div", { class: "node-head" }, h("h2", {}, c.name), origin(c.origin), judgment(c.judgment), badge(`rev ${c.rev}`)),
     c.description ? h("p", {}, c.description) : null,
     h("div", { class: "node-actions" }, adoptButtons("chain", c.chain_uid, c.judgment, refresh),
@@ -150,11 +193,15 @@ function editTab(root, data, refresh) {
              { title: "판정", render: (a) => judgment(a.judgment) },
              { title: "", render: (a) => adoptButtons("annotation", a.annotation_uid, a.judgment, refresh) }],
             data.annotations)),
+    chainPicker(data.chains, pickedChain, (uid) => { pickedChain = uid; refresh(); }),
     chains);
 }
 
-export async function reportTab(root, refresh) {
+// ``ready``: nothing is left of the report's checklist (report.js). Sealing, and the DOCX of the last seal,
+// are the buttons that stand out only then; while things are left they are there but not what is pressed first.
+export async function reportTab(root, refresh, { ready = true } = {}) {
   const data = await api.get("/api/report");
+  const sealed = (data.snapshots || []).slice(-1)[0];   // the snapshots come oldest first
   const locked = data.locked;
   const sections = data.sections.filter((s) => !s.locked).map((s) => {
     const body = area("body", s.active ? s.active.body : "", { placeholder: s.placeholder || "" });
@@ -167,16 +214,33 @@ export async function reportTab(root, refresh) {
       body,
       h("div", { class: "node-actions" }, h("button", { type: "button", class: "small", onclick: async () => {
         if (!(await ensureUnlocked())) return;
-        await api.post("/api/report/section", { section_id: s.id, body: body.value });
-        toast("새 버전으로 저장했습니다");
+        const saved = await api.post("/api/report/section", { section_id: s.id, body: body.value });
+        const found = (saved.citation_checks || []).length;
+        toast(found ? `새 버전으로 저장했습니다. 인용 점검 ${found}건을 아래에서 확인하세요.` : "새 버전으로 저장했습니다");
         refresh();
       } }, "저장(새 버전)")));
   });
-  const count = locked.log_gaps.length + locked.written_gaps.length + locked.unverifiable_checks.length +
-    locked.unhandled_candidates.length + locked.incomplete_sources.length;
+  // The section comes as counts and twenty rows of each part (a real case had 11,226 candidates here, and a
+  // list item for each did not scroll): the whole is the ledger, a file to save.
+  const PARTS = [["log_gaps", "로그 공백", (g) => `${g.unit} ${GAP[g.kind] || g.kind}`],
+                 ["written_gaps", "확인 불가", (g) => `(${REASON[g.reason] || g.reason}) ${g.description}`],
+                 ["unverifiable_checks", "판정 불가 검사", (c) => c.description],
+                 ["unhandled_candidates", "미처리 후보", (c) => `${CANDIDATE_KIND[c.kind] || c.kind} ${short(c.target, 50)}`],
+                 ["incomplete_sources", "미완 출처", (c) => `${short(c.lineage, 70)} (${STREAM_STATE[c.state] || c.state})`]];
+  const totals = locked.totals || Object.fromEntries(PARTS.map(([key]) => [key, (locked[key] || []).length]));
+  const count = PARTS.reduce((sum, [key]) => sum + (totals[key] || 0), 0);
+  const counts = PARTS.flatMap(([key, name]) => ((locked.by || {})[key] || []).map(([kind, n]) => ({ name, kind, n })));
+  const listed = PARTS.flatMap(([key, name, say]) => {
+    const rows = locked[key] || [];
+    const more = (totals[key] || 0) - rows.length;
+    return [...rows.map((row) => h("li", {}, `${name} ${say(row)}`)),
+            more > 0 ? h("li", { class: "meta" }, `${name}: 그 밖에 ${amount(more)}건은 원장 CSV에 있습니다`) : null];
+  });
   clear(root,
     h("div", { class: "toolbar" },
-      h("button", { type: "button", onclick: () => sealDialog(refresh) }, "보고서 봉인"),
+      h("button", { type: "button", class: ready ? "" : "ghost", onclick: () => sealDialog(refresh) }, "보고서 봉인"),
+      sealed ? h("a", { class: `button${ready ? "" : " ghost"}`, href: `/api/report/snapshot/${sealed.sha256}?format=docx` },
+        "최근 봉인본 DOCX") : null,
       h("button", { type: "button", class: "ghost", onclick: async () => {
         if (!(await ensureUnlocked())) return;
         api.save(await api.post("/api/export/impact", { format: "csv" }));
@@ -186,13 +250,15 @@ export async function reportTab(root, refresh) {
         api.save(await api.post("/api/export/impact", { format: "json" }));
       } }, "JSON")),
     sections,
-    h("div", { class: "panel" }, h("h2", {}, `확인 불가 · 미처리 후보 (자동 고정, ${count}건)`),
-      h("p", { class: "meta" }, "이 절은 누구도 쓰지 못하고, 봉인할 때 그 시점의 집계가 들어갑니다."),
-      h("ul", {}, locked.log_gaps.map((g) => h("li", {}, `로그 공백 ${g.unit} ${g.kind}`)),
-        locked.written_gaps.map((g) => h("li", {}, `확인 불가(${g.reason}) ${g.description}`)),
-        locked.unverifiable_checks.map((c) => h("li", {}, `판정 불가 검사 ${c.description}`)),
-        locked.unhandled_candidates.map((c) => h("li", {}, `미처리 후보 ${c.kind} ${short(c.target, 50)}`)),
-        locked.incomplete_sources.map((c) => h("li", {}, `미완 출처 ${short(c.lineage, 70)} (${c.state})`)))),
+    h("div", { class: "panel" }, h("h2", {}, `확인 불가 · 미처리 후보 (자동 고정, ${amount(count)}건)`),
+      h("p", { class: "meta" }, "이 절은 누구도 쓰지 못하고, 봉인할 때 그 시점의 전체가 들어갑니다. 화면과 보고서에는 유형별 건수와 구분마다 고른 20건을 싣고, 전체는 원장 CSV로 받습니다. ",
+        count ? h("a", { href: "/api/report/ledger.csv" }, "지금의 전체 원장 CSV") : null),
+      counts.length ? table([{ title: "구분", key: "name" }, { title: "유형·사유", render: (c) => countedKind(c.kind) },
+                             { title: "건수", render: (c) => amount(c.n) }], counts) : null,
+      h("ul", {}, listed)),
+    h("div", { class: "panel" }, h("h2", {}, `인용 점검 (기계 대조, ${(data.citation_checks || []).length}건)`),
+      h("p", { class: "meta" }, "본문의 인용 키 옆에 적은 호스트, 주소, UTC 시각이 인용한 증거와 다르면 여기에 나옵니다. 맞게 쓴 문장도 나올 수 있으니 한 줄씩 보고 판단합니다. 봉인하면 이 목록이 보고서에 들어갑니다."),
+      citationChecks(data.citation_checks)),
     h("div", { class: "panel" }, h("h2", {}, "봉인본"),
       table([{ title: "SHA-256", render: (s) => h("span", { class: "mono" }, short(s.sha256, 24)) },
              { title: "generation", key: "generation" }, { title: "봉인", key: "created_at" },
@@ -202,8 +268,22 @@ export async function reportTab(root, refresh) {
                                           h("a", { href: `/api/report/snapshot/${s.sha256}?format=docx` }, "DOCX(뼈대)"), " ",
                                           h("a", { href: `/api/report/snapshot/${s.sha256}?format=timeline.csv` }, "타임라인 CSV"), " ",
                                           h("a", { href: `/api/report/snapshot/${s.sha256}?format=ioc.csv` }, "IOC CSV"), " ",
-                                          h("a", { href: `/api/report/snapshot/${s.sha256}?format=impact.csv` }, "영향 범위 CSV")] }],
+                                          h("a", { href: `/api/report/snapshot/${s.sha256}?format=impact.csv` }, "영향 범위 CSV"), " ",
+                                          h("a", { href: `/api/report/snapshot/${s.sha256}?format=ledger.csv` }, "미처리 원장 CSV")] }],
             data.snapshots, { empty: "아직 봉인한 보고서가 없습니다." })));
+}
+
+const CHECK_TEXT = { cite_not_found: "없는 증거를 인용", host_mismatch: "호스트가 다름", ip_mismatch: "주소가 다름",
+                     time_mismatch: "시각이 다름", checks_not_listed: "더 있음" };
+
+// What a machine found of the citations in the report's text. Evidence strings go in as text.
+function citationChecks(checks) {
+  if (!checks || checks.length === 0) return h("p", { class: "empty" }, "어긋난 인용이 없습니다.");
+  return table([{ title: "자리", render: (c) => (c.code === "checks_not_listed" ? "-" : `${c.section} ${c.line}행`) },
+                { title: "종류", render: (c) => CHECK_TEXT[c.code] || c.code },
+                { title: "본문", render: (c) => (c.code === "checks_not_listed" ? `그 밖에 ${c.count}건`
+                                                 : (c.written || [c.cite || ""]).join(", ")) },
+                { title: "증거", render: (c) => (c.evidence || []).join(", ") || "-" }], checks);
 }
 
 async function sealDialog(refresh) {
@@ -214,7 +294,10 @@ async function sealDialog(refresh) {
     body.append(
       h("p", {}, "지금의 수사 기록(채택한 점·연결·공격자·근거)과 보고서 뼈대를 스냅숏으로 저장하고 서명합니다. 그 뒤 채택이 바뀌면 이 봉인은 '근거 바뀜'이 됩니다."),
       seen.stale.length ? h("p", { class: "notice" }, `근거가 바뀐(stale) 판정 ${seen.stale.length}건이 있어 봉인할 수 없습니다. 먼저 다시 판정하세요.`) : null,
-      h("p", { class: "digest" }, `스냅숏 ${seen.snapshot_sha256}`), h("p", { class: "digest" }, `체인 머리 ${seen.body.chain_head.seq}:${seen.body.chain_head.mac}`),
+      (seen.citation_checks || []).length ? h("div", {},
+        h("p", { class: "notice" }, `인용 점검 ${seen.citation_checks.length}건이 있습니다. 없는 증거를 인용한 줄이 있으면 봉인되지 않고, 나머지는 보고서의 "인용 점검" 절에 그대로 들어갑니다.`),
+        citationChecks(seen.citation_checks.slice(0, 20))) : null,
+      h("p", { class: "digest" }, `스냅숏 ${seen.snapshot_sha256}`), h("p", { class: "digest" }, `체인 머리 ${seen.chain_head.seq}:${seen.chain_head.mac}`),
       field("승인 암호구(다시 입력)", pass));
     return () => ({ passphrase: pass.value });
   }, async ({ passphrase }) => {
@@ -228,7 +311,7 @@ export default async function render(root) {
   const refresh = () => render(root);
   const head = h("div", {}, tabs([["graph", "인과 그래프"], ["edit", "핀 · 킬체인 편집"]], tab,
     (id) => { tab = id; refresh(); }));
-  const body = h("div", {});
+  const body = h("div", {}, loading());
   clear(root, head, body);
   const data = await api.get("/api/board");
   if (tab === "graph") return graphTab(body, data, refresh);

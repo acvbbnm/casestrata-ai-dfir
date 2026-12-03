@@ -63,6 +63,7 @@ class LnkParser:
     artifacts = ("lnk",)
     origin = "original"
     fidelity = "structured"
+    root_bound = True   # its records name no machine: the same bytes in another collection are that collection's
 
     def sniff(self, head: bytes, name: str) -> float:
         return 0.95 if head[:20] == HEADER else 0.0

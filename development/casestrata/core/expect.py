@@ -38,9 +38,12 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from collections.abc import Mapping
+import time
+from bisect import bisect_left
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from itertools import product
 from typing import Any
 
 from casestrata.core import coverage, ids
@@ -50,7 +53,7 @@ from casestrata.core.connect import immediate, reading
 from casestrata.core.errors import CaseStrataError
 from casestrata.core.parsers import path_of
 from casestrata.core.parsers.collector_logs import kape_lineage
-from casestrata.core.query import AnalysisResult, Filter, ScanReport, UnitCoverage
+from casestrata.core.query import VALUES_MAX, AnalysisResult, Filter, ScanReport, UnitCoverage
 from casestrata.core.store import query as store_query
 
 COUNT_BUDGET_S = 5.0
@@ -166,6 +169,28 @@ def _units(conn: sqlite3.Connection, host: str, artifact: str, channels: tuple[s
                         f"JOIN hosts h ON h.host_id = u.host_id WHERE {where} ORDER BY u.unit_id", args).fetchall()
 
 
+def judged_units(conn: sqlite3.Connection, template_id: str | None, params: Mapping[str, Any],
+                 predicate: Mapping[str, Any] | None, policy: policy_mod.Policy | None = None) -> list[int]:
+    """The log units a check of this expectation looks at now: those of its template's artifact and
+    channels on its host, or of a free predicate that names one host and one artifact. An approval of
+    the expectation rests on them (``digest.digest_input``): a result of "none there" cites nothing,
+    and without them more of the very log it was judged on would leave the approval as it was."""
+    policy = policy or policy_mod.builtin()
+    if template_id is not None:
+        template = policy.templates.get(template_id)
+        host = params.get("host")
+        if template is None or not isinstance(host, str):
+            return []
+        return [u[0] for u in _units(conn, host, template.artifact, template.channels)]
+    try:
+        flt = Filter.of(dict(predicate or {}))
+    except CaseStrataError:
+        return []
+    if len(flt.hosts) != 1 or len(flt.artifacts) != 1:
+        return []
+    return [u[0] for u in _units(conn, flt.hosts[0], flt.artifacts[0], tuple(flt.channels))]
+
+
 def _unread(conn: sqlite3.Connection) -> list[tuple]:
     return conn.execute(
         "SELECT s.stream_uid, s.state, s.lineage FROM streams s JOIN evidence_roots r ON r.root_id = s.root_id "
@@ -173,15 +198,34 @@ def _unread(conn: sqlite3.Connection) -> list[tuple]:
         f"({','.join('?' * len(coverage.UNREAD))}) ORDER BY s.stream_id LIMIT 5", coverage.UNREAD).fetchall()
 
 
-def signature(conn: sqlite3.Connection, host: str, artifact: str, channels: tuple[str, ...]) -> str:
-    """What a result rests on, so that a later look can tell whether it may have changed: the units
-    of (host, artifact, channel) with their streams, warnings and gaps, and what is unread in the case."""
-    cover = coverage.measure(conn, Filter.of({"hosts": [host], "artifacts": [artifact], "channels": list(channels)}))
-    body = [[u.host.lower(), u.artifact, u.channel, u.scope, u.coverage_basis, u.first_us, u.last_us, u.event_count,
-             sorted(u.streams.items()), sorted(u.warnings.items()), list(u.gaps)] for u in cover.units]
-    unread = conn.execute(
+def unread_streams(conn: sqlite3.Connection) -> int:
+    """The streams of the case not read yet: a part of every signature."""
+    return conn.execute(
         f"SELECT count(*) FROM streams WHERE sealed = 0 AND state IN ({','.join('?' * len(coverage.UNREAD))})",
         coverage.UNREAD).fetchone()[0]
+
+
+def signature(conn: sqlite3.Connection, host: str, artifact: str, channels: tuple[str, ...], *,
+              cover: coverage.Coverage | None = None, unread: int | None = None) -> str:
+    """What a result rests on, so that a later look can tell whether it may have changed: the units
+    of (host, artifact, channel) with their streams, warnings and gaps, and what is unread in the case.
+
+    ``cover``: a measure of the whole case without a window, when the caller has one: its units of this
+    host, artifact and channels are what a measure of them alone gives, and nothing is measured again.
+    (The measure a judgment makes is of its window, and names the gaps within it: it is another measure,
+    and a signature made of it would change with the window asked about.) ``unread``: what
+    ``unread_streams`` gives, when the caller makes many signatures of one state of the case."""
+    if cover is None:
+        units = coverage.measure(conn, Filter.of({"hosts": [host], "artifacts": [artifact],
+                                                  "channels": list(channels)})).units
+    else:
+        named = {str(host).lower()}
+        units = tuple(u for u in cover.units if u.host.lower() in named and u.artifact == artifact
+                      and (not channels or u.channel in channels))
+    body = [[u.host.lower(), u.artifact, u.channel, u.scope, u.coverage_basis, u.first_us, u.last_us, u.event_count,
+             sorted(u.streams.items()), sorted(u.warnings.items()), list(u.gaps)] for u in units]
+    if unread is None:
+        unread = unread_streams(conn)
     raw = json.dumps({"units": body, "unread": unread}, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode()).hexdigest()
 
@@ -253,27 +297,68 @@ def evaluate(conn: sqlite3.Connection, template_id: str, params: Mapping[str, An
             by_channel: dict[str, list[tuple]] = {}
             for unit in observed:
                 by_channel.setdefault(unit[4], []).append(unit)
-            for channel, units in sorted(by_channel.items()):
-                firsts = [u[2] for u in units if u[2] is not None]
-                lasts = [u[3] for u in units if u[3] is not None]
-                first, last = (min(firsts) if firsts else None), (max(lasts) if lasts else None)
-                if first is None or first > wide[0]:
-                    reasons.append(_reason("log_not_retained", host=host, artifact=template.artifact, channel=channel,
-                                           from_us=wide[0], to_us=first if first is not None else wide[1]))
-                if last is None or last < wide[1]:
+            # A channel the template names and nothing observed holds: the event could have been
+            # there, so what the other channels say is not the whole answer.
+            for channel in template.channels:
+                if channel not in by_channel:
                     reasons.append(_reason("not_collected", host=host, artifact=template.artifact, channel=channel,
-                                           from_us=last if last is not None else wide[0], to_us=wide[1]))
+                                           from_us=wide[0], to_us=wide[1], why="channel_not_collected"))
+            for channel, units in sorted(by_channel.items()):
+                # The spans of its scopes, joined where they meet. Two that leave a hole between them
+                # do not cover the hole: the earliest start and the latest end say nothing of it.
+                runs: list[list[int]] = []
+                for first, last in sorted((u[2], u[3]) for u in units if u[2] is not None and u[3] is not None):
+                    if runs and first <= runs[-1][1]:
+                        runs[-1][1] = max(runs[-1][1], last)
+                    else:
+                        runs.append([first, last])
+                if not runs:
+                    reasons.append(_reason("log_not_retained", host=host, artifact=template.artifact, channel=channel,
+                                           from_us=wide[0], to_us=wide[1]))
+                    reasons.append(_reason("not_collected", host=host, artifact=template.artifact, channel=channel,
+                                           from_us=wide[0], to_us=wide[1]))
+                    continue
+                holding = next((run for run in runs if run[0] <= wide[0] <= run[1]), None)
+                if holding is not None:
+                    if holding[1] < wide[1]:
+                        reasons.append(_reason("not_collected", host=host, artifact=template.artifact, channel=channel,
+                                               from_us=holding[1], to_us=wide[1]))
+                    continue
+                later = [run for run in runs if run[0] > wide[0]]
+                if later:
+                    reasons.append(_reason("log_not_retained", host=host, artifact=template.artifact, channel=channel,
+                                           from_us=wide[0], to_us=later[0][0]))
+                if runs[-1][1] < wide[1]:
+                    reasons.append(_reason("not_collected", host=host, artifact=template.artifact, channel=channel,
+                                           from_us=runs[-1][1], to_us=wide[1]))
 
             # b: gaps
-            for kind, start, end, channel, scope, event_uid in conn.execute(
-                    "SELECT g.kind, g.start_us, g.end_us, u.channel, u.scope, e.event_uid FROM unit_gaps g "
-                    "JOIN log_units u ON u.unit_id = g.unit_id LEFT JOIN events e ON e.event_id = g.evidence_event_id "
-                    f"WHERE g.unit_id IN ({marks}) ORDER BY g.gap_id", obs_ids):
-                if coverage._overlaps(start, end, wide[0], wide[1]):
-                    reasons.append(_reason("log_cleared" if kind == "log_cleared" else "log_gap", host=host,
-                                           artifact=template.artifact, channel=channel, scope=scope, from_us=start,
-                                           to_us=end, ref=ids.format_cite("ev", event_uid) if event_uid else None,
-                                           gap=kind))
+            # Those that meet the window. A log that was cleared, a service that stopped, a part of a file
+            # that was lost: each is a reason of its own. The jumps of a unit cut out of a busy log are tens
+            # of thousands: the database counts them, and they are one reason for a kind (how many, from
+            # the first to the last, and the record the first was seen at). As it was every one was a
+            # reason, kept in the result, the database, the answer of the tool and the report (patch 3-1).
+            meets, bounds = coverage._window(Filter(from_us=wide[0], to_us=wide[1]))
+            sequence = ",".join("?" * len(coverage.SEQUENCE))
+            gaps: list[tuple] = [(*row, 1) for row in conn.execute(
+                "SELECT g.gap_id, g.kind, g.start_us, g.end_us, u.channel, u.scope, e.event_uid FROM unit_gaps g "
+                "JOIN log_units u ON u.unit_id = g.unit_id LEFT JOIN events e ON e.event_id = g.evidence_event_id "
+                f"WHERE g.unit_id IN ({marks}) AND g.kind NOT IN ({sequence}) AND {meets}",
+                (*obs_ids, *coverage.SEQUENCE, *bounds))]
+            for first, kind, start, end, channel, scope, count in conn.execute(
+                    "SELECT min(g.gap_id), g.kind, CASE WHEN count(g.start_us) = count(*) THEN min(g.start_us) END, "
+                    "CASE WHEN count(g.end_us) = count(*) THEN max(g.end_us) END, u.channel, u.scope, count(*) "
+                    "FROM unit_gaps g JOIN log_units u ON u.unit_id = g.unit_id "
+                    f"WHERE g.unit_id IN ({marks}) AND g.kind IN ({sequence}) AND {meets} GROUP BY g.unit_id, g.kind",
+                    (*obs_ids, *coverage.SEQUENCE, *bounds)).fetchall():
+                seen_at = conn.execute("SELECT e.event_uid FROM unit_gaps g JOIN events e ON e.event_id = g.evidence_event_id "
+                                       "WHERE g.gap_id = ?", (first,)).fetchone()
+                gaps.append((first, kind, start, end, channel, scope, seen_at[0] if seen_at else None, count))
+            for _, kind, start, end, channel, scope, event_uid, count in sorted(gaps, key=lambda gap: gap[0]):
+                reasons.append(_reason("log_cleared" if kind == "log_cleared" else "log_gap", host=host,
+                                       artifact=template.artifact, channel=channel, scope=scope, from_us=start,
+                                       to_us=end, ref=ids.format_cite("ev", event_uid) if event_uid else None,
+                                       gap=kind, **({"jumps": count} if count > 1 else {})))
 
             # c: whole streams, nothing unread, nothing of the kind lost
             for unit in cover.units:
@@ -304,21 +389,29 @@ def evaluate(conn: sqlite3.Connection, template_id: str, params: Mapping[str, An
                 for item in template.logging_evidence:
                     code = item.get("same_unit_event_code")
                     if code is not None:
-                        n = conn.execute(f"SELECT count(*) FROM events WHERE unit_id IN ({marks}) AND event_code = ? "
-                                         "AND ts_us IS NOT NULL AND ts_us < ?", (*obs_ids, str(code), wide[1])
-                                         ).fetchone()[0]
-                        held = held or n >= item.get("min_count", 1)
+                        # no further than the records it takes to say so (every one before the window was counted)
+                        need = max(1, int(item.get("min_count", 1)))
+                        n = conn.execute(
+                            f"SELECT count(*) FROM (SELECT 1 FROM events WHERE unit_id IN ({marks}) AND event_code = ? "
+                            "AND ts_us IS NOT NULL AND ts_us < ? LIMIT ?)", (*obs_ids, str(code), wide[1], need)
+                        ).fetchone()[0]
+                        held = held or n >= need
                 if not held:
                     reasons.append(_reason("event_not_logged", host=host, **names, from_us=low, to_us=high,
                                            template=template.id))
 
             # e: times near the window
-            vague = conn.execute(
-                f"SELECT count(*) FROM events WHERE unit_id IN ({marks}) AND (ts_us IS NULL OR (ts_us >= ? AND "
-                "ts_us < ? AND tz_conf NOT IN ('exact', 'derived')))", (*obs_ids, *wide)).fetchone()[0]
-            if vague:
+            # Is there a row of these units without a UTC time, or one within the window whose time is not
+            # exact: two looks, each through the index of a unit in time order, each stopping at the first.
+            # (Asked as one condition, "without a time or vague within the window", no index answered it and
+            # every row of the unit was read to count them. Patch 3-1.)
+            untimed, vague = conn.execute(
+                f"SELECT EXISTS (SELECT 1 FROM events WHERE unit_id IN ({marks}) AND ts_us IS NULL LIMIT 1), "
+                f"EXISTS (SELECT 1 FROM events WHERE unit_id IN ({marks}) AND ts_us >= ? AND ts_us < ? "
+                "AND tz_conf NOT IN ('exact', 'derived') LIMIT 1)", (*obs_ids, *obs_ids, *wide)).fetchone()
+            if untimed or vague:
                 reasons.append(_reason("ambiguous_time", host=host, **names, from_us=wide[0], to_us=wide[1],
-                                       events=vague))
+                                       untimed=bool(untimed), vague_in_window=bool(vague)))
 
         # f: the predicate over all of it
         strict = store_query.count_events(conn, {**base, **fields, "from_us": low, "to_us": high},
@@ -348,6 +441,163 @@ def evaluate(conn: sqlite3.Connection, template_id: str, params: Mapping[str, An
     predicate = Filter.of({**base, **fields, "from_us": low, "to_us": high}).canonical()
     return Verdict(result, tuple(reasons), hits, complete, basis, cover.units, sig, (low, high), wide, predicate,
                    template.id, policy.policy_hash.hex(), policy.origin, now)
+
+
+@dataclass(frozen=True)
+class Ground:
+    """What the evidence of one machine can say of a template whatever the window asked about
+    (``ground``). ``certain``: the reasons a judgment of any window there would give, so that none of
+    them can be ``absent``. ``spans``: for each channel its observed units hold, the stretches of time
+    they hold records of, joined where they meet."""
+    template_id: str
+    host: str
+    certain: tuple[str, ...]
+    spans: Mapping[str, tuple[tuple[int, int], ...]]
+    skew_us: int
+
+    def may_be_absent(self, low: int, high: int) -> bool:
+        """Whether a judgment of ``[low, high)`` could be ``absent``. False is certain: a reason holds
+        for every window, or the window, widened by the clock skew alone, is not inside one stretch of a
+        channel (widened further by the uncertainty of the times it is still not). True is not: the
+        gaps, the lost streams and the times near the window are what ``evaluate`` looks at."""
+        if self.certain:
+            return False
+        wide = (low - self.skew_us, high + self.skew_us)
+        return all(any(start <= wide[0] and wide[1] <= end for start, end in spans) for spans in self.spans.values())
+
+
+def ground(conn: sqlite3.Connection, template_id: str, host: str,
+           policy: policy_mod.Policy | None = None) -> Ground:
+    """What ``evaluate`` finds of a template on a machine before it looks at a window: is the log there
+    as it was collected, was the event being recorded, is anything of the case unread, are there records
+    without a time. For an analysis that has many moments of one machine to judge (every run a Prefetch
+    file gives): asked once for the machine, it says which of them a full judgment is worth making for.
+    Each test is the one ``evaluate`` makes, with the window left out where that can only add reasons."""
+    policy = policy or policy_mod.builtin()
+    template = policy.templates.get(template_id)
+    if template is None:
+        raise _invalid("그런 템플릿이 없습니다", template=template_id)
+    certain: list[str] = []
+    spans: dict[str, tuple[tuple[int, int], ...]] = {}
+    with reading(conn):
+        observed = [u for u in _units(conn, host, template.artifact, template.channels) if u[1] == "observed"]
+        if not observed:     # an export, an entry not made into events, nothing collected: each is a reason
+            return Ground(template.id, host, ("not_observed",), {}, policy.clock_skew_us)
+        obs_ids = [u[0] for u in observed]
+        marks = ",".join("?" * len(obs_ids))
+        by_channel: dict[str, list[tuple]] = {}
+        for unit in observed:
+            by_channel.setdefault(unit[4], []).append(unit)
+        if any(channel not in by_channel for channel in template.channels):
+            certain.append("not_collected")
+        for channel, units in sorted(by_channel.items()):
+            runs: list[list[int]] = []
+            for first, last in sorted((u[2], u[3]) for u in units if u[2] is not None and u[3] is not None):
+                if runs and first <= runs[-1][1]:
+                    runs[-1][1] = max(runs[-1][1], last)
+                else:
+                    runs.append([first, last])
+            spans[channel] = tuple((first, last) for first, last in runs)
+            if not runs:
+                certain.append("log_not_retained")
+        if _unread(conn):
+            certain.append("incomplete_ingest")
+        if template.needs:
+            held = scope_mod.state(conn, template.needs, host)
+            if held in scope_mod.NOT_INTERPRETED:
+                certain.append(_unseen_code(held))
+            elif held is None:
+                certain.append("not_collected")
+        if not template.logged_by_default:
+            recorded = False
+            for item in template.logging_evidence:
+                code = item.get("same_unit_event_code")
+                if code is not None:      # at any time at all: before a window there are no more of them than this
+                    need = max(1, int(item.get("min_count", 1)))
+                    n = conn.execute(
+                        f"SELECT count(*) FROM (SELECT 1 FROM events WHERE unit_id IN ({marks}) AND event_code = ? "
+                        "AND ts_us IS NOT NULL LIMIT ?)", (*obs_ids, str(code), need)).fetchone()[0]
+                    recorded = recorded or n >= need
+            if not recorded:
+                certain.append("event_not_logged")
+        if conn.execute(f"SELECT EXISTS (SELECT 1 FROM events WHERE unit_id IN ({marks}) AND ts_us IS NULL LIMIT 1)",
+                        obs_ids).fetchone()[0]:
+            certain.append("ambiguous_time")
+    return Ground(template.id, host, tuple(dict.fromkeys(certain)), spans, policy.clock_skew_us)
+
+
+def _plain(text: Any) -> str:
+    """As the database compares names without regard to case (NOCASE): the ASCII letters lowered."""
+    return str(text).encode("utf-8").lower().decode("utf-8")
+
+
+def recorded(conn: sqlite3.Connection, template_id: str, asked: Sequence[Mapping[str, Any]], *,
+             policy: policy_mod.Policy | None = None, budget: float = COUNT_BUDGET_S) -> list[bool | None]:
+    """For each set of parameters of ``asked`` (a host, a window, what the template's predicate takes):
+    whether the template's record is in that window, which is what makes a judgment ``present``. True
+    or False as ``evaluate`` would find it, or None where the reading stopped before it could tell.
+
+    The records are read once for all of them: the times of every record of the template that has any
+    of the values asked for, on any of the hosts, between the first window and the last. A count for
+    each window was a statement for each."""
+    policy = policy or policy_mod.builtin()
+    template = policy.templates.get(template_id)
+    if template is None:
+        raise _invalid("그런 템플릿이 없습니다", template=template_id)
+    bound = [_bind(template, params) for params in asked]
+    if not bound:
+        return []
+    # The fields that tell one of them from another: those that are not the same in all, which is those
+    # that are not everywhere what the first has. One pass: each compared with every other was the square
+    # of their number, in a loop no time budget stops.
+    first = bound[0][3]
+    varying = sorted({name for _, _, _, fields in bound for name in (*fields, *first)
+                      if fields.get(name) != first.get(name)})
+    keys = {"processes": "process_name", "actors": "actor_account", "targets": "target_account",
+            "src_ips": "src_ip", "dst_ips": "dst_ip", "event_codes": "event_code"}
+    if any(name not in keys for name in varying) or any(name not in fields for name in varying
+                                                         for _, _, _, fields in bound):
+        return [None] * len(bound)                      # nothing to tell the records of one from another's by
+    fixed = {name: values for name, values in bound[0][3].items() if name not in varying}
+
+    def same(name: str, value: Any) -> str:             # as the filter compares that field
+        return _plain(value) if name in ("hosts", "processes", "actors", "targets") else str(value)
+    hosts = sorted({_plain(host) for host, _, _, _ in bound})
+    values = {name: sorted({same(name, v) for _, _, _, fields in bound for v in fields[name]}) for name in varying}
+    low, high = min(b[1] for b in bound), max(b[2] for b in bound)
+    by = ["host", *(keys[name] for name in varying)]
+    seen: dict[tuple, list[int]] = {}
+    whole = True
+    deadline = time.monotonic() + budget
+
+    def read(narrowed: dict[str, Any], names: list[str]) -> None:
+        nonlocal whole
+        if not names:
+            found = store_query.times(conn, {**narrowed, "from_us": low, "to_us": high}, by,
+                                      budget=max(0.0, deadline - time.monotonic()))
+            whole = whole and found.scan.complete
+            for stamp in found.items:
+                key = (_plain(stamp.key[0] or ""), *(same(name, v) if v is not None else "" for name, v in
+                                                     zip(varying, stamp.key[1:])))
+                seen.setdefault(key, []).append(stamp.ts_us)
+            return
+        for start in range(0, len(values[names[0]]), VALUES_MAX):     # as many values as a filter takes
+            read({**narrowed, names[0]: values[names[0]][start:start + VALUES_MAX]}, names[1:])
+    for start in range(0, len(hosts), VALUES_MAX):
+        read({"hosts": hosts[start:start + VALUES_MAX], "artifacts": [template.artifact],
+              "channels": list(template.channels), **fixed}, list(varying))
+    for stamps in seen.values():
+        stamps.sort()
+    out: list[bool | None] = []
+    for host, start, end, fields in bound:
+        hit = False
+        for key in product([_plain(host)], *([same(name, v) for v in fields[name]] for name in varying)):
+            stamps = seen.get(key)
+            if stamps and bisect_left(stamps, start) < bisect_left(stamps, end):
+                hit = True
+                break
+        out.append(True if hit else (False if whole else None))
+    return out
 
 
 def evaluate_free(conn: sqlite3.Connection, predicate: Mapping[str, Any], params: Mapping[str, Any],
@@ -424,9 +674,12 @@ class Recheck:
 
 
 def _latest(analysis: sqlite3.Connection) -> list[tuple]:
+    """The latest result of every expectation, with its reasons (they were asked for again, one statement
+    for each expectation that could not be checked)."""
     return analysis.execute(
         "SELECT x.expectation_uid, h.hypothesis_uid, x.template_id, x.params_json, x.predicate_json, r.result, "
-        "r.generation, r.coverage_json FROM inv_expectations x JOIN inv_hypotheses h ON h.hypothesis_id = x.hypothesis_id "
+        "r.generation, r.coverage_json, r.reasons_json "
+        "FROM inv_expectations x JOIN inv_hypotheses h ON h.hypothesis_id = x.hypothesis_id "
         "LEFT JOIN inv_expectation_runs r ON r.run_id = (SELECT max(run_id) FROM inv_expectation_runs "
         "WHERE expectation_id = x.expectation_id) ORDER BY x.expectation_id").fetchall()
 
@@ -440,7 +693,8 @@ def recheck_candidates(evidence: sqlite3.Connection, analysis: sqlite3.Connectio
     with reading(evidence):
         now = store_query.generation(evidence)
         cover = coverage.measure(evidence)
-        for uid, hypothesis, template_id, params_json, predicate_json, result, generation, body in rows:
+        unread = unread_streams(evidence)        # once: it was counted again for every expectation
+        for uid, hypothesis, template_id, params_json, predicate_json, result, generation, body, _ in rows:
             if result is None:
                 items.append(Recheck(uid, hypothesis, "", 0, "never_checked"))
                 continue
@@ -450,10 +704,12 @@ def recheck_candidates(evidence: sqlite3.Connection, analysis: sqlite3.Connectio
             params = json.loads(params_json)
             if template_id is not None and template_id in policy.templates:
                 t = policy.templates[template_id]
-                current = signature(evidence, str(params.get("host", "")), t.artifact, t.channels)
+                current = signature(evidence, str(params.get("host", "")), t.artifact, t.channels, cover=cover,
+                                    unread=unread)
             else:
                 flt = Filter.of(json.loads(predicate_json or "{}"))
-                current = (signature(evidence, flt.hosts[0], flt.artifacts[0], flt.channels)
+                current = (signature(evidence, flt.hosts[0], flt.artifacts[0], flt.channels, cover=cover,
+                                     unread=unread)
                            if len(flt.hosts) == 1 and len(flt.artifacts) == 1 else "")
             if not stored or current != stored:
                 items.append(Recheck(uid, hypothesis, result, generation, "units_changed"))
@@ -474,38 +730,74 @@ class ExportOnly:
     observed_range: tuple[int, int]   # the record numbers the original unit holds
 
 
-def export_only(conn: sqlite3.Connection) -> AnalysisResult[ExportOnly]:
+def export_only(conn: sqlite3.Connection, *, hosts: Sequence[str] = (), from_us: int | None = None,
+                to_us: int | None = None, budget: float | None = None,
+                limit: int | None = None) -> AnalysisResult[ExportOnly]:
     """Events of an export or a tool's output whose record number falls inside the range the original
     log of the same (host, artifact, channel) holds, but which the original does not have. The original
     was read whole there, so a missing record there is a clue to deletion or tampering (9.5). The
-    result of an expectation is not changed by it: it is ``present``; this is a candidate for a person."""
-    items = []
+    result of an expectation is not changed by it: it is ``present``; this is a candidate for a person.
+
+    ``hosts`` and the time (``from_us <= ts_us < to_us``, of the export's event) narrow it in the
+    database: asked for one machine it read the exports of every one and dropped the others' afterwards.
+    It stops at ``limit`` candidates (``row_budget``) or at ``budget`` seconds (``time_budget``) and says
+    so. The record number of a row is worked out once (it was read out of the attributes twice a row)."""
+    items: list[ExportOnly] = []
+    hosts = [str(host) for host in hosts]
+    stopped = "end"
+    deadline = time.monotonic() + budget if budget is not None else None
+    # the number as a column of a subquery (its LIMIT keeps it from being folded into the outer statement)
+    numbered = ("SELECT r.event_uid, r.rid, r.ts_us FROM (SELECT e.event_id, e.event_uid, e.ts_us, "
+                "CAST(json_extract(e.attrs, '$.record_id') AS INTEGER) AS rid FROM events e WHERE e.unit_id = ? "
+                "AND e.attrs IS NOT NULL AND {more} LIMIT -1) r WHERE r.rid IS NOT NULL{order}")
+    window, bounds = [], []
+    if from_us is not None:
+        window.append("e.ts_us >= ?")
+        bounds.append(int(from_us))
+    if to_us is not None:
+        window.append("e.ts_us < ?")
+        bounds.append(int(to_us))
+
+    def run(sql: str, args: Sequence[Any]) -> list[tuple]:
+        if deadline is None:
+            return conn.execute(sql, args).fetchall()
+        with store_query._deadline(conn, deadline):
+            return conn.execute(sql, args).fetchall()
     with reading(conn):
         now = store_query.generation(conn)
+        seen = store_query.seen(conn)
+        named = f"AND h.name COLLATE NOCASE IN ({','.join('?' * len(hosts))}) " if hosts else ""
         pairs = conn.execute(
             "SELECT d.unit_id, o.unit_id, h.name, d.artifact, d.channel FROM log_units d JOIN log_units o "
             "ON o.host_id = d.host_id AND o.artifact = d.artifact AND o.channel = d.channel "
             "AND o.coverage_basis = 'observed' JOIN hosts h ON h.host_id = d.host_id "
-            "WHERE d.coverage_basis <> 'observed' AND d.host_id <> 0 ORDER BY d.unit_id").fetchall()
+            f"WHERE d.coverage_basis <> 'observed' AND d.host_id <> 0 {named}ORDER BY d.unit_id", hosts).fetchall()
         considered = 0
-        for derived_unit, observed_unit, host, artifact, channel in pairs:
-            held = {rid for (rid,) in conn.execute(
-                f"SELECT CAST(json_extract(e.attrs, '$.record_id') AS INTEGER) FROM events e WHERE e.unit_id = ? "
-                f"AND {store_query.SEALED} AND json_extract(e.attrs, '$.record_id') IS NOT NULL", (observed_unit,))}
-            if not held:
-                continue
-            low, high = min(held), max(held)
-            for event_uid, rid, ts in conn.execute(
-                    "SELECT e.event_uid, CAST(json_extract(e.attrs, '$.record_id') AS INTEGER), e.ts_us FROM events e "
-                    f"WHERE e.unit_id = ? AND {store_query.SEALED} AND json_extract(e.attrs, '$.record_id') IS NOT NULL "
-                    "ORDER BY e.event_id", (derived_unit,)):
-                considered += 1
-                if low <= rid <= high and rid not in held:
-                    items.append(ExportOnly(ids.format_cite("ev", event_uid), host, artifact, channel, rid, ts,
-                                            (low, high)))
+        try:
+            for derived_unit, observed_unit, host, artifact, channel in pairs:
+                held = {rid for _, rid, _ in run(numbered.format(more=seen, order=""), (observed_unit,))}
+                if not held:
+                    continue
+                low, high = min(held), max(held)
+                for event_uid, rid, ts in run(numbered.format(more=" AND ".join([seen, *window]),
+                                                              order=" ORDER BY r.event_id"), (derived_unit, *bounds)):
+                    considered += 1
+                    if low <= rid <= high and rid not in held:
+                        if limit is not None and len(items) >= limit:
+                            stopped = "row_budget"
+                            break
+                        items.append(ExportOnly(ids.format_cite("ev", event_uid), host, artifact, channel, rid, ts,
+                                                (low, high)))
+                if stopped != "end":
+                    break
+        except store_query._Stopped:
+            stopped = "time_budget"
         cover = coverage.measure(conn)
-    return AnalysisResult(tuple(items), ScanReport(considered, considered, True, False, "end"), cover.completeness,
-                          cover.units, now, hashlib.sha256(b"export_only").hexdigest())
+    asked = {"hosts": sorted(h.lower() for h in hosts), "from_us": from_us, "to_us": to_us, "limit": limit}
+    params = b"export_only" + (json.dumps(asked, sort_keys=True).encode() if any(v not in ([], None) for v in asked.values())
+                               else b"")
+    return AnalysisResult(tuple(items), ScanReport(considered, considered, stopped == "end", False, stopped),
+                          cover.completeness, cover.units, now, hashlib.sha256(params).hexdigest())
 
 
 # --- collection requests --------------------------------------------------------------------------
@@ -521,19 +813,27 @@ class CollectionRequest:
     scope: str
     from_us: int | None
     to_us: int | None
-    refs: tuple[str, ...]
-    paths: tuple[str, ...]              # the files concerned, as their lineage
+    refs: tuple[str, ...]               # the first ``LISTED`` of them
+    paths: tuple[str, ...]              # the files concerned, as their lineage: the first ``LISTED``
     hypotheses: tuple[str, ...]         # what waits for it
     expectations: tuple[str, ...]
     sources: tuple[str, ...]            # expectation | gap | stream | unit
+    refs_total: int = 0                 # how many references the line has, listed or not
+    paths_total: int = 0
 
 
-def _meets(a: tuple[int | None, int | None], b: tuple[int | None, int | None]) -> bool:
-    return (a[0] is None or b[1] is None or a[0] <= b[1]) and (b[0] is None or a[1] is None or b[0] <= a[1])
+LISTED = 20     # the references and the files a line lists; the file for whoever collects next has all (``listed=None``)
 
+
+# A volume of an image that is not read, by the reason on its row: the code of its request (the second
+# alpha test: the root file system of a Linux image was in LVM, and the request said "collect it again")
+VOLUMES = {"unsupported_lvm": "lvm_not_read"}
+# the parsers of a database (ESE: ntds.dit, WebCache, SRUM, UAL, BITS): a file of theirs always holds tables
+DATABASES = ("ese",)
 
 # what a memory image is asked to give, as memory tool plugins (core/parsers/memory_tools.py)
 MEMORY_PLUGINS = frozenset({"process", "cmdline", "netscan", "malfind", "svcscan", "dlllist"})
+MEMORY_TOOLS = ("volatility", "memprocfs")
 
 
 def _copied(evidence: sqlite3.Connection, add: Any) -> None:
@@ -542,19 +842,24 @@ def _copied(evidence: sqlite3.Connection, add: Any) -> None:
     before has none, and then the size is compared); one that is not there was left out. Only when the
     collection is laid out as KAPE writes it (some copied file is found where the log says), so that a
     container output (VHDX) is not taken for files left out."""
+    # The copy logs that were read to an end (a stream is seen once it is sealed, 5.7), and with them the
+    # root each is in: a log speaks of the files of its own collection.
     copied = evidence.execute(
         "SELECT coalesce(h.name, ''), e.file_path, json_extract(e.attrs, '$.file_size'), s.lineage, min(e.event_uid), "
-        "json_extract(e.attrs, '$.sha1') "
+        "json_extract(e.attrs, '$.sha1'), s.root_id "
         "FROM events e JOIN streams s ON s.stream_id = e.stream_id LEFT JOIN hosts h ON h.host_id = e.host_id "
-        "WHERE e.event_type = 'file_collected' AND s.parser = 'kape_log' GROUP BY e.raw_id ORDER BY min(e.event_id)").fetchall()
+        "WHERE e.event_type = 'file_collected' AND s.parser = 'kape_log' AND s.sealed = 1 "
+        "GROUP BY e.raw_id ORDER BY min(e.event_id)").fetchall()
     if not copied:
         return
+    logged = sorted({row[6] for row in copied})
     held = {path_of(lineage): (lineage, size, sha1) for lineage, size, sha1 in evidence.execute(
-        "SELECT lineage, byte_size, sha1 FROM streams WHERE origin = 'original'")}
+        "SELECT lineage, byte_size, sha1 FROM streams WHERE origin = 'original' "
+        f"AND root_id IN ({','.join('?' * len(logged))})", logged)}
     found = [(row, held.get(kape_lineage(row[3], row[1]) or "")) for row in copied]
     if not any(stream for _, stream in found):
         return
-    for (host, _, size, log, uid, sha1), stream in found:
+    for (host, _, size, log, uid, sha1, _), stream in found:
         if stream is None:
             add("collected_file_missing", "event", host, "collector_log", path=log, ref=ids.format_cite("ev", uid))
             continue
@@ -567,51 +872,96 @@ def _copied(evidence: sqlite3.Connection, add: Any) -> None:
 
 
 def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connection | None = None, *,
-                        policy: policy_mod.Policy | None = None) -> AnalysisResult[CollectionRequest]:
+                        policy: policy_mod.Policy | None = None, listed: int | None = LISTED
+                        ) -> AnalysisResult[CollectionRequest]:
     """What to ask the collectors for (9.6), from three places: the latest ``unverifiable`` result of
     each expectation, the gaps of the observed units, and the streams that were not read whole (with
     the derived units nobody declared). One line per (host, artifact, channel, code) and overlapping
-    time; each line names the hypotheses and expectations waiting on it."""
+    time; each line names the hypotheses and expectations waiting on it.
+
+    ``listed``: how many references and files a line lists; None lists every one (the file handed to
+    whoever collects next: a file a copy log names and the collection lacks is in no other list)."""
     policy = policy or policy_mod.builtin()
     found: list[dict[str, Any]] = []
 
     def add(code: str, source: str, host: str = "", artifact: str = "", channel: str = "", scope: str = "",
             from_us: int | None = None, to_us: int | None = None, ref: str | None = None, path: str | None = None,
-            hypothesis: str | None = None, expectation: str | None = None) -> None:
+            hypothesis: str | None = None, expectation: str | None = None, kind: str | None = None) -> None:
         found.append({"code": code, "source": source, "host": host or "", "artifact": artifact or "",
                       "channel": channel or "", "scope": scope or "", "from_us": from_us, "to_us": to_us,
-                      "ref": ref, "path": path, "hypothesis": hypothesis, "expectation": expectation})
+                      "ref": ref, "path": path, "hypothesis": hypothesis, "expectation": expectation, "kind": kind})
 
     considered = 0
+    counted: list[tuple[dict[str, Any], Any, str]] = []      # the jumps a check counted as one reason
     if analysis is not None:
-        for uid, hypothesis, _, _, _, result, _, _ in _latest(analysis):
+        for uid, hypothesis, _, _, _, result, _, _, reasons in _latest(analysis):
             if result != "unverifiable":
                 continue
-            reasons = analysis.execute(
-                "SELECT r.reasons_json FROM inv_expectation_runs r JOIN inv_expectations x "
-                "ON x.expectation_id = r.expectation_id WHERE x.expectation_uid = ? ORDER BY r.run_id DESC LIMIT 1",
-                (uid,)).fetchone()[0]
             for reason in json.loads(reasons):
                 considered += 1
+                if reason.get("jumps"):
+                    counted.append((reason, hypothesis, uid))
+                    continue
                 add(reason["code"], "expectation", reason.get("host", ""), reason.get("artifact", ""),
                     reason.get("channel", ""), reason.get("scope", ""), reason.get("from_us"), reason.get("to_us"),
                     reason.get("ref"), reason.get("lineage"), hypothesis, uid)
     with reading(evidence):
         now = store_query.generation(evidence)
-        for host, artifact, channel, scope, kind, start, end, event_uid in evidence.execute(
-                "SELECT h.name, u.artifact, u.channel, u.scope, g.kind, g.start_us, g.end_us, e.event_uid "
-                "FROM unit_gaps g JOIN log_units u ON u.unit_id = g.unit_id JOIN hosts h ON h.host_id = u.host_id "
-                "LEFT JOIN events e ON e.event_id = g.evidence_event_id WHERE u.coverage_basis = 'observed' "
-                "ORDER BY g.gap_id"):
+        # the gaps as they are listed: the jumps of one unit are stretches (a unit cut out of a busy log
+        # has tens of thousands of jumps, and each was a line here)
+        for gap in coverage.gaps(evidence):
+            if gap.coverage_basis != "observed":
+                continue
             considered += 1
-            add("log_cleared" if kind == "log_cleared" else "log_gap", "gap", host, artifact, channel, scope, start,
-                end, ids.format_cite("ev", event_uid) if event_uid else None)
-        for stream_uid, state, guess, host, lineage in evidence.execute(
-                "SELECT s.stream_uid, s.state, s.artifact_guess, h.name, s.lineage FROM streams s "
+            add("log_cleared" if gap.kind == "log_cleared" else "log_gap", "gap", gap.host, gap.artifact, gap.channel,
+                gap.scope, gap.start_us, gap.end_us, gap.evidence, kind=gap.kind)
+        # A check says of the jumps of a unit "so many, from the first to the last" (``evaluate``). That
+        # stretch is of the reason, not a gap: as a stretch of its own it joined gaps hours apart, and
+        # every other gap of the unit between them, into one line. The check waits on the gaps of that
+        # kind it met, each as it is listed above; only when none of them is listed does its own stretch stand.
+        listed_gaps = [item for item in found if item["source"] == "gap"]
+        for reason, hypothesis, uid in counted:
+            low, high = reason.get("from_us"), reason.get("to_us")
+            key = (str(reason.get("host", "")).lower(), reason.get("artifact", ""), reason.get("channel", ""),
+                   reason["code"], reason.get("gap"))
+            # the stretch is from the first jump's beginning to the last one's end, both ends its own: a
+            # jump between two records of one instant begins and ends at such an end
+            met = [gap for gap in listed_gaps
+                   if (gap["host"].lower(), gap["artifact"], gap["channel"], gap["code"], gap["kind"]) == key
+                   and (gap["from_us"] is None or high is None or gap["from_us"] <= high)
+                   and (gap["to_us"] is None or low is None or gap["to_us"] >= low)]
+            for gap in met:
+                add(reason["code"], "expectation", gap["host"], gap["artifact"], gap["channel"], gap["scope"],
+                    gap["from_us"], gap["to_us"], hypothesis=hypothesis, expectation=uid, kind=gap["kind"])
+            if not met:
+                add(reason["code"], "expectation", reason.get("host", ""), reason.get("artifact", ""),
+                    reason.get("channel", ""), reason.get("scope", ""), low, high, reason.get("ref"),
+                    reason.get("lineage"), hypothesis, uid)
+        for stream_uid, state, why, guess, host, lineage in evidence.execute(
+                "SELECT s.stream_uid, s.state, s.state_reason, s.artifact_guess, h.name, s.lineage FROM streams s "
                 "JOIN hosts h ON h.host_id = s.host_id WHERE s.state IN ('failed', 'blocked', 'parser_missing') "
                 "ORDER BY s.stream_id"):
             considered += 1
-            add("parser_gap" if state == "parser_missing" else "incomplete_ingest", "stream", host, guess or "",
+            if state == "blocked" and why in coverage.NO_DATA:
+                continue                                   # a partition with no data in it: nothing to ask for
+            if state == "blocked" and why == "unsupported_archive":
+                continue                                   # 7z/RAR is requested below as locked_archive
+            code = "parser_gap" if state == "parser_missing" else "incomplete_ingest"
+            if state == "blocked" and why in VOLUMES:      # a volume that is not read: said as what it is
+                code = VOLUMES[why]
+            add(code, "stream", host, guess or "",
+                ref=ids.format_cite("st", stream_uid) if stream_uid else None, path=lineage)
+        # A database read to its end that gave no record at all: the ledger says the file is done, and
+        # nothing came of it (ntds.dit, 20 MB, ``completed`` with ``records_ok = 0``). A database is never
+        # empty the way a log nothing was written to is, so this is said; of other formats it is not.
+        marks = ",".join("?" * len(DATABASES))
+        for stream_uid, guess, host, lineage in evidence.execute(
+                "SELECT s.stream_uid, s.artifact_guess, h.name, s.lineage FROM streams s "
+                "JOIN hosts h ON h.host_id = s.host_id WHERE s.state IN ('completed', 'partial') AND s.sealed = 1 "
+                f"AND s.origin = 'original' AND s.parser IN ({marks}) AND s.records_ok = 0 AND s.events_emitted = 0 "
+                "AND s.byte_size > 0 ORDER BY s.stream_id", DATABASES):
+            considered += 1
+            add("read_no_records", "stream", host, guess or "",
                 ref=ids.format_cite("st", stream_uid) if stream_uid else None, path=lineage)
         for host, artifact, channel, scope in evidence.execute(
                 "SELECT h.name, u.artifact, u.channel, u.scope FROM log_units u JOIN hosts h ON h.host_id = u.host_id "
@@ -619,7 +969,8 @@ def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connecti
             considered += 1
             add("derived_source", "unit", host, artifact, channel, scope)
         cover = coverage.measure(evidence)
-        held = scope_mod.measure(evidence)
+        placed = scope_mod.streams_of(evidence)
+        held = scope_mod.measure(evidence, streams=placed)
         for seen in held.collectors:
             for item in seen.missing:
                 considered += 1
@@ -637,30 +988,42 @@ def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connecti
                     memory_hosts.append(host_scope.host)
                 elif item.id == "macos_unified_log" and item.streams:
                     unified_hosts.append(host_scope.host)
-        # an archive member that is encrypted is no stream of an entry: it was blocked as it was listed
+        # an archive member that is encrypted, or a 7z/RAR archive the engine cannot unpack
         for host, lineage, stream_uid in evidence.execute(
                 "SELECT coalesce(h.name, ''), s.lineage, s.stream_uid FROM streams s "
                 "LEFT JOIN hosts h ON h.host_id = s.host_id "
-                "WHERE s.state = 'blocked' AND s.state_reason = 'encrypted' ORDER BY s.stream_id"):
+                "WHERE s.state = 'blocked' AND s.state_reason IN ('encrypted', 'unsupported_archive') "
+                "ORDER BY s.stream_id"):
             considered += 1
             add("locked_archive", "stream", host, "locked_archives", path=lineage,
                 ref=ids.format_cite("st", stream_uid) if stream_uid else None)
-        # decision 24: a memory image is read through what Volatility or MemProcFS made of it
+        # decision 24: a memory image is read through what Volatility or MemProcFS made of it. Asked of each
+        # machine by what was made of its own image (patch 3-1: asked of the case, the output of one machine
+        # answered for the images of all the others). Output placed under no machine is one image's when
+        # the case has one image, and nobody's when it has several.
         if memory_hosts:
-            plugins = {code for (code,) in evidence.execute(
-                "SELECT DISTINCT e.event_code FROM events e JOIN streams s ON s.stream_id = e.stream_id "
-                "WHERE s.parser IN ('volatility', 'memprocfs') AND e.event_code IS NOT NULL")}
+            of_stream = scope_mod.hosts_read_by(placed, MEMORY_TOOLS)
+            plugins: dict[str, set[str]] = {}
+            for stream_id, code in evidence.execute(
+                    "SELECT DISTINCT e.stream_id, e.event_code FROM events e JOIN streams s ON s.stream_id = e.stream_id "
+                    f"WHERE s.parser IN ({','.join('?' * len(MEMORY_TOOLS))}) AND e.event_code IS NOT NULL", MEMORY_TOOLS):
+                for host in of_stream.get(stream_id, {""}):
+                    plugins.setdefault(host, set()).add(code)
             for host in memory_hosts:
                 considered += 1
-                if not plugins:
+                seen = plugins.get(host.lower(), set()) | (plugins.get("", set()) if len(memory_hosts) == 1 else set())
+                if not seen:
                     add("memory_not_analyzed", "scope", host, "memory_images")
-                for plugin in sorted(MEMORY_PLUGINS - plugins) if plugins else ():
+                for plugin in sorted(MEMORY_PLUGINS - seen) if seen else ():
                     add("memory_plugin_missing", "scope", host, "memory_images", ref=plugin)
-        # the unified log's own files: read through what log show makes of them (PHASE_F_PLAN F12, F19)
+        # the unified log's own files: read through what log show makes of them (PHASE_F_PLAN F12, F19),
+        # by machine as the memory images are
         if unified_hosts:
-            exported = evidence.execute("SELECT 1 FROM streams WHERE parser = 'macos_unified_log_json' "
-                                        "AND state IN ('completed', 'partial') LIMIT 1").fetchone()
-            for host in unified_hosts if exported is None else ():
+            exported = {host for hosts in scope_mod.hosts_read_by(placed, ("macos_unified_log_json",),
+                                                                  ("completed", "partial")).values() for host in hosts}
+            for host in unified_hosts:
+                if host.lower() in exported or (len(unified_hosts) == 1 and "" in exported):
+                    continue
                 considered += 1
                 add("unified_log_not_exported", "scope", host, "macos_unified_log")
         # what the collection tools wrote they could not collect (F13)
@@ -673,31 +1036,65 @@ def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connecti
             add("collection_failed", "event", host, "collector_log", path=lineage, ref=ids.format_cite("ev", uid))
         _copied(evidence, add)
 
-    lines: list[dict[str, Any]] = []
-    for item in found:
-        key = (item["host"].lower(), item["artifact"], item["channel"], item["code"])
-        span = (item["from_us"], item["to_us"])
-        for line in lines:
-            if line["key"] == key and _meets(line["span"], span):
-                low = None if line["span"][0] is None or span[0] is None else min(line["span"][0], span[0])
-                high = None if line["span"][1] is None or span[1] is None else max(line["span"][1], span[1])
-                line["span"] = (low, high)
-                break
-        else:
-            line = {"key": key, "span": span, "first": item, "refs": [], "paths": [], "hypotheses": [],
-                    "expectations": [], "sources": []}
-            lines.append(line)
-        for name, value in (("refs", item["ref"]), ("paths", item["path"]), ("hypotheses", item["hypothesis"]),
-                            ("expectations", item["expectation"]), ("sources", item["source"])):
-            if value and value not in line[name]:
-                line[name].append(value)
-    items = []
-    for line in lines:
-        first = line["first"]
-        action = policy.actions[first["code"]]
-        items.append(CollectionRequest(first["code"], action.action, action.request, first["host"], first["artifact"],
-                                       first["channel"], first["scope"], line["span"][0], line["span"][1],
-                                       tuple(line["refs"]), tuple(line["paths"]), tuple(line["hypotheses"]),
-                                       tuple(line["expectations"]), tuple(line["sources"])))
+    items = [_request(line, policy, listed) for line in _lines(found)]
     return AnalysisResult(tuple(items), ScanReport(considered, considered, True, False, "end"), cover.completeness,
                           cover.units, now, hashlib.sha256(b"collection_requests:" + policy.policy_hash).hexdigest())
+
+
+def _lines(found: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """What was found, as lines: the items of one (host, artifact, channel, code) whose stretches of time
+    meet, each line's items in the order they came and the lines in the order their first item came.
+
+    The stretches of a key are put in the order they begin and joined in one pass (a stretch without a
+    beginning begins before all, one without an end ends after all). As it was, each was compared with the
+    lines before it one by one and joined the first it met: thousands of stretches of one unit were
+    compared pair by pair, and two that meet only through a third stayed two lines (patch 3-1)."""
+    keyed: dict[tuple[str, str, str, str], list[int]] = {}
+    for at, item in enumerate(found):
+        keyed.setdefault((item["host"].lower(), item["artifact"], item["channel"], item["code"]), []).append(at)
+    lines: list[list[int]] = []
+    for members in keyed.values():
+        members.sort(key=lambda at: (found[at]["from_us"] is not None, found[at]["from_us"] or 0, at))
+        line: list[int] = []
+        ends: int | None = 0                        # where the line being put together ends; None: it has no end
+        for at in members:
+            low, high = found[at]["from_us"], found[at]["to_us"]
+            if line and ends is not None and low is not None and low > ends:
+                lines.append(line)
+                line = []
+            if not line:
+                ends = high
+            elif ends is not None:
+                ends = None if high is None else max(ends, high)
+            line.append(at)
+        lines.append(line)
+    for line in lines:
+        line.sort()
+    lines.sort(key=lambda line: line[0])
+    return [[found[at] for at in line] for line in lines]
+
+
+def _request(line: list[dict[str, Any]], policy: policy_mod.Policy, listed: int | None = LISTED) -> CollectionRequest:
+    """One line of the requests. Its references and files are listed up to ``listed`` (None: every one)
+    and counted whole: which of them it already had was looked up in a list, and a machine with twenty
+    thousand files that were not read was hundreds of millions of steps, all of them carried to the
+    screen (patch 3-1)."""
+    first = line[0]
+    low = None if any(item["from_us"] is None for item in line) else min(item["from_us"] for item in line)
+    high = None if any(item["to_us"] is None for item in line) else max(item["to_us"] for item in line)
+    kept: dict[str, list[str]] = {}
+    seen: dict[str, set[str]] = {}
+    for name, field_, limit in (("refs", "ref", listed), ("paths", "path", listed), ("hypotheses", "hypothesis", None),
+                                ("expectations", "expectation", None), ("sources", "source", None)):
+        values, had = kept.setdefault(name, []), seen.setdefault(name, set())
+        for item in line:
+            value = item[field_]
+            if value and value not in had:
+                had.add(value)
+                if limit is None or len(values) < limit:
+                    values.append(value)
+    action = policy.actions[first["code"]]
+    return CollectionRequest(first["code"], action.action, action.request, first["host"], first["artifact"],
+                             first["channel"], first["scope"], low, high, tuple(kept["refs"]), tuple(kept["paths"]),
+                             tuple(kept["hypotheses"]), tuple(kept["expectations"]), tuple(kept["sources"]),
+                             refs_total=len(seen["refs"]), paths_total=len(seen["paths"]))

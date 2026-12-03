@@ -178,8 +178,11 @@ class _Records:
 def _streams(conn: sqlite3.Connection) -> list[_Stream]:
     # The archives (containers) in one pass: parent_stream_id has no index, and a correlated EXISTS per stream
     # made this quadratic in the streams of the case (a disk image has hundreds of thousands).
+    # What an external tool wrote is a stream of the stream it read (decision record 006), and that
+    # stream is no archive for it: it is the evidence still, and is counted as before the tool ran.
     parents = {row[0] for row in conn.execute(
-        "SELECT DISTINCT parent_stream_id FROM streams WHERE parent_stream_id IS NOT NULL")}
+        "SELECT DISTINCT parent_stream_id FROM streams WHERE parent_stream_id IS NOT NULL AND stream_id NOT IN "
+        "(SELECT output_stream_id FROM external_tool_runs WHERE output_stream_id IS NOT NULL)")}
     rows = [(*row, row[0] in parents) for row in conn.execute(
         "SELECT s.stream_id, r.label, s.lineage, s.state, coalesce(d.parser, s.parser), "
         "coalesce(d.parser_version, s.parser_version), coalesce(d.state, s.state), s.origin, s.host_id, "
@@ -235,10 +238,28 @@ def _status(entry: artifacts.Entry, streams: list[_Stream], records: _Records) -
     return "not_interpreted"
 
 
-def measure(conn: sqlite3.Connection, table: artifacts.Table | None = None) -> Scope:
+def streams_of(conn: sqlite3.Connection) -> list[_Stream]:
+    """The streams of the case as the scope places them: each under its own host, or under its root's when
+    it names none and the root has exactly one. For a caller that asks more of them than ``measure`` says
+    (which host a tool's output is of) and hands them to ``measure`` so that they are read once."""
+    return _streams(conn)
+
+
+def hosts_read_by(streams: list[_Stream], parsers: tuple[str, ...], states: tuple[str, ...] | None = None) -> dict[int, set[str]]:
+    """Of the streams one of ``parsers`` read (in one of ``states``, any when None): the stream whose rows are
+    its records -> the hosts it is placed under, in lower case (``""``: no host anyone knows)."""
+    out: dict[int, set[str]] = defaultdict(set)
+    for stream in streams:
+        if stream.parser in parsers and (states is None or stream.state in states):
+            out[stream.holder].add(stream.host.lower())
+    return out
+
+
+def measure(conn: sqlite3.Connection, table: artifacts.Table | None = None, *,
+            streams: list[_Stream] | None = None) -> Scope:
     """The scope of the case ``conn`` holds. Inside the caller's read transaction."""
     table = table or artifacts.table()
-    streams = _streams(conn)
+    streams = _streams(conn) if streams is None else streams
     records = _Records(conn)
     per_host: dict[str, dict[str, list[_Stream]]] = defaultdict(lambda: defaultdict(list))
     from_root: dict[str, bool] = defaultdict(bool)
@@ -285,10 +306,15 @@ def measure(conn: sqlite3.Connection, table: artifacts.Table | None = None) -> S
 
 def state(conn: sqlite3.Connection, entry_id: str, host: str, table: artifacts.Table | None = None) -> str | None:
     """The status of one entry on ``host`` (its own streams and those of no known host), or None when
-    nothing of it was collected there. What an absence check asks before it may say ``absent``."""
+    nothing of it was collected there. What an absence check asks before it may say ``absent``.
+
+    Only the streams read as they were collected count. A copy a tool or a query made (an export, a
+    tool's output) may hold the entry's records, and those are shown as present; it does not stand for
+    the artifact when the question is whether something is not there (design spec 5.10, 9.3)."""
     table = table or artifacts.table()
     entry = table.entry(entry_id)
     if entry is None:
         raise KeyError(entry_id)
-    held = [s for s in _streams(conn) if s.host.lower() in (host.lower(), "") and entry.holds(s.path, s.parser)]
+    held = [s for s in _streams(conn) if s.origin == "original" and s.host.lower() in (host.lower(), "")
+            and entry.holds(s.path, s.parser)]
     return _status(entry, held, _Records(conn)) if held else None

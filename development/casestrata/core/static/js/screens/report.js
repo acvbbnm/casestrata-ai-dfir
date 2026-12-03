@@ -2,6 +2,7 @@
 // person's conclusions (apply or dismiss, many at a time), the seal, and the DOCX and CSV to finish elsewhere.
 import * as api from "../api.js";
 import { ensureUnlocked, judge } from "../common.js";
+import { count } from "../labels.js";
 import { act, badge, clear, dialog, h, short, toast } from "../ui.js";
 import { reportTab } from "./board.js";
 
@@ -44,12 +45,22 @@ async function hashOf(text) {
   return [...digest].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
 }
 
-function notesPanel(notes, refresh) {
+export function notesPanel(notes, refresh) {
   const open = notes.filter((n) => !n.handled);
   const picked = new Set();
+  // nothing picked, nothing to apply: the button is off until a note is picked (an empty request was refused
+  // by the server with an error the person could do nothing with)
+  const apply = h("button", { type: "button", class: "small", disabled: true, onclick: act(() => {
+    if (!picked.size) { toast("반영할 의견을 먼저 고르세요"); return null; }
+    return handle([...picked], "apply", refresh);
+  }) }, "고른 의견 반영");
+  const pick = (note, on) => {
+    if (on) picked.add(note); else picked.delete(note);
+    apply.disabled = picked.size === 0;
+  };
   const rows = notes.map((n) => {
     const box = n.handled ? null : h("input", { type: "checkbox", "aria-label": "고르기",
-                                                onchange: (e) => { if (e.target.checked) picked.add(n); else picked.delete(n); } });
+                                                onchange: (e) => pick(n, e.target.checked) });
     return h("li", { class: n.handled ? "done" : "" }, box, " ", badge(KIND_TEXT[n.kind] || n.kind, n.kind === "contradiction" ? "warn" : ""),
       " ", n.body, n.target_ref ? h("span", { class: "meta mono" }, ` · ${short(n.target_ref, 40)}`) : null,
       n.handled ? badge(n.handled.decision === "dismiss" ? `무시${n.handled.batch > 1 ? `(${n.handled.batch}건 함께)` : ""}` : "반영",
@@ -59,19 +70,56 @@ function notesPanel(notes, refresh) {
   });
   return h("div", { class: "panel" },
     h("h2", {}, `AI 교차 검토 의견 ${open.length} / ${notes.length}`),
-    h("p", { class: "meta" }, "분석가의 결론을 AI가 검토한 의견입니다. 타당하면 반영하고, 보고서에 필요한 만큼 완결됐다면 나머지는 무시해도 됩니다."),
     notes.length ? h("ul", { class: "review-notes" }, rows) : h("p", { class: "empty" },
-      "아직 의견이 없습니다. Claude 창에서 \"내 결론을 검토해 줘\"라고 하면 여기 쌓입니다."),
-    open.length ? h("div", { class: "node-actions" },
-      h("button", { type: "button", class: "small", onclick: act(() => handle([...picked], "apply", refresh)) }, "고른 의견 반영"),
+      "아직 의견이 없습니다. AI 채팅 창에서 \"내 결론을 검토해 줘\"라고 하면 여기 쌓입니다."),
+    open.length ? h("div", { class: "node-actions" }, apply,
       h("button", { type: "button", class: "ghost small", onclick: act(() => handle(picked.size ? [...picked] : open, "dismiss", refresh)) },
         "고른 의견 무시(고르지 않으면 남은 전부)")) : null);
 }
 
+// What is left before the case is closed, in four numbers: the hypotheses a person judged (accepted or
+// rejected, on evidence that has not changed since), the kill chain steps adopted (the flow's state: by the
+// board's rule, a step or its chain adopted on evidence that has not changed since), the candidates a person
+// handled, and the AI's review notes handled. ``done`` of ``total`` each; the first three open their screen.
+export function checklist({ tree = [], steps = [], states = {}, notes = [] }) {
+  const all = [];
+  const walk = (nodes) => { for (const n of nodes) { all.push(n); walk(n.children || []); } };
+  walk(tree);
+  const judged = all.filter((n) => n.judgment && !n.judgment.stale && ["accept", "reject"].includes(n.judgment.decision)).length;
+  const every = Object.values(states).reduce((sum, n) => sum + Number(n || 0), 0);
+  return [
+    { title: "가설 판정", done: judged, total: all.length, href: "#reasoning", needed: true },
+    { title: "킬체인 채택", done: steps.filter((s) => s.state === "adopted").length, total: steps.length, href: "#flow", needed: true },
+    { title: "남은 후보 처리", done: Number(states.handled || 0), total: every, href: "#candidates", needed: false },
+    { title: "교차 검토", done: notes.filter((n) => n.handled).length, total: notes.length, needed: false },
+  ];
+}
+
+// Nothing is left: every number is whole, and there is a hypothesis and a kill chain at all (a case with no
+// candidate and no review note has none left; a case with nothing judged is not done).
+export const ready = (cells) => cells.every((c) => c.done === c.total && (c.total > 0 || !c.needed));
+
+function checkStrip(cells, toNotes) {
+  return h("div", { class: "strip checklist" }, cells.map((c) => {
+    const left = c.total - c.done;
+    const tone = c.total === 0 ? "" : left === 0 ? " done" : " todo";
+    const inside = [h("span", { class: "meta" }, c.title), h("strong", {}, `${count(c.done)} / ${count(c.total)}`),
+                    h("span", { class: "check-state" }, c.total === 0 ? "없음" : left === 0 ? "완료" : `남음 ${count(left)}`)];
+    return c.href ? h("a", { class: `check-cell${tone}`, href: c.href }, inside)
+                  : h("button", { type: "button", class: `check-cell${tone}`, onclick: toNotes }, inside);
+  }));
+}
+
 export default async function render(root) {
   const refresh = () => render(root);
-  const notes = (await api.get("/api/review_notes")).notes;
+  const [reviewed, reasoning, flow, candidates] = await Promise.all([api.get("/api/review_notes"), api.get("/api/reasoning/tree"),
+    api.get("/api/flow"), api.get("/api/candidates", { limit: 1 })]);
+  const notes = reviewed.notes;
+  const cells = checklist({ tree: reasoning.tree, steps: flow.steps, states: candidates.counts_by_state || {}, notes });
   const body = h("div", {});
-  clear(root, notesPanel(notes, refresh), body);
-  await reportTab(body, refresh);
+  const review = notesPanel(notes, refresh);
+  // the page is prose to be read: it keeps a width of its own on a wide screen
+  clear(root, h("div", { class: "read-width" },
+    checkStrip(cells, () => review.scrollIntoView({ behavior: "smooth", block: "start" })), review, body));
+  await reportTab(body, refresh, { ready: ready(cells) });
 }

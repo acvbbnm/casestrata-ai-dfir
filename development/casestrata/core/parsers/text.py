@@ -14,6 +14,7 @@ which reads as text, is kept line by line and can be searched (``fidelity='raw_o
 from __future__ import annotations
 
 import codecs
+import re
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, BinaryIO
 
@@ -125,8 +126,47 @@ class TextParser:
     origin = "original"
     fidelity = "raw_only"
 
+    # Text that is no log, wherever it is: catalogs, manifests, schemas, style sheets and drawings.
+    NOT_LOGS = (".cat", ".man", ".xsd", ".css", ".svg")
+    # Setup information, MOF and XSL files are no logs where the system keeps its own: in a real Windows
+    # image the .inf files of the component store alone gave more events than the event logs (the alpha
+    # test of 2026-12-01). Anywhere else one of them is something someone put there (cmstp is run with an
+    # .inf, wmic with an .xsl, mofcomp with a .mof), and it is read (patch 3-1).
+    SYSTEM_SETUP = (".inf", ".mof", ".xsl")
+    SYSTEM_SETUP_FOLDERS = ("/windows/inf/", "/windows/system32/driverstore/", "/windows/system32/wbem/",
+                            "/windows/syswow64/wbem/", "/windows/microsoft.net/", "/windows/servicing/",
+                            "/windows/softwaredistribution/", "/windows/diagnostics/")
+    # Folders that hold copies of the system, not what happened on it: the component store and the
+    # packaged apps. As path_of() spells a path: lower case, "/" between the names.
+    NOT_FOLDERS = ("/winsxs/", "/windowsapps/")
+    # Where the tree of a Linux system starts, in a path as path_of() spells it: a partition of a disk
+    # image (the image's file name, then p<n>) and the [root] folder of a UAC collection. A folder called
+    # usr/share or var/cache anywhere else is someone's own: a web application has a var/cache of its own,
+    # a folder of a home can be called p2, and the top of an archive or of a collection is whatever was put
+    # in it (a lib/ folder of a tools.zip in Downloads was left out as the system's; patch 3-1).
+    IMAGES = (".dd", ".img", ".raw", ".001", ".e01", ".vhd", ".vhdx", ".avhdx", ".vmdk")    # accessor.disk.NAMES
+    _ROOT = r"(?:[^/]+(?:" + "|".join(re.escape(end) for end in IMAGES) + r")/p\d+/|/\[root\]/)"
+    # Of a Linux system (the second alpha test): manuals and data of the programs, libraries, headers,
+    # what the package manager fetched. /usr/local, /var/lib and a home's lib are read.
+    NOT_ROOT_FOLDERS = re.compile(_ROOT + r"(?:usr/(?:share|lib(?:32|64)?|include)|var/cache|lib(?:32|64|x32)?)/")
+    # What the build of a kernel leaves in /boot (or at the root of the boot partition), by its name: the
+    # symbol table (80,000 lines), the ABI list, the build settings. Under /boot whatever follows the name
+    # ("config-3.13.0-24-generic", Alpine's "config-lts"); at the root of a partition the kernel's version
+    # does (a config-backup.txt someone left there is no such file).
+    NOT_NAMES = re.compile(_ROOT + r"(?:boot/(?:system\.map|abi|config)-[^/]+|(?:system\.map|abi|config)-\d+\.\d+\.\d+[^/]*)$")
+
     def sniff(self, head: bytes, name: str) -> float:
+        if name.lower().endswith(self.NOT_LOGS):
+            return 0.0
         return SCORE if encoding_of(head) is not None else 0.0
+
+    def not_for(self, path: str) -> bool:
+        """Whether a file at ``path`` (``parsers.path_of`` of its lineage) is one this parser leaves
+        alone. ``registry.choose`` asks it of a parser that has it."""
+        if path.endswith(self.SYSTEM_SETUP) and any(folder in path for folder in self.SYSTEM_SETUP_FOLDERS):
+            return True
+        return (any(folder in path for folder in self.NOT_FOLDERS) or self.NOT_ROOT_FOLDERS.search(path) is not None
+                or self.NOT_NAMES.search(path) is not None)
 
     def fields_of(self, raw: bytes, ctx: ParseContext) -> dict[str, str] | None:
         """The text of a line again, from its bytes (renormalize; UTF-8 lines only, the encoding of the

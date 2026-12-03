@@ -66,10 +66,14 @@ BAD_FRAME = "bad_frame"
 TIME_LIMIT = "time_limit"
 NO_RESPONSE = "no_response"
 CANCELLED = "job_cancelled"
+STOPPED = "engine_stopped"     # the engine was stopped by hand while the stream was read: the next import reads it
 
 
 def default_workers() -> int:
-    return min(4, max(1, (os.cpu_count() or 2) - 1))
+    """One processor is left to the engine; no more than eight workers. (Four until the first run on real
+    images, 2026-12-02: two system disks read as triage collections are 2,600 small files, a worker each,
+    and took 5.9 minutes with four workers and 4.4 with eight.)"""
+    return min(8, max(1, (os.cpu_count() or 2) - 1))
 
 
 @dataclass(frozen=True)
@@ -79,8 +83,15 @@ class Limits:
     seconds: float = 60.0            # of waiting for it, plus ...
     seconds_per_100mb: float = 60.0  # ... this for every 100 MB of the stream
     silence: float = 120.0           # seconds of one wait
+    # Parsers whose records are many for their bytes (a registry hive, an ESE database): a real SYSTEM hive
+    # of 12 MB had 67 seconds by the rule above and was ended in the middle (the alpha test of 2026-12-01).
+    dense: tuple[str, ...] = ("registry", "ese")
+    dense_seconds: float = 300.0
+    dense_per_100mb: float = 600.0
 
-    def seconds_for(self, size: int) -> float:
+    def seconds_for(self, size: int, parser: str | None = None) -> float:
+        if parser in self.dense:
+            return self.dense_seconds + self.dense_per_100mb * size / MB100
         return self.seconds + self.seconds_per_100mb * size / MB100
 
 
@@ -102,6 +113,7 @@ class Task:
     year_hint: str | None = None              # the latest date the stream can hold (ISO)
     companions: tuple[tuple[str, SpooledSource], ...] = ()  # read along with it: (the parser's name, copy)
     rules_hash: str = ""                      # the detection rules the worker evaluates (hex); empty: none
+    rules_dirs: tuple[str, ...] = ()          # the rule folders a person named, for the worker to read as well
     rule_ids: Mapping[str, int] = field(default_factory=dict)  # rule uid -> rule_id, for the writer
 
 
@@ -429,7 +441,7 @@ class Supervisor:
                                      task.stream.origin, task.stream.artifact or "", task.zones, task.year_hint,
                                      task.norm_hash,
                                      tuple(frames.Companion(name, c.sha256, c.size, c.path)
-                                           for name, c in task.companions), task.rules_hash)
+                                           for name, c in task.companions), task.rules_hash, task.rules_dirs)
             with contextlib.suppress(OSError, ValueError):  # the worker may be gone already; its exit tells
                 process.stdin.write(frames.encode(request))
                 for content in (source, *(c for _, c in task.companions)):
@@ -491,7 +503,7 @@ class Supervisor:
                 waited, now = run.waits()
                 if now > self._limits.silence:
                     self._give_up(run, NO_RESPONSE)
-                elif waited > self._limits.seconds_for(run.task.source.size):
+                elif waited > self._limits.seconds_for(run.task.source.size, run.task.parser):
                     self._give_up(run, TIME_LIMIT)
         return done
 

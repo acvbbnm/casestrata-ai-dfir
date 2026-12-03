@@ -214,11 +214,11 @@ artifacts:
      paths: ["*/windows defender/quarantine/*"], status: unsupported,
      reason: "격리 정보는 RC4로 암호화돼 있다. 공개된 키를 확인한 뒤 읽는다(F19)"}
   - {id: srum, title: "SRUM(SRUDB.dat, 앱별 네트워크·자원 사용)", os: windows, paths: ["*/windows/system32/sru/srudb.dat"],
-     status: interpreted, reader: {parser: ese, since: 1}, collectors: [kape, velociraptor]}
+     status: interpreted, reader: {parser: ese, since: 2}, collectors: [kape, velociraptor]}
   - {id: ual, title: "UAL(서버 사용 기록, SUM)", os: windows, paths: ["*/windows/system32/logfiles/sum/*.mdb"],
-     status: interpreted, reader: {parser: ese, since: 1}}
+     status: interpreted, reader: {parser: ese, since: 2}}
   - {id: windows_search, title: "Windows 검색 색인(Windows.edb)", os: windows, paths: ["*/windows.edb"],
-     status: interpreted, reader: {parser: ese, since: 1}}
+     status: interpreted, reader: {parser: ese, since: 2}}
   - {id: ese_logs, kept: true, title: "ESE 트랜잭션 로그(.jrs, edb*.log, sru*.log)", os: windows,
      paths: ["*/windows/system32/sru/*.log", "*/windows/system32/sru/*.jrs", "*/windows/system32/logfiles/sum/*.log",
              "*/edb*.log", "*/*.jrs"], status: unsupported,
@@ -468,9 +468,14 @@ artifacts:
   - {id: locked_archives, title: "7z·RAR 아카이브", os: any, paths: ["*.7z", "*.7z.001", "*.rar"], decision: 23,
      status: unsupported, reason: "풀지 않는다. 사람이 풀어서 다시 넣는다(결정 23, ADR 004). 암호 걸린 ZIP의 멤버도 같다"}
   - {id: crash_dumps, kept: true, title: "크래시 덤프(미니덤프, WER 덤프)", os: windows,
-     paths: ["*/minidump/*.dmp", "*.mdmp", "*.hdmp", "*/livekernelreports/*.dmp"], status: unsupported,
+     paths: ["*/minidump/*.dmp", "*.mdmp", "*.hdmp", "*/livekernelreports/*.dmp", "*/crashdumps/*.dmp",
+             "*/crashpad/*.dmp", "*/crash reports/*.dmp", "*/wer/*.dmp"], status: unsupported,
      reason: "프로그램이나 커널이 멈출 때 남긴 덤프다. 메모리 일부만 담아 Volatility로 볼 수 없고 WinDbg로 사람이 연다. 같은 충돌은 Application 1000·1001(WER)에 이벤트로 남는다"}
   - {id: memory_images, title: "메모리 이미지와 페이지 파일", os: any,
-     paths: ["*.mem", "*.vmem", "*.raw", "*/memory.dmp", "*/pagefile.sys", "*/hiberfil.sys", "*/swapfile.sys"],
+     paths: ["*.mem", "*.vmem", "*.raw", "*.lime", "*.aff4", "*.dmp", "*/pagefile.sys", "*/hiberfil.sys", "*/swapfile.sys"],
+     # a dump under any name (ransomcare5.dmp) is a memory image; where crash dumps are kept it is one of those
+     # (Windows' own folders, a browser's Crashpad and Crash Reports, the queue of Windows Error Reporting)
+     unless: ["*/minidump/*.dmp", "*/livekernelreports/*.dmp", "*/crashdumps/*.dmp",
+              "*/crashpad/*.dmp", "*/crash reports/*.dmp", "*/wer/*.dmp"],
      status: unsupported, plan: F7, decision: 24,
      reason: "직접 풀지 않는다. Volatility·MemProcFS를 돌려 결과를 넣는다(결정 24). 결과는 도구 산출물로 읽는다"}

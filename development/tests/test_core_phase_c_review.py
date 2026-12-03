@@ -148,7 +148,9 @@ def test_two_lost_chunks_of_one_machine_are_two_candidates(case):
 
 
 def test_an_accepted_connection_does_not_make_the_remote_address_the_receivers(case):
-    case.stream([rec("l", host="srv02", at=T0, columns={"event_code": "4624", "logon_type": 3, "src_ip": "10.0.0.11",
+    # the event type is the normalizer's (evtx/security_4624.yaml): movement reads logons by it
+    case.stream([rec("l", host="srv02", at=T0, columns={"event_code": "4624", "event_type": "logon", "outcome": "success",
+                                                         "logon_type": 3, "src_ip": "10.0.0.11",
                                                          "target_account": "CORP\\a"}),
                  rec("c", host="srv02", at=T0 + SECOND, channel="Microsoft-Windows-Sysmon/Operational", lane="network",
                      columns={"event_code": "3", "event_type": "network_connect", "src_ip": "10.0.0.11",

@@ -8,7 +8,8 @@ from pathlib import Path
 from casestrata.core import viewer
 
 STATIC = Path(viewer.STATIC)
-SCREENS = ("map", "flow", "report", "reasoning", "candidates", "board", "timeline", "files", "search", "mission", "brief", "tools")
+SCREENS = ("map", "flow", "report", "reasoning", "candidates", "board", "timeline", "files", "search", "brief", "tools")
+TABS = ("mission",)      # a module that is a tab of another screen (tools.js), with no entry of its own in the menu
 
 
 def scripts() -> dict[str, str]:
@@ -21,6 +22,10 @@ def test_every_screen_has_a_module_and_a_menu_entry():
         assert (STATIC / "js" / "screens" / f"{name}.js").is_file()
         assert f'data-screen="{name}"' in page
     assert page.count("data-screen=") == len(SCREENS)
+    for name in TABS:
+        assert (STATIC / "js" / "screens" / f"{name}.js").is_file() and f'data-screen="{name}"' not in page
+    # every module of a screen is one of those: none is left that nothing opens
+    assert {p.stem for p in (STATIC / "js" / "screens").glob("*.js")} == set(SCREENS) | set(TABS)
 
 
 def test_no_html_is_built_from_strings_and_nothing_is_evaluated():
@@ -45,9 +50,9 @@ def test_every_api_path_a_screen_calls_is_served():
              "/api/roots", "/api/approvals/grant", "/api/focus", "/api/actors/label", "/api/host_tz"}
     called = set()
     for text in scripts().values():
-        called |= set(re.findall(r"[\"`](/api/[a-z_/]+)", text))
+        called |= set(re.findall(r"[\"`](/api/[a-z_/.]+)", text))     # a file to save has a dot: ledger.csv
     source = Path(viewer.__file__).read_text(encoding="utf-8")
-    served = set(re.findall(r"\(\"(?:GET|POST|PUT)\", \"(/api/[a-z_/]+)\"\)", source)) | fixed
+    served = set(re.findall(r"\(\"(?:GET|POST|PUT)\", \"(/api/[a-z_/.]+)\"\)", source)) | fixed
     missing = {path for path in called if path not in served and not any(
         path.startswith(prefix) for prefix in ("/api/event/", "/api/file/", "/api/raw/", "/api/corroborate/",
                                                "/api/review/", "/api/report/snapshot/", "/api/jobs/"))}

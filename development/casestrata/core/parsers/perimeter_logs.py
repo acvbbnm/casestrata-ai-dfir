@@ -49,7 +49,7 @@ def _outcome(action: str | None) -> str | None:
 
 class FortiGateParser(LineParser):
     name = "fortigate"
-    version = "1"
+    version = "2"   # 2: the outcome is the status where a line has both (a failed login was read as one that succeeded)
     artifacts = ("fortigate",)
 
     def sniff(self, head: bytes, name: str) -> float:
@@ -75,7 +75,9 @@ class FortiGateParser(LineParser):
         when = f"{pairs['date']}T{pairs['time']}" if pairs.get("date") and pairs.get("time") else None
         out = {**pairs, "kind": kind, "ts": when, "cs_src": address(pairs.get("srcip") or pairs.get("remip")),
                "cs_dst": address(pairs.get("dstip") or pairs.get("locip")),
-               "cs_outcome": _outcome(pairs.get("action") or pairs.get("status"))}
+               # status says how it ended where a log has both (action="login" status="failed" is a
+               # login that failed); the action speaks only where the status says nothing of the outcome
+               "cs_outcome": _outcome(pairs.get("status")) or _outcome(pairs.get("action"))}
         return {k: v for k, v in out.items() if v not in (None, "")}
 
 

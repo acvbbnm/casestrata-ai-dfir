@@ -107,6 +107,7 @@ def _local(tag: str) -> str:
 
 class TaskXmlParser(_Whole):
     name = "task_xml"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("task_xml",)
 
@@ -258,6 +259,7 @@ def _wmi_fields(window: bytes) -> dict[str, Any] | None:
 
 class RecycleBinParser(_Whole):
     name = "recycle_bin"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "2"   # 2: the $R's lineage, beside its name (F17)
     artifacts = ("recycle_bin",)
 
@@ -293,6 +295,7 @@ class RecycleBinParser(_Whole):
 
 class PowerShellHistoryParser(LineParser):
     name = "powershell_history"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("powershell_history",)
 
@@ -441,6 +444,7 @@ class PcaParser(LineParser):
     and ``PcaGeneralDb1.txt``: ``time|run status|path|description|vendor|version|program id|exit code``.
     The times are UTC, as the public descriptions of the files say; the mapping reads them so (``format: utc``)."""
     name = "pca"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("pca",)
 

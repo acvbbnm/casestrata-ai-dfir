@@ -1,12 +1,6 @@
 # 운영 매뉴얼
 
-| 항목 | 내용 |
-|---|---|
-| 문서 ID | DOC-12 |
-| 작성일 | 2026-11-28 |
-| 대상 | CaseStrata를 설치하고 사건을 운영하는 분석가 |
-| 근거 | `README.md`, `scripts/release.py`, `casestrata/core/cli.py`, alpha-ctf 실데이터 실행 |
-| 관련 문서 | DOC-09 API 명세서(명령 전체), DOC-10 시스템 아키텍처, DOC-11 테스트 케이스 |
+CaseStrata를 설치하고 사건을 운영하는 분석가를 위한 문서다.
 
 ## 1. 시스템 요구 사항
 
@@ -116,12 +110,51 @@ claude mcp add casestrata -- C:\dev\repos\dfir\.venv\Scripts\casestrata.exe mcp 
 - EDR·SIEM에서 내보낸 질의 결과는 `--query-export`를 붙여 등록한다(원본 관측으로 세지 않는다).
 - 뷰어가 출력한 주소를 브라우저로 연다. 타임라인·검색·파일시스템에서 찾은 이벤트는 "지도에 사실로 올리기"로 지도에 올린다.
 
+### 5.1 Sigma 규칙 폴더
+
+```powershell
+.\.venv\Scripts\casestrata.exe engine C:\cases\INC-001\case --rules C:\tools\sigma\rules --rules C:\team\rules
+```
+
+- 내장 규칙 23개에 더해 그 폴더(하위 폴더 포함)의 Sigma 규칙을 읽는다. SigmaHQ 저장소를 받아 두었으면 그 `rules` 폴더를 가리킨다. 규칙은 CaseStrata에 들어 있지 않고 내려받지도 않는다.
+- `--rules` 대신 환경 변수 `CASESTRATA_RULES`에 폴더들을 `;`로 이어 적어도 된다(Linux는 `:`). 폴더는 16개까지다.
+- 읽지 못한 규칙은 엔진을 멈추지 않는다. "원본 검색 · 탐지" 화면의 "Sigma · 사본 대조" 탭 맨 위에 "활성 N개, 건너뜀 M개"가 항상 같이 나오고, "건너뛴 사유"를 펴면 사유마다 규칙 수와 예가 나온다(`unmapped_field:<이름>`, `unmapped_logsource:<제품>/<분류>`, `unsupported:<무엇>`, `duplicate_id:<ID>`). 집계와 상관 규칙은 건너뛴다. 끝나지 않는 꼴의 정규식(`(a+)+$` 같은 것)을 쓴 규칙은 `unsupported:regex_backtracking`, 1바이트 이하 값에 `base64offset`을 쓴 규칙은 `unsupported:base64offset_short`로 건너뛴다. 규칙을 고쳐 쓰면서 `id`를 그대로 두면 먼저 읽힌 것만 돌고 다른 하나는 `duplicate_id`로 건너뛴다. AI에게는 `case_overview`와 탐지 조회 응답의 `rules`로 같은 수가 간다.
+- SigmaHQ의 이름으로 적은 필드(`TargetUserName`, `IpAddress` 등)는 로그에 적힌 값 그대로 비교한다. EDR·SIEM에서 CSV로 내보낸 기록은 원래 값을 다시 꺼낼 수 없어 표준 필드(계정은 `도메인\이름`)로 비교하므로, 계정 이름만 적은 규칙은 그 기록에서 맞지 않는다.
+- 엔진이 떠 있는 동안 규칙 폴더의 파일을 고치거나 더했으면 엔진을 다시 띄운다. 엔진은 뜰 때 읽은 규칙으로 돌고, 재탐지와 재정규화는 폴더가 그때와 다르면 실패한다(`E_INVALID_PARAMS`, "탐지 규칙을 이 증거에 평가할 수 없습니다").
+- 규칙이 수천 개인 폴더는 스트림마다 1초쯤 더 든다(규칙 3,000개 기준). 맞는 규칙이 없는 종류의 파일에는 규칙을 읽지 않는다.
+- 이미 적재한 사건에 새 규칙을 적용하려면 그 폴더를 준 엔진을 띄워 두고, 같은 탭의 "지금 규칙으로 다시 탐지"를 누른다(잠금 해제 필요). `rescan_rules` 작업이 들어가고 엔진이 탐지를 다시 계산한다. 진행은 `jobs CASE`로 본다. 결과의 `given_up`이 0이 아니면 그만큼의 이벤트는 규칙 평가가 30초 안에 끝나지 않아 포기한 것이다(`given_up_events`에 이벤트 번호). 어느 규칙의 패턴이 그 이벤트의 글에서 끝나지 않는지 확인한다.
+
+### 5.2 외부 도구 (선택)
+
+```powershell
+$env:CASESTRATA_TOOL_HAYABUSA = "C:\tools\hayabusa\hayabusa.exe"
+.\.venv\Scripts\casestrata.exe tool C:\cases\INC-001\case hayabusa "root:kape/C/Windows/System32/winevt/Logs/Security.evtx"
+.\.venv\Scripts\casestrata.exe engine C:\cases\INC-001\case --once
+```
+
+- 도구 이름은 `hayabusa`(EVTX), `evtxecmd`(EVTX), `mftecmd`(`$MFT`), `plaso`(어느 원본이든) 넷이다.
+- CaseStrata는 외부 도구를 싣지 않고 찾지도 않는다. 엔진을 띄우는 셸에서 `CASESTRATA_TOOL_<프로그램>`에 실행 파일의 전체 경로를 적은 프로그램만 돌린다. 이름은 `HAYABUSA`, `EVTXECMD`, `MFTECMD`, `LOG2TIMELINE`, `PSORT`다(`plaso` 어댑터는 뒤의 둘을 쓴다).
+- 도구는 원본이 아니라 사건 폴더 안의 사본을 읽는다. 출력은 그 스트림의 파생 출처(`tool_output`)로 들어가 검색·타임라인·리드에 쓰이고, "흔적 없음"의 근거로는 쓰이지 않는다.
+- 도구에는 엔진을 띄운 셸의 환경 변수가 그대로 가지 않는다. 시스템·사용자 폴더 위치, `PATH`, 로캘, `DOTNET_ROOT`만 넘어가고 `CASESTRATA_*`(MCP 토큰 포함)와 클라우드 키 같은 값은 넘어가지 않는다. 도구가 다른 환경 변수를 요구하면 그 값을 읽는 래퍼 스크립트를 `CASESTRATA_TOOL_<프로그램>`에 지정한다. 임시 폴더는 그 실행의 작업 폴더다.
+- 도구는 프로세스마다 메모리 4GiB 한도와 한 시간 제한 아래에서 돈다. 도는 중에 작업을 취소하면(`casestrata jobs CASE <작업 ID> --cancel`) 엔진이 도구와 그 자식 프로세스를 끝내고 작업은 `cancelled`가 된다. 출력 파일이 한 멤버 한도(기본 16GiB)를 넘거나 다시 읽을 수 없으면 출력 스트림은 생기지 않고 작업 로그에 사유가 남는다.
+- 실행마다 도구 판, 실행 파일과 입력·출력의 SHA-256, 인자, 종료 코드가 증거 DB의 `external_tool_runs`에 남는다. `jobs CASE <작업 ID>`의 결과 `tool_run`에서 종료 코드를 본다. 도구가 실패 종료해도 작업은 `finished`이므로 `exit_code`를 확인한다.
+- 대상은 루트 바로 아래의 원본 파일이다. 아카이브나 디스크 이미지 안의 파일에는 아직 돌리지 못한다.
+- 인자는 각 도구 문서의 "파일 하나를 읽어 파일 하나로 쓰기"로 정해 두었고, 실제 도구로 확인하지는 않았다. 판이 달라 실패하면 `CASESTRATA_TOOL_<도구>_ARGS`에 JSON 목록으로 인자를 적는다(`{input}`과 `{output}` 또는 `{outdir}`을 넣는다. `plaso`는 바꿀 수 없다).
+
 ## 6. 작업 상태 확인
 
 ```powershell
 .\.venv\Scripts\casestrata.exe jobs C:\cases\INC-001\case
 .\.venv\Scripts\casestrata.exe jobs C:\cases\INC-001\case <작업 ID>
+.\.venv\Scripts\casestrata.exe jobs C:\cases\INC-001\case <작업 ID> --cancel
 ```
+
+`--cancel`은 그 작업을 멈춘다. 기다리는 작업은 바로 `cancelled`가 된다. 도는 작업은 엔진이 취소 요청을 알아채 워커, 외부 도구, 규칙 평가 프로세스를 끝낸 뒤 `cancelled`로 닫는다. 화면에는 취소 버튼이 없다.
+
+- 적재와 외부 도구 실행은 0.25초마다 취소 요청을 본다(큰 ZIP의 목록을 읽는 동안은 2,000항목마다).
+- 재탐지는 규칙에 물은 이벤트 200건마다, 재정규화는 레코드 200건마다 본다. 보통 1초 안이지만, 규칙 평가가 끝나지 않는 이벤트를 만나면 그 답을 기다리는 동안(한 번에 최대 30초) 늦어진다.
+- 재정규화는 읽고 있던 스트림을 다시 쓰지 않고 멈춘다. 그 전에 다시 쓴 스트림은 바뀐 채로 남고, 그 이벤트에 기댄 승인은 stale이 된다.
+- 루트 등록, 관계 그래프 만들기, 호스트 시간대 지정 작업은 도는 중에 취소 요청을 보지 않고 끝까지 돈다.
 
 | 상태 | 뜻 | 할 일 |
 |---|---|---|
@@ -161,7 +194,7 @@ claude mcp add casestrata -- C:\dev\repos\dfir\.venv\Scripts\casestrata.exe mcp 
 ```
 
 - 패키지는 세 DB의 일관된 사본과 `manifest.json`(해시, 세대, 체인 머리)이다. 백업과 동료 전달에 같이 쓴다.
-- 받은 쪽은 `verify-export`로 확인한다. 1바이트만 바뀌어도 "해시가 다릅니다"와 종료 코드 3이 나온다.
+- 받은 쪽은 `verify-export`로 확인한다. 1바이트만 바뀌어도 "해시가 다릅니다"와 종료 코드 3이 나온다. 승인 기록의 중간 행을 지우고 해시를 다시 맞춘 패키지는 "승인 체인이 끊겼습니다"로 걸린다. 암호구를 아는 사람은 `--passphrase`를 붙여 행마다 서명까지 확인한다(행을 지운 뒤 번호를 다시 이어 붙인 패키지는 이때만 드러난다).
 
 ## 8. 장애 대응
 

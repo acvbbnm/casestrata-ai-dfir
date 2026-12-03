@@ -13,17 +13,25 @@ The person's writes need the unlock session (``X-CS-Unlock``): board items, hypo
 sections, saved searches, judgments (``POST /api/approvals`` with ``If-Match: "<view_digest>"``),
 the impact list export. Sealing the report and grants (evidence roots, waiting AI requests) take the
 passphrase again in the body. The one write without a session is the person's slot of the shared view.
+
+A screen is answered from one reading of each database and with what it shows (patch 4): the judgments
+of a page's rows are read together (``digest.states_of``), the impact list and the locked section of the
+report come counted and a page at a time, the screen that seals gets what it shows of the report and not
+its body (``/api/report/preview``), and the ledger a person takes out is sent in pieces as it is read
+(``Streamed``, chunked).
 """
 from __future__ import annotations
 
 import argparse
 import dataclasses
+from datetime import datetime, timezone
 import json
 import mimetypes
 import os
+import re
 import sqlite3
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import closing
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -37,6 +45,7 @@ from casestrata.core import flow
 from casestrata.core import review_notes
 from casestrata.core.docx import UNNAMED_ACTOR
 from casestrata.core import scope
+from casestrata.core import attack_areas, chaincheck
 from casestrata.core import (board, connect, control, coverage, decide, digest, expect, impact, raw_view, reasoning,
                              report, seal, stix, unlock)
 from casestrata.core.analysis import (anomaly, candidates, contradictions, corroboration, crossref, lateral, timeline,
@@ -49,7 +58,10 @@ from casestrata.core.store import query as store_query
 
 STATIC = Path(__file__).resolve().parent / "static"
 BODY_MAX = 256 * 1024
+ENGINE_QUIET = 30.0    # seconds without a sign of life before jobs that wait have no engine
+ENGINE_GONE = 180.0    # ... before a job that runs has none (a live engine is silent in a long step)
 UNLOCK_HEADER = "X-CS-Unlock"
+KEPT = 4               # the answers of one kind kept for the next time they are asked for (App._keep)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -58,6 +70,24 @@ class Download:
     filename: str
     content_type: str
     data: bytes
+
+
+@dataclasses.dataclass(frozen=True)
+class Streamed:
+    """A file the person saves that is sent piece by piece as it is written out (``Transfer-Encoding:
+    chunked``): the ledger of a report has a line for every candidate and every stream nobody read, and
+    was made whole as text and again as bytes before the first of it was sent. ``chunks()`` gives the
+    pieces anew each time it is called."""
+    filename: str
+    content_type: str
+    chunks: Callable[[], Iterator[bytes]]
+
+    @property
+    def data(self) -> bytes:
+        return b"".join(self.chunks())
+
+
+LEDGER_ROWS = 2000     # the lines of a ledger in one piece
 
 
 @dataclasses.dataclass(frozen=True)
@@ -171,14 +201,21 @@ class App:
         self.case_dir = connect.check_case_dir(case_dir)
         self.port = 0
         self.gate = unlock.Unlocker(lambda: connect.open_analysis(self.case_dir, "viewer"), kdf_params=kdf_params)
+        self._kept: dict[str, dict[str, Any]] = {}       # answers that take long to make (``_keep``)
+        self._kept_lock = threading.Lock()
         self.routes: dict[tuple[str, str], Callable[..., Any]] = {
             ("GET", "/api/overview"): self.overview,
+            ("GET", "/api/ingest"): self.ingest,
             ("GET", "/api/streams"): lambda ev, an, q: store_query.streams_page(
-                ev, states=q.items("state"), offset=q.number("offset", 0), limit=q.number("limit")),
+                ev, states=q.items("state"), parsers=q.items("parser"), offset=q.number("offset", 0),
+                limit=q.number("limit")),
             ("GET", "/api/hosts"): lambda ev, an, q: {"hosts": store_query.hosts_info(ev)},
-            ("GET", "/api/rules"): lambda ev, an, q: {"rules": store_query.rules_info(ev)},
+            ("GET", "/api/rules"): lambda ev, an, q: {"rules": store_query.rules_info(ev),
+                                                      "summary": store_query.rules_summary(ev)},
             ("GET", "/api/coverage/units"): lambda ev, an, q: coverage.measure(ev, Filter.of(q.json("filter"))),
-            ("GET", "/api/coverage/gaps"): lambda ev, an, q: {"gaps": coverage.gaps(ev, Filter.of(q.json("filter")))},
+            # the jumps of one unit as stretches (coverage.STRETCHES at most); ``recorded`` is how many gaps
+            # the list stands for
+            ("GET", "/api/coverage/gaps"): self.gaps,
             ("GET", "/api/coverage/requests"): lambda ev, an, q: expect.collection_requests(ev, an),
             ("GET", "/api/coverage/scope"): lambda ev, an, q: scope.measure(ev),
             ("GET", "/api/coverage/recheck"): lambda ev, an, q: expect.recheck_candidates(ev, an),
@@ -201,8 +238,7 @@ class App:
                 identity_mappings=reasoning.approved_mappings(an), allowlist=reasoning.approved_allowlist(an)),
             ("GET", "/api/contradictions"): lambda ev, an, q: contradictions.detect(ev, q.json("filter")),
             ("GET", "/api/anomalies"): self.anomalies,
-            ("GET", "/api/triage"): lambda ev, an, q: triage.brief(
-                ev, q.json("filter"), pins=reasoning.human_pins(an), identity_mappings=reasoning.approved_mappings(an)),
+            ("GET", "/api/triage"): self.brief,
             ("GET", "/api/candidates"): self.candidates,
             ("GET", "/api/reasoning/tree"): self.reasoning_tree,
             ("GET", "/api/focus"): lambda ev, an, q: {"human": reasoning.read_focus(an, "human"),
@@ -218,22 +254,32 @@ class App:
                 ev, q.text("kind") or "", q.text("value") or "", limit=q.number("limit") or 50),
             ("GET", "/api/memory"): lambda ev, an, q: {"entries": reasoning.case_memory(an, q.text("type"))},
             ("GET", "/api/report"): lambda ev, an, q: {"sections": report.sections(an, q.text("template", "kisa")),
-                                                       "locked": report.locked_section(ev, an),
-                                                       "snapshots": report.snapshots(an)},
+                                                       # the counts and twenty of each part, counted by the
+                                                       # database; all of it is the ledger below
+                                                       "locked": report.locked_summary(ev, an),
+                                                       "snapshots": report.snapshots(an),
+                                                       "citation_checks": report.checks_of(
+                                                           ev, an, q.text("template", "kisa"))},
+            ("GET", "/api/report/ledger.csv"): lambda ev, an, q: self._ledger_csv(
+                report.locked_section(ev, an), ("# generation", store_query.generation(ev)), "now"),
             ("GET", "/api/report/history"): lambda ev, an, q: {"versions": report.history(
                 an, q.text("template", "kisa"), q.text("section") or "")},
-            ("GET", "/api/report/preview"): lambda ev, an, q: decide.report_review(ev, an, q.text("template", "kisa")),
-            ("GET", "/api/scope/impact"): lambda ev, an, q: impact.build(ev, an),
+            # what the seal screen draws: the hash and the digest of the whole body, and of the body its counts
+            ("GET", "/api/report/preview"): lambda ev, an, q: decide.report_preview(ev, an, q.text("template", "kisa")),
+            # a page of the list (the export, POST /api/export/impact, is the whole)
+            ("GET", "/api/scope/impact"): lambda ev, an, q: impact.listing(ev, an, limit=q.number("limit"),
+                                                                           offset=q.number("offset", 0)),
             ("GET", "/api/export/stix"): self.stix,
             ("GET", "/api/seal/head"): lambda ev, an, q: seal.head(an),
             ("GET", "/api/mission"): self.mission,
             ("GET", "/api/findings"): lambda ev, an, q: {"findings": _rows(an, (
                 "SELECT finding_uid, source_tool, target_name, target_path, target_sha256, finding_type, severity, "
                 "summary, iocs_json, origin, created_at FROM static_findings ORDER BY finding_id"))},
-            ("GET", "/api/coverage/matrix"): lambda ev, an, q: {"domains": _rows(an, (
-                "SELECT domain, status, cites_json, note, origin, updated_at FROM coverage_matrix ORDER BY domain")),
-                "audits": _rows(an, ("SELECT audit_id, chain_uid, verdict, blockers_json, warnings_json, generation, "
-                                     "created_at FROM audit_reports ORDER BY audit_id DESC LIMIT 20"))},
+            # The areas of an attack, and the kill chains checked: both derived when asked for. The tables an
+            # agent loop once filled (``coverage_matrix``, ``audit_reports``) are not read any more.
+            ("GET", "/api/coverage/matrix"): lambda ev, an, q: {
+                "areas": attack_areas.build(ev, an), "chains": chaincheck.verify(ev, an)["chains"],
+                "recorded": chaincheck.recorded(an, 20), "triage": store_query.triage_scope(ev)["images"]},
         }
         self.prefixed: dict[tuple[str, str], Callable[..., Any]] = {
             ("GET", "/api/event/"): lambda ev, an, q, rest: {"row": self._found(store_query.get_event(ev, rest))},
@@ -259,6 +305,7 @@ class App:
             ("POST", "/api/actors"): self.write_actor,
             ("PUT", "/api/actors/label"): self.label_actor,
             ("POST", "/api/saved"): self.save_search,
+            ("POST", "/api/rules/rescan"): self.rescan_rules,
             ("POST", "/api/report/section"): self.save_section,
             ("POST", "/api/export/impact"): self.export_impact,
             ("POST", "/api/export/requests"): self.export_requests,
@@ -276,20 +323,110 @@ class App:
         cover = coverage.measure(ev)
         with closing(connect.open_control(self.case_dir)) as ctl:
             waiting = len(control.list_jobs(ctl, states=("awaiting_human",)))
+            engine = self._engine(ctl)
+            inflight = [mark.lineage for mark in control.list_inflight(ctl)]
+        with reading(ev):   # a $MFT or a $J among the evidence: a case of cloud logs alone has none
+            file_sources = ev.execute("SELECT count(*) FROM fs_sources").fetchone()[0]
         return {**store_query.overview(ev), "hosts": store_query.hosts_info(ev), "completeness": cover.completeness,
+                "file_sources": file_sources,
                 "reasons": cover.reasons, "unclassified": cover.unclassified, "units": cover.units,
-                "awaiting_human": waiting, "unlock": self.gate.status(), "not_counted": coverage.not_counted(cover)}
+                "awaiting_human": waiting, "unlock": self.gate.status(), "not_counted": coverage.not_counted(cover),
+                "engine": engine, "progress": {**store_query.progress(ev), "reading": inflight[:8]}}
+
+    def brief(self, ev, an, q) -> Any:
+        """The triage brief, kept while what it is made from is the same. On a case of two million events
+        it takes ten seconds and more, and the screen asked for it again at every return to its tab. What it
+        is made from: the evidence (the generation, which every sealed stream moves, and the ledger of the
+        streams, which says what is still unread), what was derived from it (matching the rules again
+        writes the detections anew and moves neither of those), the filter, the pins a person holds and
+        the identities a person mapped. A brief that stopped at its time budget is kept as well, saying so
+        (on a million cloud events one analysis stops there at every look, and not kept the brief took
+        its fifteen seconds at every return): a person who wants it worked out again asks for that
+        (``fresh``), and what that makes is the one kept. Only the key is read in one read transaction:
+        the brief takes its seconds outside of it, as its analyses read page by page."""
+        flt = q.json("filter")
+        pins = sorted(reasoning.human_pins(an))
+        mappings = sorted(reasoning.approved_mappings(an))
+        with reading(ev):
+            ledger = ev.execute("SELECT state, sealed, origin, count(*) FROM streams GROUP BY 1, 2, 3 "
+                                "ORDER BY 1, 2, 3").fetchall()
+            derived = ev.execute("SELECT derive_id, kind, state, rows_scanned FROM derive_runs "
+                                 "ORDER BY derive_id DESC LIMIT 4").fetchall()
+            detected = ev.execute("SELECT count(*), coalesce(max(detection_id), 0) FROM detections").fetchone()
+            key = json.dumps([store_query.generation(ev), ledger, derived, detected, flt, pins, mappings],
+                             sort_keys=True, default=str)
+        return self._keep("triage", key,
+                          lambda: _plain(triage.brief(ev, flt, pins=pins, identity_mappings=mappings)),
+                          again=q.flag("fresh"))
+
+    def _keep(self, name: str, key: str, make: Callable[[], Any], again: bool = False) -> Any:
+        """``make()`` for ``key``, or what it gave before for the same key: the last ``KEPT`` of a name.
+        Asked for ``again``, it is made whatever is kept, and takes the place of that."""
+        with self._kept_lock:
+            kept = self._kept.setdefault(name, {})
+            if key in kept and not again:
+                kept[key] = kept.pop(key)                  # the one asked for last is let go last
+                return kept[key]
+        made = make()
+        with self._kept_lock:
+            kept = self._kept.setdefault(name, {})
+            kept.pop(key, None)
+            kept[key] = made
+            while len(kept) > KEPT:
+                kept.pop(next(iter(kept)))
+        return made
+
+    def ingest(self, ev, an, q) -> dict[str, Any]:
+        """The engine and how far the reading has come, alone: what the tools screen asks for every few
+        seconds while an ingest runs (the overview measures the coverage as well)."""
+        with closing(connect.open_control(self.case_dir)) as ctl:
+            engine = self._engine(ctl)
+            reading = [mark.lineage for mark in control.list_inflight(ctl)]
+        return {"engine": engine, "progress": {**store_query.progress(ev), "reading": reading[:8]}}
+
+    def _engine(self, ctl) -> dict[str, Any]:
+        """Whether an engine is there for the jobs that wait. An engine says it is alive every few seconds
+        (``engine_state.heartbeat_at``); ``needed`` is true when jobs are queued and none was heard from
+        for ``ENGINE_QUIET`` seconds, or a job runs and none was heard from for ``ENGINE_GONE`` (a live
+        engine is silent for a while in a long step; one that died is silent for good)."""
+        state = control.engine_state(ctl)
+        queued = len(control.list_jobs(ctl, states=("queued",), limit=200))
+        running = len(control.list_jobs(ctl, states=("running",), limit=200))
+        age: float | None = None
+        if state is not None:
+            try:
+                # the engine writes it in UTC with its zone (control._now); one without a zone is not read
+                heard = datetime.fromisoformat(state.heartbeat_at.replace("Z", "+00:00"))
+                age = max(0.0, (datetime.now(timezone.utc) - heard).total_seconds())
+            except (ValueError, TypeError):
+                age = None
+        alive = age is not None and age <= ENGINE_QUIET
+        needed = (queued > 0 and not alive) or (running > 0 and (age is None or age > ENGINE_GONE))
+        return {"alive": alive, "age_s": None if age is None else round(age, 1), "queued": queued, "running": running,
+                "needed": needed, "command": f'casestrata engine "{self.case_dir}"'}    # quoted: a path may hold spaces
 
     def lateral(self, ev, an, q) -> dict[str, Any]:
         found = lateral.lateral_movement(ev, q.json("filter"))
-        return {"result": found, "chains": lateral.chains(found.items)}
+        kept = lateral.chains_within(found.items)
+        return {"result": found, "chains": kept.items, "chains_truncated": kept.truncated}
 
     def candidates(self, ev, an, q) -> dict[str, Any]:
-        """The remaining candidates, each with the person's handling in force and whether it is stale."""
-        found = candidates.list_candidates(ev, an, kinds=q.items("kinds"), states=q.items("states")).to_json()
+        """A page of the remaining candidates, each with the person's handling in force and whether it is
+        stale, and the counts of all of them (a real case had ten thousand: the answer was 6 MB and the
+        handling of every one was worked out)."""
+        with reading(ev), reading(an):       # the page and its judgments of one state, the judgments read together
+            found = candidates.page(ev, an, kinds=q.items("kinds"), states=q.items("states"),
+                                    limit=q.number("limit"), offset=q.number("offset", 0))
+            states = digest.states_of(ev, an, [("candidate", item["candidate_uid"]) for item in found["items"]])
         for item in found["items"]:
-            item["judgment"] = digest.state_of(ev, an, "candidate", item["candidate_uid"])
+            item["judgment"] = states[("candidate", item["candidate_uid"])]
         return found
+
+    def gaps(self, ev, an, q) -> dict[str, Any]:
+        """The gaps of the units a filter touches and how many were recorded, of one state of the evidence."""
+        flt = Filter.of(q.json("filter"))
+        with reading(ev):
+            return {"gaps": coverage.gaps(ev, flt), "recorded": coverage.gaps_recorded(ev, flt)}
 
     def anomalies(self, ev, an, q) -> dict[str, Any]:
         """What stands out, without what a person registered as normal for this case
@@ -309,30 +446,34 @@ class App:
                         json.dumps(bundle, ensure_ascii=False, indent=1).encode())
 
     def reasoning_tree(self, ev, an, q) -> dict[str, Any]:
-        roots = reasoning.tree(an)
+        with reading(ev), reading(an):       # the tree and its judgments of one state, the judgments read together
+            roots = reasoning.tree(an)
+            held: list[tuple[dict[str, Any], str, str]] = []
 
-        def judged(nodes: list[dict[str, Any]]) -> None:
-            for node in nodes:
-                node["judgment"] = digest.state_of(ev, an, "hypothesis", node["hypothesis_uid"])
-                for exp in node["expectations"]:
-                    exp["judgment"] = digest.state_of(ev, an, "expectation", exp["expectation_uid"])
-                judged(node["children"])
+            def walk(nodes: list[dict[str, Any]]) -> None:
+                for node in nodes:
+                    held.append((node, "hypothesis", node["hypothesis_uid"]))
+                    held.extend((exp, "expectation", exp["expectation_uid"]) for exp in node["expectations"])
+                    walk(node["children"])
 
-        judged(roots)
+            walk(roots)
+            states = digest.states_of(ev, an, [(kind, uid) for _, kind, uid in held])
+        for item, kind, uid in held:
+            item["judgment"] = states[(kind, uid)]
         return {"tree": roots}
 
     def board(self, ev, an, q) -> dict[str, Any]:
-        found = board.listing(an)
-        for pin in found["pins"]:
-            pin["judgment"] = digest.state_of(ev, an, "pin", pin["pin_uid"])
-        for note in found["annotations"]:
-            note["judgment"] = digest.state_of(ev, an, "annotation", note["annotation_uid"])
-        for chain in found["chains"]:
-            chain["judgment"] = digest.state_of(ev, an, "chain", chain["chain_uid"])
-            for step in chain["steps"]:
-                step["judgment"] = digest.state_of(ev, an, "chain_step", step["step_uid"])
-            for item in chain["links"]:
-                item["judgment"] = digest.state_of(ev, an, "chain_link", item["link_uid"])
+        with reading(ev), reading(an):       # the board and its judgments of one state, the judgments read together
+            found = board.listing(an)
+            held = [(pin, "pin", pin["pin_uid"]) for pin in found["pins"]]
+            held += [(note, "annotation", note["annotation_uid"]) for note in found["annotations"]]
+            for chain in found["chains"]:
+                held.append((chain, "chain", chain["chain_uid"]))
+                held += [(step, "chain_step", step["step_uid"]) for step in chain["steps"]]
+                held += [(item, "chain_link", item["link_uid"]) for item in chain["links"]]
+            states = digest.states_of(ev, an, [(kind, uid) for _, kind, uid in held])
+        for item, kind, uid in held:
+            item["judgment"] = states[(kind, uid)]
         return found
 
     def mission(self, ev, an, q) -> dict[str, Any]:
@@ -387,14 +528,46 @@ class App:
             return Download(f"report-{rest[:12]}.docx",
                             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                             docx.report(body, seal_info))
-        if kind in ("timeline.csv", "ioc.csv", "impact.csv"):
+        if kind in ("timeline.csv", "ioc.csv", "impact.csv", "ledger.csv"):
             return self._snapshot_csv(body, rest, kind)
         return {"body": body, "sha256": rest}
+
+    @staticmethod
+    def _ledger_csv(locked: Mapping[str, Any], first: tuple[str, Any], name: str) -> Streamed:
+        """Every row of a report's locked section (what could not be confirmed, what nobody handled):
+        the whole that the report itself only counts and samples. ``first``: the line that says of what
+        it is (a sealed snapshot's hash, or the generation of the evidence now). Written out and sent
+        ``LEDGER_ROWS`` lines at a time."""
+        import csv
+        import io
+        from itertools import islice
+
+        from casestrata.core import docx
+
+        def chunks() -> Iterator[bytes]:
+            out = io.StringIO()
+            writer = csv.writer(out, lineterminator=chr(10))
+            writer.writerow(first)
+            writer.writerow(docx.LEDGER_HEAD)
+            yield (chr(0xFEFF) + out.getvalue()).encode()
+            rows = docx.locked_ledger(locked)
+            while True:
+                part = list(islice(rows, LEDGER_ROWS))
+                if not part:
+                    return
+                out = io.StringIO()
+                # a cell that would start a formula is made text
+                csv.writer(out, lineterminator=chr(10)).writerows(impact.safe_cells(part))
+                yield out.getvalue().encode()
+
+        return Streamed(f"{docx.LEDGER}-{name}.csv", "text/csv; charset=utf-8", chunks)
 
     def _snapshot_csv(self, body: Mapping[str, Any], sha: str, kind: str) -> Any:
         import csv
         import io
 
+        if kind == "ledger.csv":
+            return App._ledger_csv(body.get("locked") or {}, ("# snapshot_sha256", sha), sha[:12])
         record = body.get("record") or {}
         actors = {a["actor_uid"]: a["name"] for a in record.get("actors", [])}
         points = {p["id"]: p for p in record.get("points", [])}
@@ -468,9 +641,11 @@ class App:
         return {"saved": True}
 
     def actors(self, ev, an, q: Query) -> dict[str, Any]:
-        found = actors_mod.listing(an)
+        with reading(ev), reading(an):       # the attackers and their judgments of one state, read together
+            found = actors_mod.listing(an)
+            states = digest.states_of(ev, an, [("actor", actor["actor_uid"]) for actor in found])
         for actor in found:
-            state = digest.state_of(ev, an, "actor", actor["actor_uid"])
+            state = states[("actor", actor["actor_uid"])]
             actor["judgment"] = None if state is None else {"decision": state["decision"], "stale": state["stale"]}
         return {"actors": found}
 
@@ -497,14 +672,31 @@ class App:
         b = Body(req.body)
         return {"search_id": board.save_search(an, b.text("name"), b.object("params") or {})}
 
+    def rescan_rules(self, req: Request, key: seal.Key, ev, an) -> dict[str, Any]:
+        """A person asks for the detections again, with the rules the engine runs now (a folder of
+        rules given to the engine after the evidence was read). Detections are derived rows and no
+        judgment rests on the request, so it needs no passphrase again; one that already waits or
+        runs is the one that is given back."""
+        with closing(connect.open_control(self.case_dir)) as ctl:
+            waiting = [job for job in control.list_jobs(ctl, states=("queued", "running"))
+                       if job.type == "rescan_rules"]
+            if waiting:
+                return {"job": waiting[0], "already": True}
+            return {"job": control.request(ctl, "rescan_rules", {}, requested_by="human"), "already": False}
+
     def save_section(self, req: Request, key: seal.Key, ev, an) -> dict[str, Any]:
         b = Body(req.body)
         claims = b.get("negative_claims") or []
         if not isinstance(claims, list):
             raise _invalid("negative_claims는 목록입니다", field="negative_claims")
+        text = b.text("body")
+        checks = report.check_citations(ev, [{"id": b.text("section_id"), "body": text}])
+        missing = report.missing_citations(checks)
+        if missing:   # a key that names no evidence: a typing mistake, or evidence that is gone
+            raise CaseStrataError("E_CITE_NOT_FOUND", "본문이 인용한 증거가 없습니다", {"cites": missing[:20]})
         return {"version": report.save_section(an, b.text("template", False) or "kisa", b.text("section_id"),
-                                               b.text("body"), origin="human", author="human",
-                                               negative_claims=claims)}
+                                               text, origin="human", author="human", negative_claims=claims),
+                "citation_checks": checks}
 
     def export_impact(self, req: Request, key: seal.Key, ev, an) -> Download:
         b = Body(req.body)
@@ -518,9 +710,11 @@ class App:
         import csv
         import io
 
-        found = expect.collection_requests(ev, an)
+        # every reference and file of a line: the screen and the tool list the first of them, and a file a
+        # copy log names that the collection lacks is in no other list
+        found = expect.collection_requests(ev, an, listed=None)
         columns = ("code", "action", "request", "host", "artifact", "channel", "scope", "from_us", "to_us", "refs",
-                   "paths", "hypotheses")
+                   "refs_total", "paths", "paths_total", "hypotheses")
         out = io.StringIO()
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(columns)
@@ -609,7 +803,7 @@ class App:
                 with closing(connect.open_evidence(self.case_dir, "viewer")) as ev, \
                         closing(connect.open_analysis(self.case_dir, "viewer")) as an:
                     result = self.human[(method, path)](req, key, ev, an)
-                return 200, result if isinstance(result, (Download, Page)) else _plain(result)
+                return 200, result if isinstance(result, (Download, Page, Streamed)) else _plain(result)
             handler = self.routes.get((method, path))
             rest = None
             if handler is None:
@@ -622,7 +816,7 @@ class App:
             with closing(connect.open_evidence(self.case_dir, "viewer")) as ev, \
                     closing(connect.open_analysis(self.case_dir, "viewer")) as an:
                 result = handler(ev, an, req.query) if rest is None else handler(ev, an, req.query, rest)
-            if isinstance(result, (Download, Page)):
+            if isinstance(result, (Download, Page, Streamed)):
                 return 200, result
             out = _plain(result.to_json() if hasattr(result, "to_json") else result)
             if isinstance(out, dict):
@@ -654,9 +848,35 @@ def _rows(conn: sqlite3.Connection, sql_args: str | tuple) -> list[dict[str, Any
     return out
 
 
+_STATIC_NAME = re.compile(r"[A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+)*")
+
+
+def static_file(path: str) -> Path | None:
+    """The file of the viewer's own pages that a request path names, or None.
+
+    The name is judged as text before the file system is asked anything. On Windows a backslash, a
+    drive letter or two slashes at the start make a path of another place, and resolving one that
+    names a share has the machine call out to it. None of the viewer's files has such a name: theirs
+    are letters, digits, ``_``, ``-`` and ``.`` between single slashes."""
+    name = "index.html" if path in ("", "/") else path[1:] if path.startswith("/") else path
+    # a part that is all dots, or ends in one: Windows drops the dot and opens the file without it
+    if not _STATIC_NAME.fullmatch(name) or any(part.endswith(".") for part in name.split("/")):
+        return None
+    target = STATIC / name
+    return target if target.is_file() else None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "CaseStrata"
+    # The connection stays open behind an answer, and the client closes it (every answer says its length).
+    # Answering as HTTP/1.0 closed it behind every answer; on the machine of the alpha test the end of an
+    # answer over 64 KB was then lost on the loopback now and then, and the browser had the candidates
+    # after 19 seconds, cut short. An idle connection ends at ``timeout``.
+    protocol_version = "HTTP/1.1"
     app: App
+    # Seconds a connection may say nothing (set on the socket). Every connection has a thread: without
+    # a limit, clients that connect and send nothing keep theirs for as long as they like.
+    timeout = 30.0
 
     def log_message(self, format: str, *args: Any) -> None:   # no request log on the console
         return
@@ -673,6 +893,8 @@ class Handler(BaseHTTPRequestHandler):
     def _send(self, status: int, body: Any, content_type: str = "application/json; charset=utf-8") -> None:
         extra: dict[str, str] = {}
         csp = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        if isinstance(body, Streamed):
+            return self._send_pieces(status, body, csp)
         if isinstance(body, Download):
             content_type, data = body.content_type, body.data
             extra["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(body.filename)}"
@@ -690,8 +912,33 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", csp)
         for name, value in extra.items():
             self.send_header(name, value)
+        if self.close_connection:   # the client asked for it, or its body was not read: said, so that it does not wait
+            self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(data)
+
+    def _send_pieces(self, status: int, body: Streamed, csp: str) -> None:
+        """A file sent as it is written out: each piece with its length before it, and an empty one at the
+        end (HTTP/1.1 chunked), so the connection stays the client's for its next request. A fault in the
+        middle leaves the file cut short and closes the connection: the client sees that it did not end."""
+        self.send_response(status)
+        self.send_header("Content-Type", body.content_type)
+        self.send_header("Transfer-Encoding", "chunked")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", csp)
+        self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(body.filename)}")
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.end_headers()
+        try:
+            for piece in body.chunks():
+                if piece:
+                    self.wfile.write(f"{len(piece):X}\r\n".encode() + piece + b"\r\n")
+            self.wfile.write(b"0\r\n\r\n")
+        except Exception:      # the client went away, or a row could not be written: nothing more can be said on it
+            self.close_connection = True
 
     def _refuse(self, status: HTTPStatus, why: str) -> None:
         self._send(*CaseStrataError("E_ORIGIN_REJECTED", why).to_http())
@@ -709,9 +956,8 @@ class Handler(BaseHTTPRequestHandler):
         if parts.path.startswith("/api/"):
             status, body = self.app.answer("GET", parts.path, parts.query, headers=self._headers())
             return self._send(status, body)
-        name = "index.html" if parts.path in ("", "/") else parts.path.lstrip("/")
-        target = (STATIC / name).resolve()
-        if STATIC.resolve() not in target.parents or not target.is_file():
+        target = static_file(parts.path)
+        if target is None:
             return self._error("E_NOT_FOUND", "no such file")
         kind = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         if kind.startswith("text/") or kind in ("application/javascript", "text/javascript"):

@@ -40,7 +40,8 @@ def test_every_number_the_spec_table_quotes_is_produced(bench, results):
     produced = set(results["sizes"]) | set(results["ingest"]) | set(results["fs"])
     assert set(bench.REFERENCE) <= produced
     assert set(results["environment"]) == {"python", "sqlite", "os", "machine", "cpu_count"}
-    assert len(results["sizes"]["index_bytes"]) == len(bench.EVENT_INDEXES) == 15
+    # 0007: ev_type, ev_lane; 0009: ev_artifact_ts, ev_session_ts, ev_untimed
+    assert len(results["sizes"]["index_bytes"]) == len(bench.EVENT_INDEXES) == 20
     for mode in ("sizes", "ingest", "fs"):
         assert results[mode]["n"] == N and "case_dir" not in results[mode]
 

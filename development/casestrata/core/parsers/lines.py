@@ -3,7 +3,8 @@
 A record is a line, as with the generic text parser (``text.py``): ``record_ref`` is its byte offset
 (``off:<n>``), ``raw`` its bytes with the line ending, and every byte of the file is in exactly one
 record. What differs is ``fields``: a parser reads them from the text of the line. A line it cannot
-read is kept all the same, with ``text`` as its only field, and counted (``unparsed_line``, info).
+read is kept all the same, with ``text`` as its only field, and counted (``unparsed_line``, degraded:
+what was looked for may be in a line that was not read, so the log unit is not whole for it).
 The one exception is a line of the format itself, which describes the lines and is no record of the
 log (a Zeek header): the parser says ``SKIP`` and reads what it needs from it.
 A line longer than ``LINE_MAX`` is cut as the text parser cuts it and its pieces are kept unread.
@@ -76,7 +77,12 @@ class LineParser:
                     continue
                 if fields is None:
                     if not state.get("_quiet"):
-                        yield ParseIssue(UNPARSED, ref, severity="info", sample=text[:120])
+                        # Kept as text, to be searched and cited, but not read as a record of its kind.
+                        # Whether the line is damaged or of a form this parser does not know cannot be
+                        # told here, and what was looked for may be in it: degraded, so that the log
+                        # unit is not whole and nothing is said to be absent from it. Not counted lost:
+                        # the stream was read to its end.
+                        yield ParseIssue(UNPARSED, ref, severity="degraded", sample=text[:120])
                     state.pop("_quiet", None)
                     fields = {"text": text}
                 yield RawRecord(ref, fields, piece)

@@ -303,10 +303,13 @@ def test_a_failure_on_no_known_host_is_a_doubt_and_another_kind_is_none(case):
     case.stream([rec("1")])
     out = case.open("auditd")
     writer.abandon(case.conn, out._stream.stream_id, "failed", "worker_died")
-    assert measured(case).completeness == "complete"   # an auditd failure says nothing of the EVTX unit
+    # an auditd failure says nothing of the EVTX unit; of the whole case it is a loss (docs/PATCHES.md, patch 3)
+    assert measured(case, artifacts=["evtx"]).completeness == "complete"
+    whole = measured(case)
+    assert whole.completeness == "incomplete" and "lost:failed" in whole.reasons
     out = case.open("evtx")
     writer.abandon(case.conn, out._stream.stream_id, "failed", "worker_died")
-    found = measured(case)
+    found = measured(case, artifacts=["evtx"])
     assert found.completeness == "unknown" and "maybe_lost:failed" in found.reasons
 
 

@@ -56,6 +56,7 @@ class UsnParser:
     artifacts = ("usn",)
     origin = "original"
     fidelity = "structured"
+    root_bound = True   # its records name no machine: the same bytes in another collection are that collection's
 
     def sniff(self, head: bytes, name: str) -> float:
         if name.lower() not in NAMES:

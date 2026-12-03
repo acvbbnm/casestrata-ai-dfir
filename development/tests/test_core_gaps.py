@@ -68,8 +68,10 @@ def test_clearing_and_stopping_the_log_are_gaps_that_point_at_their_event(conn):
     sealed(conn, [ev(0, 1), ev(1, 2, code="1102"), ev(2, 3, code="4719"), ev(3, 4, ts=50),
                   ev(4, 1, code="104", channel="System"), ev(5, 2, code="1102", channel="Application")])
     found = gaps(conn)
+    # The 4719 here does not say what changed: the event after it ends nothing (the log goes on
+    # recording everything else), so the gap has no end (tests/test_core_absence_hardening.py).
     assert found == [("log_cleared", None, 2 * S, {"event_code": "1102"}),
-                     ("logging_stopped", 3 * S, 50 * S, {"event_code": "4719"}),
+                     ("logging_stopped", 3 * S, None, {"event_code": "4719", "subcategory": None, "says": "unknown"}),
                      ("log_cleared", None, 1 * S, {"event_code": "104"})]
     evidence = conn.execute("SELECT e.event_code FROM unit_gaps g JOIN events e ON e.event_id = g.evidence_event_id "
                             "ORDER BY g.gap_id").fetchall()

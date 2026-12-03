@@ -79,6 +79,7 @@ def _db_program(path: str) -> str | None:
 
 class DbServerLogParser(LineParser):
     name = "db_server_log"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("db_server_log",)
 
@@ -240,6 +241,7 @@ _CONTAINERS = re.compile(r"/var/log/containers/(?P<pod>[^_/]+)_(?P<ns>[^_/]+)_(?
 
 class CriLogParser(LineParser):
     name = "cri_log"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("container_log",)
 

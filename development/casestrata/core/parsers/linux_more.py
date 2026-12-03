@@ -88,6 +88,7 @@ def _address(raw: bytes) -> str | None:
 
 class UtmpParser:
     name = "utmp"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("utmp",)
     origin = "original"
@@ -407,6 +408,7 @@ def _last(text: str, failed: bool, host_last: bool) -> dict[str, Any] | None:
 
 class UacLiveParser(LineParser):
     name = "uac_live"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "4"   # 2: system, packages, network, containers and crontab results are read (F12); 3: systemctl
     #                 units and unit files, environment variables, and last·lastb as logins with their times;
     #                 4: systemctl list-timers as scheduled tasks, with the time each last ran
@@ -615,6 +617,7 @@ _ZSH = re.compile(r": (\d{9,11}):(\d+);(.*)", re.S)
 
 class ShellHistoryParser(LineParser):
     name = "shell_history"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "2"   # 2: the Python, MySQL, PostgreSQL and SQLite shells' histories as well (F12)
     artifacts = ("shell_history",)
 
@@ -682,6 +685,7 @@ class EditorHistoryParser:
     """vim's ``~/.viminfo`` and less's ``~/.lesshst``: the files opened, the commands typed and the
     shell commands run from inside them (``:!cmd`` in vim, ``!cmd`` in less)."""
     name = "editor_history"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("editor_history",)
     origin = "original"
@@ -757,9 +761,6 @@ class EditorHistoryParser:
 _CRON_ENV = re.compile(r"\s*[A-Za-z_][A-Za-z0-9_]*\s*=")
 _KEY = re.compile(r"(?:^|\s)((?:ssh|ecdsa|sk)-[\w@.\-]+|ssh-ed25519)\s+([A-Za-z0-9+/=]{16,})(?:\s+(.*))?$")
 _SECTION = re.compile(r"\[([A-Za-z]+)\]")
-CONFIG_KINDS = ("cron", "at", "systemd", "startup", "preload", "ssh_keys", "sudoers", "passwd", "group", "shadow",
-                "known_hosts", "ssh_config", "sshd_config", "pam", "init_script", "autostart", "motd_script",
-                "modules_load", "hostname", "os_release")
 # files read whole: one record a file
 WHOLE_KINDS = frozenset({"systemd", "at", "init_script", "autostart", "motd_script", "os_release"})
 _RC_DIR = re.compile(r"/etc/(?:rc\.d/)?rc[0-6s]\.d/")
@@ -867,6 +868,7 @@ def _unit(text: str) -> dict[str, Any]:
 
 class LinuxConfigParser(LineParser):
     name = "linux_config"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "2"   # 2: known_hosts, ssh and sshd config, PAM, init scripts, XDG autostart, motd, modules, identity (F12)
     artifacts = ("linux_config",)
 
@@ -1083,6 +1085,7 @@ def _offset(text: str) -> str:
 
 class PackageLogParser(LineParser):
     name = "package_log"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("package_log",)
 
@@ -1158,6 +1161,7 @@ class PackageLogParser(LineParser):
 
 class DockerJsonParser(LineParser):
     name = "docker_json"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("docker",)
 
@@ -1195,6 +1199,7 @@ _ACCESS = re.compile(r'(?P<client>\S+) (?P<ident>\S+) (?P<user>\S+) \[(?P<ts>[^\
 
 class WebAccessParser(LineParser):
     name = "web_access"
+    path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
     version = "1"
     artifacts = ("web_access",)
 
@@ -1396,6 +1401,7 @@ class TzifParser:
 
 class LaunchdPlistParser:
     name = "launchd_plist"
+    path_bound = True   # reads the path of its stream: the same bytes elsewhere are other records
     version = "1"
     artifacts = ("launchd",)
     origin = "original"
