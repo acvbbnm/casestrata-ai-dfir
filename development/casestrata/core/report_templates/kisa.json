@@ -1,13 +1,17 @@
 {
   "id": "kisa",
   "name": "KISA 침해사고 원인분석 보고서 (2026 양식)",
-  "version": "2026.08",
+  "version": "2026.12",
   "source_reference": "KISA 2026년 상반기 침해사고 원인분석 및 대응조치 서비스 동향보고서 사례 분석 구성",
   "cover_fields": [
+    {"key": "organization", "label": "기관명", "placeholder": "예: (주)예시기업"},
+    {"key": "reporter", "label": "신고자", "placeholder": "예: 보안운영팀 홍길동"},
+    {"key": "contact", "label": "연락처", "placeholder": "전화번호, 전자우편"},
+    {"key": "recognized_at", "label": "사고 인지 일시", "placeholder": "예: 2026-12-01 09:30 KST, 인지 경위"},
     {"key": "incident_type", "label": "사고 유형", "placeholder": "예: 침해사고(계정 탈취 · 악성코드 · 랜섬웨어 · 정보 유출)"},
-    {"key": "organization", "label": "기관 · 기업명", "placeholder": "예: (주)예시기업"},
-    {"key": "reporter", "label": "신고자 · 담당자", "placeholder": "예: 보안운영팀 홍길동"},
-    {"key": "incident_status", "label": "사고 현황", "placeholder": "인지 일시, 영향 시스템, 서비스 영향 범위"},
+    {"key": "affected_systems", "label": "영향 시스템 수", "placeholder": "예: 서버 3대, PC 12대"},
+    {"key": "custody", "label": "증거 인수·인계 이력", "placeholder": "증거를 받은 일시와 전달자·형태, 반출·인계한 일시와 수령자"},
+    {"key": "incident_status", "label": "사고 현황", "placeholder": "서비스 영향 범위"},
     {"key": "response_status", "label": "대응 현황", "placeholder": "네트워크 격리, 계정 잠금, 증거 수집 진행 현황"}
   ],
   "tactic_labels": {
@@ -40,8 +44,8 @@
       "optional": true,
       "locked": false,
       "fill": "cover_info",
-      "description": "KrCERT 침해사고 신고 항목(사고 유형, 기관·신고자, 사고 현황, 대응 현황)을 표지 정보로 기록합니다.",
-      "placeholder": "사고 유형: \n기관 · 기업명: \n신고자 · 담당자: \n사고 현황: \n대응 현황: "
+      "description": "KrCERT 침해사고 신고 항목(기관명, 신고자, 연락처, 사고 인지 일시, 사고 유형, 영향 시스템 수, 증거 인수·인계 이력)과 사고·대응 현황을 표지 정보로 기록합니다.",
+      "placeholder": "기관명: \n신고자: \n연락처: \n사고 인지 일시: \n사고 유형: \n영향 시스템 수: \n증거 인수·인계 이력: \n사고 현황: \n대응 현황: "
     },
     {
       "id": "1_overview",

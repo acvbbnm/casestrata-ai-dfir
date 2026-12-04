@@ -53,7 +53,7 @@ def _place(evidence: Any, cite: str, host: str | None) -> tuple[str, str, str]:
 
 
 def build(evidence: Any, analysis: Any) -> dict[str, Any]:
-    drawn = map_mod.build(evidence, analysis)
+    drawn = map_mod.build(evidence, analysis, compare=False)
     points = {p["id"]: p for p in drawn["points"]}
     written = analysis.execute(
         "SELECT s.step_uid, s.stage, s.technique, s.cite, s.title, s.summary, s.origin, s.position, c.chain_uid, "

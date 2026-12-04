@@ -2,8 +2,9 @@
 # predicate: standard fields (normalize/fields.yaml) -> a value, a list, or "$param". A parameter
 # whose type ends in "?" may be left out, and its field then does not narrow.
 # logged_by_default: whether a stock Windows records the event. When false, absence needs one of
-# logging_evidence to hold: same_unit_event_code (the unit has that event at or before the window's
-# end, so the logging was on).
+# logging_evidence to hold for the window (patch 9-3): same_unit_event_code (the unit has that event in the
+# window, or within max_age_s, 3600 by default, both before its start and after its end with no record between
+# that the recording changed: 4719 in Security, 16 in Sysmon's log). One record days before says nothing of it.
 schema: 1
 templates:
   - id: win_logon_success

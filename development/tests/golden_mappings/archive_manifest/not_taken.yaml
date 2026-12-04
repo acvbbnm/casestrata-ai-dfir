@@ -1,0 +1,26 @@
+mapping: mappings/archive_manifest/not_taken.yaml
+artifact: archive_manifest
+cases:
+- name: a run that failed on a password
+  record:
+    kind: run_error
+    tool: 7z
+    exit_code: 2
+    reason: password
+    said: 'ERROR: Wrong password : secret.txt'
+  expect:
+    host: null
+    channel: 7z
+    event_code: run_error
+    lane: file
+    event_type: file_not_collected
+    columns:
+      event_code: run_error
+      event_type: file_not_collected
+    attrs:
+      reason: password
+      message: 'ERROR: Wrong password : secret.txt'
+      status: '2'
+    summary: 아카이브에서 적지 못한 것 - 이유 password 종료 코드 2
+    times: []
+    issues: []

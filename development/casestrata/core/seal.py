@@ -204,6 +204,12 @@ def _still_current(analysis: sqlite3.Connection, key: Key) -> None:
         raise CaseStrataError("E_UNLOCK_REQUIRED", "봉인 키가 바뀌었습니다. 다시 잠금을 푸세요")
 
 
+def check_key(analysis: sqlite3.Connection, key: Key) -> None:
+    """Raises E_UNLOCK_REQUIRED when ``key`` is no longer the case's current key: what ``sign`` checks first,
+    asked before a step that must not run unless the approval would be signed (``decide.holds``)."""
+    _still_current(analysis, key)
+
+
 # --- the chain -----------------------------------------------------------------------------------
 
 def _last(analysis: sqlite3.Connection) -> tuple[int, bytes]:

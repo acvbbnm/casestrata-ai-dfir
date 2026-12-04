@@ -298,3 +298,36 @@ def test_the_overview_says_how_many_export_units_its_completeness_leaves_out(cas
     body, error = call(server, "case_overview")
     assert not error and body["completeness"] == plain["completeness"]   # an export neither raises nor lowers it
     assert body["not_counted"]["units"] == 1 and body["not_counted"]["incomplete"] == 1
+
+
+# --- patch 9-2 -------------------------------------------------------------------------------------------
+
+def test_a_name_no_event_has_is_said_beside_its_zero_rows(server):
+    body, error = call(server, "query_events", filter={"event_types": ["process_create"]})
+    assert not error and body["rows"] == []
+    assert body["not_in_case"]["event_types"] == ["process_create"] and "없다는 근거가 아니다" in body["not_in_case"]["note"]
+    body, _ = call(server, "search", text="alpha", filter={"lanes": ["auth", "nope"]})
+    assert body["not_in_case"]["lanes"] == ["nope"]
+    body, _ = call(server, "query_events", filter={"lanes": ["auth"]})
+    assert "not_in_case" not in body and body["rows"]
+    # one name given as text, as the filter takes it, is checked too
+    body, _ = call(server, "query_events", filter={"event_types": "process_create"})
+    assert body["not_in_case"]["event_types"] == ["process_create"]
+    body, _ = call(server, "query_events", filter={"lanes": "nope"})
+    assert body["not_in_case"]["lanes"] == ["nope"]
+
+
+def test_a_substring_is_found_in_the_value_written_to_a_registry_key(tmp_path):
+    made = Case(tmp_path)
+    run_key = r"HKU\S-1\Software\Microsoft\Windows\CurrentVersion\Run\WebCache"
+    made.stream([rec("reg", lane="registry", channel="Microsoft-Windows-Sysmon/Operational",
+                     columns={"event_code": "13", "event_type": "registry_set", "registry_key": run_key},
+                     attrs={"registry_value": r"rundll32.exe C:\Users\u\AppData\Roaming\kxwn.lock,VoidFunc"},
+                     summary="레지스트리 값 설정")])
+    made.close()
+    with closing(Server(made.dir)) as server:
+        server.handle({"jsonrpc": "2.0", "id": 0, "method": "initialize",
+                       "params": {"clientInfo": {"name": "test", "version": "1"}}})
+        for needle in ("kxwn.lock", r"currentversion\run"):
+            body, error = call(server, "search", text=needle, mode="substring")
+            assert not error and len(body["rows"]) == 1, needle

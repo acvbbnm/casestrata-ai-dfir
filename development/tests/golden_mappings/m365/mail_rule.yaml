@@ -13,6 +13,7 @@ cases:
     ObjectId: fwd-all
     cs_ip: 203.0.113.9
     cs_operation: New-InboxRule
+    cs_detail: 규칙 fwd-all · 전달 eve@evil.example
   expect:
     host: org1
     channel: Exchange
@@ -27,7 +28,8 @@ cases:
     attrs:
       cloud_action: new-inboxrule
       object_name: fwd-all
-    summary: 메일 규칙 new-inboxrule 계정 bob@contoso.com 대상 fwd-all
+      cloud_detail: 규칙 fwd-all · 전달 eve@evil.example
+    summary: 메일 규칙 new-inboxrule 계정 bob@contoso.com 대상 fwd-all · 규칙 fwd-all · 전달 eve@evil.example
     times:
     - - CreationTime
       - event

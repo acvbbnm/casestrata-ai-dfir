@@ -1,0 +1,11 @@
+schema: 1
+source: "Wireshark display filter reference, SMB2 (smb2.cmd, smb2.filename) and SMB (smb.file)"
+match: {artifact: tshark, event_code: ["smb"]}
+lane: file
+event_type: smb_file_access
+evidence: access
+fields:
+  file_path: {from: smb_file}
+attrs:
+  operation_type: {from: smb2.cmd}
+summary: "SMB 파일 {file_path} {src_ip} -> {dst_ip}"

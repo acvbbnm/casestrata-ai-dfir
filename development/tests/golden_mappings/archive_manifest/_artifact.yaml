@@ -1,0 +1,22 @@
+mapping: mappings/archive_manifest/_artifact.yaml
+artifact: archive_manifest
+cases:
+- name: a line of a kind no file maps
+  record:
+    kind: note
+    tool: 7z
+    name: x
+  expect:
+    host: null
+    channel: 7z
+    event_code: note
+    lane: file
+    event_type: null
+    columns:
+      event_code: note
+    attrs:
+      object_name: x
+    summary: 7z note x -
+    times: []
+    issues:
+    - no_mapping:note

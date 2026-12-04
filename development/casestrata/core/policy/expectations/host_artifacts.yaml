@@ -26,10 +26,12 @@ templates:
     predicate: {event_code: ["bam"], process_name: "$process"}
     params: {host: host, window: time_range, process: "keyword?"}
     # The unit is the whole SYSTEM hive, which is there on every Windows; the bam key is not before 1709. So
-    # "not found" needs the key itself: a BAM record of the hive at or before the window's end.
+    # "not found" needs the key itself: a BAM record of the hive at or before the window's end. The key is a state,
+    # not a log that may be turned off, and its records are one last-run time a program (state: true): the hour
+    # around the window that a log is held to (patch 9-3) is not asked of it.
     logged_by_default: false
     logging_evidence:
-      - {same_unit_event_code: "bam", min_count: 1}
+      - {same_unit_event_code: "bam", min_count: 1, state: true}
     needs: bam
 
   - id: win_userassist_run

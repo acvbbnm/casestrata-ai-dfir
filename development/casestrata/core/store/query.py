@@ -45,6 +45,11 @@ COLUMNS = ("event_code", "event_type", "outcome", "actor_account", "target_accou
            "src_ip", "src_port", "dst_ip", "dst_port", "domain", "process_name", "process_path", "command_line",
            "pid", "parent_pid", "parent_name", "file_path", "file_hash", "registry_key")
 TEXT_COLUMNS = ("command_line", "file_path", "process_path", "summary")
+# What ``contains`` reads besides those: the key, which a summary may leave out, and the data written to it
+# (patch 9-2: a Run key whose value was ``rundll32 ...\kxwn.lock,VoidFunc`` was not found by "kxwn.lock",
+# the value being only in ``attrs``)
+TEXT_EXPRESSIONS = tuple(f"e.{col}" for col in TEXT_COLUMNS) + (
+    "e.registry_key", "json_extract(e.attrs, '$.registry_value')")
 BATCH = 2000            # rows looked at per step of a scan
 COUNT_CHUNK = 50_000    # event ids per step of a count
 BRANCHES = 16           # values of the leading condition a page reads one by one; more are left to a scan in time order
@@ -246,9 +251,9 @@ def conditions(flt: Filter, *, with_time: bool = True) -> Conditions:
         c.residual_args += [f"$.{key}", value]
     if flt.contains:
         needle = fold(flt.contains)
-        c.residual.append("(" + " OR ".join(f"instr(cs_fold(e.{col}), ?) > 0" for col in TEXT_COLUMNS)
+        c.residual.append("(" + " OR ".join(f"instr(cs_fold({expr}), ?) > 0" for expr in TEXT_EXPRESSIONS)
                           + ")")
-        c.residual_args += [needle] * len(TEXT_COLUMNS)
+        c.residual_args += [needle] * len(TEXT_EXPRESSIONS)
     return c
 
 

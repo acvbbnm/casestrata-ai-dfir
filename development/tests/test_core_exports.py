@@ -82,12 +82,54 @@ def test_an_nxlog_record_puts_its_own_fields_under_event_data_and_takes_the_utc_
     assert (t.ts_us, t.tz_basis, t.tz_conf) == (1_795_251_601_250_000, "external_tool", "assumed")
 
 
-def test_a_security_record_forwarded_in_lower_case_is_the_security_channel_at_the_collectors_time():
+def test_a_security_record_forwarded_in_lower_case_is_the_security_channel_at_the_events_time():
     (event,) = served(s.NXLOG_LOGON, "apt29_day1.json")
     n = event.norm
     assert n.channel == "Security" and n.columns["event_type"] == "logon"
     assert n.columns["target_account"] == "corp\\alice" and n.columns["src_ip"] == "203.0.113.7"
-    assert n.times[0].ts_us == 1_795_251_640_500_000   # @timestamp: no UtcTime in a Security record
+    # patch 9-2: EventTime 05:00:01 on the host's clock, put in UTC with the offset the record gives
+    # (EventReceivedTime 05:00:40 there, @timestamp 09:00:40.5Z): 09:00:01, not the collector's 09:00:40.5
+    (t,) = n.times
+    assert (t.ts_us, t.tz_basis, t.tz_conf) == (1_795_251_601_000_000, "external_tool", "assumed")
+    assert t.ts_raw == "2026-11-21 05:00:01-04:00"   # the record's own time, and the offset found for it
+
+
+def test_without_the_collectors_wall_clock_the_collectors_utc_time_stands_in():
+    (event,) = served(s.NXLOG_NO_RECEIVED, "apt29_day1.json")
+    (t,) = event.norm.times
+    assert t.ts_us == 1_795_251_640_500_000   # @timestamp: no offset to take
+    # told from the event's own time by what ts_raw holds: the collector's UTC time, not a wall clock with an offset
+    assert t.ts_raw == "2026-11-21T09:00:40.500Z"
+
+
+@pytest.mark.parametrize(("fields", "expected"), [
+    # the record's own wall clock with the offset of its two readings of the collector's clock
+    ({"EventTime": "2026-11-21 05:00:01", "EventReceivedTime": "2026-11-21 05:00:40",
+      "@timestamp": "2026-11-21T09:00:43Z"}, "2026-11-21 05:00:01-04:00"),
+    ({"EventTime": "2026-11-21 14:30:01.25", "EventReceivedTime": "2026-11-21 14:34:00",
+      "@timestamp": "2026-11-21T09:04:02+00:00"}, "2026-11-21 14:30:01.25+05:30"),
+    ({"EventTime": "2026-11-21 23:59:59", "EventReceivedTime": "2026-11-22 00:00:05",
+      "@timestamp": "2026-11-22T05:00:06Z"}, "2026-11-21 23:59:59-05:00"),               # over midnight
+    ({"EventTime": "2026-11-21 05:00:01", "EventReceivedTime": "2026-11-21 05:00:40",
+      "@timestamp": "2026-11-21T05:00:40Z"}, "2026-11-21 05:00:01+00:00"),
+    # the two readings too far from an offset of a zone to be one moment: no time from them
+    ({"EventTime": "2026-11-21 05:00:01", "EventReceivedTime": "2026-11-21 05:00:40",
+      "@timestamp": "2026-11-21T09:07:40Z"}, None),
+    ({"EventTime": "2026-11-21 05:00:01", "EventReceivedTime": "2026-11-21 05:00:40",
+      "@timestamp": "2026-11-21T09:10:46Z"}, None),     # 606 seconds late: not -04:15, there is no such zone
+    ({"EventTime": "2026-11-21 05:00:01", "EventReceivedTime": "2026-11-21 05:00:40",
+      "@timestamp": "2026-11-21T09:15:40Z"}, None),     # 15 minutes late
+    ({"EventTime": "2026-11-21 05:00:01", "EventReceivedTime": "2026-11-21 05:00:40",
+      "@timestamp": "2026-11-21T08:59:00Z"}, None),     # the UTC reading 100 seconds before the wall clock's
+    ({"EventTime": "2026-11-21 05:00:01", "EventReceivedTime": "2026-11-21 05:00:40",
+      "@timestamp": "2026-11-21 09:00:40"}, None),                                       # no offset in it
+    ({"EventTime": "05:00:01", "EventReceivedTime": "2026-11-21 05:00:40",
+      "@timestamp": "2026-11-21T09:00:40Z"}, None),
+    ({"EventTime": "2026-11-21 05:00:01", "EventReceivedTime": "2026-11-21 05:00:40",
+      "@timestamp": "2026-11-26T09:00:40Z"}, None),                                      # past UTC+14
+])
+def test_a_wall_clock_is_put_in_utc_with_the_offset_its_record_gives(fields, expected):
+    assert export.LocalTime("EventTime", "EventReceivedTime", "@timestamp").value(fields) == expected
 
 
 def test_a_defender_row_keeps_its_columns_and_gets_its_table():
@@ -108,6 +150,12 @@ def test_a_defender_row_keeps_its_columns_and_gets_its_table():
     ("schema: 1\nname: p\nsource: x\nartifact: evtx\ndetect: {format: csv, keys: [a]}\nrest: {into: a}\n", "rest is"),
     ("schema: 1\nname: p\nsource: x\nartifact: evtx\ndetect: {format: csv, keys: [a]}\nrest: {into: a, except: [1]}\n",
      "rest is"),
+    ("schema: 1\nname: p\nsource: x\nartifact: evtx\ndetect: {format: csv, keys: [a]}\n"
+     "record: {a: {from: [{local: b}]}}\n", "a local time in from"),
+    ("schema: 1\nname: p\nsource: x\nartifact: evtx\ndetect: {format: csv, keys: [a]}\n"
+     "record: {a: {from: [{local: b, offset_of: [c]}]}}\n", "a local time in from"),
+    ("schema: 1\nname: p\nsource: x\nartifact: evtx\ndetect: {format: csv, keys: [a]}\n"
+     "record: {a: {from: []}}\n", "from is"),
 ])
 def test_a_profile_that_cannot_be_used_is_refused(tmp_path, text, problem):
     path = tmp_path / "p.yaml"

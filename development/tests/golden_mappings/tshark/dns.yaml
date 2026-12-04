@@ -1,0 +1,39 @@
+mapping: mappings/tshark/dns.yaml
+artifact: tshark
+cases:
+- name: a DNS query over UDP
+  record:
+    frame.time_epoch: '1795251601.250000000'
+    ip.src: 10.0.0.5
+    ip.dst: 10.0.0.1
+    udp.srcport: '53000'
+    udp.dstport: '53'
+    frame.len: '80'
+    dns.qry.name: evil.example
+    src_ip: 10.0.0.5
+    dst_ip: 10.0.0.1
+    src_port: '53000'
+    dst_port: '53'
+    kind: dns
+  expect:
+    host: null
+    channel: dns
+    event_code: dns
+    lane: network
+    event_type: dns_query
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 53000
+      dst_ip: 10.0.0.1
+      dst_port: 53
+      domain: evil.example
+      event_code: dns
+      event_type: dns_query
+    attrs: {}
+    summary: DNS 질의 evil.example 출발 10.0.0.5
+    times:
+    - - frame.time_epoch
+      - event
+      - '1795251601.250000000'
+      - epoch
+    issues: []

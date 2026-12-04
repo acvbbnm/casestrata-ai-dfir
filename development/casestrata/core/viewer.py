@@ -44,10 +44,12 @@ from casestrata.core import map as map_mod
 from casestrata.core import flow
 from casestrata.core import review_notes
 from casestrata.core.docx import UNNAMED_ACTOR
-from casestrata.core import scope
+from casestrata.core import sample_export, scope
 from casestrata.core import attack_areas, chaincheck
-from casestrata.core import (board, connect, control, coverage, decide, digest, expect, impact, raw_view, reasoning,
-                             report, seal, stix, unlock)
+from casestrata.core import (board, connect, control, coverage, decide, digest, enrichment, expect, ids, impact,
+                             raw_view, reasoning, report, seal, stix, unlock, workspace)
+from casestrata.core.accessor import roots as roots_mod
+from casestrata.core.ingest import tools as tools_mod
 from casestrata.core.analysis import (anomaly, candidates, contradictions, corroboration, crossref, lateral, timeline,
                                       triage)
 from casestrata.core.connect import reading
@@ -58,6 +60,7 @@ from casestrata.core.store import query as store_query
 
 STATIC = Path(__file__).resolve().parent / "static"
 BODY_MAX = 256 * 1024
+LARGE_BODY = frozenset({"/api/enrich/import/check", "/api/enrich/import"})
 ENGINE_QUIET = 30.0    # seconds without a sign of life before jobs that wait have no engine
 ENGINE_GONE = 180.0    # ... before a job that runs has none (a live engine is silent in a long step)
 UNLOCK_HEADER = "X-CS-Unlock"
@@ -95,6 +98,32 @@ class Page:
     """A rendered page from a sealed snapshot (no script; its own CSP)."""
     content_type: str
     data: bytes
+
+
+def _tool_proposal(ev: sqlite3.Connection, job: control.Job) -> dict[str, Any] | None:
+    """What a person approving a tool run sees of it (Sprint 2B Pillar 1): the tool, the stream it would read (its
+    name, lineage and the first 12 digits of its SHA-256), why it was asked for, and how it would be kept apart
+    (the job's own isolation, or the engine's default). None when the job is no tool run."""
+    params = job.params or {}
+    if job.type != "ingest" or not isinstance(params.get("tool"), str):
+        return None
+    asked = params.get("sandbox")
+    mode = asked if asked in tools_mod.SANDBOXES else tools_mod.default_sandbox(strict=False)
+    out: dict[str, Any] = {"tool": params["tool"], "reason": params.get("reason"), "requested_by": job.requested_by,
+                           "sandbox": mode, "isolation": tools_mod.CONTAINER if mode == tools_mod.DOCKER else mode,
+                           "stream": None}
+    try:
+        cite = ids.parse_cite(params.get("stream"))
+    except (CaseStrataError, ValueError, TypeError):
+        return out
+    row = ev.execute("SELECT lineage, sha256, byte_size, parser, state FROM streams WHERE stream_uid = ?",
+                     (cite.uid,)).fetchone() if cite.kind == "st" else None
+    if row is not None:
+        lineage, sha256, size, parser, state = row
+        out["stream"] = {"cite": params.get("stream"), "name": re.split(r"[/!]", lineage)[-1], "lineage": lineage,
+                         "sha256_12": bytes(sha256).hex()[:12] if sha256 is not None else None, "byte_size": size,
+                         "parser": parser, "state": state}
+    return out
 
 
 def _plain(value: Any) -> Any:
@@ -203,6 +232,9 @@ class App:
         self.gate = unlock.Unlocker(lambda: connect.open_analysis(self.case_dir, "viewer"), kdf_params=kdf_params)
         self._kept: dict[str, dict[str, Any]] = {}       # answers that take long to make (``_keep``)
         self._kept_lock = threading.Lock()
+        self.keeper: Any = None                           # engine_keeper.EngineKeeper of ``viewer --engine``
+        self._agents: Any = None                          # agent_runner.AgentRunner, made when first asked for
+        self._agents_lock = threading.Lock()
         self.routes: dict[tuple[str, str], Callable[..., Any]] = {
             ("GET", "/api/overview"): self.overview,
             ("GET", "/api/ingest"): self.ingest,
@@ -265,7 +297,14 @@ class App:
             ("GET", "/api/report/history"): lambda ev, an, q: {"versions": report.history(
                 an, q.text("template", "kisa"), q.text("section") or "")},
             # what the seal screen draws: the hash and the digest of the whole body, and of the body its counts
-            ("GET", "/api/report/preview"): lambda ev, an, q: decide.report_preview(ev, an, q.text("template", "kisa")),
+            ("GET", "/api/report/preview"): lambda ev, an, q: decide.report_preview(ev, an, q.text("template", "kisa"),
+                                                                                    ack_checks=q.json("ack_checks")),
+            # the receipt of a seal, to keep outside the case folder (patch 9-3)
+            ("GET", "/api/report/receipt"): lambda ev, an, q: Download(
+                "seal_receipt.json", "application/json; charset=utf-8",
+                json.dumps(report.seal_receipt(ev, an, q.text("sha256", False) or None), ensure_ascii=False,
+                           indent=1).encode()),
+            ("GET", "/api/custody"): self.custody,
             # a page of the list (the export, POST /api/export/impact, is the whole)
             ("GET", "/api/scope/impact"): lambda ev, an, q: impact.listing(ev, an, limit=q.number("limit"),
                                                                            offset=q.number("offset", 0)),
@@ -280,6 +319,15 @@ class App:
             ("GET", "/api/coverage/matrix"): lambda ev, an, q: {
                 "areas": attack_areas.build(ev, an), "chains": chaincheck.verify(ev, an)["chains"],
                 "recorded": chaincheck.recorded(an, 20), "triage": store_query.triage_scope(ev)["images"]},
+            # what a person gave when the case was made on the home page (workspace.py): the evidence folder
+            ("GET", "/api/app"): lambda ev, an, q: {"app": workspace.read_app(self.case_dir),
+                                                    "roots": len(roots_mod.list_roots(ev))},
+            ("GET", "/api/tool_runs"): self.tool_runs,
+            ("GET", "/api/enrich"): self.enrich,
+            ("GET", "/api/org_scope"): self.org_scope,
+            # a copy of one original for a disassembler (Sprint 3): what would be let out, where to, and its digest
+            ("GET", "/api/sample"): lambda ev, an, q: sample_export.review(ev, an, q.text("stream"), q.text("out"),
+                                                                           self.case_dir),
         }
         self.prefixed: dict[tuple[str, str], Callable[..., Any]] = {
             ("GET", "/api/event/"): lambda ev, an, q, rest: {"row": self._found(store_query.get_event(ev, rest))},
@@ -309,6 +357,8 @@ class App:
             ("POST", "/api/report/section"): self.save_section,
             ("POST", "/api/export/impact"): self.export_impact,
             ("POST", "/api/export/requests"): self.export_requests,
+            ("POST", "/api/tools/run"): self.run_tool,
+            ("POST", "/api/enrich/import/check"): self.enrich_check,
         }
 
     # --- reads -------------------------------------------------------------------------------
@@ -384,7 +434,7 @@ class App:
             reading = [mark.lineage for mark in control.list_inflight(ctl)]
         return {"engine": engine, "progress": {**store_query.progress(ev), "reading": reading[:8]}}
 
-    def _engine(self, ctl) -> dict[str, Any]:
+    def _engine(self, ctl, raw: bool = False) -> dict[str, Any]:
         """Whether an engine is there for the jobs that wait. An engine says it is alive every few seconds
         (``engine_state.heartbeat_at``); ``needed`` is true when jobs are queued and none was heard from
         for ``ENGINE_QUIET`` seconds, or a job runs and none was heard from for ``ENGINE_GONE`` (a live
@@ -402,8 +452,131 @@ class App:
                 age = None
         alive = age is not None and age <= ENGINE_QUIET
         needed = (queued > 0 and not alive) or (running > 0 and (age is None or age > ENGINE_GONE))
-        return {"alive": alive, "age_s": None if age is None else round(age, 1), "queued": queued, "running": running,
-                "needed": needed, "command": f'casestrata engine "{self.case_dir}"'}    # quoted: a path may hold spaces
+        out = {"alive": alive, "age_s": None if age is None else round(age, 1), "queued": queued, "running": running,
+               "needed": needed, "command": f'casestrata engine "{self.case_dir}"'}    # quoted: a path may hold spaces
+        if self.keeper is not None and not raw:
+            # This viewer starts the engine itself: a person is asked to run one only when the last one it
+            # started ended with an error and the work still waits.
+            out.update(self.keeper.state())
+            out["needed"] = needed and not out["managed_running"] and out["managed_last_exit"] not in (None, 0)
+        return out
+
+    def engine_needed(self) -> bool:
+        """Whether jobs wait for an engine and none is heard from (what ``engine_keeper`` looks at)."""
+        with closing(connect.open_control(self.case_dir)) as ctl:
+            return bool(self._engine(ctl, raw=True)["needed"])
+
+    def tool_runs(self, ev, an, q) -> dict[str, Any]:
+        """The runs of external tools, the newest first, with how each was kept apart from this PC
+        (``process_only`` or ``container_ro_netnone``), and the adapters a person can ask for."""
+        rows = _rows(ev, ("SELECT r.tool_run_id, r.job_uid, r.tool, r.tool_version, r.args_json AS args, r.exit_code, "
+                          "r.started_at, r.finished_at, i.lineage AS input_lineage, o.state AS output_state, "
+                          "o.events_emitted AS output_events FROM external_tool_runs r "
+                          "JOIN streams i ON i.stream_id = r.input_stream_id "
+                          "LEFT JOIN streams o ON o.stream_id = r.output_stream_id "
+                          "ORDER BY r.tool_run_id DESC LIMIT 200"))
+        for row in rows:
+            row["sandbox"] = tools_mod.isolation_of(row.pop("args"))
+        return {"runs": rows, "adapters": tools_mod.adapters_view(), "sandbox": tools_mod.default_sandbox(strict=False)}
+
+    def run_tool(self, req: Request, key: seal.Key, ev, an) -> dict[str, Any]:
+        """A person asks for an external tool to be run on one original stream (as ``casestrata tool``)."""
+        b = Body(req.body)
+        found = tools_mod.adapter(b.get("tool"))
+        sandbox = tools_mod.sandbox_mode(b.get("sandbox"))
+        # by its key or its lineage, as at the command line; refused here as the engine would refuse it
+        row = tools_mod.target(ev, found, b.text("stream"))
+        params: dict[str, Any] = {"root_id": row[1], "tool": found.name, "stream": ids.format_cite("st", bytes(row[8]))}
+        if b.get("sandbox") is not None:
+            params["sandbox"] = sandbox
+        with closing(connect.open_control(self.case_dir)) as ctl:
+            job = control.request(ctl, "ingest", params, requested_by="human")
+        return {"job": job}
+
+    def enrich(self, ev, an, q) -> dict[str, Any]:
+        """The TI bridge (enrichment.py): what a request would carry out of the case now and what was kept in,
+        the digest a person approves it on, the requests that left and the answers taken in."""
+        planned = enrichment.plan(ev, an)
+        review = None
+        if planned["items"]:
+            target, proposal = enrichment.export_proposal(planned)
+            review = {"target_id": target, "view_digest": digest.review(ev, an, "ingest_request", target, "authorize",
+                                                                        proposal=proposal)["view_digest"]}
+        with reading(an):
+            exports = [{"request_sha256": k, "count": json.loads(v).get("count"), "approval_uid": a, "exported_at": c}
+                       for k, v, a, c in an.execute(
+                           "SELECT key_text, value_json, approval_uid, created_at FROM case_memory WHERE entry_type = ? "
+                           "ORDER BY memory_id DESC LIMIT 50", (enrichment.EXPORTED,))]
+        return {"plan": {k: v for k, v in planned.items() if k != "items_sha256"}, "review": review,
+                "exports": exports, "results": enrichment.results(an), "kinds": list(enrichment.KINDS)}
+
+    @staticmethod
+    def custody(ev, an, q) -> dict[str, Any]:
+        """The records of who took or handed the evidence over (patch 9-3); with ``proposal`` (one as JSON), what a
+        person would sign to record it and the digest it is signed on."""
+        with reading(an):
+            records = [{**json.loads(v), "approval_uid": a} for v, a in an.execute(
+                "SELECT value_json, approval_uid FROM case_memory WHERE entry_type = ? AND approval_uid IS NOT NULL "
+                "ORDER BY memory_id", (report.CUSTODY,))]
+            unresolved = report.unresolved_reconciles(an)
+        out: dict[str, Any] = {"records": records, "unresolved_reconciles": unresolved, "review": None}
+        asked = q.json("proposal")
+        if asked is not None:
+            target, proposal = report.custody_proposal(asked)
+            out["review"] = {"target_id": target, "proposal": proposal,
+                             "view_digest": digest.review(ev, an, "ingest_request", target, "authorize",
+                                                          proposal=proposal)["view_digest"]}
+        return out
+
+    @staticmethod
+    def org_scope(ev, an, q) -> dict[str, Any]:
+        """What the organisation owns as declared now (patch 9-3); with ``proposal`` (a declaration as JSON), what
+        a person would sign to declare it instead and the digest it is signed on."""
+        out: dict[str, Any] = {"scope": enrichment.load_org_scope(an), "review": None}
+        asked = q.json("proposal")
+        if asked is not None:
+            target, proposal = enrichment.org_scope_proposal(asked)
+            out["review"] = {"target_id": target, "proposal": proposal,
+                             "view_digest": digest.review(ev, an, "ingest_request", target, "authorize",
+                                                          proposal=proposal)["view_digest"]}
+        return out
+
+    def enrich_check(self, req: Request, key: seal.Key, ev, an) -> dict[str, Any]:
+        """A TI answer as the person picked it: checked, counted, and the digest it is taken in on."""
+        read = enrichment.read_response(ev, an, Body(req.body).text("response").encode("utf-8"))
+        target, proposal = enrichment.import_proposal(read)
+        return {"summary": proposal, "results": read["results"][:50],
+                "view_digest": digest.review(ev, an, "ingest_request", target, "authorize",
+                                             proposal=proposal)["view_digest"]}
+
+    def enrich_grant(self, req: Request) -> Any:
+        """The two crossings of the TI bridge, each with the passphrase again: the request out (as a file to
+        save), the answer in."""
+        b = Body(req.body)
+        key = self._reauth(req)
+        with closing(connect.open_evidence(self.case_dir, "viewer")) as ev, \
+                closing(connect.open_analysis(self.case_dir, "viewer")) as an:
+            if req.path == "/api/enrich/export":
+                _approval, data = enrichment.export(ev, an, key, req.if_match)
+                return Download("enrichment_req.json", "application/json; charset=utf-8", data)
+            approval, count = enrichment.import_results(ev, an, key, b.text("response").encode("utf-8"), req.if_match)
+            return _plain({"approval": approval, "count": count})
+
+    def sample_grant(self, req: Request) -> Any:
+        """A copy of one original let out to a folder the person names (sample_export), with the passphrase."""
+        b = Body(req.body)
+        key = self._reauth(req)
+        with closing(connect.open_evidence(self.case_dir, "viewer")) as ev, \
+                closing(connect.open_analysis(self.case_dir, "viewer")) as an:
+            return sample_export.extract(self.case_dir, ev, an, key, req.if_match, b.get("stream"), b.get("out"))
+
+    @property
+    def agents(self) -> Any:
+        with self._agents_lock:
+            if self._agents is None:
+                from casestrata.core import agent_runner
+                self._agents = agent_runner.AgentRunner(self.case_dir)
+            return self._agents
 
     def lateral(self, ev, an, q) -> dict[str, Any]:
         found = lateral.lateral_movement(ev, q.json("filter"))
@@ -503,7 +676,8 @@ class App:
             with reading(ev), reading(an):
                 reviews = {d: digest.review(ev, an, decide.job_kind(job), job.job_uid, d,
                                             proposal=decide.job_proposal(job)) for d in decisions}
-            return {**reviews[decisions[0]], "reviews": reviews, "job": _plain(job)}
+                proposed = _tool_proposal(ev, job)
+            return {**reviews[decisions[0]], "reviews": reviews, "job": _plain(job), "tool_run": proposed}
         decisions = q.items("decisions")
         if decisions:   # every choice of the screen from one state, so switching choice shows nothing unseen
             with reading(ev), reading(an):
@@ -514,17 +688,19 @@ class App:
     def snapshot_page(self, ev, an, q, rest: str) -> Any:
         body = report.snapshot(an, rest)
         kind = q.text("format", "json")
-        if kind == "html":
-            return Page("text/html; charset=utf-8", report.render_html(body).encode())
-        if kind == "md":
-            return Download(f"report-{rest[:12]}.md", "text/markdown; charset=utf-8",
-                            report.render_markdown(body).encode())
-        if kind == "docx":   # the skeleton to finish in Word or Hangul, stamped with its seal (E10b)
-            from casestrata.core import docx
+        if kind in ("html", "md", "docx"):
+            # the seal of this body: the Word file is stamped with it, and a cover filled from the case names it
             row = an.execute("SELECT approval_uid, seq FROM approvals WHERE target_kind = 'report' AND decision = 'seal' "
                              "AND json_extract(digest_input, '$.proposal.snapshot_sha256') = ? ORDER BY seq DESC",
                              (rest,)).fetchone()
             seal_info = {"approval_uid": row[0] if row else None, "seq": row[1] if row else None, "sha256": rest}
+        if kind == "html":
+            return Page("text/html; charset=utf-8", report.render_html(body, seal_info).encode())
+        if kind == "md":
+            return Download(f"report-{rest[:12]}.md", "text/markdown; charset=utf-8",
+                            report.render_markdown(body, seal_info).encode())
+        if kind == "docx":   # the skeleton to finish in Word or Hangul, stamped with its seal (E10b)
+            from casestrata.core import docx
             return Download(f"report-{rest[:12]}.docx",
                             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                             docx.report(body, seal_info))
@@ -713,8 +889,10 @@ class App:
         # every reference and file of a line: the screen and the tool list the first of them, and a file a
         # copy log names that the collection lacks is in no other list
         found = expect.collection_requests(ev, an, listed=None)
+        # Sprint 2B: how each line can be answered, after the columns there were (a reader of the old file keeps them)
         columns = ("code", "action", "request", "host", "artifact", "channel", "scope", "from_us", "to_us", "refs",
-                   "refs_total", "paths", "paths_total", "hypotheses")
+                   "refs_total", "paths", "paths_total", "hypotheses", "resolution_class", "suggested_tools",
+                   "target_streams")
         out = io.StringIO()
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(columns)
@@ -752,18 +930,26 @@ class App:
                                           proposal=b.object("proposal"))
                 return 200, {"approval": approval}
             if req.path == "/api/report/seal":
+                # patch 9-3: the mismatches of the citations let stand with a reason, and a seal for submission
                 approval, sha = decide.seal_report(ev, an, key, req.if_match,
-                                                   template_id=b.text("template", False) or "kisa")
-                return 200, {"approval": approval, "snapshot_sha256": sha}
+                                                   template_id=b.text("template", False) or "kisa",
+                                                   ack_checks=b.get("ack_checks"), submission=b.get("submission") is True)
+                return 200, {"approval": approval, "snapshot_sha256": sha,
+                             "receipt": report.seal_receipt(ev, an, sha)}
+            if req.path == "/api/org_scope":     # what the organisation owns (patch 9-3): the declaration signed
+                return 200, enrichment.declare_org_scope(ev, an, key, req.if_match, b.object("scope"))
+            if req.path == "/api/custody":       # who took or handed the evidence over (patch 9-3)
+                return 200, decide.record_custody(ev, an, key, req.if_match, b.object("custody"))
             with closing(connect.open_control(self.case_dir)) as ctl:
                 if req.path == "/api/host_tz":   # a host's zone: the undated lane of the map (E9)
                     approval, job = decide.set_host_tz(ctl, ev, an, key, b.get("host"), b.get("tz"), req.if_match,
                                                        year=b.get("year"))
                     return 200, {"approval": approval, "job": job}
                 if req.path == "/api/roots":
+                    # ``ingest``: "register and read it", signed as one (the engine asks for the ingest itself)
                     proposal = decide.root_proposal(b.get("path"), b.get("label"),
                                                     query_export=bool(b.get("query_export")),
-                                                    manifest=b.object("manifest"))
+                                                    manifest=b.object("manifest"), ingest=b.get("ingest") is True)
                     approval, job = decide.register_root(ctl, ev, an, key, proposal, req.if_match)
                     return 200, {"approval": approval, "job": job}
                 if req.path.startswith("/api/jobs/") and req.path.endswith("/authorize"):
@@ -787,7 +973,24 @@ class App:
                                                            expected_head=req.query.text("head")))
             if method == "POST" and path in ("/api/setup", "/api/unlock", "/api/lock", "/api/rekey"):
                 return self.session(req)
-            if method == "POST" and (path in ("/api/report/seal", "/api/roots", "/api/approvals/grant", "/api/host_tz") or
+            # An AI agent this viewer starts for the case, cut off from the web (agent_runner): asked by the
+            # person, who has unlocked; what it does goes through its own MCP server, as any AI's does.
+            if (method, path) == ("GET", "/api/agent"):
+                return 200, self.agents.status()
+            if (method, path) in (("POST", "/api/agent/run"), ("POST", "/api/agent/stop")):
+                self.gate.key(req.token)
+                if (method, path) == ("POST", "/api/agent/stop"):
+                    return 200, self.agents.stop()
+                b = Body(body)
+                # IDA Pro's MCP beside the case's, read-only (Sprint 3): only when the person asks for it here
+                return 200, self.agents.start(b.get("agent"), b.get("question"), resume=b.get("resume") is not False,
+                                              allow_ida=b.get("allow_ida") is True)
+            if (method, path) in (("POST", "/api/enrich/export"), ("POST", "/api/enrich/import")):
+                return 200, self.enrich_grant(req)
+            if (method, path) == ("POST", "/api/sample/extract"):
+                return 200, self.sample_grant(req)
+            if method == "POST" and (path in ("/api/report/seal", "/api/roots", "/api/approvals/grant", "/api/host_tz",
+                                              "/api/org_scope", "/api/custody") or
                                      (path.startswith("/api/jobs/") and path.endswith("/authorize"))):
                 status, out = self.grants(req)
                 return status, _plain(out)
@@ -969,9 +1172,11 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             size = -1
-        if not 0 <= size <= BODY_MAX:
+        # a TI answer file is carried in its body, as JSON text (escaped, it may grow to twice its size)
+        limit = 2 * enrichment.RESPONSE_MAX if urlsplit(self.path).path in LARGE_BODY else BODY_MAX
+        if not 0 <= size <= limit:
             self.close_connection = True   # a body not read must not be taken for the next request
-            return self._error("E_INVALID_PARAMS", f"the body is 0 to {BODY_MAX} bytes")
+            return self._error("E_INVALID_PARAMS", f"the body is 0 to {limit} bytes")
         data = self.rfile.read(size)   # read before any refusal, so the client is not cut off mid-send
         if not self._host_ok() or not self._origin_ok():
             return self._refuse(HTTPStatus.FORBIDDEN, "a change comes from the viewer's own page")
@@ -993,12 +1198,21 @@ class Handler(BaseHTTPRequestHandler):
         self._write("DELETE")
 
 
-def serve(case_dir: str | Path, port: int = 0, *, kdf_params: dict[str, int] | None = None) -> ThreadingHTTPServer:
-    """A running viewer on 127.0.0.1 (``port`` 0: any free one). Stop it with ``shutdown()``."""
+def serve(case_dir: str | Path, port: int = 0, *, kdf_params: dict[str, int] | None = None,
+          engine: bool = False) -> ThreadingHTTPServer:
+    """A running viewer on 127.0.0.1 (``port`` 0: any free one). Stop it with ``shutdown()``. ``engine``:
+    the viewer starts the case's engine when jobs wait for one (``engine_keeper``); ``server.app.keeper``
+    stops it."""
     app = App(case_dir, kdf_params=kdf_params)
     handler = type("BoundHandler", (Handler,), {"app": app})
     server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    server.app = app            # type: ignore[attr-defined]
     app.port = server.server_address[1]
+    if engine:
+        from casestrata.core import engine_keeper
+        app.keeper = engine_keeper.EngineKeeper(app.case_dir, app.engine_needed,
+                                                workspace.read_app(app.case_dir).get("rules", ()))
+        app.keeper.start()
     threading.Thread(target=server.serve_forever, name="casestrata-viewer", daemon=True).start()
     return server
 
@@ -1007,10 +1221,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="CaseStrata viewer")
     parser.add_argument("case_dir")
     parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--engine", action="store_true", help="run the case's engine when jobs wait for one")
     args = parser.parse_args(argv)
     from casestrata.core import launch
 
-    server = serve(args.case_dir, args.port)
+    server = serve(args.case_dir, args.port, engine=args.engine)
     print(f"http://127.0.0.1:{server.server_address[1]}/", flush=True)
     launch.write_state(args.case_dir, server.server_address[1])   # the MCP server finds it here (E7)
     try:
@@ -1019,6 +1234,11 @@ def main(argv: list[str] | None = None) -> int:
         server.shutdown()
     finally:
         launch.clear_state(args.case_dir)
+        app = server.app        # type: ignore[attr-defined]
+        if app.keeper is not None:
+            app.keeper.stop()
+        if app._agents is not None:
+            app._agents.close()
     return 0
 
 

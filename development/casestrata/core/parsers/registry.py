@@ -49,8 +49,10 @@ from casestrata.core.parsers.pcap import PcapParser
 from casestrata.core.parsers.pe import PeParser
 from casestrata.core.parsers.prefetch import PrefetchParser
 from casestrata.core.parsers.text import TextParser
-from casestrata.core.parsers.tool_output import (EzToolsCsvParser, HayabusaCsvParser, HayabusaJsonParser,
-                                                 PlasoCsvParser, PlasoJsonParser)
+from casestrata.core.parsers.tool_output import (ArchiveManifestParser, CapaJsonParser, EzToolsCsvParser,
+                                                 HayabusaCsvParser, HayabusaJsonParser, PlasoCsvParser,
+                                                 PlasoJsonParser, ReadpstMboxParser, TsharkCsvParser,
+                                                 TsharkObjectsParser, YaraOutputParser)
 from casestrata.core.parsers.usn import UsnParser
 from casestrata.core.parsers.windows_evtx import EvtxParser
 from casestrata.core.parsers.windows_lnk import LnkParser
@@ -85,6 +87,8 @@ PARSERS: tuple[Parser, ...] = (EvtxParser(), MftParser(), UsnParser(), RegistryP
                                AzureActivityParser(), MemProcFsParser(), VolatilityParser(), VelociraptorParser(), EseParser(), JournalParser(), SuricataParser(), ZeekParser(),
                                AuditParser(), SyslogParser(), EtcTimezoneParser(), HayabusaCsvParser(),
                                HayabusaJsonParser(), PlasoCsvParser(), PlasoJsonParser(), EzToolsCsvParser(),
+                               TsharkCsvParser(), YaraOutputParser(), TsharkObjectsParser(), ArchiveManifestParser(),
+                               CapaJsonParser(), ReadpstMboxParser(),
                                *export_parsers(), CsvParser(), TextParser())
 
 

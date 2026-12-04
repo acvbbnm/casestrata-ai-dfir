@@ -156,3 +156,110 @@ detection:
     EventID: 4625
     LogonType: [3, 10]
   condition: selection
+---
+# The seven below are from the hold-out run on APT29 Day2 (patch 9-2): the triage showed none of the
+# file time set back, the UAC bypass, the copy to a OneDrive folder, the secure delete or the account
+# made. Each was checked against that case: what it hit there, and what else.
+#
+# Sysmon 2 is written whenever a program sets a file's creation time, and installers, the Azure agent
+# and the Start menu do it all day (358 of the 360 of that case). A shell or a script host that does it
+# is the lead: kxwn.lock set back to 2002 by PowerShell there (one other hit, a jump list of PowerShell's own).
+title: File creation time changed by a shell or a script host
+id: cs-0012-file-time-changed-by-script
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: windows, category: file_change}
+detection:
+  script:
+    Image|endswith: ['\powershell.exe', '\pwsh.exe', '\powershell_ise.exe', '\cmd.exe', '\wscript.exe', '\cscript.exe',
+                     '\mshta.exe', '\rundll32.exe', '\regsvr32.exe']
+  condition: script
+---
+# The command a UAC bypass writes in the user's classes, for a program that runs elevated without asking
+# to open it: sdclt (Folder), fodhelper and computerdefaults (ms-settings), eventvwr (mscfile), sdclt
+# /kickoffelev (exefile runas). The machine's own key of those names is not the user's: not meant here.
+title: Open command of an auto-elevating program set in the user's classes
+id: cs-0013-uac-bypass-shell-open
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: windows, category: registry_set}
+detection:
+  command:
+    TargetObject|contains: ['Classes\Folder\shell\open\command', 'Classes\ms-settings\shell\open\command',
+                            'Classes\mscfile\shell\open\command', 'Classes\exefile\shell\runas\command\isolatedCommand']
+  user:
+    TargetObject|startswith: ['HKU\', 'HKCU\', 'HKEY_USERS\', 'HKEY_CURRENT_USER\']
+  condition: command and user
+---
+# A drive mapped to a web folder (WebDAV): OneDrive, SharePoint or a server of the attacker's. Windows
+# answers the first one with rundll32 davclnt.dll,DavSetCookie. Nothing says what was copied there: the
+# files written to the drive letter afterwards do.
+title: Network drive mapped to a web address (WebDAV)
+id: cs-0014-webdav-drive-mapped
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: windows, category: process_creation}
+detection:
+  net:
+    Image|endswith: ['\net.exe', '\net1.exe']
+    CommandLine|contains: ' use '
+  web:
+    CommandLine|contains: ['http://', 'https://', '@SSL\', '@SSL@', '\DavWWWRoot']
+  cookie:
+    Image|endswith: '\rundll32.exe'
+    CommandLine|contains|all: ['davclnt.dll', 'DavSetCookie', 'http']
+  condition: (net and web) or cookie
+---
+# SDelete writes over a file, renames it letter by letter to Z's and deletes that name. Run once per
+# user it accepts its licence in the user's hive; Sysmon writes that value, whatever the program was
+# renamed to.
+title: SDelete licence accepted
+id: cs-0015-sdelete-licence
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: windows, category: registry_set}
+detection:
+  eula:
+    TargetObject|endswith: '\Software\Sysinternals\SDelete\EulaAccepted'
+  condition: eula
+---
+# The name Sysmon 23 saw can still begin with what is left of the old one (WindowsPZZZ...Z.ZZZZ in that
+# case): the run of capital Z's at its end is what is read.
+title: File deleted under a name of Z's (overwritten by a secure delete)
+id: cs-0016-file-deleted-overwritten-name
+status: experimental
+level: high
+author: CaseStrata
+logsource: {product: windows, category: file_delete}
+detection:
+  zeds:
+    TargetFilename|re: 'Z{16,}(\.Z+)?$'
+  condition: zeds
+---
+title: User account created
+id: cs-0017-account-created
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: windows, service: security}
+detection:
+  selection: {EventID: 4720}
+  condition: selection
+---
+title: Account added with net user
+id: cs-0018-net-user-add
+status: experimental
+level: medium
+author: CaseStrata
+logsource: {product: windows, category: process_creation}
+detection:
+  net:
+    Image|endswith: ['\net.exe', '\net1.exe']
+    CommandLine|contains: ' user '
+  add:
+    CommandLine|contains: ['/add', '-add']
+  condition: net and add

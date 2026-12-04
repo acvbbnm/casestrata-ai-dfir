@@ -228,11 +228,43 @@ def request(conn: sqlite3.Connection, job_type: str, params: dict[str, Any], *, 
         return _find(conn, job_uid)[1]
 
 
-def authorize(conn: sqlite3.Connection, job_uid: str, approval_uid: str) -> Job:
-    """A human lets a waiting request into the queue. ``approval_uid`` names the approval record."""
+PENDING = ("awaiting_human", "queued", "running")
+
+
+def request_once(conn: sqlite3.Connection, job_type: str, params: dict[str, Any], *, requested_by: str,
+                 same: tuple[str, ...]) -> tuple[Job, bool]:
+    """``request``, unless a job of the type whose params have the same values of ``same`` is waiting, queued or
+    running: then that job, and True (Sprint 2B: an AI that proposes the same tool run twice adds no second
+    one). The look and the insert are one write transaction, so two proposals at once make one job."""
+    _one_of("job type", job_type, JOB_TYPES)
+    _one_of("requester", requested_by, REQUESTERS)
+    text = _dump("params", params)
+    waits = requested_by == "ai" and job_type not in UNGATED_TYPES
+    with immediate(conn):
+        for job_uid, given in conn.execute(
+                f"SELECT job_uid, params_json FROM jobs WHERE type = ? AND state IN ({','.join('?' * len(PENDING))}) "
+                "ORDER BY job_id", (job_type, *PENDING)).fetchall():
+            had = _load(given) or {}
+            if all(had.get(key) == params.get(key) for key in same):
+                return _find(conn, job_uid)[1], True
+        job_uid = uuid.uuid4().hex
+        conn.execute("INSERT INTO jobs(job_uid, type, params_json, requested_by, approval_uid, state, created_at) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                     (job_uid, job_type, text, requested_by, None, "awaiting_human" if waits else "queued", _now()))
+        return _find(conn, job_uid)[1], False
+
+
+def authorize(conn: sqlite3.Connection, job_uid: str, approval_uid: str, *,
+              params: dict[str, Any] | None = None) -> Job:
+    """A human lets a waiting request into the queue. ``approval_uid`` names the approval record. ``params``:
+    what the approval signed when it is more than the request held (the isolation of a tool run), written
+    in the same step as the queueing."""
     _name("approval_uid", approval_uid)
-    return _move(conn, job_uid, ("awaiting_human",), "state = 'queued', approval_uid = ?", (approval_uid,),
-                 event="authorized by a human")
+    if params is None:
+        return _move(conn, job_uid, ("awaiting_human",), "state = 'queued', approval_uid = ?", (approval_uid,),
+                     event="authorized by a human")
+    return _move(conn, job_uid, ("awaiting_human",), "state = 'queued', approval_uid = ?, params_json = ?",
+                 (approval_uid, _dump("params", params)), event="authorized by a human")
 
 
 def reject(conn: sqlite3.Connection, job_uid: str, approval_uid: str) -> Job:

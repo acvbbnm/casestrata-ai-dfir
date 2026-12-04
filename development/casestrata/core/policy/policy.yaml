@@ -25,10 +25,15 @@ actions:
   free_predicate:   {action: interpret,     request: "자유 술어는 없다고 말할 수 없다. 서버 템플릿으로 다시 검사한다"}
   memory_not_analyzed: {action: tool,       request: "메모리 이미지가 있다. Volatility(또는 MemProcFS)를 돌려 pslist, cmdline, netscan, malfind, svcscan, dlllist 결과를 넣는다"}
   memory_plugin_missing: {action: tool,     request: "메모리 도구 결과에 이 플러그인이 없다. 그 플러그인을 돌려 결과를 더한다"}
-  locked_archive:   {action: collect,       request: "암호 걸린 아카이브나 7z·RAR이라 열지 않았다. 사람이 풀어서 다시 적재한다"}
+  locked_archive:   {action: collect,       request: "암호 걸린 아카이브나 7z·RAR이라 열지 않았다. 7-Zip이 설정되어 있으면 7z 어댑터로 멤버 목록(이름, 크기, SHA-256, 종류)을 먼저 남길 수 있다. 멤버 내용은 사람이 풀어서 다시 적재해야 읽힌다"}
   read_no_records:  {action: tool,          request: "데이터베이스 파일을 끝까지 읽었지만 해석된 레코드가 0건이다. 읽는 표가 그 안에 없거나(ntds.dit의 계정·그룹 표는 해석하지 않는다) 데이터베이스가 닫히지 않은 상태로 수집됐다. 이 파일을 '기록이 없다'의 근거로 쓰지 않는다. 전용 도구 산출물을 더한다(ntds.dit는 secretsdump·DSInternals, WebCache·SRUM·UAL은 esentutl /r 로 복구한 사본이나 도구 CSV)"}
   lvm_not_read:     {action: tool,         request: "LVM2 물리 볼륨이라 그 안의 논리 볼륨(대개 루트 파일 시스템)을 읽지 못했다. 분석용 Linux에서 이미지를 읽기 전용으로 붙이고(ewfmount나 xmount, losetup -r -P) vgscan, vgchange -ay로 논리 볼륨을 올린 뒤 mount -o ro,noload로 마운트해 /var/log, /etc, /home, /root, /var/www를 폴더로 꺼내거나, 논리 볼륨을 raw 이미지로 떠서 다시 적재한다. 원본 이미지는 고치지 않는다"}
   collection_failed: {action: collect,       request: "수집 도구가 이 파일을 가져오지 못했거나 수집 중 오류가 났다. 같은 대상을 다시 수집한다(잠긴 파일은 원시 복사로)"}
   collected_file_changed: {action: collect,  request: "수집 기록의 크기와 넣은 파일의 크기가 다르다. 수집 뒤 바뀌었을 수 있으니 원래 수집본을 다시 받는다"}
   collected_file_missing: {action: collect,  request: "수집 기록에는 복사했다고 적혀 있는데 넣은 수집본에 없다. 빠진 파일을 다시 받는다"}
+  # Sprint 2B: what more can be had from what is here
+  pcap_payload_not_read: {action: tool,     request: "패킷 캡처는 연결 단위로만 읽었다. tshark를 돌려 DNS 질의·응답, HTTP 요청, TLS 서버 이름, SMB 파일 이름을 더하고, tshark_objects로 HTTP·SMB·IMF로 오간 파일의 해시·크기·종류를 더한다"}
+  # Sprint 3
+  mail_pst_not_read: {action: tool,         request: "Outlook PST·OST가 있지만 읽는 파서가 없다. readpst가 설정되어 있으면 readpst 어댑터가 폴더마다 mbox로 바꿔 메일을 읽는다. 없으면 사람이 EML·mbox로 내보내 다시 적재한다"}
+  skipped_os_triage: {action: extract,     request: "디스크 이미지를 트리아지 범위로만 읽어 나머지 파일을 읽지 않았다. 필요하면 --full-disk로 같은 루트를 다시 적재한다"}
   unified_log_not_exported: {action: tool,  request: "macOS 통합 로그 원본(tracev3)이 있다. 수집본의 diagnostics·uuidtext로 .logarchive를 만들어 log show --archive <logarchive> --style ndjson 결과를 넣는다"}

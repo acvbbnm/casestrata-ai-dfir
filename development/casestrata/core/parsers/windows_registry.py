@@ -197,22 +197,27 @@ def _system(hive: Any) -> tuple[str | None, str | None]:
     return control, name or None
 
 
-def _child(nk: Any, name: str) -> Any:
-    """The subkey of ``nk`` with this name (lower case), or None."""
+def _child(nk: Any, name: str, unread: list[Exception] | None = None) -> Any:
+    """The subkey of ``nk`` with this name (lower case), or None. A subkey list that does not read is no proof
+    that there is no such key: what went wrong is put in ``unread`` (patch 9), and None is still given."""
     if not nk.subkey_count:
         return None
     try:
         for child in nk.iter_subkeys():
             if hasattr(child, "header") and child.name.lower() == name:
                 return child
-    except Exception:   # a subkey list that does not read: what is below is not reached
+    except Exception as exc:   # a subkey list that does not read: what is below is not reached
+        if unread is not None:
+            unread.append(exc)
         return None
     return None
 
 
-def _starts(hive: Any, kind: str, control: str | None) -> list[tuple[Any, str, int, bool]] | None:
+def _starts(hive: Any, kind: str, control: str | None,
+            unread: dict[str, tuple[Any, Exception]] | None = None) -> list[tuple[Any, str, int, bool]] | None:
     """Where a SYSTEM or SOFTWARE hive is read: (key, its path, its depth, whether what is below it is
-    read too) for each scope the hive has. None for a hive that is read whole."""
+    read too) for each scope the hive has. None for a hive that is read whole. ``unread``: the keys on the way
+    whose subkey list did not read, by their path, with the key and what went wrong (each said once)."""
     if kind not in SCOPES or (kind == "system" and not control):
         return None
     base = control.lower() if kind == "system" else ""
@@ -226,7 +231,10 @@ def _starts(hive: Any, kind: str, control: str | None) -> list[tuple[Any, str, i
             return found[low]
         parent, _, name = low.rpartition("\\")
         above = reach(parent)
-        child = _child(above[0], name) if above else None
+        failed: list[Exception] = []
+        child = _child(above[0], name, failed) if above else None
+        if failed and unread is not None and above is not None:
+            unread.setdefault(above[1] or "\\", (above[0], failed[0]))
         found[low] = (child, f"{above[1]}\\{child.name}") if child is not None else None   # type: ignore[assignment]
         return found[low]
 
@@ -244,13 +252,19 @@ def _walk(hive: Any, kind: str, whole: bool = False) -> Iterator[RawRecord | Par
     seen_refs: dict[str, int] = {}
     seen_keys: set[tuple[int, str, int]] = set()
     meaning = Interpreter(kind, control)
-    starts = None if whole else _starts(hive, kind, control)
+    unread: dict[str, tuple[Any, Exception]] = {}
+    starts = None if whole else _starts(hive, kind, control, unread)
     if starts is None:
         stack: list[tuple[Any, str, int, bool]] = [(hive.root, "\\", 0, True)]
     else:
         # Said once, so that a search that finds nothing in this hive is not read as "it is not there".
         yield ParseIssue("registry_scope", severity="info",
                          sample=f"{len(starts)} subtrees read; the keys outside them are not (set {FULL}=1 for every key)")
+        # A key on the way to a subtree whose subkey list did not read: the subtree may be there, unread. Said as
+        # a list that does not read is said when walking (patch 9: it was taken for a key that is not there).
+        for path, (nk, exc) in sorted(unread.items()):
+            yield ParseIssue("subkeys_unreadable", path, lost=max(1, int(nk.subkey_count or 0)),
+                             sample=str(exc)[:200])
         stack = starts
     while stack:
         nk, path, depth, below = stack.pop()

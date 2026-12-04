@@ -1,0 +1,90 @@
+# What to look at on a Windows host, whatever the case is about (Sprint 2B Pillar 3), in the shape of Google's DFIQ
+# (Scenario > Facet > Question > Approach). A facet names the artifacts of the artifact table it relies on
+# (core/normalize/artifacts.yaml): investigation_facets says of each whether the case has them read.
+schema: 1
+domain: windows
+title: "Windows 호스트"
+applies: [evtx, evt_legacy, registry_system, registry_software, registry_ntuser, mft, usn_journal, prefetch, lnk,
+          amcache, shimcache, srum, scheduled_tasks, powershell_history]
+scenarios:
+  - id: win.intrusion
+    title: "Windows 호스트 침해 경로 재구성"
+    facets:
+      - id: win.initial_access
+        title: "초기 침투(RDP·원격 로그온·외부 노출 서비스)"
+        artifacts: [evtx, registry_system, remote_access_config]
+        questions:
+          - id: win.initial_access.remote_logon
+            text: "외부나 다른 호스트에서 들어온 원격 로그온(유형 3·10)이 있었나, 그 출발지는 어디인가"
+            approaches:
+              - "query_events event_types=[logon, remote_logon] 로 출발 IP·계정·로그온 유형을 본다"
+              - "group_counts by=[src_ip] 로 처음 보는 출발지를 찾는다"
+          - id: win.initial_access.failed
+            text: "로그온 실패가 몰린 구간(무차별 대입)이 성공 로그온으로 이어졌나"
+            approaches:
+              - "group_counts by=[outcome, src_ip] 와 timeline_lanes 로 실패 뒤 성공을 본다"
+      - id: win.execution
+        title: "실행(프로세스·Prefetch·ShimCache·Amcache)"
+        artifacts: [evtx, prefetch, shimcache, amcache, bam, pe_files]
+        questions:
+          - id: win.execution.unusual
+            text: "임시 폴더·사용자 폴더에서 실행된 낯선 프로그램이 있나"
+            approaches:
+              - "query_events event_types=[process_start, process_executed] 를 경로로 걸러 본다"
+              - "anomalies 로 드문 실행 파일을 본다. 탐지 0건은 없다는 뜻이 아니다"
+          - id: win.execution.script
+            text: "PowerShell·스크립트 실행 흔적(스크립트 블록, 콘솔 기록)이 있나"
+            approaches:
+              - "query_events event_types=[script_block, powershell_pipeline] 와 search 로 인코딩된 명령을 찾는다"
+      - id: win.persistence
+        title: "지속성(서비스·예약 작업·Run 키·WMI)"
+        artifacts: [services, scheduled_tasks, task_cache, autoruns_machine, autoruns_user, wmi_repository]
+        questions:
+          - id: win.persistence.new
+            text: "침해 구간에 새로 생긴 서비스·예약 작업·자동 실행 항목이 있나"
+            approaches:
+              - "query_events event_types=[service_installed, task_registered, autorun_configured, wmi_subscription]"
+      - id: win.credentials
+        title: "권한 상승·자격 증명 접근"
+        artifacts: [evtx, registry_sam, registry_security]
+        questions:
+          - id: win.credentials.dump
+            text: "LSASS 접근, SAM·NTDS 사본, 특수 권한 부여가 있었나"
+            approaches:
+              - "query_events event_types=[process_access, special_privileges, group_member_added]"
+              - "search 로 procdump, comsvcs, ntdsutil, mimikatz 같은 이름을 찾는다"
+      - id: win.lateral
+        title: "횡이동"
+        artifacts: [evtx]
+        questions:
+          - id: win.lateral.paths
+            text: "이 호스트에서 다른 호스트로, 또는 다른 호스트에서 이리로 이동한 경로가 있나"
+            approaches:
+              - "lateral_movement 로 이어진 경로를 보고 share_accessed, service_installed 로 원격 실행을 확인한다"
+      - id: win.defense_evasion
+        title: "방어 회피·로그 삭제"
+        artifacts: [evtx, defender_mplog, defender_config]
+        questions:
+          - id: win.defense_evasion.cleared
+            text: "로그 삭제(1102·104), 감사 정책 변경, 백신 끄기가 있었나"
+            approaches:
+              - "query_events event_types=[log_cleared, audit_policy_changed, antivirus_changed, logging_stopped]"
+              - "contradictions 로 로그 공백과 기록 없는 실행을 본다"
+      - id: win.memory
+        title: "메모리(프로세스·주입 코드·연결)"
+        artifacts: [memory_images]
+        tools: [vol3]
+        questions:
+          - id: win.memory.processes
+            text: "디스크에 흔적이 없는 프로세스, 주입된 코드, 메모리에만 남은 연결이 있나"
+            approaches:
+              - "collection_requests 에 memory_not_analyzed(A_local_cli)가 있으면 그 target_streams 로 propose_tool_run tool=vol3 를 제안한다"
+              - "결과가 들어오면 query_events event_types=[injected_code_suspected, process_listed, connection_listed] 를 본다"
+      - id: win.staging
+        title: "파일 스테이징·타임스톰핑·삭제"
+        artifacts: [mft, usn_journal, lnk, recycle_bin_info]
+        questions:
+          - id: win.staging.archives
+            text: "압축·반출 준비 파일이 만들어졌다가 지워졌나, 시각이 조작됐나"
+            approaches:
+              - "files 로 $MFT의 시각 조작 표시를 보고 query_events event_types=[file_create, file_deleted] 를 본다"

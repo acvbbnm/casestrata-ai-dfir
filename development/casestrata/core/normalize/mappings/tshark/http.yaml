@@ -1,0 +1,13 @@
+schema: 1
+source: "Wireshark display filter reference, HTTP (http.request.method, http.host, http.request.uri, http.user_agent): a request, from the client (responses: http_response.yaml)"
+match: {artifact: tshark, event_code: ["http"]}
+lane: web
+event_type: http_request
+evidence: network
+fields:
+  domain: {from: http.host}
+attrs:
+  http_method: {from: http.request.method}
+  url: {from: http.request.uri}
+  user_agent: {from: http.user_agent}
+summary: "HTTP {http_method} {domain}{url} 출발 {src_ip}"

@@ -38,7 +38,11 @@ REASONS = {"not_collected": "a", "log_not_retained": "a", "derived_source": "a",
            "unified_log_not_exported": "", "collection_failed": "", "collected_file_changed": "",
            "collected_file_missing": "",
            # the second alpha test: a volume of an image that is not read, and a file read to no record
-           "lvm_not_read": "", "read_no_records": ""}
+           "lvm_not_read": "", "read_no_records": "",
+           # Sprint 2B: a capture tshark was not run on, and a disk image read as a triage collection
+           "pcap_payload_not_read": "", "skipped_os_triage": "",
+           # Sprint 3: an Outlook PST/OST no parser reads, which readpst can turn into mbox
+           "mail_pst_not_read": ""}
 
 
 class PolicyError(ValueError):
@@ -127,10 +131,18 @@ def _template(file: str, raw: Any) -> Template:
         raise PolicyError(file, f"{tid}: an event not logged by default needs logging_evidence")
     for item in evidence:
         if not isinstance(item, dict) or not any(k in item for k in EVIDENCE_KINDS) or \
-                set(item) - {*EVIDENCE_KINDS, "min_count"}:
+                set(item) - {*EVIDENCE_KINDS, "min_count", "max_age_s", "state"}:
             raise PolicyError(file, f"{tid}: logging_evidence entries are {list(EVIDENCE_KINDS)}")
         if not isinstance(item.get("min_count", 1), int) or item.get("min_count", 1) < 1:
             raise PolicyError(file, f"{tid}: min_count is 1 or more")
+        # how far before and after a window a record may be to stand for the recording in it (patch 9-3)
+        age = item.get("max_age_s", 3600)
+        if not isinstance(age, int) or isinstance(age, bool) or age < 1:
+            raise PolicyError(file, f"{tid}: max_age_s is a number of seconds, 1 or more")
+        # a record of a state (a registry key), not of a log that may be turned off: one at or before the
+        # window's end stands for it, and no time around the window is asked (patch 9-3)
+        if not isinstance(item.get("state", False), bool) or (item.get("state") and "max_age_s" in item):
+            raise PolicyError(file, f"{tid}: state is true or false, and a state has no max_age_s")
     needs = raw.get("needs")
     if needs is not None and (not isinstance(needs, str) or artifacts.table().entry(needs) is None):
         raise PolicyError(file, f"{tid}: needs names an entry of the baseline artifact table")

@@ -383,7 +383,8 @@ def test_a_rescan_is_heard_from_between_the_questions_of_one_batch(case, tmp_pat
     monkeypatch.setattr(detections, "ASK", 2)
     ticks = []
     done = detections.rescan(case.conn, ruleset, case.rule_ids, tick=lambda: ticks.append(1))
-    assert done["detections"] == 7
+    # each 4720 is a hit of the rule here and of the builtin cs-0017-account-created (patch 9-2)
+    assert done["detections"] == 2 * 7
     assert len(ticks) == 2 + 3          # before each of the two reads of the table, and between the four questions
 
     class Stop(Exception):

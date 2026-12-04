@@ -3,4 +3,4 @@ source: "Microsoft Learn, Office 365 Management Activity API schema (CreationTim
 match: {artifact: m365, event_code: ["Send", "SendAs", "SendOnBehalf"]}
 event_type: mail_sent
 evidence: network
-summary: "메일 발송 {cloud_action} 계정 {actor_account}"
+summary: "메일 발송 {cloud_action} 계정 {actor_account} 출발 {src_ip} · {cloud_detail}"

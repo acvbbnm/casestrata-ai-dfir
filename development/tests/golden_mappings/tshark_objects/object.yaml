@@ -1,0 +1,32 @@
+mapping: mappings/tshark_objects/object.yaml
+artifact: tshark_objects
+cases:
+- name: a script carried over HTTP
+  record:
+    kind: object
+    tool: tshark
+    name: a.ps1
+    protocol: http
+    size: 42
+    sha256: abababababababababababababababababababababababababababababababab
+    magic: text/plain
+    preview: IEX (New-Object Net.WebClient)
+  expect:
+    host: null
+    channel: tshark
+    event_code: object
+    lane: network
+    event_type: file_transfer
+    columns:
+      file_hash: abababababababababababababababababababababababababababababababab
+      event_code: object
+      event_type: file_transfer
+    attrs:
+      object_name: a.ps1
+      protocol: http
+      item_type: text/plain
+      file_size: 42
+      message: IEX (New-Object Net.WebClient)
+    summary: 캡처에서 꺼낸 파일 http a.ps1 text/plain 42
+    times: []
+    issues: []

@@ -1,0 +1,53 @@
+# What to look at in captures and network logs (Sprint 2B Pillar 3), DFIQ-shaped: see windows.yaml.
+schema: 1
+domain: network
+title: "네트워크"
+# a host's own firewall or DNS server log is that host's (windows.yaml): it alone does not make a case a network one
+applies: [pcap, zeek, suricata, fortigate, panos, cisco_asa, checkpoint, squid, netflow, netflow_binary, zscaler_nss,
+          vpc_flow, azure_nsg_flow]
+scenarios:
+  - id: net.traffic
+    title: "네트워크 흔적으로 본 침해"
+    facets:
+      - id: net.c2
+        title: "외부 C2·비커닝"
+        artifacts: [pcap, zeek, suricata, fortigate, panos, netflow, vpc_flow]
+        questions:
+          - id: net.c2.beacon
+            text: "같은 외부 주소로 일정 간격 반복된 연결이 있나"
+            approaches:
+              - "group_counts by=[dst_ip] 와 timeline_lanes 로 규칙적인 간격을 본다"
+              - "cross_reference key_type=ip 로 그 주소를 호스트 로그와 잇는다"
+      - id: net.dns
+        title: "DNS 터널링·비정상 질의"
+        artifacts: [pcap, zeek, dns_server_log]
+        questions:
+          - id: net.dns.unusual
+            text: "긴 하위 도메인, 드문 TXT 질의, 새로 등록된 도메인 질의가 있나"
+            approaches:
+              - "query_events event_types=[dns_query] 를 domain 으로 묶고 anomalies 로 드문 이름을 본다"
+      - id: net.internal
+        title: "SMB·RDP 내부 이동"
+        artifacts: [pcap, zeek, suricata, windows_firewall_log]
+        questions:
+          - id: net.internal.lateral
+            text: "내부 호스트끼리 445·3389·5985 연결이 침해 구간에 늘었나"
+            approaches:
+              - "query_events event_types=[network_connect, smb_file_access] 를 dst_port 로 걸러 lateral_movement 와 맞춘다"
+      - id: net.exfil
+        title: "HTTP·TLS 파일 전송·유출"
+        artifacts: [pcap, zeek, squid, zscaler_nss]
+        questions:
+          - id: net.exfil.volume
+            text: "외부로 나간 큰 전송, 낯선 TLS 서버 이름, 업로드 요청이 있나"
+            approaches:
+              - "query_events event_types=[http_request, tls_handshake, file_transfer] 를 바이트 수로 본다"
+      - id: net.pcap_depth
+        title: "PCAP 심층 분석(tshark)"
+        artifacts: [pcap]
+        tools: [tshark]
+        questions:
+          - id: net.pcap_depth.payload
+            text: "캡처를 연결 단위로만 읽었다면 DNS·HTTP·TLS·SMB 내용을 더 뽑아야 하나"
+            approaches:
+              - "collection_requests 에 pcap_payload_not_read(A_local_cli)가 있으면 그 target_streams 로 propose_tool_run tool=tshark 를 제안한다"

@@ -51,7 +51,7 @@ from casestrata.core import CORE_VERSION, connect, control, ids, normalize, time
 from casestrata.core import rules as rule_engine
 from casestrata.core.accessor import archive, discover, roots, triage
 from casestrata.core.accessor.source import SpooledSource
-from casestrata.core.accessor.spool import CHANGED, SPOOL_DIR, Blocked, Spool
+from casestrata.core.accessor.spool import CHANGED, INSUFFICIENT_DISK, SPOOL_DIR, STAGED_DIR, Blocked, Spool
 from casestrata.core.errors import CaseStrataError
 from casestrata.core import frames
 from casestrata.core.frames import End
@@ -152,13 +152,41 @@ class _Container:
     def discard(self) -> None:
         self.source.discard()
         for part in self.parts:
-            part.discard()
+            _drop_part(part)
         for copy in (self.along.found.values() if self.along is not None else ()):
             copy.discard()
         self.along = None
 
 
 _ALONG = (".log1", ".log2", "-wal", "-journal")
+
+
+_SEGMENT = re.compile(r"\.(?:e[0-9]{2}|e[a-z]{2}|[0-9]{3})$", re.IGNORECASE)
+STAGE_MARGIN = (3, 2)  # free space the segments of a split image need: their size times 1.5
+
+
+def _gap(missing: str, later: Iterator[str], there: Callable[[str], bool], notes: list[ParseIssue]) -> None:
+    """A segment of a split image that is not there while one after it is (E01 and E03, no E02): the segments are
+    read up to the gap, as before, and the gap is said (``missing_segment``, a loss), never taken for the end of
+    the image (patch 9-1). ``later``: the names after ``missing``, in order."""
+    beyond = next((name for name in later if there(name)), None)
+    if beyond is not None:
+        notes.append(ParseIssue("missing_segment", missing, severity="degraded", lost=1,
+                                sample=f"{beyond} is there, {missing} is not"))
+
+
+def _drop_part(part: SpooledSource) -> None:
+    """Discard a segment an image was read with; one taken out of a ZIP takes its staging folder along once
+    that is empty."""
+    if part.path is not None and os.path.basename(os.path.dirname(os.path.dirname(part.path))) == STAGED_DIR:
+        Spool.unstage(part)
+    else:
+        part.discard()
+
+
+def _is_segment(lineage: str) -> bool:
+    """Whether a ZIP member may be a later segment of a split image (``x.E02``, ``x.EAA``, ``x.002``)."""
+    return _SEGMENT.search(lineage.rsplit("/", 1)[-1].rsplit("!", 1)[-1]) is not None
 
 
 def _may_go_along(lineage: str) -> bool:
@@ -914,13 +942,19 @@ class _Import:
 
     def _open_archive(self, item: _Item, source: SpooledSource, kind: str) -> None:
         notes: list[ParseIssue] = []
-        parts = self._image_parts(item, source, notes) if kind == archive.IMAGE else ()
+        try:
+            parts = self._image_parts(item, source, notes) if kind == archive.IMAGE else ()
+        except Blocked as exc:    # a split image in a ZIP that the spool's volume has no room for
+            if item.state == AGAIN:
+                source.discard()
+                return self._not_again(item, f"cannot be opened now ({exc.reason})")
+            return self._end_unread(item, "blocked", exc.reason, source)
         try:
             listing = archive.members(kind, source, item.lineage, self._spool, self._budget, parts,
                                       whole_disk=(self._job.params or {}).get("full_disk") is True)
         except Blocked as exc:  # nested too deep
             for part in parts:
-                part.discard()
+                _drop_part(part)
             if item.state == AGAIN:
                 source.discard()
                 return self._not_again(item, f"cannot be listed now ({exc.reason})")
@@ -953,8 +987,8 @@ class _Import:
                     continue
                 batch.append(found)
                 if found.state == "pending" and (found.where is not None or found.opener is not None) and \
-                        _may_go_along(found.lineage):
-                    container.siblings[found.lineage.lower()] = found
+                        (_may_go_along(found.lineage) or (kind == archive.ZIP and _is_segment(found.lineage))):
+                    container.siblings[found.lineage.lower()] = found   # a later segment: for _image_parts
                 if len(batch) >= discover.BATCH:
                     self._record(container, batch)
                     batch = []
@@ -969,7 +1003,15 @@ class _Import:
         that is not there, or the parent of a differencing VHDX, the parent's parent and so on. One that cannot
         be read ends the list there, and is said; the image then says what it lacks. Only under a folder root:
         a root that is the image file alone is all the person approved, so nothing beside it is read; and only
-        files that are no link, as discovery has it (each is also a stream of its own in the ledger)."""
+        files that are no link, as discovery has it (each is also a stream of its own in the ledger).
+
+        An image that is a member of a ZIP takes its later segments from the same folder of that ZIP. They are
+        unpacked into ``spool/staged/<key>/`` (names this code makes) and read from there; the original is not
+        touched. When the spool's volume has less free space than their size times 1.5, nothing is unpacked
+        and ``Blocked(insufficient_disk_space)`` is raised: the image is not read with a part of its disk."""
+        if item.os_path is None and item.member is not None and item.member.where is not None \
+                and item.container is not None:
+            return self._staged_parts(item, source, notes)
         if item.os_path is None or self._root.kind != "dir":
             return ()
         folder, name = os.path.split(item.os_path)
@@ -993,15 +1035,64 @@ class _Import:
                     break
                 parent = archive.image_parent(out[-1], parent)
             return tuple(out)
-        for part in archive.image_parts(name):
+        parts = archive.image_parts(name)
+        for part in parts:
             path = present.get(part.lower())
             if path is None:
+                _gap(part, parts, lambda later: later.lower() in present, notes)
                 break
             try:
                 out.append(self._spool.file(self._root, path))
             except Blocked as exc:
                 notes.append(ParseIssue("image_part_unreadable", part, severity="degraded", sample=exc.reason))
                 break
+        return tuple(out)
+
+    def _staged_parts(self, item: _Item, source: SpooledSource,
+                      notes: list[ParseIssue]) -> tuple[SpooledSource, ...]:
+        """The later segments of a split image in a ZIP, unpacked into the staging folder (``_image_parts``)."""
+        container = item.container
+        head, sep, name = item.lineage.rpartition("/")
+        if not sep or "!" in item.lineage[len(head):]:        # a member at the top of the archive
+            head, sep, name = item.lineage.rpartition("!")
+        found: list[archive.Member] = []
+        parts = archive.image_parts(name)
+        for part in parts:
+            member = container.siblings.get(f"{head}{sep}{part}".lower())
+            if member is None:
+                _gap(part, parts, lambda later: f"{head}{sep}{later}".lower() in container.siblings, notes)
+                break
+            found.append(member)
+        if not found:
+            return ()
+        need = sum(member.byte_size or 0 for member in found)
+        free = self._spool.free_bytes()
+        # Two measures, both before anything is unpacked: the volume now (their size times 1.5), and what is
+        # left of the import's budget, which unpacks them (``Budget.for_spool``: half of what was free when the
+        # import began). One that held them by the first and not by the second unpacked a few segments and read
+        # the image with a part of its disk.
+        if need * STAGE_MARGIN[0] // STAGE_MARGIN[1] > free:
+            raise Blocked(INSUFFICIENT_DISK, f"{len(found)} segments of {need} bytes, {free} bytes free")
+        if self._budget.exhausted or need > self._budget.bytes_left \
+                or any((member.byte_size or 0) > self._budget.limits.member_bytes for member in found):
+            raise Blocked(INSUFFICIENT_DISK, f"{len(found)} segments of {need} bytes, "
+                                             f"{max(0, self._budget.bytes_left)} bytes left to the import")
+        key = source.sha256.hex()[:12]
+        out: list[SpooledSource] = []
+        try:
+            for n, member in enumerate(found, start=2):
+                place = self._spool.staged(key, f"segment-{n:03d}")
+                try:
+                    out.append(archive.open_member(container.source, member, self._spool, self._budget, into=place))
+                except Blocked as exc:   # as beside an image in a folder: the list ends there, and it is said
+                    notes.append(ParseIssue("image_part_unreadable", member.lineage.rsplit("!", 1)[-1],
+                                            severity="degraded", sample=exc.reason))
+                    break
+                self._tick()
+        except BaseException:
+            for part in out:
+                _drop_part(part)
+            raise
         return tuple(out)
 
     def _maybe_seal(self, container: _Container) -> None:
@@ -1089,7 +1180,7 @@ class Engine:
         with os.scandir(self.spool.folder) as listing:   # the work folders of runs of an external tool that died
             for child in listing:
                 if child.name.startswith(TOOL_WORK) and child.is_dir(follow_symlinks=False):
-                    shutil.rmtree(child.path, ignore_errors=True)
+                    tools.remove_tree(child.path)
         # What a worker, or the engine itself, was reading when the last engine died. An engine that
         # stops in any orderly way leaves no such mark (``_do``).
         reading = {mark.lineage for mark in control.list_inflight(self.control)}
@@ -1207,25 +1298,22 @@ class Engine:
         if job.requested_by != "human" and job.approval_uid is None:   # the queue holds an AI's request back as well
             raise CaseStrataError("E_HUMAN_ONLY", "외부 도구는 사람이 요청하거나 승인했을 때만 돌립니다")
         found = tools.adapter(params.get("tool"))
-        for program in found.programs:
-            tools.executable(program)                     # said before anything is read
-        cite = ids.parse_cite(params.get("stream"))
-        row = self.evidence.execute(
-            "SELECT stream_id, root_id, lineage, parser, origin, sha256, sealed, parent_stream_id FROM streams "
-            "WHERE stream_uid = ?", (cite.uid,)).fetchone() if cite.kind == "st" else None
-        if row is None:
-            raise CaseStrataError("E_NOT_FOUND", "그런 스트림이 없습니다", {"stream": str(params.get("stream"))[:80]})
-        stream_id, root_id, lineage, parser, origin, sha256, sealed, parent = row
+        if job.requested_by == "ai" and params.get("sandbox") not in tools.SANDBOXES:
+            # an AI's run is run with the isolation the person signed (decide.grant_job), never with whatever
+            # this engine's default is: one let in with none signed is not run (patch 7-1)
+            raise CaseStrataError("E_INVALID_PARAMS", "승인에 격리 방식이 서명되어 있지 않아 도구를 돌리지 않습니다",
+                                  {"reason": "sandbox_not_approved", "tool": found.name})
+        sandbox = tools.sandbox_mode(params.get("sandbox"))
+        tools.check(found, sandbox)                       # said before anything is read: never a run less kept apart
+        named = params.get("stream")
+        if not isinstance(named, str) or not named.startswith("st:"):   # a job names its stream by its key alone
+            raise CaseStrataError("E_NOT_FOUND", "그런 스트림이 없습니다", {"stream": str(named)[:80]})
+        # The same rule as where the run was asked for (tools.fits), looked at again: the row may have changed.
+        stream_id, root_id, lineage, _, _, sha256, _, _, _, _, _ = tools.target(
+            self.evidence, found, named)
+        cite = ids.parse_cite(named)
         if root_id != root.root_id:
             raise CaseStrataError("E_INVALID_PARAMS", "그 루트의 스트림이 아닙니다", {"root_id": root.root_id})
-        if not sealed or origin != "original":
-            raise CaseStrataError("E_INVALID_PARAMS", "외부 도구는 읽기를 마친 원본 스트림에만 돌립니다",
-                                  {"origin": origin, "sealed": bool(sealed)})
-        if parent is not None:
-            raise CaseStrataError("E_INVALID_PARAMS", "아카이브나 디스크 이미지 안의 파일에는 아직 돌리지 못합니다")
-        if found.takes is not None and parser not in found.takes:
-            raise CaseStrataError("E_INVALID_PARAMS", "이 도구가 읽는 종류의 스트림이 아닙니다",
-                                  {"tool": found.name, "takes": sorted(found.takes), "parser": parser})
         path = next((entry.os_path for entry in discover.walk(root)
                      if entry.lineage == lineage and entry.state == "pending"), None)
         if path is None:
@@ -1240,14 +1328,15 @@ class Engine:
         try:
             if source.sha256 != bytes(sha256):
                 raise CaseStrataError("E_INVALID_PARAMS", "원본이 적재한 뒤에 바뀌었습니다", {"lineage": lineage[:200]})
-            shutil.rmtree(work, ignore_errors=True)       # what a run of this job that died left
+            tools.remove_tree(work)                       # what a run of this job that died left
             work.mkdir(parents=True)
             suffix = os.path.splitext(registry.stream_name(lineage))[1]
             copy = work / ("input" + (suffix if re.fullmatch(r"\.[A-Za-z0-9]{1,8}", suffix) else ""))
             with source.open() as handle, copy.open("wb") as out:
                 shutil.copyfileobj(handle, out, 1 << 20)
             control.set_stage(self.control, job.job_uid, "discover")
-            control.add_event(self.control, job.job_uid, "info", f"{found.name} runs on a copy of stream {stream_id}")
+            control.add_event(self.control, job.job_uid, "info",
+                              f"{found.name} runs on a copy of stream {stream_id} ({sandbox})")
             beat = [time.monotonic()]
 
             def tick() -> None:
@@ -1258,15 +1347,16 @@ class Engine:
                     control.heartbeat(self.control)
                 if control.get(self.control, job.job_uid).cancel_requested:
                     raise _Cancelled
+            # What a program that writes files may write (Sprint 3): what an import may unpack, as a member is
+            limits = archive.Budget.for_spool(self.spool, **self.archive_limits).limits
             try:
-                ran = tools.run(found, copy, work, tick=tick)
+                ran = tools.run(found, copy, work, tick=tick, sandbox=sandbox, budget=limits.total_bytes)
             except _Cancelled:
                 return None
             unread: str | None = ran.refused      # a link, a second name of another file: not taken
             if ran.output is not None:
                 # What the program wrote is taken like a member of an archive: within what one member
                 # may be, and one that cannot be read back is said, not the end of the engine.
-                limits = archive.Budget.for_spool(self.spool, **self.archive_limits).limits
                 try:
                     handle = tools.open_output(ran.output, work)     # its own plain file, looked at again
                 except tools.Refused as exc:
@@ -1294,15 +1384,23 @@ class Engine:
                     "INSERT INTO external_tool_runs (job_uid, tool, tool_version, tool_sha256, args_json, "
                     "input_stream_id, input_sha256, output_stream_id, output_sha256, exit_code, started_at, "
                     "finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (job.job_uid, found.name, ran.version, ran.tool_sha256, json.dumps([list(a) for a in ran.args]),
+                    (job.job_uid, found.name, ran.version, ran.tool_sha256, ran.record(),
                      stream_id, source.sha256, made, output.sha256 if output is not None else None, ran.exit_code,
                      ran.started_at, ran.finished_at)).lastrowid
             result: dict[str, Any] = {"root_id": root.root_id, "tool_run": {
                 "run_id": run_id, "tool": found.name, "tool_version": ran.version, "exit_code": ran.exit_code,
+                "sandbox": ran.sandbox,
                 "input": ids.format_cite("st", cite.uid), "output": None}}
             if made is None and unread is not None:
                 control.add_event(self.control, job.job_uid, "warning",
                                   f"{found.name} ended with {ran.exit_code} and its output could not be taken: {unread}")
+                return result
+            if made is None and found.empty_ok and ran.exit_code == 0:
+                # A scan that found nothing (YARA with no rule matched): a run like any other, recorded, with
+                # nothing to read. Not a failure, and not a sign that the stream holds nothing either: only
+                # that these rules did not match it.
+                control.add_event(self.control, job.job_uid, "info", f"{found.name} ended with 0 and found nothing")
+                result["tool_run"]["output"] = {"stream": None, "state": "no_records", "origin": "tool_output"}
                 return result
             if made is None:              # the program ran and left nothing to read: said, with what it printed
                 control.add_event(self.control, job.job_uid, "warning",
@@ -1323,7 +1421,10 @@ class Engine:
             source.discard()
             if output is not None:
                 output.discard()
-            shutil.rmtree(work, ignore_errors=True)
+            if not tools.remove_tree(work):           # said, so that what is left is looked for, never silent
+                with suppress(CaseStrataError, sqlite3.Error):
+                    control.add_event(self.control, job.job_uid, "warning",
+                                      f"the work folder of this run could not be removed whole: {work.name}")
 
     def _close_tool_output(self, stream_id: int, state: str, reason: str) -> None:
         """End what an external tool wrote and nothing read to its end: no import takes it up again (the

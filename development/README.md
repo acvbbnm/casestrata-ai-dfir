@@ -23,7 +23,7 @@ AI가 어떤 단서에서 어떤 도구로 어디로 갔는지를 한 장에 보
 ## 무엇을 하나
 
 - **증거를 읽기 전용으로 적재한다.** 폴더 하나를 지정하면 KAPE·UAC·Velociraptor·CyLR 수집본, 디스크 이미지(E01, VHD/VHDX, VMDK, raw), EVTX, 레지스트리, $MFT·$J, 리눅스 로그, PCAP, CloudTrail 같은 클라우드 감사 로그를 알아보고 읽는다. 원본에는 쓰지 않고, 파일마다 SHA-256을 남긴다.
-- **AI 에이전트가 MCP 도구 52개로 수사한다.** 조회, 검색, 교차 확인, 기대 증거 검사, 가설, 킬체인 초안을 만든다. 모든 주장에 원본 로그 한 줄을 가리키는 인용 키(`ev:…`)가 붙는다.
+- **AI 에이전트가 MCP 도구 56개로 수사한다.** 조회, 검색, 교차 확인, 기대 증거 검사, 가설, 킬체인 초안을 만든다. 모든 주장에 원본 로그 한 줄을 가리키는 인용 키(`ev:…`)가 붙는다.
 - **분석가가 원본을 확인하고 서명한다.** 채택, 판정, 보고서 봉인은 승인 암호구로 HMAC 서명한 승인 체인에만 남는다. AI에게는 이 도구가 없다.
 - **보고서와 반출물을 만든다.** KISA 침해사고 원인분석 양식의 보고서(DOCX), 타임라인·IOC·영향 범위 CSV, 해시로 검증하는 사건 패키지.
 
@@ -50,7 +50,7 @@ AI가 어떤 단서에서 어떤 도구로 어디로 갔는지를 한 장에 보
 | ![보고서 화면](docs/deliverables/captures/scr_report.png) | ![추론 검증 화면](docs/deliverables/captures/scr_reasoning.png) |
 | KISA 양식 보고서 뼈대, AI 교차 검토 의견 처리, 봉인 | 가설마다 기대 증거 검사 결과, 인용, 판정 |
 
-전체 12개 화면은 [화면 설계서](docs/deliverables/06_SCREEN_DESIGN.md)에 있다.
+전체 10개 화면(이전 경로 2개는 이동 별칭)은 [화면 설계서](docs/deliverables/06_SCREEN_DESIGN.md)에 있다.
 
 ---
 
@@ -125,9 +125,9 @@ development/
 │  ├─ query/                조회 결과 형식 (QueryPage, AnalysisResult)
 │  ├─ analysis/             횡이동, 교차 조회, 모순, 연관 기록, 이상치, 트리아지, 타임라인
 │  ├─ policy/               부재 판정 정책과 기대 증거 템플릿
-│  ├─ rules/                Sigma 규칙 엔진과 내장 규칙 26개 (사람이 준 규칙 폴더도 읽는다)
+│  ├─ rules/                Sigma 규칙 엔진과 내장 규칙 33개 (사람이 준 규칙 폴더도 읽는다)
 │  ├─ static/               사람 화면 (JS·CSS)
-│  ├─ mcp_server.py         AI 도구 50개
+│  ├─ mcp_server.py         AI 도구 56개
 │  ├─ viewer.py             사람 화면의 HTTP API
 │  ├─ map.py, flow.py       수사 지도, 공격 흐름
 │  ├─ seal.py, decide.py    승인 체인과 사람 판정
@@ -227,7 +227,7 @@ uv pip install --python .venv\Scripts\python.exe pytest
 - 증거끼리의 시계 차이(예: PCAP과 호스트 로그)를 자동으로 찾지 못한다.
 - 디스크 이미지의 비할당 영역 카빙과 암호화 볼륨 해제는 범위 밖이다([결정 기록 004](docs/decisions/004-disk-images-and-locked-archives.md)).
 - 현장 수집 에이전트, 실시간 SIEM 수집, 다중 사용자 로그인 서버는 만들지 않았다.
-- 외부 도구 어댑터(Hayabusa, EvtxECmd, MFTECmd, Plaso)는 실제 도구로 돌려 보지 않았다. 도구를 싣지 않으며, 대역 프로그램으로 엔진 쪽 동작(사본만 넘김, 셸 없음, 실행 기록, 출력은 파생 출처)만 확인했다([결정 기록 006](docs/decisions/006-external-tools-on-request.md)).
+- 외부 도구 어댑터(Hayabusa, EvtxECmd, MFTECmd, Plaso, Volatility 3, YARA, tshark, 7-Zip, readpst, capa)와 IDA Pro 연동, TI 브리지 실행기(`casestrata-ti-bridge`)는 실제 도구와 서비스로 돌려 보지 않았다. 도구를 싣지 않으며, 대역 프로그램으로 엔진 쪽 동작(사본만 넘김, 셸 없음, 실행 기록, 출력은 파생 출처)만 확인했다([결정 기록 006](docs/decisions/006-external-tools-on-request.md)).
 - Sigma 규칙의 집계와 상관 규칙은 건너뛴다. SigmaHQ 형식으로 직접 쓴 규칙 25개로 확인했고, SigmaHQ 규칙 전체를 넣어 본 적은 없다.
 - SRUM 같은 ESE 데이터베이스는 Windows의 ESE 엔진이 만든 데이터베이스로 확인했고, 실제 장비에서 떠 온 파일로는 아직 확인하지 않았다([결정 기록 005](docs/decisions/005-ese-reader-dissect-esedb.md)).
 - 설계 문서(PDF)는 2026-12-01 상태로 고정했다. 그 뒤에 달라진 것은 [패치 기록](docs/PATCHES.md)에 있다([결정 기록 008](docs/decisions/008-design-documents-frozen-and-patches.md)). 문서가 미구현으로 적은 것 가운데 원본 대조 명령, 킬체인 점검, 공격 영역 커버리지는 패치 1에서 만들었다.

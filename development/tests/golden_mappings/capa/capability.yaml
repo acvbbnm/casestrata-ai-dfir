@@ -1,0 +1,32 @@
+mapping: mappings/capa/capability.yaml
+artifact: capa
+cases:
+- name: a rule with ATT&CK and MBC
+  record:
+    kind: capability
+    tool: capa
+    rule: inject thread
+    namespace: host-interaction/process/inject
+    attack: T1055 Process Injection
+    mbc: E1055 Defense Evasion Process Injection
+    matches: 2
+    sha256: efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef
+    format: pe
+  expect:
+    host: null
+    channel: capa
+    event_code: capability
+    lane: file
+    event_type: security_alert
+    columns:
+      file_hash: efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef
+      event_code: capability
+      event_type: security_alert
+    attrs:
+      rule_name: inject thread
+      category: host-interaction/process/inject
+      comment: T1055 Process Injection
+      message: E1055 Defense Evasion Process Injection
+    summary: capa 기능 inject thread T1055 Process Injection
+    times: []
+    issues: []

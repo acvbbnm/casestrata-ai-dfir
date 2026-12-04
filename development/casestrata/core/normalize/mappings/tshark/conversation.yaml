@@ -1,0 +1,8 @@
+schema: 1
+source: "Wireshark display filter reference, TCP (tcp.stream, tcp.flags.syn) and UDP: the adapter keeps the first frame of a TCP conversation"
+match: {artifact: tshark, event_code: ["tcp", "udp"]}
+event_type: network_connect
+evidence: network
+attrs:
+  protocol: {from: kind}
+summary: "연결 {protocol} {src_ip}:{src_port} -> {dst_ip}:{dst_port}"

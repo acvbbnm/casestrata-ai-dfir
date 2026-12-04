@@ -13,6 +13,7 @@ cases:
     ObjectId: eve@contoso.com
     cs_ip: 203.0.113.9
     cs_operation: Add member to role.
+    cs_detail: 역할 Global Administrator
   expect:
     host: org1
     channel: AzureActiveDirectory
@@ -28,7 +29,8 @@ cases:
     attrs:
       cloud_action: add member to role.
       object_name: eve@contoso.com
-    summary: 디렉터리 변경 add member to role. 대상 eve@contoso.com 계정 bob@contoso.com
+      cloud_detail: 역할 Global Administrator
+    summary: 디렉터리 변경 add member to role. 대상 eve@contoso.com 계정 bob@contoso.com · 역할 Global Administrator
     times:
     - - CreationTime
       - event

@@ -272,3 +272,59 @@ def test_the_span_of_a_unit_that_holds_no_events_is_left_as_it_is(case):
         gaps.follow(case.conn, 0)
     assert case.conn.execute("SELECT first_us, last_us FROM log_units WHERE unit_id = ?", (unit,)).fetchone() == (10, 20)
     assert case.conn.execute("SELECT first_us, last_us FROM unit_streams WHERE unit_id = ?", (unit,)).fetchone() == (10, 20)
+
+
+# --- patch 9-2: an account asked for in another spelling than the one stored -------------------------------
+
+@pytest.mark.parametrize(("given", "same"), [
+    ("alice", True), ("CORP\\alice", True), ("corp\\ALICE", True), ("corp.local\\alice", True),
+    ("alice@corp.local", True), ("OTHER\\alice", False), ("mallory", False), ("CORP\\", False),
+])
+def test_an_account_is_the_one_stored_whatever_form_it_is_asked_in(given, same):
+    assert expect.same_account(given, "corp\\alice") is same
+
+
+@pytest.mark.parametrize("given", ["alice", "CORP\\alice", "alice@corp.local", "corp.local\\alice"])
+def test_a_logon_stored_as_domain_and_user_is_present_when_asked_by_another_form(tmp_path, given):
+    from casestrata.core import accuracy as A
+    b = A.Builder(tmp_path)
+    b.stream(A.security(account="CORP\\alice"))
+    b.conn.close()
+    with closing(connect.open_evidence(b.dir, "viewer")) as conn:
+        verdict = expect.evaluate(conn, "win_logon_success", {**A.WINDOW, "account": given})
+    assert verdict.result == "present" and verdict.hits_total > 0
+    # what was asked for is shown with the forms it was widened to (9.4)
+    assert "corp\\alice" in [v.casefold() for v in verdict.predicate["targets"]]
+
+
+def test_another_domains_account_of_the_same_name_is_not_taken_for_it(tmp_path):
+    from casestrata.core import accuracy as A
+    b = A.Builder(tmp_path)
+    b.stream(A.security(account="CORP\\alice"))
+    b.conn.close()
+    with closing(connect.open_evidence(b.dir, "viewer")) as conn:
+        verdict = expect.evaluate(conn, "win_logon_success", {**A.WINDOW, "account": "OTHER\\alice"})
+    assert verdict.result == "absent" and verdict.predicate["targets"] == ["OTHER\\alice"]
+
+
+@pytest.mark.parametrize(("given", "stored", "found"), [
+    ("CONTOSO\\alice", "ad.contoso.com\\alice", "unsure"),     # a NetBIOS name need not be the first label
+    ("alice@contoso.com", "corp\\alice", "unsure"),
+    ("DMEVALS\\mscott", "dmevals.local\\mscott", "same"),
+    ("corp.local\\alice", "corp.example.com\\alice", None),    # two DNS names: two domains
+    ("OTHER\\alice", "corp\\alice", None),                     # two NetBIOS names: two domains
+])
+def test_a_netbios_and_a_dns_name_of_another_first_label_may_be_one_domain(given, stored, found):
+    assert expect.account_match(given, stored) == found
+
+
+def test_an_absence_does_not_rest_on_a_domain_name_that_may_be_the_one_asked_for(tmp_path):
+    from casestrata.core import accuracy as A
+    b = A.Builder(tmp_path)
+    b.stream(A.security(account="ad.contoso.com\\alice"))
+    b.conn.close()
+    with closing(connect.open_evidence(b.dir, "viewer")) as conn:
+        verdict = expect.evaluate(conn, "win_logon_success", {**A.WINDOW, "account": "CONTOSO\\alice"})
+    assert verdict.result == "unverifiable"
+    reason = next(r for r in verdict.reasons if r.get("why") == "account_form")
+    assert reason["code"] == "scan_incomplete" and reason["accounts"] == ["ad.contoso.com\\alice"]

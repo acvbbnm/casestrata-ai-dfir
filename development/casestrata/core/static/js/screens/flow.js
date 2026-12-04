@@ -5,8 +5,9 @@
 // screen is drawn again only for new data, and the places again when the width they have changes.
 import * as api from "../api.js";
 import { judge, openEvidence } from "../common.js";
-import { act, badge, clear, failure, h, short, time } from "../ui.js";
+import { act, badge, clear, failure, h, short, tabs, time } from "../ui.js";
 import { shared } from "../selection.js";
+import { editPanel } from "./board.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const ZONE_TEXT = { host: "호스트", cloud: "클라우드", network: "네트워크", unknown: "위치 미상" };
@@ -46,7 +47,9 @@ const actorOf = (uid) => (view.data.actors || []).find((a) => a.actor_uid === ui
 const actorName = (uid) => (uid ? (actorOf(uid) || {}).name || uid : "공격자 미구분");
 const actorClass = (uid) => (uid && actorOf(uid) ? colorClass(actorOf(uid).color) : "actor-none");
 const stepOf = (uid) => view.data.steps.find((s) => s.step === uid);
-const picked = () => view.data.steps.find((s) => s.cite === shared.cite) || null;
+// The steps picked: every step of the record picked (two steps may stand on one record), or none. The first of
+// them was all that was lit where a step is drawn by its own id (the ATT&CK table, the places).
+const picked = () => (shared.cite ? view.data.steps.filter((s) => s.cite === shared.cite) : []);
 const tacticOf = (stage) => (view.data.matrix.find((m) => m.tactic === stage) || {}).label || "단계 미정";
 
 const lit = (el, on) => { el.classList.toggle("on", Boolean(on)); return el; };
@@ -117,7 +120,7 @@ function placesDrawing(wide) {
     const first = stepOf(m.steps[0]);
     const g = svg("g", { class: `move st-${m.state}`, tabindex: 0, role: "button",
                          "aria-label": `${m.from} 에서 ${m.to} 로 이동 ${m.steps.length}번` });
-    const mark = (now) => lit(g, now && m.steps.includes(now.step));
+    const mark = (now) => lit(g, now.some((s) => m.steps.includes(s.step)));
     mark(sel);
     marks.places.push(mark);
     g.append(svg("path", { d: line.d, "marker-end": "url(#arrow)" }),
@@ -134,7 +137,7 @@ function placesDrawing(wide) {
       svg("text", { x: 14, y: 24, class: "zone-kind" }, ZONE_TEXT[z.kind] || z.kind),
       svg("text", { x: 14, y: 46, class: "zone-name" }, short(z.label, 22)),
       svg("text", { x: BOX_W - 14, y: 24, "text-anchor": "end", class: "zone-count" }, `단계 ${z.steps}`));
-    const mark = (now) => lit(g, now && now.zone === z.key);
+    const mark = (now) => lit(g, now.some((s) => s.zone === z.key));
     mark(sel);
     marks.places.push(mark);
     root.append(g);
@@ -206,15 +209,23 @@ function matrix() {
   return h("section", { class: "panel" }, h("h2", {}, "MITRE ATT&CK 전술별"),
     h("div", { class: "flow-scroll" }, h("table", { class: "attack-matrix" },
       h("thead", {}, h("tr", {}, columns.map((c) => h("th", { class: c.techniques.length ? "" : "empty" }, c.label, h("span", { class: "mono" }, c.id))))),
-      h("tbody", {}, h("tr", {}, columns.map((c) => h("td", {}, c.techniques.map((t) => {
-        const el = h("button", { type: "button", class: `technique st-${t.state}`, onclick: () => pick(stepOf(t.steps[0])) },
-          h("span", { class: "mono" }, t.technique || "기법 미지정"), h("span", {}, ` ${short(stepOf(t.steps[0]).title, 24)}`),
-          t.steps.length > 1 ? h("span", { class: "meta" }, ` 외 ${t.steps.length - 1}`) : null);
-        const mark = (now) => lit(el, now && t.steps.includes(now.step));
-        mark(sel);
-        marks.rest.push(mark);
-        return el;
-      }))))))));
+      h("tbody", {}, h("tr", {}, columns.map((c) => h("td", {}, c.techniques.flatMap((t) => t.steps.map((uid) => {
+        const step = stepOf(uid);
+        if (!step) return null;
+        return techniqueCard(step, t.technique, sel);
+      })))))))));
+}
+
+// One step of a cell of the table, each a card of its own stacked under the one before: a cell of the same
+// technique (or of none) that folded its steps into one card ("외 2") left the others neither seen nor picked.
+// It says whether it is pressed, as a card of the tracks does: lit with every step of the record picked.
+export function techniqueCard(step, technique, sel = []) {
+  const el = h("button", { type: "button", class: `technique st-${step.state}`, onclick: () => pick(step) },
+    h("span", { class: "mono" }, step.technique || technique || "기법 미지정"), h("span", {}, ` ${short(step.title, 28)}`));
+  const mark = (now) => { const on = now.some((s) => s.step === step.step); lit(el, on).setAttribute("aria-pressed", String(on)); };
+  mark(sel);
+  marks.rest.push(mark);
+  return el;
 }
 
 function render() {
@@ -249,7 +260,7 @@ async function reload(force = false) {
 }
 
 async function tick() {
-  if (location.hash !== "#flow") {   // the screen is gone: its poll and the watch of its width with it
+  if (location.hash !== "#flow" || tab !== "flow") {   // the view is gone: its poll and the watch of its width with it
     clearInterval(timer); timer = null;
     if (watching) { watching.disconnect(); watching = null; }
     return;
@@ -261,11 +272,35 @@ async function tick() {
   } catch { /* the next tick tries again */ }
 }
 
-export default async function flow(root) {
-  host = root;
+// The two tabs of the screen: the attack's flow, and the pins and kill chains a person writes by hand (the
+// screen 수사 보드 was before; its graph drew again what the flow draws).
+const TABS = [["flow", "공격 흐름"], ["edit", "핀 · 킬체인 편집"]];
+let tab = "flow";
+let next = null;          // the tab the next opening of the screen is on, once (openTab)
+
+// The tab the screen opens on next, once (an address of before the two screens were one: main.js, MOVED). The
+// screen opened from its menu afterwards is on the flow again: #board once left 공격 흐름 on its edit tab.
+export function openTab(id) {
+  if (TABS.some(([known]) => known === id)) next = id;
+}
+
+// ``again``: drawn again for a tab of its own, not opened
+export default async function flow(root, again = false) {
+  if (!again) { tab = next || "flow"; next = null; }
+  const body = h("div", {});
+  clear(root, tabs(TABS, tab, (id) => { tab = id; flow(root, true).catch(failure); }), body);
+  clearInterval(timer); timer = null;
+  if (watching) { watching.disconnect(); watching = null; }
+  if (tab === "edit") {
+    host = null;
+    await editPanel(body);
+    return;
+  }
+  host = body;
   view.version = null;
   await reload(true);
-  const on = host.querySelector(".step-card.on");   // picked on the map: brought into view once
+  if (host !== body) return;       // another tab (or this screen again) was opened while the flow was read
+  const on = body.querySelector(".step-card.on");   // picked on the map: brought into view once
   if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
   clearInterval(timer);
   timer = setInterval(tick, POLL_MS);

@@ -17,4 +17,6 @@ attrs:
   cloud_action: {from: Operation}
   object_name: {from: ObjectId}
   user_agent: {from: UserAgent}
+  cloud_detail: {from: cs_detail}
+  cloud_session: {from: SessionId}
 summary: "M365 {channel} {cloud_action} 계정 {actor_account} 출발 {src_ip} 대상 {object_name}"

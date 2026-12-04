@@ -27,8 +27,10 @@ Profiles are read with PyYAML from files: this module imports nothing of ``norma
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -66,6 +68,74 @@ def lookup(fields: Any, path: str) -> Any:
         else:
             return _MISSING
     return node
+
+
+@dataclass(frozen=True)
+class LocalTime:
+    """A wall clock without a zone (``local``) given the offset of the host's clock, which the same record
+    gives twice: when the collector took the record in, once on the host's wall clock and once in UTC
+    (``offset_of``: [the wall clock, the UTC time]). Their difference is the offset plus the seconds the
+    record took between the two (patch 9-2: NXLog's EventReceivedTime and @timestamp, 1 to 6 seconds apart in
+    the APT29 datasets, where @timestamp itself was up to 498 seconds after the event).
+
+    The value is the wall clock as the record wrote it with that offset after it (``2019-05-02 23:17:35-04:00``):
+    the Timeliner puts it in UTC, and the event's ts_raw is the record's own time with what was found for it.
+    The offset is the one of a zone in use (``ZONE_OFFSETS_MIN``) the difference is nearest to, and the
+    difference may be at most ``LEAD_S`` before it and ``LAG_MAX_S`` after it (the UTC time is taken later).
+    Anything else gives no value, and the next source is used: a record held back longer reads as another
+    zone (a whole hour late is another offset), which no record can tell by itself."""
+    local: str
+    received_local: str
+    received_utc: str
+
+    def value(self, found: Mapping[str, Any]) -> str | None:
+        written = lookup(found, self.local)
+        event, local, utc = (_wall(written), _wall(lookup(found, self.received_local)),
+                             _instant(lookup(found, self.received_utc)))
+        if event is None or local is None or utc is None:
+            return None
+        # UTC minus the wall clock: minus the zone's offset (east of UTC), and the seconds between the readings
+        difference = (utc - local).total_seconds()
+        offset_min = min(ZONE_OFFSETS_MIN, key=lambda m: abs(difference + m * 60))
+        if not -LEAD_S <= difference + offset_min * 60 <= LAG_MAX_S:
+            return None
+        sign, size = ("+" if offset_min >= 0 else "-"), abs(offset_min)
+        return f"{written.strip()}{sign}{size // 60:02d}:{size % 60:02d}"
+
+
+LEAD_S = 30               # the UTC reading may be this much before the wall clock's (two clocks of one machine)
+LAG_MAX_S = 120           # and this much after it: the collector's own handing on (1 to 6 seconds seen)
+# The offsets of the zones in use, in minutes east of UTC (IANA tz database, standard and daylight time).
+ZONE_OFFSETS_MIN = tuple(sorted({h * 60 for h in range(-12, 15)} | {
+    -570, -210, -150, 210, 270, 330, 345, 390, 525, 570, 630, 765, 825}))
+_WALL_TEXT = re.compile(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?")
+
+
+def _wall(value: Any) -> datetime | None:
+    hit = _WALL_TEXT.fullmatch(value.strip()) if isinstance(value, str) else None
+    if not hit:
+        return None
+    try:
+        return datetime(*(int(hit[i]) for i in range(1, 7)), int((hit[7] or "0").ljust(6, "0")))
+    except ValueError:
+        return None
+
+
+def _instant(value: Any) -> datetime | None:
+    """A time that says its offset (Z or ±hh:mm), as a UTC wall clock; None for one that does not."""
+    if not isinstance(value, str):
+        return None
+    try:
+        at = datetime.fromisoformat(value.strip())
+    except ValueError:
+        return None
+    if at.tzinfo is None:
+        return None
+    return at.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def _source(found: Mapping[str, Any], source: str | LocalTime) -> Any:
+    return source.value(found) if isinstance(source, LocalTime) else lookup(found, source)
 
 
 def _put(record: dict[str, Any], path: str, value: Any) -> None:
@@ -106,7 +176,7 @@ class Profile:
                 if not sources:
                     _put(record, path, const)
                     break
-                value = next((v for v in (lookup(found, s) for s in sources)
+                value = next((v for v in (_source(found, s) for s in sources)
                               if v is not _MISSING and v is not None and v != ""), None)
                 if value is not None:
                     _put(record, path, value)
@@ -122,6 +192,24 @@ def _paths(rel: str, value: Any, what: str) -> tuple[str, ...]:
     if not items or not all(isinstance(x, str) and x and not x.startswith(".") and not x.endswith(".") for x in items):
         raise ProfileError(f"{rel}: {what} is a dotted path or a list of them")
     return tuple(items)
+
+
+def _sources(rel: str, value: Any) -> tuple[str | LocalTime, ...]:
+    """The paths of ``from``, where one may also be ``{local: <path>, offset_of: [<wall clock>, <UTC>]}``."""
+    out: list[str | LocalTime] = []
+    for item in value if isinstance(value, list) else [value]:
+        if isinstance(item, dict):
+            given = item.get("offset_of")
+            if set(item) != {"local", "offset_of"} or not isinstance(given, list) or len(given) != 2:
+                raise ProfileError(f"{rel}: a local time in from is {{local: <path>, offset_of: [<wall clock>, <UTC>]}}")
+            local, = _paths(rel, item["local"], "local")
+            wall, utc = _paths(rel, given, "offset_of")
+            out.append(LocalTime(local, wall, utc))
+        else:
+            out.extend(_paths(rel, item, "from"))
+    if not out:
+        raise ProfileError(f"{rel}: from is a dotted path or a list of them")
+    return tuple(out)
 
 
 def load(path: Path) -> Profile:
@@ -163,7 +251,7 @@ def load(path: Path) -> Profile:
                 raise ProfileError(f"{rel}: {target}: when maps a path to the values it may have")
             condition = tuple((_paths(rel, k, "when")[0], frozenset(str(x) for x in v)) for k, v in when.items())
             if "from" in spec:
-                alternatives.append((condition, _paths(rel, spec["from"], "from"), None))
+                alternatives.append((condition, _sources(rel, spec["from"]), None))
             else:
                 alternatives.append((condition, (), spec["const"]))
         if not alternatives:

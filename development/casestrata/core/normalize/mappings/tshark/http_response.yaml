@@ -1,0 +1,9 @@
+schema: 1
+source: "Wireshark display filter reference, HTTP (http.response.code): a response, from the server to the client"
+match: {artifact: tshark, event_code: ["http_response"]}
+lane: web
+event_type: http_response
+evidence: network
+attrs:
+  status: {from: http.response.code}
+summary: "HTTP 응답 {status} 서버 {src_ip}:{src_port} -> {dst_ip}"

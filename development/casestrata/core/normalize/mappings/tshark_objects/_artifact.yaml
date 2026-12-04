@@ -1,0 +1,16 @@
+# What the engine wrote of the files tshark cut out of a capture when the tshark_objects adapter ran it (core/ingest/
+# tools.py, _objects; core/parsers/tool_output.py, tshark_objects). A tool's output: the stream is tool_output, under
+# the PCAP. A record is a file (object), a file refused (refused: a link, a second name of another file) or the limit
+# that was reached (limit). The files are not kept: what each was is.
+schema: 1
+source: "Wireshark tshark(1) manual, --export-objects <protocol>,<destdir> (http, smb, imf): the files a capture carried, written into a folder"
+artifact: tshark_objects
+lane: network
+catch_all: true
+channel: {from: tool}
+event_code: {from: kind}
+attrs:
+  object_name: {from: name}
+  protocol: {from: protocol}
+  reason: {from: reason}
+summary: "tshark 객체 {event_code} {protocol} {object_name} {reason}"

@@ -8,8 +8,10 @@ from pathlib import Path
 from casestrata.core import viewer
 
 STATIC = Path(viewer.STATIC)
-SCREENS = ("map", "flow", "report", "reasoning", "candidates", "board", "timeline", "files", "search", "brief", "tools")
-TABS = ("mission",)      # a module that is a tab of another screen (tools.js), with no entry of its own in the menu
+SCREENS = ("map", "flow", "report", "reasoning", "candidates", "timeline", "files", "search", "brief", "tools")
+# a module that is a tab of another screen with no entry of its own in the menu: mission of tools.js, board of
+# flow.js (patch 5-2)
+TABS = ("mission", "board")
 
 
 def scripts() -> dict[str, str]:
@@ -49,10 +51,19 @@ def test_every_api_path_a_screen_calls_is_served():
     fixed = {"/api/unlock", "/api/setup", "/api/lock", "/api/rekey", "/api/seal/verify", "/api/report/seal",
              "/api/roots", "/api/approvals/grant", "/api/focus", "/api/actors/label", "/api/host_tz"}
     called = set()
-    for text in scripts().values():
-        called |= set(re.findall(r"[\"`](/api/[a-z_/.]+)", text))     # a file to save has a dot: ledger.csv
+    home = set()
+    for name, text in scripts().items():
+        found = set(re.findall(r"[\"`](/api/[a-z_/.]+)", text))     # a file to save has a dot: ledger.csv
+        if Path(name).name == "home.js":
+            home |= found       # the home page of a workspace is served by casestrata app (workspace.py)
+        else:
+            called |= found
     source = Path(viewer.__file__).read_text(encoding="utf-8")
     served = set(re.findall(r"\(\"(?:GET|POST|PUT)\", \"(/api/[a-z_/.]+)\"\)", source)) | fixed
+    from casestrata.core import workspace
+    by_home = set(re.findall(r"\(\"(?:GET|POST|PUT)\", \"(/api/[a-z_/.]+)\"\)",
+                             Path(workspace.__file__).read_text(encoding="utf-8")))
+    assert home and home <= by_home
     missing = {path for path in called if path not in served and not any(
         path.startswith(prefix) for prefix in ("/api/event/", "/api/file/", "/api/raw/", "/api/corroborate/",
                                                "/api/review/", "/api/report/snapshot/", "/api/jobs/"))}

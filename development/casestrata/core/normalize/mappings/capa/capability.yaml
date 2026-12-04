@@ -1,0 +1,14 @@
+schema: 1
+source: "capa result document: a rule that matched in the file, its namespace, ATT&CK techniques (attack: id, technique, subtechnique) and MBC behaviours (mbc: id, objective, behavior, method), and how many places it matched"
+match: {artifact: capa, event_code: ["capability"]}
+event_type: security_alert
+evidence: detection
+untimed: "capa는 파일에서 찾은 기능을 적고 시각을 적지 않는다"
+fields:
+  file_hash: {from: sha256}
+attrs:
+  rule_name: {from: rule}
+  category: {from: namespace}
+  comment: {from: attack}
+  message: {from: mbc}
+summary: "capa 기능 {rule_name} {comment}"

@@ -106,14 +106,17 @@ def _start(argv: list[str]) -> None:
         subprocess.Popen(argv, creationflags=apart, start_new_session=False, **options)
 
 
-def ensure(case_dir: str | os.PathLike[str], *, browser: bool = True, wait_s: float = WAIT_S) -> str | None:
+def ensure(case_dir: str | os.PathLike[str], *, browser: bool = True, wait_s: float = WAIT_S,
+           engine: bool = False) -> str | None:
     """A viewer for the case: the running one, or a new one started apart from this process (and then
-    opened in the browser). None when it did not come up in time."""
+    opened in the browser). None when it did not come up in time. ``engine``: a viewer started here runs
+    the case's engine when jobs wait (``viewer --engine``); a viewer that runs already is taken as it is."""
     case_dir = Path(case_dir).resolve()
     found = running(case_dir)
     if found:
         return found
-    _start([sys.executable, "-m", "casestrata", "viewer", str(case_dir), "--port", "0"])
+    _start([sys.executable, "-m", "casestrata", "viewer", str(case_dir), "--port", "0",
+            *(["--engine"] if engine else [])])
     deadline = time.monotonic() + wait_s
     while time.monotonic() < deadline:
         found = running(case_dir)

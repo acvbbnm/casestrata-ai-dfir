@@ -53,7 +53,7 @@ def test_the_menu_is_four_groups_named_as_a_person_chose():
     groups = re.findall(r'<p class="nav-group">([^<]+)</p>', menu)
     assert groups == ["수사", "검토", "원본 조회", "관리"]
     names = re.findall(r'data-screen="[a-z]+">([^<]+)</a>', menu)
-    assert names == ["AI MAP", "공격 흐름", "보고서", "추론 검증", "남은 후보", "수사 보드", "타임라인", "원본 검색 · 탐지",
+    assert names == ["AI MAP", "공격 흐름", "보고서", "추론 검증", "남은 후보", "타임라인", "원본 검색 · 탐지",
                      "파일시스템 ($MFT · $J)", "브리프 · 커버리지", "실행 이력"]
 
 

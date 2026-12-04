@@ -1,0 +1,15 @@
+schema: 1
+source: "Wireshark tshark(1), --export-objects: a file the capture carried over HTTP, SMB or IMF as tshark wrote it; its SHA-256, size, kind by its first bytes and first 256 bytes as the engine read them"
+match: {artifact: tshark_objects, event_code: ["object"]}
+event_type: file_transfer
+evidence: network
+untimed: "tshark가 꺼낸 파일에는 시각이 없다. 그 파일이 오간 시각은 같은 캡처의 흐름에 있다"
+fields:
+  file_hash: {from: sha256}
+attrs:
+  object_name: {from: name}
+  item_type: {from: magic}
+  file_size: {from: size}
+  protocol: {from: protocol}
+  message: {from: preview}
+summary: "캡처에서 꺼낸 파일 {protocol} {object_name} {item_type} {file_size}"

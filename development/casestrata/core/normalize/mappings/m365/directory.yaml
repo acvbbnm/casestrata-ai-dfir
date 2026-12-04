@@ -6,4 +6,4 @@ event_type: account_changed
 evidence: account
 fields:
   target_account: {from: ObjectId, transform: account}
-summary: "디렉터리 변경 {cloud_action} 대상 {target_account} 계정 {actor_account}"
+summary: "디렉터리 변경 {cloud_action} 대상 {target_account} 계정 {actor_account} · {cloud_detail}"

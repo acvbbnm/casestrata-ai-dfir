@@ -12,6 +12,7 @@ cases:
     ClientIP: 203.0.113.9:51514
     cs_ip: 203.0.113.9
     cs_operation: SendAs
+    cs_detail: 제목 Urgent wire
   expect:
     host: org1
     channel: Exchange
@@ -25,7 +26,8 @@ cases:
       event_type: mail_sent
     attrs:
       cloud_action: sendas
-    summary: 메일 발송 sendas 계정 bob@contoso.com
+      cloud_detail: 제목 Urgent wire
+    summary: 메일 발송 sendas 계정 bob@contoso.com 출발 203.0.113.9 · 제목 Urgent wire
     times:
     - - CreationTime
       - event

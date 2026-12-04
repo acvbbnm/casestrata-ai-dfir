@@ -4,4 +4,13 @@ match: {artifact: m365, event_code: ["New-InboxRule", "Set-InboxRule", "Enable-I
 event_type: mail_rule_changed
 evidence: configuration
 attack: [T1114.003]
-summary: "메일 규칙 {cloud_action} 계정 {actor_account} 대상 {object_name}"
+summary: "메일 규칙 {cloud_action} 계정 {actor_account} 대상 {object_name} · {cloud_detail}"
+# the addresses of the rule's parameters, whole (cloud_detail says them cut, in one line)
+attrs:
+  rule_from: {from: cs_parameters.From}
+  rule_blind_copy_to: {from: cs_parameters.BlindCopyTo}
+  rule_forward_to: {from: cs_parameters.ForwardTo}
+  rule_forward_attachment_to: {from: cs_parameters.ForwardAsAttachmentTo}
+  rule_redirect_to: {from: cs_parameters.RedirectTo}
+  forwarding_smtp_address: {from: cs_parameters.ForwardingSmtpAddress}
+  forwarding_address: {from: cs_parameters.ForwardingAddress}

@@ -1,0 +1,63 @@
+mapping: mappings/m365/mailbox_permission.yaml
+artifact: m365
+cases:
+- name: full access to a mailbox
+  record:
+    CreationTime: '2022-10-22T10:11:12'
+    Id: a1
+    Operation: Add-MailboxPermission
+    OrganizationId: org1
+    UserId: admin@contoso.com
+    Workload: Exchange
+    ObjectId: ceo
+    cs_operation: Add-MailboxPermission
+    cs_detail: 대상 ceo · 받는 계정 eve@contoso.com · 권한 FullAccess
+  expect:
+    host: org1
+    channel: Exchange
+    event_code: Add-MailboxPermission
+    lane: auth
+    event_type: account_changed
+    columns:
+      actor_account: admin@contoso.com
+      event_code: Add-MailboxPermission
+      event_type: account_changed
+    attrs:
+      cloud_action: add-mailboxpermission
+      object_name: ceo
+      cloud_detail: 대상 ceo · 받는 계정 eve@contoso.com · 권한 FullAccess
+    summary: 메일함 권한 부여 add-mailboxpermission 계정 admin@contoso.com · 대상 ceo · 받는 계정 eve@contoso.com · 권한 FullAccess
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:11:12'
+      - utc
+    issues: []
+- name: send-as granted, nothing more said
+  record:
+    CreationTime: '2022-10-22T10:12:00'
+    Id: a2
+    Operation: Add-RecipientPermission
+    OrganizationId: org1
+    UserId: admin@contoso.com
+    Workload: Exchange
+    cs_operation: Add-RecipientPermission
+  expect:
+    host: org1
+    channel: Exchange
+    event_code: Add-RecipientPermission
+    lane: auth
+    event_type: account_changed
+    columns:
+      actor_account: admin@contoso.com
+      event_code: Add-RecipientPermission
+      event_type: account_changed
+    attrs:
+      cloud_action: add-recipientpermission
+    summary: 메일함 권한 부여 add-recipientpermission 계정 admin@contoso.com · -
+    times:
+    - - CreationTime
+      - event
+      - '2022-10-22T10:12:00'
+      - utc
+    issues: []

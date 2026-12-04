@@ -1,0 +1,43 @@
+mapping: mappings/tshark/tls_server.yaml
+artifact: tshark
+cases:
+- name: the server's certificate
+  record:
+    frame.time_epoch: '1795251601.250000000'
+    ip.src: 198.51.100.11
+    ip.dst: 10.0.0.5
+    tcp.srcport: '443'
+    tcp.dstport: '49154'
+    tcp.stream: '2'
+    frame.len: '1400'
+    tls.handshake.type: 2,11
+    x509ce.dNSName: login.example
+    src_ip: 198.51.100.11
+    dst_ip: 10.0.0.5
+    src_port: '443'
+    dst_port: '49154'
+    kind: tls_server
+    tls_name: login.example
+  expect:
+    host: null
+    channel: tls_server
+    event_code: tls_server
+    lane: network
+    event_type: tls_certificate_seen
+    columns:
+      src_ip: 198.51.100.11
+      src_port: 443
+      dst_ip: 10.0.0.5
+      dst_port: 49154
+      domain: login.example
+      event_code: tls_server
+      event_type: tls_certificate_seen
+    attrs:
+      flow_uid: '2'
+    summary: TLS 인증서 login.example 서버 198.51.100.11:443 -> 10.0.0.5
+    times:
+    - - frame.time_epoch
+      - event
+      - '1795251601.250000000'
+      - epoch
+    issues: []

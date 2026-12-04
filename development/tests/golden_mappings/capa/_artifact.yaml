@@ -1,0 +1,20 @@
+mapping: mappings/capa/_artifact.yaml
+artifact: capa
+cases:
+- name: a line of a kind no file maps
+  record:
+    kind: note
+    tool: capa
+  expect:
+    host: null
+    channel: capa
+    event_code: note
+    lane: file
+    event_type: null
+    columns:
+      event_code: note
+    attrs: {}
+    summary: capa note
+    times: []
+    issues:
+    - no_mapping:note

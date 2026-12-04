@@ -1,0 +1,22 @@
+mapping: mappings/tshark_objects/_artifact.yaml
+artifact: tshark_objects
+cases:
+- name: a line of a kind no file maps
+  record:
+    kind: note
+    tool: tshark
+    name: x
+  expect:
+    host: null
+    channel: tshark
+    event_code: note
+    lane: network
+    event_type: null
+    columns:
+      event_code: note
+    attrs:
+      object_name: x
+    summary: tshark 객체 note - x -
+    times: []
+    issues:
+    - no_mapping:note

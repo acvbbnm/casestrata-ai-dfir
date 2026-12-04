@@ -1,0 +1,31 @@
+mapping: mappings/tshark/_artifact.yaml
+artifact: tshark
+cases:
+- name: an ICMP frame with no port
+  record:
+    frame.time_epoch: '1795251601.250000000'
+    ip.src: 10.0.0.5
+    ip.dst: 10.0.0.1
+    frame.len: '98'
+    src_ip: 10.0.0.5
+    dst_ip: 10.0.0.1
+    kind: frame
+  expect:
+    host: null
+    channel: frame
+    event_code: frame
+    lane: network
+    event_type: null
+    columns:
+      src_ip: 10.0.0.5
+      dst_ip: 10.0.0.1
+      event_code: frame
+    attrs: {}
+    summary: tshark frame 10.0.0.5:- -> 10.0.0.1:-
+    times:
+    - - frame.time_epoch
+      - event
+      - '1795251601.250000000'
+      - epoch
+    issues:
+    - no_mapping:frame

@@ -4,4 +4,4 @@ match: {artifact: m365, event_code: ["Consent to application.", "Add delegated p
 lane: auth
 event_type: app_consented
 evidence: configuration
-summary: "앱 권한 동의 {cloud_action} {object_name} 계정 {actor_account}"
+summary: "앱 권한 동의 {cloud_action} {object_name} 계정 {actor_account} · {cloud_detail}"

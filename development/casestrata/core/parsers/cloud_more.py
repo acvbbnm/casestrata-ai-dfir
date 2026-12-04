@@ -22,6 +22,8 @@ An address written with its port (``203.0.113.9:51514``, ``[2001:db8::9]:443``) 
 """
 from __future__ import annotations
 
+import csv
+import io
 import ipaddress
 import re
 from collections.abc import Iterator
@@ -31,6 +33,7 @@ import orjson
 
 from casestrata.core.parsers import ParseContext, ParseIssue, RawRecord
 from casestrata.core.parsers.csvfile import CsvReading, header_of
+from casestrata.core.parsers.text import _BOMS, _decode
 
 if TYPE_CHECKING:
     from casestrata.core.accessor.source import SpooledSource
@@ -137,12 +140,140 @@ def _ual(record: dict[str, Any]) -> dict[str, Any]:
     out = dict(record)
     out["cs_ip"] = address(record.get("ClientIP") or record.get("ClientIPAddress") or record.get("ActorIpAddress"))
     out["cs_operation"] = str(record.get("Operation") or "")
+    detail = ual_detail(record)
+    if detail:
+        out["cs_detail"] = detail
+    # Parameters by name (patch 9-2-1): a mapping reads a field by its path, and a {Name, Value} list has none
+    parameters = _named(record, "Parameters")
+    if parameters:
+        out["cs_parameters"] = parameters
     return out
+
+
+# What a business email compromise turns on, said in the summary so the AI need not read every raw record
+# (2026-12-03: an O365 case of 9,611 records had 1,162 of 1,284 MCP calls ask for a raw record). Field names
+# are those of the Office 365 Management Activity API schema (Exchange mailbox audit, Exchange admin,
+# Azure AD): Parameters and OperationProperties are lists of {Name, Value}, ModifiedProperties of
+# {Name, NewValue, OldValue}, Target of {ID, Type}.
+DETAIL_MAX = 400
+VALUE_MAX = 90
+CHANGED_MAX = 4           # changed properties named in the line of an operation none of the sets below holds
+MAIL_ACCESS = frozenset({"MailItemsAccessed"})
+MAIL_RULES = frozenset({"New-InboxRule", "Set-InboxRule", "Enable-InboxRule", "UpdateInboxRules", "New-TransportRule",
+                        "Set-TransportRule", "Set-Mailbox"})
+MAIL_SENDS = frozenset({"Send", "SendAs", "SendOnBehalf"})
+GRANTS = frozenset({"Add-MailboxPermission", "Add-RecipientPermission", "Add-MailboxFolderPermission",
+                    "Add member to role.", "Consent to application.", "Add delegated permission grant.",
+                    "Add app role assignment to service principal."})
+# what a rule does with mail: forwarded, copied, sent on, deleted, moved, marked read, and on which words
+RULE_PARTS = (("Name", "규칙"), ("RuleName", "규칙"), ("ForwardTo", "전달"), ("ForwardAsAttachmentTo", "첨부 전달"),
+              ("RedirectTo", "리디렉트"), ("BlindCopyTo", "숨은 참조"), ("ForwardingSmtpAddress", "전달 주소"),
+              ("ForwardingAddress", "전달 주소"), ("DeliverToMailboxAndForward", "사본 보관"),
+              ("DeleteMessage", "삭제"), ("SoftDeleteMessage", "삭제"), ("MoveToFolder", "이동"),
+              ("MarkAsRead", "읽음 표시"), ("StopProcessingRules", "다음 규칙 중지"),
+              ("SubjectContainsWords", "제목 낱말"), ("BodyContainsWords", "본문 낱말"),
+              ("SubjectOrBodyContainsWords", "제목·본문 낱말"), ("From", "보낸 사람"), ("FromAddressContainsWords", "보낸 주소"),
+              ("RuleActions", "동작"), ("RuleCondition", "조건"))
+GRANT_PARTS = (("Identity", "대상"), ("User", "받는 계정"), ("Trustee", "받는 계정"), ("AccessRights", "권한"),
+               ("InheritanceType", "상속"))
+
+
+def _clip(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = value if isinstance(value, str) else orjson.dumps(value).decode()
+    text = " ".join(text.split())
+    if not text:
+        return None
+    return text if len(text) <= VALUE_MAX else text[:VALUE_MAX - 1] + "…"
+
+
+def _list(value: Any) -> list[Any]:
+    """``value`` when it is a list, else none: a record that has a number or a text where the schema has a list
+    (a tool that flattened it, a hand-made export) is read as having none, not counted by its characters."""
+    return value if isinstance(value, list) else []
+
+
+def _named(record: dict[str, Any], *keys: str) -> dict[str, Any]:
+    """The {Name, Value} lists of ``keys`` (Parameters, OperationProperties), by name."""
+    found: dict[str, Any] = {}
+    for key in keys:
+        for item in _list(record.get(key)):
+            if isinstance(item, dict) and isinstance(item.get("Name"), str):
+                found.setdefault(item["Name"], item.get("Value"))
+    return found
+
+
+def _modified(record: dict[str, Any]) -> dict[str, Any]:
+    """ModifiedProperties by name, the new value of each."""
+    return {item["Name"]: item.get("NewValue") for item in _list(record.get("ModifiedProperties"))
+            if isinstance(item, dict) and isinstance(item.get("Name"), str)}
+
+
+def _targets(record: dict[str, Any]) -> list[Any]:
+    return [t.get("ID") for t in _list(record.get("Target")) if isinstance(t, dict) and t.get("ID")]
+
+
+def _joined(parts: list[tuple[str, Any]]) -> str | None:
+    said = [f"{label} {text}" for label, value in parts if (text := _clip(value))]
+    if not said:
+        return None
+    detail = " · ".join(dict.fromkeys(said))
+    return detail if len(detail) <= DETAIL_MAX else detail[:DETAIL_MAX - 1] + "…"
+
+
+def _session(record: dict[str, Any]) -> tuple[str, str | None]:
+    """The start of the session ID, enough to see two records are of one session, with its label: the record's
+    SessionId (``cloud_session``, patch 9-2-1) is "세션"; without it the Entra sign-in session of the app's
+    access is "Entra 세션", another ID, not compared on the map."""
+    if record.get("SessionId"):
+        return "세션", str(record["SessionId"])[:8]
+    context = record.get("AppAccessContext")
+    value = context.get("AADSessionId") if isinstance(context, dict) else None
+    return "Entra 세션", str(value)[:8] if value else None
+
+
+def ual_detail(record: dict[str, Any]) -> str | None:
+    """The fields of a UAL record that a BEC investigation turns on, by its operation, in one line; None for an
+    operation it does not know or a record with none of them."""
+    operation = str(record.get("Operation") or "")
+    app = record.get("ClientAppId") or record.get("AppId")
+    if operation in MAIL_ACCESS:
+        props = _named(record, "OperationProperties")
+        folders = [f for f in _list(record.get("Folders")) if isinstance(f, dict)]
+        items = sum(len(_list(f.get("FolderItems"))) for f in folders)
+        paths = [f.get("Path") for f in folders if f.get("Path")]
+        return _joined([("방식", props.get("MailAccessType")), ("앱", app), _session(record),
+                        ("폴더", f"{len(folders)}개({', '.join(map(str, paths[:3]))})" if folders else None),
+                        ("항목", f"{items}개" if folders else record.get("OperationCount"))])
+    if operation in MAIL_RULES:
+        named = _named(record, "Parameters", "OperationProperties")
+        return _joined([(label, named.get(key)) for key, label in RULE_PARTS])
+    if operation in MAIL_SENDS:
+        item = record.get("Item") if isinstance(record.get("Item"), dict) else {}
+        return _joined([("제목", item.get("Subject")), ("첨부", item.get("Attachments")), ("앱", app),
+                        _session(record)])
+    if operation in GRANTS:
+        named = _named(record, "Parameters")
+        changed = _modified(record)
+        targets = _targets(record)
+        scope = next((v for k, v in changed.items() if k.endswith(".Scope") or k.endswith("Permissions")), None)
+        return _joined([*[(label, named.get(key)) for key, label in GRANT_PARTS],
+                        ("역할", changed.get("Role.DisplayName") or changed.get("Role.WellKnownObjectName")),
+                        ("동의 유형", changed.get("DelegatedPermissionGrant.ConsentType")),
+                        ("관리자 동의", changed.get("ConsentContext.IsAdminConsent")),
+                        ("범위", scope), ("앱", app), ("대상 ID", ", ".join(map(str, targets[:3])) or None)])
+    # any other: what the record says was searched for or changed, and on what (a directory change, a search)
+    changed = _modified(record)
+    targets = _targets(record)
+    return _joined([("질의", record.get("QueryText") or record.get("SearchQueryText")),
+                    *[(f"변경 {name}", value) for name, value in list(changed.items())[:CHANGED_MAX]],
+                    ("대상 ID", ", ".join(map(str, targets[:3])) or None)])
 
 
 class M365UalParser(_CloudJson):
     name = "m365_ual"
-    version = "1"
+    version = "3"             # 2: cs_detail (patch 5-2); 3: cs_parameters (patch 9-2-1)
     artifacts = ("m365",)
     wanted = (UAL_KEYS,)
 
@@ -150,16 +281,52 @@ class M365UalParser(_CloudJson):
         return _ual(value)
 
 
+def _audit_cell(text: str) -> dict[str, Any] | None:
+    """The cell of a CSV row that is a JSON record of the unified audit log, read; None without one."""
+    try:
+        cells = next(csv.reader(io.StringIO(text)), [])
+    except csv.Error:
+        return None
+    for cell in cells:
+        if not cell.lstrip().startswith("{"):
+            continue
+        try:
+            record = orjson.loads(cell)
+        except orjson.JSONDecodeError:
+            continue
+        if isinstance(record, dict) and UAL_KEYS <= set(record):
+            return record
+    return None
+
+
 class M365UalCsvParser(CsvReading):
     """The Purview audit search export: the record is AuditData, as JSON; the other columns say the
     same in short, and stand in for a row whose AuditData does not read."""
     name = "m365_ual_csv"
-    version = "1"
+    version = "3"             # 2: cs_detail (patch 5-2); 3: cs_parameters, fields_of (patch 9-2-1)
     artifacts = ("m365",)
 
     def sniff(self, head: bytes, name: str) -> float:
         found = header_of(head)
         return 0.9 if found and UAL_CSV <= set(found[0]) else 0.0
+
+    def fields_of(self, raw: bytes, ctx: ParseContext) -> dict[str, Any] | None:
+        """The fields of a row read again without its header (a renormalize job): the record is the AuditData
+        cell, the one cell that is a JSON record of the audit log. None for a row without it: its fields came
+        from the other columns, by their names, which the row does not carry.
+
+        A row is kept in its file's encoding, without the file's mark (BOM): it is read as the file was, by
+        the same decoding (UTF-8, a line not UTF-8 as CP949; UTF-16 of either byte order), and the first of
+        these whose AuditData cell is a record of the audit log is the row."""
+        for encoding, bom in _BOMS.items():
+            body = raw[len(bom):] if raw.startswith(bom) else raw
+            text, how = _decode(body, encoding)
+            if how == "undecodable_bytes":
+                continue
+            record = _audit_cell(text)
+            if record is not None:
+                return _ual(record)
+        return None
 
     def row(self, fields: dict[str, Any], ctx: ParseContext) -> dict[str, Any]:
         try:

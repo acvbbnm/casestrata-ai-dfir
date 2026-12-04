@@ -1,0 +1,41 @@
+mapping: mappings/tshark/conversation.yaml
+artifact: tshark
+cases:
+- name: the first frame of a TCP conversation
+  record:
+    frame.time_epoch: '1795251601.250000000'
+    ip.src: 10.0.0.5
+    ip.dst: 198.51.100.9
+    tcp.srcport: '49152'
+    tcp.dstport: '4444'
+    tcp.stream: '3'
+    frame.len: '66'
+    tcp.flags.syn: '1'
+    src_ip: 10.0.0.5
+    dst_ip: 198.51.100.9
+    src_port: '49152'
+    dst_port: '4444'
+    kind: tcp
+  expect:
+    host: null
+    channel: tcp
+    event_code: tcp
+    lane: network
+    event_type: network_connect
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49152
+      dst_ip: 198.51.100.9
+      dst_port: 4444
+      event_code: tcp
+      event_type: network_connect
+    attrs:
+      flow_uid: '3'
+      protocol: tcp
+    summary: 연결 tcp 10.0.0.5:49152 -> 198.51.100.9:4444
+    times:
+    - - frame.time_epoch
+      - event
+      - '1795251601.250000000'
+      - epoch
+    issues: []

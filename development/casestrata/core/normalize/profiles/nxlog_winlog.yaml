@@ -3,8 +3,11 @@
 # to NXLog's envelope; they go under Event.EventData so the evtx mapping files apply as they are.
 # Time: EventTime is the host's wall clock without a zone, which the evtx mapping cannot take (it reads
 # SystemTime as UTC). Sysmon writes UtcTime, the event's time in UTC: it is used where it is there.
-# Elsewhere @timestamp, in UTC, is when the collector took the record in, seconds (at most about a
-# minute) after the event; the time stays external_tool, assumed.
+# Elsewhere EventTime is put in UTC with the host's offset, which the record itself gives: NXLog wrote when
+# it took the record in twice, EventReceivedTime on the host's wall clock and @timestamp in UTC, seconds
+# apart (patch 9-2). @timestamp alone is not the event's time: in the APT29 day2 dataset it was 200 to 300
+# seconds after EventTime (498 at most), which put a logon after what it caused. It is used only when
+# the record has no EventReceivedTime to take the offset from. The time stays external_tool, assumed.
 # A Security channel forwarded by WEF can be named in lower case; it is the Security channel.
 schema: 1
 name: nxlog_winlog
@@ -20,7 +23,8 @@ record:
   Event.System.EventRecordID: {from: RecordNumber}
   Event.System.Provider.Name: {from: SourceName}
   Event.System.Security.UserID: {from: UserID}
-  Event.System.TimeCreated.SystemTime: {from: [UtcTime, "@timestamp"]}
+  Event.System.TimeCreated.SystemTime:
+    from: [UtcTime, {local: EventTime, offset_of: [EventReceivedTime, "@timestamp"]}, "@timestamp"]
 rest:
   into: Event.EventData
   except: [EventTime, EventReceivedTime, "@timestamp", "@version", Hostname, host, port, tags, Channel, EventID,

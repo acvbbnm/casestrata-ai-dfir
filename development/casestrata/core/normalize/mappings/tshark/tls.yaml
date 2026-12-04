@@ -1,0 +1,8 @@
+schema: 1
+source: "Wireshark display filter reference, TLS (tls.handshake.type 1, tls.handshake.extensions_server_name): the client hello, from the client; a hello without a server name too"
+match: {artifact: tshark, event_code: ["tls"]}
+event_type: tls_handshake
+evidence: network
+fields:
+  domain: {from: tls_name}
+summary: "TLS {domain} 출발 {src_ip} -> {dst_ip}:{dst_port}"

@@ -107,11 +107,19 @@ def test_a_report_that_cites_what_is_not_there_is_not_sealed_and_what_is_off_is_
         assert caught.value.code == "E_CITE_NOT_FOUND"
         report.save_section(an, "kisa", "3_timeline", f"srv02에 로그온했다 ({a}).", origin="human", author="human")
         seen = decide.report_review(ev, an)
-        _, sha = decide.seal_report(ev, an, key, seen["view_digest"])
+        # patch 9-3: a mismatch seals only when a person lets it stand with a reason
+        with pytest.raises(CaseStrataError) as caught:
+            decide.seal_report(ev, an, key, seen["view_digest"])
+        assert caught.value.code == "E_CITATION_MISMATCH"
+        assert [(m["line"], m["code"]) for m in caught.value.detail["mismatches"]] == [(1, "host_mismatch")]
+        acks = [{"section": "3_timeline", "line": 1, "code": "host_mismatch", "reason": "srv02는 ws01의 별칭이다"}]
+        seen = decide.report_review(ev, an, ack_checks=acks)
+        assert seen["unacked"] == []
+        _, sha = decide.seal_report(ev, an, key, seen["view_digest"], ack_checks=acks)
         sealed = report.snapshot(an, sha)
     assert codes(sealed["body"]["citation_checks"] if "body" in sealed else sealed["citation_checks"]) == [(1, "host_mismatch")]
     text = report.render_markdown(sealed["body"] if "body" in sealed else sealed)
-    assert "인용 점검" in text and "host_mismatch" in text
+    assert "인용 점검" in text and "host_mismatch" in text and "srv02는 ws01의 별칭이다" in text
 
 
 # --- the review of Phase 3 --------------------------------------------------------------------------
@@ -161,8 +169,10 @@ def test_every_rendering_shows_what_was_found_of_the_citations(case):
     with viewer_an(case) as an, reader(case) as ev:
         report.save_section(an, "kisa", "3_timeline", f"srv02에 로그온했다 ({a}).", origin="human", author="human")
         assert codes(report.checks_of(ev, an)) == [(1, "host_mismatch")]        # what the report screen shows
-        seen = decide.report_review(ev, an)
-        _, sha = decide.seal_report(ev, an, key, seen["view_digest"])
+        # patch 9-3: the mismatch is let stand by a person with a reason before it seals
+        acks = [{"section": "3_timeline", "line": 1, "code": "host_mismatch", "reason": "별칭 확인"}]
+        seen = decide.report_review(ev, an, ack_checks=acks)
+        _, sha = decide.seal_report(ev, an, key, seen["view_digest"], ack_checks=acks)
         sealed = report.snapshot(an, sha)
     body = sealed["body"] if "body" in sealed else sealed
     for text in (report.render_markdown(body), report.render_html(body)):

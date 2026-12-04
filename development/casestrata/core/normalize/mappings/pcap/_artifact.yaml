@@ -17,6 +17,8 @@ attrs:
   protocol: {from: proto}
   bytes_out: {from: bytes_out}
   bytes_in: {from: bytes_in}
+  packets_out: {from: packets_out}
+  packets_in: {from: packets_in}
   duration_ms: {from: duration_ms}
   http_method: {from: http_method}
   url: {from: http_uri}

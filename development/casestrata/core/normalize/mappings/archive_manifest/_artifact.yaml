@@ -1,0 +1,17 @@
+# What the engine wrote of the members 7-Zip extracted when the 7z adapter ran it on a .7z or .rar the engine does
+# not open itself (core/ingest/tools.py, _members; core/parsers/tool_output.py, archive_manifest). A tool's output:
+# the stream is tool_output, under the archive. A record is a member (object), a member refused (refused: a link), the
+# limit that was reached (limit), or how a run that failed ended (run_error: a wrong or missing password, a damaged
+# archive). The members are not taken as evidence of their own: what each was is.
+schema: 1
+source: "7-Zip command line: x (extract with full paths), -o (output folder), -p (password), -y; exit codes 0 no error, 1 warning, 2 fatal error"
+artifact: archive_manifest
+lane: file
+catch_all: true
+channel: {from: tool}
+event_code: {from: kind}
+attrs:
+  object_name: {from: name}
+  reason: {from: reason}
+  message: {from: said}
+summary: "7z {event_code} {object_name} {reason}"

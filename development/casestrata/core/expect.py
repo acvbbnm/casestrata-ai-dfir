@@ -17,8 +17,10 @@ The six conditions (9.3), over the observed units of the host for the template's
        the template needs (its baseline artifact table entry) was        not_interpreted, untyped,
        interpreted where it was collected: typed records of it came      no_records
        out (6.1.2)
-    d  the event was being recorded (logged_by_default, or one of the
-       template's logging_evidence holds)                               event_not_logged
+    d  the event was being recorded in the window (logged_by_default,
+       or one of the template's logging_evidence holds for the window:
+       records of its code in the widened window, or on both sides of
+       it within max_age_s and no audit policy change between them)     event_not_logged
     e  the times near the window are exact or derived                   ambiguous_time
     f  the predicate was evaluated over all of it                       scan_incomplete
 
@@ -46,7 +48,7 @@ from datetime import datetime, timezone
 from itertools import product
 from typing import Any
 
-from casestrata.core import coverage, ids
+from casestrata.core import coverage, ids, timeliner
 from casestrata.core import scope as scope_mod
 from casestrata.core import policy as policy_mod
 from casestrata.core.connect import immediate, reading
@@ -86,6 +88,10 @@ class Verdict:
     policy_hash: str
     policy_origin: str
     generation: int
+    # what "it was being recorded" (condition d) rests on when the template's event is not recorded by default:
+    # for each record of the log that says so, the last one seen before the window's end and how long before the
+    # window it was, with what that takes as given (patch 9: a 4688 an hour or two before stood for the window)
+    logging_basis: tuple[Mapping[str, Any], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -111,6 +117,75 @@ def _unseen_code(status: str | None) -> str:
     (condition c, 6.1.2): read but untyped and read with none of it in the file ask different things of
     people than a format no parser read."""
     return status if status in ("untyped", "no_records") else "not_interpreted"
+
+
+ACCOUNT_COLUMNS = {"targets": ("target_account",), "actors": ("actor_account",),
+                   "accounts": ("actor_account", "target_account")}
+
+
+def _account_parts(text: str) -> tuple[str, str | None]:
+    """(user, domain or None) of ``DOMAIN\\user``, ``user@domain`` or ``user``, case folded."""
+    value = text.strip()
+    if "\\" in value:
+        domain, user = value.rsplit("\\", 1)
+    elif "@" in value:
+        user, domain = value.rsplit("@", 1)
+    else:
+        domain, user = None, value
+    return user.casefold(), (domain.casefold() or None) if domain else None
+
+
+def account_match(given: str, stored: str) -> str | None:
+    """How a stored account stands to the account asked for: ``"same"``, ``"unsure"`` or None (another account).
+
+    The same user name, and the same domain when both say one. A NetBIOS name (one label) is the same as a DNS
+    name whose first label it is (``DMEVALS`` and ``dmevals.local``): a Windows event writes the NetBIOS name in
+    one field and the DNS name in another, for one account (patch 9-2: the APT29 day2 logons of mscott were
+    stored as ``dmevals.local\\mscott``, asked for as ``mscott`` or ``DMEVALS\\mscott``, and none was found).
+    A NetBIOS name and a DNS name of another first label may still be one domain (``CONTOSO`` can be
+    ``ad.contoso.com``): nothing in the evidence says which, so that is ``"unsure"``, and an absence that
+    would rest on it is not said. Two NetBIOS names, or two DNS names, that differ are two domains."""
+    user, domain = _account_parts(given)
+    s_user, s_domain = _account_parts(stored)
+    if not user or user != s_user:
+        return None
+    if domain is None or s_domain is None or domain == s_domain:
+        return "same"
+    if ("." in domain) == ("." in s_domain):
+        return None
+    return "same" if domain.split(".")[0] == s_domain.split(".")[0] else "unsure"
+
+
+def same_account(given: str, stored: str) -> bool:
+    """Whether a stored account is the account asked for (``account_match`` says ``"same"``)."""
+    return account_match(given, stored) == "same"
+
+
+ACCOUNT_UNSURE_SHOWN = 20
+
+
+def _account_forms(conn: sqlite3.Connection, fields: dict[str, Any],
+                   unit_ids: list[int]) -> tuple[dict[str, Any], list[str]]:
+    """``fields`` with every account the template asks for widened to the forms of it stored in the units it is
+    judged on (an account is stored as its event wrote it, and an absence must not rest on how it was spelled),
+    and the stored forms that may be the account and may not (``account_match`` says ``"unsure"``)."""
+    wanted = {name: values for name, values in fields.items() if name in ACCOUNT_COLUMNS}
+    if not wanted or not unit_ids:
+        return fields, []
+    marks = ",".join("?" * len(unit_ids))
+    out = dict(fields)
+    unsure: set[str] = set()
+    for name, values in wanted.items():
+        stored: set[str] = set()
+        for column in ACCOUNT_COLUMNS[name]:
+            stored.update(v for (v,) in conn.execute(f"SELECT DISTINCT {column} FROM events WHERE unit_id IN ({marks}) "
+                                                     f"AND {column} IS NOT NULL", unit_ids))
+        matches = {s: {account_match(v, s) for v in values} for s in stored}
+        forms = list(values) + sorted(s for s, found in matches.items() if "same" in found
+                                      and not any(s.casefold() == v.casefold() for v in values))
+        unsure.update(s for s, found in matches.items() if "unsure" in found and "same" not in found)
+        out[name] = forms
+    return out, sorted(unsure)
 
 
 def _param(name: str, kind: str, value: Any) -> str:
@@ -242,6 +317,7 @@ def evaluate(conn: sqlite3.Connection, template_id: str, params: Mapping[str, An
     with reading(conn):
         now = store_query.generation(conn)
         units = _units(conn, host, template.artifact, template.channels)
+        fields, unsure_accounts = _account_forms(conn, fields, [u[0] for u in units])
         observed = [u for u in units if u[1] == "observed"]
         derived = [u for u in units if u[1] != "observed"]
         obs_ids = [u[0] for u in observed]
@@ -249,11 +325,17 @@ def evaluate(conn: sqlite3.Connection, template_id: str, params: Mapping[str, An
         skew = policy.clock_skew_us
         unc = 0
         if obs_ids:
+            # The largest uncertainty of the records whose possible times meet the window: those up to the most
+            # uncertain a time can be (an hour) away from it, not only those already in it (patch 9: a logon half
+            # an hour before the window, an hour either way, was passed over and the result was "absent").
+            reach = skew + timeliner.UNCERTAINTY_MAX_US
             unc = conn.execute(f"SELECT coalesce(max(ts_unc_us), 0) FROM events WHERE unit_id IN ({marks}) "
-                               "AND ts_us >= ? AND ts_us < ?", (*obs_ids, low - skew, high + skew)).fetchone()[0]
+                               "AND ts_us >= ? AND ts_us < ? AND ts_us + ts_unc_us >= ? AND ts_us - ts_unc_us < ?",
+                               (*obs_ids, low - reach, high + reach, low - skew, high + skew)).fetchone()[0]
         wide = (low - skew - unc, high + skew + unc)
         cover = coverage.measure(conn, Filter.of({**base, "from_us": wide[0], "to_us": wide[1]}))
         reasons: list[dict[str, Any]] = []
+        logging_basis: list[dict[str, Any]] = []
         unit_of = {(u.channel, u.scope): u for u in cover.units}
         # What the template is judged through: collected but not made into events is no "not there"
         held = scope_mod.state(conn, template.needs, host) if template.needs else None
@@ -383,22 +465,34 @@ def evaluate(conn: sqlite3.Connection, template_id: str, params: Mapping[str, An
                 reasons.append(_reason("not_collected", host=host, artifact=template.artifact, from_us=low,
                                        to_us=high, entry=template.needs, why="entry_not_collected"))
 
-            # d: was it being recorded
+            # d: was it being recorded in the window (patch 9-3: one record of the code days before the window
+            # said nothing of the window; the auditing may have been turned off since without a 4719 kept)
             if not template.logged_by_default:
                 held = False
+                unproven: dict[str, Any] | None = None
                 for item in template.logging_evidence:
                     code = item.get("same_unit_event_code")
                     if code is not None:
-                        # no further than the records it takes to say so (every one before the window was counted)
                         need = max(1, int(item.get("min_count", 1)))
-                        n = conn.execute(
-                            f"SELECT count(*) FROM (SELECT 1 FROM events WHERE unit_id IN ({marks}) AND event_code = ? "
-                            "AND ts_us IS NOT NULL AND ts_us < ? LIMIT ?)", (*obs_ids, str(code), wide[1], need)
-                        ).fetchone()[0]
-                        held = held or n >= need
+                        basis = _logging_basis(conn, template, obs_ids, str(code), need, low, wide,
+                                               max_age_us=int(item.get("max_age_s", MAX_LOGGING_AGE_S)) * 1_000_000,
+                                               state=item.get("state") is True)
+                        if basis["proof"] is not None:
+                            held = True
+                            logging_basis.append(basis)
+                        elif unproven is None and (basis["last_seen_us"] is not None
+                                                   or basis["next_seen_us"] is not None):
+                            unproven = basis
                 if not held:
+                    seen = {} if unproven is None else {
+                        "why": "logging_not_confirmed_for_window", "event_code": unproven["event_code"],
+                        "last_seen_us": unproven["last_seen_us"], "next_seen_us": unproven["next_seen_us"],
+                        "max_age_us": unproven["max_age_us"],
+                        **({"audit_policy_changes_seen": unproven["audit_policy_changes_seen"],
+                            "change_codes": unproven["change_codes"]}
+                           if "audit_policy_changes_seen" in unproven else {})}
                     reasons.append(_reason("event_not_logged", host=host, **names, from_us=low, to_us=high,
-                                           template=template.id))
+                                           template=template.id, **seen))
 
             # e: times near the window
             # Is there a row of these units without a UTC time, or one within the window whose time is not
@@ -434,13 +528,105 @@ def evaluate(conn: sqlite3.Connection, template_id: str, params: Mapping[str, An
             reasons.append(_reason("scan_incomplete", host=host, artifact=template.artifact, from_us=wide[0],
                                    to_us=wide[1]))
         elif (near.total or 0) > 0:
+            # a match whose time may be in the window: its uncertainty widened the window to it
+            overlap = {"why": "time_uncertainty_overlap", "unc_us": unc} if unc else {}
             reasons.append(_reason("ambiguous_time", host=host, artifact=template.artifact, from_us=wide[0],
-                                   to_us=wide[1], near_window=near.total))
+                                   to_us=wide[1], near_window=near.total, **overlap))
+        if unsure_accounts:
+            # the same user under a domain name that may be the one asked for: the predicate cannot be judged whole
+            reasons.append(_reason("scan_incomplete", host=host, artifact=template.artifact, from_us=low, to_us=high,
+                                   why="account_form", accounts=unsure_accounts[:ACCOUNT_UNSURE_SHOWN],
+                                   accounts_total=len(unsure_accounts)))
         result = "unverifiable" if reasons else "absent"
         basis = "observed" if observed else ("declared" if any(u[1] == "declared" for u in derived) else "none")
     predicate = Filter.of({**base, **fields, "from_us": low, "to_us": high}).canonical()
     return Verdict(result, tuple(reasons), hits, complete, basis, cover.units, sig, (low, high), wide, predicate,
-                   template.id, policy.policy_hash.hex(), policy.origin, now)
+                   template.id, policy.policy_hash.hex(), policy.origin, now, tuple(logging_basis))
+
+
+AUDIT_POLICY_CHANGE = "4719"     # Windows: the system audit policy was changed (ingest/gaps.py makes gaps of it)
+SYSMON_CONFIG_CHANGE = "16"      # Sysmon: its configuration was changed (what it records may not be what it did)
+SYSMON_CHANNEL = "Microsoft-Windows-Sysmon/Operational"
+SECURITY_CHANNEL = "Security"    # where 4719 is written
+POLICY_CHANGES_COUNTED = 100
+# How far before a window's start and after its end a record of the code may be to stand for the recording in
+# the window when there is none in it (patch 9-3, design spec 9: "being recorded in the window asked about").
+# A template's logging_evidence entry may say otherwise (``max_age_s``).
+MAX_LOGGING_AGE_S = 3600
+MAX_LOGGING_AGE_US = MAX_LOGGING_AGE_S * 1_000_000
+
+
+def _logging_basis(conn: sqlite3.Connection, template: policy_mod.Template, units: Sequence[int], code: str,
+                   need: int, low: int, wide: tuple[int, int], *,
+                   max_age_us: int = MAX_LOGGING_AGE_US, state: bool = False) -> dict[str, Any]:
+    """Whether records of ``code`` say the event was being recorded in the window, and on what (``proof``):
+
+    - ``in_window``: ``need`` of them in the widened window. The recording was on there.
+    - ``bracketed``: none in it, but one within ``max_age_us`` before its start and one within ``max_age_us``
+      after its end, ``need`` of them from the one to the other, and no record between them that the recording
+      changed (``change_codes``: on Windows the audit policy change 4719, in the Sysmon log its configuration
+      change 16): the recording was on just before and just after, and nothing recorded that it changed.
+    - ``state``: the item says a state, not a log that may be turned off (``state: true``; the BAM key of a SYSTEM
+      hive is there from Windows 10 1709 on, and its records are one last-run time a program): ``need`` of them at
+      or before the window's end say it was there. A record of a state is not expected in or around each window.
+    - None: none of these. Records of the code may be there days before or after, and say nothing of the window.
+
+    ``last_seen_us`` is the latest before the window's end, ``next_seen_us`` the earliest from it on, whatever
+    their age; ``audit_policy_changes_seen`` counts the records of ``change_codes`` over the stretch the proof rests
+    on (or would)."""
+    marks = ",".join("?" * len(units))
+    # what records that the recording changed, in the template's own log (its units): the audit policy change 4719
+    # in Security (and any channel of the artifact), the configuration change 16 in Sysmon's. Before, 4719 was
+    # looked for in the Sysmon log too, where it never is, and a Sysmon template always held (the review of 9-3)
+    # A log that keeps no record of its own switching (PowerShell/Operational: script block logging is a policy
+    # setting, and 4719 is in Security only) has none: nothing is counted, and the basis does not say a change was
+    # looked for (the re-review of patch 9-3: it said "no audit policy change" of a channel 4719 is never in).
+    changes: list[str] = []
+    if template.artifact == "evtx":
+        named = {channel.casefold() for channel in template.channels}
+        if not named or SECURITY_CHANNEL.casefold() in named:
+            changes.append(AUDIT_POLICY_CHANGE)
+        if not named or SYSMON_CHANNEL.casefold() in named:
+            changes.append(SYSMON_CONFIG_CHANGE)
+
+    def count(start: int, end: int, what: Sequence[str], limit: int) -> int:
+        return conn.execute(
+            f"SELECT count(*) FROM (SELECT 1 FROM events WHERE artifact = ? AND event_code IN "
+            f"({','.join('?' * len(what))}) AND ts_us >= ? AND ts_us <= ? AND unit_id IN ({marks}) LIMIT ?)",
+            (template.artifact, *what, start, end, *units, limit)).fetchone()[0]
+
+    def edge(cond: str, order: str, at: int) -> int | None:
+        found = conn.execute(f"SELECT ts_us FROM events WHERE artifact = ? AND event_code = ? AND ts_us {cond} ? "
+                             f"AND unit_id IN ({marks}) ORDER BY ts_us {order} LIMIT 1",
+                             (template.artifact, code, at, *units)).fetchone()
+        return found[0] if found else None
+
+    last, after = edge("<", "DESC", wide[1]), edge(">=", "ASC", wide[1])
+    proof, span = None, (last if last is not None else wide[0], wide[1])
+    if count(wide[0], wide[1] - 1, [code], need) >= need:
+        proof, span = "in_window", (wide[0], wide[1])
+    elif state:
+        if last is not None and count(-(2 ** 62), wide[1] - 1, [code], need) >= need:
+            proof = "state"
+    else:
+        before = edge("<", "DESC", wide[0])
+        if before is not None and after is not None and before >= wide[0] - max_age_us \
+                and after <= wide[1] + max_age_us:
+            span = (before, after)
+            changed = bool(changes) and count(before, after, changes, 1) > 0
+            if not changed and count(before, after, [code], need) >= need:
+                proof = "bracketed"
+        elif after is not None:
+            span = (span[0], after)
+    out: dict[str, Any] = {"event_code": code, "min_count": need, "proof": proof, "last_seen_us": last,
+                           "next_seen_us": after, "max_age_us": None if state else max_age_us,
+                           "before_window_us": None if last is None else max(0, low - last),
+                           "assumes": "audit_policy_unchanged" if AUDIT_POLICY_CHANGE in changes
+                           else "recording_unchanged"}
+    if changes:
+        out["change_codes"] = changes
+        out["audit_policy_changes_seen"] = count(span[0], span[1], changes, POLICY_CHANGES_COUNTED)
+    return out
 
 
 @dataclass(frozen=True)
@@ -512,7 +698,10 @@ def ground(conn: sqlite3.Connection, template_id: str, host: str,
             recorded = False
             for item in template.logging_evidence:
                 code = item.get("same_unit_event_code")
-                if code is not None:      # at any time at all: before a window there are no more of them than this
+                # At any time at all: fewer than ``need`` in the whole log, and no window can have been recorded.
+                # A filter that is certain only of that: whether a window was recorded (records in it, or close
+                # on both sides with no audit policy change between, patch 9-3) is ``evaluate``'s to say.
+                if code is not None:
                     need = max(1, int(item.get("min_count", 1)))
                     n = conn.execute(
                         f"SELECT count(*) FROM (SELECT 1 FROM events WHERE unit_id IN ({marks}) AND event_code = ? "
@@ -650,6 +839,8 @@ def check_expected(evidence: sqlite3.Connection, analysis: sqlite3.Connection, e
     body = {"units": [asdict(u) for u in verdict.coverage], "signature": verdict.signature,
             "window": list(verdict.window), "widened": list(verdict.widened), "predicate": verdict.predicate,
             "template_id": verdict.template_id}
+    if verdict.logging_basis:      # a result with none has the body it had before
+        body["logging_basis"] = [dict(item) for item in verdict.logging_basis]
     with immediate(analysis):
         run_id = analysis.execute(
             "INSERT INTO inv_expectation_runs (expectation_id, result, reasons_json, hits_total, scan_complete, "
@@ -820,9 +1011,36 @@ class CollectionRequest:
     sources: tuple[str, ...]            # expectation | gap | stream | unit
     refs_total: int = 0                 # how many references the line has, listed or not
     paths_total: int = 0
+    # Sprint 2B: how the line can be answered (``RESOLUTION``), the adapters that can answer it here
+    # (core/ingest/tools.py) and the streams they would be run on (``st:``), the first ``LISTED`` of them
+    resolution_class: str = ""
+    suggested_tools: tuple[str, ...] = ()
+    target_streams: tuple[str, ...] = ()
 
 
 LISTED = 20     # the references and the files a line lists; the file for whoever collects next has all (``listed=None``)
+
+# Sprint 2B Pillar 1: how a line of requests can be answered, so that no blind spot is left unsaid and the
+# reader sees at once whether it is
+#   A_local_cli          an adapter of core/ingest/tools.py can be run here on a stream the case holds (the
+#                        line names the adapter and the streams; it is A only when such a stream is there)
+#   B_additional_extract more can be taken out of what the case already holds, by the engine or a person (read
+#                        a disk image whole with --full-disk, export the unified log, read again, name a zone)
+#   C_external_handoff   what is needed is not here: it is collected again or asked of someone else
+# A code is B or C by what it is (this table); a line of it is A when the streams of it fit an adapter.
+LOCAL_CLI = "A_local_cli"
+EXTRACT = "B_additional_extract"
+HANDOFF = "C_external_handoff"
+RESOLUTION = {
+    "memory_not_analyzed": EXTRACT, "memory_plugin_missing": EXTRACT, "pcap_payload_not_read": EXTRACT,
+    "parser_gap": EXTRACT, "skipped_os_triage": EXTRACT, "incomplete_ingest": EXTRACT, "not_interpreted": EXTRACT,
+    "untyped": EXTRACT, "read_no_records": EXTRACT, "unified_log_not_exported": EXTRACT,
+    "scan_incomplete": EXTRACT, "free_predicate": EXTRACT, "ambiguous_time": EXTRACT,
+    "not_collected": HANDOFF, "log_not_retained": HANDOFF, "log_gap": HANDOFF, "log_cleared": HANDOFF,
+    "no_records": HANDOFF, "derived_source": HANDOFF, "event_not_logged": HANDOFF, "locked_archive": HANDOFF,
+    "lvm_not_read": HANDOFF, "collection_failed": HANDOFF, "collected_file_changed": HANDOFF,
+    "collected_file_missing": HANDOFF, "mail_pst_not_read": HANDOFF,
+}
 
 
 # A volume of an image that is not read, by the reason on its row: the code of its request (the second
@@ -834,6 +1052,31 @@ DATABASES = ("ese",)
 # what a memory image is asked to give, as memory tool plugins (core/parsers/memory_tools.py)
 MEMORY_PLUGINS = frozenset({"process", "cmdline", "netscan", "malfind", "svcscan", "dlllist"})
 MEMORY_TOOLS = ("volatility", "memprocfs")
+
+
+def _fitting(evidence: sqlite3.Connection, tool: str, where: str) -> list[tuple[str, str, str]]:
+    """The streams ``where`` picks that the adapter ``tool`` may be run on (tools.fits, the rule every place a run
+    is asked for keeps): (the name of their host, ``""`` for none, their key, their lineage)."""
+    from casestrata.core.ingest import tools
+    found = tools.ADAPTERS[tool]
+    out = []
+    for row in evidence.execute(
+            f"SELECT {', '.join('s.' + c.strip() for c in tools.TARGET_COLUMNS.split(','))}, coalesce(h.name, '') "
+            f"FROM streams s LEFT JOIN hosts h ON h.host_id = s.host_id WHERE {where} ORDER BY s.stream_id"):
+        _, _, lineage, parser, origin, sha256, sealed, parent, uid, state, reason, host = row
+        if tools.fits(found, origin=origin, parent=parent, uid=uid, sha256=sha256, sealed=sealed, state=state,
+                      parser=parser, lineage=lineage, reason=reason) is None:
+            out.append((host, ids.format_cite("st", bytes(uid)), lineage))
+    return out
+
+
+def _listed(text: object) -> list[Any]:
+    """A JSON list kept in a column (``ingest_warnings.sample_json``), or nothing."""
+    try:
+        value = json.loads(text) if isinstance(text, (str, bytes)) else None
+    except ValueError:
+        return []
+    return value if isinstance(value, list) else []
 
 
 def _copied(evidence: sqlite3.Connection, add: Any) -> None:
@@ -886,10 +1129,13 @@ def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connecti
 
     def add(code: str, source: str, host: str = "", artifact: str = "", channel: str = "", scope: str = "",
             from_us: int | None = None, to_us: int | None = None, ref: str | None = None, path: str | None = None,
-            hypothesis: str | None = None, expectation: str | None = None, kind: str | None = None) -> None:
+            hypothesis: str | None = None, expectation: str | None = None, kind: str | None = None,
+            tool: str | Sequence[str] | None = None, targets: Sequence[str] = ()) -> None:
+        named = (tool,) if isinstance(tool, str) else tuple(tool or ())     # Sprint 3: one tool or several
         found.append({"code": code, "source": source, "host": host or "", "artifact": artifact or "",
                       "channel": channel or "", "scope": scope or "", "from_us": from_us, "to_us": to_us,
-                      "ref": ref, "path": path, "hypothesis": hypothesis, "expectation": expectation, "kind": kind})
+                      "ref": ref, "path": path, "hypothesis": hypothesis, "expectation": expectation, "kind": kind,
+                      "tool": named if targets else (), "targets": tuple(targets)})
 
     considered = 0
     counted: list[tuple[dict[str, Any], Any, str]] = []      # the jumps a check counted as one reason
@@ -937,6 +1183,8 @@ def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connecti
                 add(reason["code"], "expectation", reason.get("host", ""), reason.get("artifact", ""),
                     reason.get("channel", ""), reason.get("scope", ""), low, high, reason.get("ref"),
                     reason.get("lineage"), hypothesis, uid)
+        # Sprint 2B: a file no parser reads can still be scanned with the person's YARA rules
+        yara_fits = {cite for _, cite, _ in _fitting(evidence, "yara", "s.state = 'parser_missing'")}
         for stream_uid, state, why, guess, host, lineage in evidence.execute(
                 "SELECT s.stream_uid, s.state, s.state_reason, s.artifact_guess, h.name, s.lineage FROM streams s "
                 "JOIN hosts h ON h.host_id = s.host_id WHERE s.state IN ('failed', 'blocked', 'parser_missing') "
@@ -949,8 +1197,34 @@ def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connecti
             code = "parser_gap" if state == "parser_missing" else "incomplete_ingest"
             if state == "blocked" and why in VOLUMES:      # a volume that is not read: said as what it is
                 code = VOLUMES[why]
-            add(code, "stream", host, guess or "",
-                ref=ids.format_cite("st", stream_uid) if stream_uid else None, path=lineage)
+            cite = ids.format_cite("st", stream_uid) if stream_uid else None
+            add(code, "stream", host, guess or "", ref=cite, path=lineage,
+                tool="yara", targets=[cite] if cite and cite in yara_fits else ())
+        # Sprint 2B: the images of a disk read as a triage collection is, with files left unread: what an ingest
+        # with --full-disk would read of them (store.query.triage_scope)
+        for host, lineage, stream_uid, samples in evidence.execute(
+                "SELECT coalesce(h.name, ''), s.lineage, s.stream_uid, w.sample_json FROM ingest_warnings w "
+                "JOIN streams s ON s.stream_id = w.stream_id LEFT JOIN hosts h ON h.host_id = s.host_id "
+                "WHERE w.reason = 'skipped_os_triage' ORDER BY s.stream_id"):
+            considered += 1
+            if not any(found_ and int(found_[2]) > 0 for found_ in
+                       (store_query._TRIAGE.match(str(text)) for text in _listed(samples))):
+                continue
+            add("skipped_os_triage", "stream", host, "disk_image_partitions", path=lineage,
+                ref=ids.format_cite("st", stream_uid) if stream_uid else None)
+        # Sprint 2B: a capture read for its conversations only, on which tshark has not been run: what was said
+        # in it (DNS, HTTP, TLS server names, SMB files) is there to be read
+        # Sprint 3: and the files it carried (tshark_objects), on a capture they were not cut out of; a run of
+        # tshark_objects that ended well is one, whether or not it found files
+        unread_captures: dict[str, tuple[str, list[str]]] = {}
+        for tool_, done in (("tshark", "r.output_stream_id IS NOT NULL"), ("tshark_objects", "r.exit_code = 0")):
+            for host, cite, _ in _fitting(evidence, tool_, "s.parser = 'pcap' AND s.origin = 'original' AND s.sealed = 1 "
+                                          "AND NOT EXISTS (SELECT 1 FROM external_tool_runs r WHERE r.input_stream_id = "
+                                          f"s.stream_id AND r.tool = '{tool_}' AND {done})"):
+                unread_captures.setdefault(cite, (host, []))[1].append(tool_)
+        for cite, (host, tools_needed) in unread_captures.items():
+            considered += 1
+            add("pcap_payload_not_read", "stream", host, "pcap", ref=cite, tool=tools_needed, targets=[cite])
         # A database read to its end that gave no record at all: the ledger says the file is done, and
         # nothing came of it (ntds.dit, 20 MB, ``completed`` with ``records_ok = 0``). A database is never
         # empty the way a log nothing was written to is, so this is said; of other formats it is not.
@@ -976,14 +1250,31 @@ def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connecti
                 considered += 1
                 add("not_collected", "collection", artifact=item.id, path=f"root:{seen.root}", ref=seen.collector)
         memory_hosts, unified_hosts = [], []
+        # Sprint 3: a 7z/RAR archive 7-Zip can be run on, and a PST/OST readpst can, by the machine they are of
+        # that it was not run on yet (a run whose output was taken). The members 7-Zip listed are described, not
+        # read: the archive is still to be unpacked by a person to read them, so it is asked for without a tool then
+        not_run = ("NOT EXISTS (SELECT 1 FROM external_tool_runs r WHERE r.input_stream_id = s.stream_id "
+                   "AND r.tool = '{}' AND r.output_stream_id IS NOT NULL)")
+        seven_fits = {cite: host for host, cite, _ in _fitting(
+            evidence, "7z", "s.state = 'blocked' AND s.state_reason = 'unsupported_archive' AND " + not_run.format("7z"))}
+        pst_fits = {cite: host for host, cite, _ in _fitting(
+            evidence, "readpst", "s.state IN ('unsupported', 'parser_missing') AND " + not_run.format("readpst"))}
+
+        def of_host(fits: dict[str, str], host: str) -> list[str]:
+            return [cite for cite, at in fits.items() if at.lower() == (host or "").lower()]
         for host_scope in held.hosts:
             for item in host_scope.items:
                 if item.status in ("not_interpreted", "untyped"):
                     considered += 1
                     add(item.status, "scope", host_scope.host, item.id)
+                elif item.id == "mail_pst" and item.streams:
+                    considered += 1
+                    add("mail_pst_not_read", "scope", host_scope.host, item.id, tool="readpst",
+                        targets=of_host(pst_fits, host_scope.host))
                 elif item.id == "locked_archives" and item.streams:
                     considered += 1
-                    add("locked_archive", "scope", host_scope.host, item.id)
+                    add("locked_archive", "scope", host_scope.host, item.id, tool="7z",
+                        targets=of_host(seven_fits, host_scope.host))
                 elif item.id == "memory_images" and item.streams:
                     memory_hosts.append(host_scope.host)
                 elif item.id == "macos_unified_log" and item.streams:
@@ -995,8 +1286,9 @@ def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connecti
                 "WHERE s.state = 'blocked' AND s.state_reason IN ('encrypted', 'unsupported_archive') "
                 "ORDER BY s.stream_id"):
             considered += 1
-            add("locked_archive", "stream", host, "locked_archives", path=lineage,
-                ref=ids.format_cite("st", stream_uid) if stream_uid else None)
+            cite = ids.format_cite("st", stream_uid) if stream_uid else None
+            add("locked_archive", "stream", host, "locked_archives", path=lineage, ref=cite,
+                tool="7z", targets=[cite] if cite in seven_fits else ())
         # decision 24: a memory image is read through what Volatility or MemProcFS made of it. Asked of each
         # machine by what was made of its own image (patch 3-1: asked of the case, the output of one machine
         # answered for the images of all the others). Output placed under no machine is one image's when
@@ -1009,13 +1301,21 @@ def collection_requests(evidence: sqlite3.Connection, analysis: sqlite3.Connecti
                     f"WHERE s.parser IN ({','.join('?' * len(MEMORY_TOOLS))}) AND e.event_code IS NOT NULL", MEMORY_TOOLS):
                 for host in of_stream.get(stream_id, {""}):
                     plugins.setdefault(host, set()).add(code)
+            # Sprint 2B: the images of each machine vol3 can be run on, placed as the scope places them
+            placed_host = {stream.lineage: stream.host.lower() for stream in placed}
+            images: dict[str, list[str]] = {}
+            for host, cite, lineage in _fitting(evidence, "vol3", "s.origin = 'original' AND s.parent_stream_id IS NULL "
+                                                "AND s.state IN ('unsupported', 'parser_missing', 'completed', 'partial')"):
+                images.setdefault(placed_host.get(lineage, host.lower()), []).append(cite)
             for host in memory_hosts:
                 considered += 1
                 seen = plugins.get(host.lower(), set()) | (plugins.get("", set()) if len(memory_hosts) == 1 else set())
+                targets = images.get(host.lower(), []) + (images.get("", []) if len(memory_hosts) == 1 else [])
                 if not seen:
-                    add("memory_not_analyzed", "scope", host, "memory_images")
+                    add("memory_not_analyzed", "scope", host, "memory_images", tool="vol3", targets=targets)
                 for plugin in sorted(MEMORY_PLUGINS - seen) if seen else ():
-                    add("memory_plugin_missing", "scope", host, "memory_images", ref=plugin)
+                    add("memory_plugin_missing", "scope", host, "memory_images", ref=plugin, tool="vol3",
+                        targets=targets)
         # the unified log's own files: read through what log show makes of them (PHASE_F_PLAN F12, F19),
         # by machine as the memory images are
         if unified_hosts:
@@ -1094,7 +1394,18 @@ def _request(line: list[dict[str, Any]], policy: policy_mod.Policy, listed: int 
                 if limit is None or len(values) < limit:
                     values.append(value)
     action = policy.actions[first["code"]]
+    # Sprint 2B: A when some item of the line names a stream an adapter fits; else what the code is
+    targets: list[str] = []
+    tools_: list[str] = []
+    for item in line:
+        if item.get("targets"):
+            tools_.extend(name for name in item.get("tool", ()) if name not in tools_)
+        for cite in item.get("targets", ()):
+            if cite not in targets and (listed is None or len(targets) < listed):
+                targets.append(cite)
     return CollectionRequest(first["code"], action.action, action.request, first["host"], first["artifact"],
                              first["channel"], first["scope"], low, high, tuple(kept["refs"]), tuple(kept["paths"]),
                              tuple(kept["hypotheses"]), tuple(kept["expectations"]), tuple(kept["sources"]),
-                             refs_total=len(seen["refs"]), paths_total=len(seen["paths"]))
+                             refs_total=len(seen["refs"]), paths_total=len(seen["paths"]),
+                             resolution_class=LOCAL_CLI if targets else RESOLUTION.get(first["code"], HANDOFF),
+                             suggested_tools=tuple(tools_), target_streams=tuple(targets))

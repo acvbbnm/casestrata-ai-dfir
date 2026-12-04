@@ -1,0 +1,72 @@
+mapping: mappings/tshark_objects/not_taken.yaml
+artifact: tshark_objects
+cases:
+- name: a link among the files is refused
+  record:
+    kind: refused
+    tool: tshark
+    name: link
+    protocol: smb
+    reason: tool_output_link
+  expect:
+    host: null
+    channel: tshark
+    event_code: refused
+    lane: network
+    event_type: file_not_collected
+    columns:
+      event_code: refused
+      event_type: file_not_collected
+    attrs:
+      object_name: link
+      protocol: smb
+      reason: tool_output_link
+    summary: 캡처에서 꺼내고 적지 못한 파일 smb link 이유 tool_output_link
+    times: []
+    issues: []
+- name: the files past the limit
+  record:
+    kind: limit
+    tool: tshark
+    reason: files_max
+    kept: 500
+    left: 3
+  expect:
+    host: null
+    channel: tshark
+    event_code: limit
+    lane: network
+    event_type: file_not_collected
+    columns:
+      event_code: limit
+      event_type: file_not_collected
+    attrs:
+      reason: files_max
+    summary: 캡처에서 꺼내고 적지 못한 파일 - - 이유 files_max
+    times: []
+    issues: []
+- name: a protocol whose run failed
+  record:
+    kind: run_error
+    tool: tshark
+    protocol: smb
+    exit_code: 2
+    reason: step_failed
+    said: 'tshark: "smb" isn''t a valid --export-objects protocol'
+  expect:
+    host: null
+    channel: tshark
+    event_code: run_error
+    lane: network
+    event_type: file_not_collected
+    columns:
+      event_code: run_error
+      event_type: file_not_collected
+    attrs:
+      protocol: smb
+      reason: step_failed
+      status: '2'
+      message: 'tshark: "smb" isn''t a valid --export-objects protocol'
+    summary: 캡처에서 꺼내고 적지 못한 파일 smb - 이유 step_failed
+    times: []
+    issues: []

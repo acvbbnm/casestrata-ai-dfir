@@ -36,6 +36,8 @@ EPOCH = datetime(1970, 1, 1)                 # naive: every wall clock here is n
 FILETIME_EPOCH = datetime(1601, 1, 1)
 US = timedelta(microseconds=1)
 DST_UNCERTAINTY_US = 3_600_000_000           # the hour that is told twice, or not at all
+UNCERTAINTY_MAX_US = DST_UNCERTAINTY_US       # the most uncertain a time given here is (``_local`` alone gives any)
+RESOLVE_CHUNK = 5000                          # events ``resolve_time`` reads and writes at a time
 YEAR_MIN, YEAR_MAX = 1970, 9999             # the years a person may give to times written without one
 BASES = ("explicit_offset", "utc_by_format", "user_override", "host_config", "external_tool",
          "year_assumed", "unknown")
@@ -154,6 +156,7 @@ class _Parsed:
     offset: timedelta | None         # written in the record
     utc: bool                        # the format defines UTC
     yearless: tuple[int, int, int, int, int, int] | None = None  # month, day, h, m, s, us without a year
+    utc_claimed: bool = False        # a UTC format, and the text says another offset
 
 
 class TimeError(ValueError):
@@ -236,7 +239,9 @@ def _parse_text(text: str, fmt: str) -> _Parsed:
             offset = _offset(hit["z"])
             if fmt == "utc":
                 if offset not in (None, timedelta(0)):
-                    raise TimeError("a UTC format with another offset")
+                    # refused in an original stream (resolve); an export's profile writes the wall clock of the
+                    # host with the offset it found for it (patch 9-2, NXLog's EventTime)
+                    return _Parsed(wall, offset, False, utc_claimed=True)
                 return _Parsed(wall, None, True)
             return _Parsed(wall, offset, False)
     if fmt == "auto":
@@ -302,6 +307,8 @@ def resolve(raw: Any, ctx: TimeContext = TimeContext(), fmt: str = "auto") -> Ti
     raw_text = None if raw is None else str(raw)
     parsed = _parse(raw, fmt)
     derived = ctx.origin != "original"
+    if parsed.utc_claimed and not derived:
+        raise TimeError("a UTC format with another offset")
     tz = zone(ctx.tz_name) if ctx.tz_name and ctx.tz_basis in ZONE_BASES else None
     try:
         if parsed.yearless is not None:
@@ -355,20 +362,26 @@ def resolve_time(conn: Any, host_id: int, tz_name: str, tz_basis: str, rev: int)
     tz = zone(tz_name)
     if tz is None:
         raise ValueError(f"unknown time zone {tz_name!r}")
-    rows = conn.execute(
-        "SELECT e.event_id, e.ts_naive_us, e.ts_raw FROM events e JOIN streams s ON s.stream_id = e.stream_id "
-        "WHERE e.host_id = ? AND e.tz_basis = 'unknown' AND e.ts_naive_us IS NOT NULL AND s.origin = 'original'",
-        (host_id,)).fetchall()
-    changed = []
-    for event_id, naive, raw in rows:
-        ts, unc = _local(EPOCH + naive * US, tz)
-        if isinstance(raw, str) and _SYSLOG.fullmatch(raw.strip()):  # its year was given, not written
-            changed.append((ts, unc, "year_assumed", "assumed", rev, event_id))
-        else:
-            changed.append((ts, unc, tz_basis, "derived" if not unc else "assumed", rev, event_id))
-    conn.executemany("UPDATE events SET ts_us = ?, ts_naive_us = NULL, ts_unc_us = ?, tz_basis = ?, tz_conf = ?, "
-                     "interp_rev = ? WHERE event_id = ?", changed)
-    return len(changed)
+    # RESOLVE_CHUNK events at a time, by event_id (patch 9-1): a host of millions of events is never held whole
+    done, after = 0, -1
+    while True:
+        rows = list(conn.execute(
+            "SELECT e.event_id, e.ts_naive_us, e.ts_raw FROM events e JOIN streams s ON s.stream_id = e.stream_id "
+            "WHERE e.host_id = ? AND e.tz_basis = 'unknown' AND e.ts_naive_us IS NOT NULL AND s.origin = 'original' "
+            "AND e.event_id > ? ORDER BY e.event_id LIMIT ?", (host_id, after, RESOLVE_CHUNK)))
+        if not rows:
+            return done
+        changed = []
+        for event_id, naive, raw in rows:
+            ts, unc = _local(EPOCH + naive * US, tz)
+            if isinstance(raw, str) and _SYSLOG.fullmatch(raw.strip()):  # its year was given, not written
+                changed.append((ts, unc, "year_assumed", "assumed", rev, event_id))
+            else:
+                changed.append((ts, unc, tz_basis, "derived" if not unc else "assumed", rev, event_id))
+        conn.executemany("UPDATE events SET ts_us = ?, ts_naive_us = NULL, ts_unc_us = ?, tz_basis = ?, tz_conf = ?, "
+                         "interp_rev = ? WHERE event_id = ?", changed)
+        done += len(changed)
+        after = rows[-1][0]
 
 
 def yearless(raw: Any) -> tuple[int, int, int, int, int, int] | None:

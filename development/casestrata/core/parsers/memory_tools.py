@@ -13,6 +13,11 @@ The output does not say which plugin wrote it, so the plugin is told by the colu
 with the file name as a hint. Every row gives the values its mappings read under ``cs_`` (``cs_pid``,
 ``cs_name``, ``cs_created`` ...), whatever the tool and version called the column, next to the row's
 own fields. A row of a plugin not known here is kept with its columns (``plugin: row``).
+
+Version 2 (Sprint 2B): what the ``vol3`` adapter writes (core/ingest/tools.py) is the rows of several plugins
+in one file of JSON lines, each with the plugin that printed it (``__plugin``, ``windows.pslist``). Such a row
+is of that plugin (``PLUGIN_ROWS``; one not listed is told by its columns), and keeps its name as
+``vol_plugin``. A file without that key is read as before.
 """
 from __future__ import annotations
 
@@ -45,6 +50,13 @@ PLUGINS: tuple[tuple[str, tuple[frozenset[str], ...]], ...] = (
                  frozenset({"pid", "ppid", "name", "start"}), frozenset({"pid", "ppid", "shortname", "createtime"}))),
     ("timeline", (frozenset({"time", "type", "action", "pid", "text"}),)),
 )
+
+
+# Volatility 3's plugin names (their last part) -> the plugin their rows are read as
+PLUGIN_ROWS = {"pslist": "process", "pstree": "process", "psscan": "process", "cmdline": "cmdline",
+               "netscan": "netscan", "netstat": "netscan", "malfind": "malfind", "svcscan": "svcscan",
+               "dlllist": "dlllist", "bash": "bash"}
+NAMED = "__plugin"
 
 
 def plugin_of(columns: set[str]) -> str | None:
@@ -160,7 +172,7 @@ def _text_table(lines: list[str]) -> tuple[list[str], list[list[str]]] | None:
 class VolatilityParser:
     name = "volatility"
     path_bound = "name"   # reads the name of its file: the same bytes under another name are other records
-    version = "1"
+    version = "2"
     artifacts = ("memory",)
     origin = "tool_output"
     fidelity = "structured"
@@ -169,8 +181,13 @@ class VolatilityParser:
         text = head.decode("utf-8", "replace").lstrip("﻿")
         if text.startswith("Volatility 3 Framework") or text.startswith("Volatility Foundation Volatility Framework"):
             return 0.95
-        rows = self._rows(head, name, partial=len(head) >= HEAD_BYTES)   # a head that is the whole file is not cut
-        return 0.85 if rows is not None and rows[0] else 0.0
+        found = self._rows(head, name, partial=len(head) >= HEAD_BYTES)  # a head that is the whole file is not cut
+        if found is None:
+            return 0.0
+        plugin, rows = found
+        # a plugin told by its columns, or rows of the vol3 adapter's file, which name their plugin (``__plugin``)
+        # whether or not it is one known here; a file named like a plugin with neither is not taken
+        return 0.85 if plugin or any(isinstance(r.get(NAMED), str) for r in rows[:5]) else 0.0
 
     def fields_of(self, raw: bytes, ctx: ParseContext) -> dict[str, Any] | None:
         try:
@@ -223,7 +240,7 @@ class VolatilityParser:
         if not rows:
             return None
         plugin = plugin_of(set().union(*(set(r) for r in rows[:5])))
-        if plugin is None and not _hinted(name):
+        if plugin is None and not _hinted(name) and not any(isinstance(r.get(NAMED), str) for r in rows[:5]):
             return None
         return plugin, rows
 
@@ -239,7 +256,14 @@ class VolatilityParser:
             return
         plugin, rows = found
         for i, row in enumerate(rows):
-            fields = canonical({k: v for k, v in row.items() if k is not None}, plugin or "row")
+            named = row.get(NAMED) if isinstance(row.get(NAMED), str) else None
+            own = {k: v for k, v in row.items() if k is not None and k != NAMED}
+            if named is not None:     # a row of the vol3 adapter's file: of the plugin it names
+                kind = PLUGIN_ROWS.get(named.rsplit(".", 1)[-1].lower()) or plugin_of(set(own)) or "row"
+                fields = canonical(own, kind)
+                fields["vol_plugin"] = named[:80]
+            else:
+                fields = canonical(own, plugin or "row")
             fields["tool"] = "volatility"
             yield RawRecord(f"row:{i}", fields, orjson.dumps(fields, default=str))
 

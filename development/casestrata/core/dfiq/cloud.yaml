@@ -1,0 +1,49 @@
+# What to look at in cloud and SaaS logs (Sprint 2B Pillar 3), DFIQ-shaped: see windows.yaml.
+schema: 1
+domain: cloud
+title: "클라우드·SaaS"
+applies: [m365_ual, entra_logs, azure_activity, cloudtrail, gcp_audit, gworkspace, okta, guardduty, s3_access]
+scenarios:
+  - id: cld.compromise
+    title: "클라우드 계정·테넌트 침해 재구성"
+    facets:
+      - id: cld.identity
+        title: "ID·인증(Entra·IAM·Okta)"
+        artifacts: [entra_logs, cloudtrail, okta, gcp_audit, gworkspace]
+        questions:
+          - id: cld.identity.signin
+            text: "낯선 국가·IP·클라이언트의 로그인, MFA 우회, 토큰 재사용이 있었나"
+            approaches:
+              - "query_events event_types=[logon] 를 출발 IP로 묶고 cross_reference key_type=ip 로 다른 출처와 잇는다"
+      - id: cld.grants
+        title: "OAuth 앱 권한·역할 부여"
+        artifacts: [entra_logs, azure_activity, cloudtrail, m365_ual]
+        questions:
+          - id: cld.grants.consent
+            text: "새 앱 동의, 서비스 주체 자격 증명 추가, 관리자 역할 부여가 있었나"
+            approaches:
+              - "query_events event_types=[iam_policy_changed, cloud_credential_created, group_member_added]"
+      - id: cld.mail
+        title: "메일함·전송 규칙·메일 접근(BEC)"
+        artifacts: [m365_ual, gworkspace]
+        questions:
+          - id: cld.mail.rules
+            text: "외부로 보내거나 숨기는 받은편지함 규칙이 생겼나, 누가 메일을 읽었나"
+            approaches:
+              - "query_events event_types=[mail_rule_changed, mail_accessed, mail_sent]"
+      - id: cld.audit_tamper
+        title: "감사 로그 무력화"
+        artifacts: [cloudtrail, azure_activity, m365_ual, gcp_audit]
+        questions:
+          - id: cld.audit_tamper.stop
+            text: "StopLogging·DeleteTrail·감사 설정 변경으로 기록이 끊겼나"
+            approaches:
+              - "query_events event_types=[logging_stopped, audit_policy_changed] 와 coverage_units 의 공백을 함께 본다"
+      - id: cld.data
+        title: "스토리지·데이터 유출"
+        artifacts: [cloudtrail, s3_access, azure_activity, gcp_audit, m365_ual]
+        questions:
+          - id: cld.data.reads
+            text: "평소보다 많은 객체 읽기, 공개 설정 변경, 대량 다운로드가 있었나"
+            approaches:
+              - "group_counts by=[actor_account] 로 cloud_object_read 를 보고 cloud_storage_policy_changed 를 본다"

@@ -1,0 +1,52 @@
+# What to look at on a Linux host (Sprint 2B Pillar 3), DFIQ-shaped: see windows.yaml.
+schema: 1
+domain: linux
+title: "Linux 호스트"
+applies: [syslog, auditd, journal_file, journal_export, wtmp, lastlog, shell_history, cron, systemd_units, web_access,
+          live_response, passwd]
+scenarios:
+  - id: lin.intrusion
+    title: "Linux 호스트 침해 경로 재구성"
+    facets:
+      - id: lin.authentication
+        title: "SSH·인증"
+        artifacts: [syslog, journal_file, journal_export, wtmp, lastlog, faillog]
+        questions:
+          - id: lin.authentication.ssh
+            text: "외부 출발지의 SSH 로그인, 키 인증, 실패 뒤 성공이 있었나"
+            approaches:
+              - "query_events event_types=[logon, ssh_key_authorized] 를 출발 IP로 묶는다"
+              - "group_counts by=[src_ip, outcome] 로 무차별 대입을 본다"
+      - id: lin.execution
+        title: "명령 실행(auditd·셸 기록)"
+        artifacts: [auditd, shell_history]
+        questions:
+          - id: lin.execution.commands
+            text: "내려받기·권한 변경·역방향 셸 같은 명령이 실행됐나"
+            approaches:
+              - "query_events event_types=[shell_command, process_start, privileged_command]"
+              - "search 로 curl, wget, chmod +x, /dev/tcp, base64 -d 를 찾는다"
+      - id: lin.persistence
+        title: "지속성(cron·systemd·계정·SSH 키)"
+        artifacts: [cron, systemd_units, linux_persistence, ssh_keys, passwd, sudoers]
+        questions:
+          - id: lin.persistence.new
+            text: "새 cron 작업, systemd 유닛, 계정, authorized_keys 항목이 생겼나"
+            approaches:
+              - "query_events event_types=[account_created, autorun_configured, ssh_key_authorized] 와 files 를 본다"
+      - id: lin.webshell
+        title: "웹셸·웹 접근"
+        artifacts: [web_access, web_error]
+        questions:
+          - id: lin.webshell.requests
+            text: "업로드 뒤 같은 파일로 명령을 넣는 요청(웹셸)이 있나"
+            approaches:
+              - "query_events event_types=[web_request] 를 경로·응답 코드로 묶고 anomalies 로 드문 경로를 본다"
+      - id: lin.containers
+        title: "컨테이너·권한 상승"
+        artifacts: [docker_logs, container_logs, k8s_audit, sudoers]
+        questions:
+          - id: lin.containers.escape
+            text: "특권 컨테이너, 호스트 마운트, sudo 남용이 있었나"
+            approaches:
+              - "search 로 --privileged, docker.sock, nsenter 를 찾고 privileged_command 를 본다"

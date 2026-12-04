@@ -1,0 +1,44 @@
+mapping: mappings/tshark/smb.yaml
+artifact: tshark
+cases:
+- name: an SMB2 create of a file
+  record:
+    frame.time_epoch: '1795251601.250000000'
+    ip.src: 10.0.0.5
+    ip.dst: 10.0.0.20
+    tcp.srcport: '49155'
+    tcp.dstport: '445'
+    tcp.stream: '9'
+    frame.len: '400'
+    smb2.cmd: '5'
+    smb2.filename: Users\kim\secret.docx
+    src_ip: 10.0.0.5
+    dst_ip: 10.0.0.20
+    src_port: '49155'
+    dst_port: '445'
+    kind: smb
+    smb_file: Users\kim\secret.docx
+  expect:
+    host: null
+    channel: smb
+    event_code: smb
+    lane: file
+    event_type: smb_file_access
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49155
+      dst_ip: 10.0.0.20
+      dst_port: 445
+      file_path: Users\kim\secret.docx
+      event_code: smb
+      event_type: smb_file_access
+    attrs:
+      flow_uid: '9'
+      operation_type: '5'
+    summary: SMB 파일 Users\kim\secret.docx 10.0.0.5 -> 10.0.0.20
+    times:
+    - - frame.time_epoch
+      - event
+      - '1795251601.250000000'
+      - epoch
+    issues: []

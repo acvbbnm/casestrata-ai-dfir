@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CaseStrata 사건 목록</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="js/home.js"></script>
+</head>
+<body>
+<div class="home">
+  <header class="home-head">
+    <div>
+      <span class="brand-name">CaseStrata</span>
+      <p class="meta" id="workspace-folder"></p>
+    </div>
+    <div class="topbar-right">
+      <button type="button" id="new-case">새 사건 만들기</button>
+      <button type="button" id="theme-toggle" class="ghost">밝게 / 어둡게</button>
+    </div>
+  </header>
+  <main id="cases" tabindex="-1"></main>
+</div>
+
+<dialog id="dialog">
+  <form method="dialog" id="dialog-form">
+    <h2 id="dialog-title"></h2>
+    <div id="dialog-body"></div>
+    <p id="dialog-error" class="error hidden"></p>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="dialog-cancel">닫기</button>
+      <button type="submit" id="dialog-ok">확인</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>

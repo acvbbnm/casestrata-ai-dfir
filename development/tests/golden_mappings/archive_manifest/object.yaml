@@ -1,0 +1,29 @@
+mapping: mappings/archive_manifest/object.yaml
+artifact: archive_manifest
+cases:
+- name: an executable member
+  record:
+    kind: object
+    tool: 7z
+    name: tools/agent.exe
+    size: 4096
+    sha256: cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd
+    magic: application/x-dosexec
+  expect:
+    host: null
+    channel: 7z
+    event_code: object
+    lane: file
+    event_type: file_seen
+    columns:
+      file_hash: cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd
+      file_path: tools/agent.exe
+      event_code: object
+      event_type: file_seen
+    attrs:
+      object_name: tools/agent.exe
+      item_type: application/x-dosexec
+      file_size: 4096
+    summary: 아카이브 멤버 tools/agent.exe application/x-dosexec 4096
+    times: []
+    issues: []

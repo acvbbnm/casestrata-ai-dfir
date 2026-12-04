@@ -105,14 +105,15 @@ def test_the_result_of_a_check_kept_in_the_database_is_small(case):
 # --- d, e: asked of the index, and no further than the answer ------------------------------------------
 
 def test_whether_it_was_recorded_stops_at_the_records_it_needs(case):
-    """4688 is not logged by default: a record of it before the window says it was. One is enough."""
-    case.stream([rec(f"p{n}", at=T0 + n * SECOND, attrs={"record_id": n + 1},
+    """4688 is not logged by default: records of it in the window say it was (patch 9-3: in the window, not before
+    it). One is enough."""
+    case.stream([rec(f"p{n}", at=WINDOW["from_us"] + n * SECOND, attrs={"record_id": n + 1},
                      columns={"event_code": "4688", "process_name": "cmd.exe"}) for n in range(500)])
     with reader(case) as conn:
         found, asked = trace(conn, lambda: expect.evaluate(conn, "win_process_creation", {**WINDOW, "process": "evil.exe"}))
-    assert "event_not_logged" not in codes(found)
-    (recorded,) = [s for s in asked if "event_code = '4688'" in s and "FROM events WHERE unit_id" in s]
-    assert "LIMIT 1" in recorded, recorded                          # it counted all five hundred
+    assert "event_not_logged" not in codes(found) and found.logging_basis[0]["proof"] == "in_window"
+    recorded = [s for s in asked if "event_code IN ('4688')" in s and "SELECT 1 FROM events WHERE artifact" in s]
+    assert recorded and all("LIMIT 1" in s for s in recorded), recorded   # it counted all five hundred
 
 
 def test_times_near_the_window_are_asked_as_two_looks_an_index_answers(case):

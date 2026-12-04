@@ -1,0 +1,11 @@
+# What capa wrote when the capa adapter ran it on one stream (core/ingest/tools.py; core/parsers/tool_output.py,
+# capa_json). A tool's output: the stream is tool_output, under the file capa read. A record is a rule that matched
+# (capability) with the ATT&CK techniques and MBC behaviours its authors gave it. capa reads the file; it runs nothing.
+schema: 1
+source: "capa (Mandiant) result document, capa -j: meta.sample (md5, sha1, sha256), meta.analysis (format, arch, os), rules.<name>.meta (name, namespace, attack, mbc, lib), rules.<name>.matches"
+artifact: capa
+lane: file
+catch_all: true
+channel: {from: tool}
+event_code: {from: kind}
+summary: "capa {event_code}"

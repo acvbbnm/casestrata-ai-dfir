@@ -568,3 +568,832 @@ AI MAP.
 ### 남은 것
 
 - 한꺼번에 만든 분의 `si_after_fn`은 이 사건에서 모두 정상적인 설치 파일이었다(17건). 문턱 없이 올리는 대신 오탐이 늘었다. 역할 설치나 업데이트가 `$FN`을 다시 쓰는 경우를 가려낼 기준은 정하지 않았다.
+
+## 패치 5-2 (2026-12-03)
+
+O365 업무 메일 침해(BEC) 사건으로 한 2차 알파테스트에서 나온 것을 고쳤다. 스키마는 바뀌지 않았다. 정규화 필드 하나와 M365 매핑 하나가 더해졌으니 M365 통합 감사 로그는 다시 적재해야 새 요약이 보인다.
+
+### M365 통합 감사 로그의 요약 (`core/parsers/cloud_more.py`, `normalize/fields.yaml`, `normalize/mappings/m365/`)
+
+- 알파테스트에서 AI는 MCP 호출 1,284번 가운데 1,162번을 원문 한 건씩 읽는 데 썼다. 요약에 BEC가 켜는 값이 없었다.
+- 파서가 레코드마다 `cs_detail`을 만들고, 새 정규화 필드 `cloud_detail`(text, attr)이 그것을 담는다. 값은 레코드 종류마다 다르고 " · "로 잇는다. 400자를 넘으면 자르고 끝에 "…"를 단다.
+  - `MailItemsAccessed`: 접근 방식(Bind·Sync), 앱 ID, 세션 앞 8자, 폴더 수와 경로, 항목 수.
+  - 받은편지함 규칙(`New-InboxRule`, `Set-InboxRule`, `Enable-InboxRule`, `UpdateInboxRules`), 전송 규칙(`New-TransportRule`, `Set-TransportRule`), `Set-Mailbox`: 규칙 이름, 전달·첨부 전달·리디렉트·숨은 참조·전달 주소, 사본 보관, 삭제, 이동 폴더, 읽음 표시, 다음 규칙 중지, 제목·본문·보낸 주소 낱말.
+  - 발송(`Send`, `SendAs`, `SendOnBehalf`): 제목, 첨부, 앱 ID, 세션.
+  - 권한(`Add-MailboxPermission`, `Add-RecipientPermission`, `Add-MailboxFolderPermission`), 역할(`Add member to role.`), 동의(`Consent to application.`, `Add delegated permission grant.`, `Add app role assignment to service principal.`): 대상, 받는 계정, 권한, 상속, 역할 이름, 동의 유형, 범위, 대상 ID.
+- 요약 틀 다섯(`mail_access`, `mail_rule`, `mail_send`, `consent`, `directory`)의 끝에 ` · {cloud_detail}`를 붙였다. 값이 없으면 다른 빈 필드처럼 `-`다. `mail_send`에는 `출발 {src_ip}`도 더했다.
+- 새 매핑 `mailbox_permission.yaml`: 메일함·수신자·폴더 권한 부여는 `account_changed`(`account`)이고 ATT&CK T1098.002다. 전에는 이 동작에 매핑이 없어 공통 매핑으로만 들어갔다.
+- 요약 틀에 맞는 갈래가 없는 레코드(사용자 변경, 검색 질의 같은 것)는 질의 문자열, 바뀐 속성 넷까지, 대상 ID 셋까지를 `cs_detail`로 적는다. 그것도 없으면 `-`다.
+- 파서 버전을 2로 올렸다(`M365UalParser`, `M365UalCsvParser`). 같은 파일을 다시 적재하면 이전 결과를 쌍둥이로 건너뛰지 않고 새로 파싱한다.
+- 사본 재적재 실측(이벤트 9,611건): `MailItemsAccessed` 400건, `New-InboxRule` 6건, `New-TransportRule` 1건, `Send` 30건, `Add-MailboxPermission` 89건의 요약에 모두 값이 붙었다.
+
+### MCP 서버의 동작 (`core/mcp_server.py`)
+
+- `get_raw`가 `cites`(인용 키 1~20개)를 받는다. 한 번의 예산(`max_bytes`) 안에 차례로 담고, 담지 못한 키는 `not_returned`에 적는다. 한 건이 잘리면 그 건의 `clipped`와 `next_offset`으로 이어 읽는다. 없는 키는 그 자리에 `error`가 오고 나머지는 그대로 온다. `cite` 하나로 부르는 것은 전과 같고, `cite`와 `cites`를 같이 주거나 `cites`에 `offset`을 주면 `E_INVALID_PARAMS`다.
+- 사본 실측: `MailItemsAccessed` 20건을 부르면 `max_bytes` 65,536에 13건(응답 63,026바이트), 16,384에 4건, 8,192에 3건이 오고 나머지는 `not_returned`다.
+- `draft_step`이 기법(`technique`) 없이 단계를 저장하면 답에 `hint`가 온다. 공격 흐름의 ATT&CK 표에 '기법 미지정'으로 보이니 알면 `edit_step`으로 채우라는 문장이다.
+
+### 화면
+
+- 메뉴에서 `수사 보드`를 뺐다(11 → 10). `공격 흐름`이 두 탭이다: `공격 흐름`, `핀 · 킬체인 편집`. 둘째 탭은 수사 보드의 표(핀, 킬체인, 단계의 채택·고치기·추론 연결, 단계 추가, STIX 반출)이고 단계 표에 `기법` 열이 있다. `#board`로 들어오면 둘째 탭이 열린다. 수사 보드의 인과 그래프 그림(`board_layout.js`)은 지웠다.
+- 공격 흐름의 ATT&CK 표는 전술 칸 하나에 그 전술의 단계를 하나씩 세로로 쌓는다. 카드마다 기법 ID(없으면 '기법 미지정')와 단계 제목이 있고, 누르면 그 단계를 고른다. 전에는 기법 하나에 카드 하나였다.
+- AI MAP `min`은 킬체인 단계, 가설, 채택한 점, 그리고 그것과 선 하나로 이어진 수사 시작점만 그린다. 그런 점이 하나도 없으면 전처럼 모두 그린다. `max`에서 킬체인 단계는 반지름 8의 채운 원, 가설은 마름모, 그 밖에 AI가 살펴본 기록은 반지름 4.5의 회색 빈 원이다. 범례에 둘을 더했다.
+- AI MAP에서 킬체인 단계가 아닌 증거 점을 고르면 `공격 경로에 추가`(작은 기본 버튼)와 `핀으로 저장`이 있다. `공격 경로에 추가`는 기존 킬체인이나 새 킬체인 이름, 단계 제목, 전술, 기법(선택), 행위 요약을 받아 `/api/board/chains`·`/api/board/steps`로 저장하고 지도를 다시 읽는다.
+
+### 봉인 보고서 (`core/report.py`, `core/docx.py`)
+
+- 보고서 본문에 `kill_chains`(킬체인마다 채택한 단계)와 `timeline`(모든 단계, 인용한 기록의 시각 순)이 더해졌다. 지도 기록(`map.record`)은 그대로라 이전 봉인의 다이제스트는 바뀌지 않는다.
+- `3. 주요 타임라인` 절이 비어 있으면 표(시각(UTC), 호스트/테넌트, 단계, 내용, 근거)로 채우고 자동 초안이라는 문장을 붙인다. 채택하지 않은 단계에는 "(AI 초안)"을 단다. 사람이 쓴 절은 그대로 둔다.
+- DOCX의 `공격자별 킬체인`은 공격자 아래에서 킬체인 이름마다 표를 나누고 `기법(ATT&CK)` 열을 둔다. 표 머리는 `킬체인: <이름>`이다. `kill_chains`가 없는 이전 봉인본은 전처럼 그린다.
+- 영향 범위와 타임라인에서 테넌트 GUID 호스트 옆에 도메인을 괄호로 적는다. 계정의 도메인이 하나일 때만이고(`*.onmicrosoft.com`이 있으면 그것), 값 자체는 바꾸지 않는다(`display`).
+- 클라우드 사건이면 영향 범위 아래에 "IP에 Microsoft 365·Azure 서비스 주소가 섞일 수 있다, 지우지 않았다"는 문장을 둔다.
+
+### 다시 적재해야 보이는 것
+
+- M365 요약의 `cloud_detail`과 `mailbox_permission` 분류. 그 밖의 것(MCP, 화면, 보고서)은 바로 바뀐다. 이전에 봉인한 보고서는 그대로다.
+
+### 문서와 다른 채로 남은 것
+
+- Markdown·HTML 보고서에는 킬체인 표가 없다(전에도 없었다). 이름별 킬체인과 기법 열은 DOCX에만 있다.
+- 고정 문서(`docs/spec`, `docs/deliverables`)의 화면 목록에는 `수사 보드`가 아직 있다.
+
+## 패치 6, Sprint 2A (2026-12-03)
+
+알파테스트에서 사람이 손으로 하던 일(사건 만들기, 터미널에서 `casestrata engine` 치기, ZIP 안의 분할 E01 풀기, AI 앱 설정 고치기)과 외부 AI 앱의 웹 검색 유출을 없앴다. PCAP은 tshark로 더 읽을 수 있게 했다. 스키마는 바뀌지 않았다. 외부 도구 실행 기록(`external_tool_runs.args_json`)의 모양이 바뀌었다(아래).
+
+### 워크스페이스 홈 (`core/workspace.py`, `static/home.html`, `static/js/home.js`, `cli.py app`)
+
+- `casestrata app <폴더> [--port N] [--app-window] [--no-browser]`가 폴더의 사건 목록을 127.0.0.1에 띄운다. 사건은 `evidence.sqlite`가 있는 하위 폴더다. 목록에는 뷰어가 떠 있는지, 루트 수, 이벤트 수가 나온다.
+- `새 사건 만들기`는 사건 이름, 원본 폴더, 룰 폴더(8개까지)를 받는다. 사건 폴더와 DB를 만들고, 받은 값을 사건 폴더의 `app.json`에 적고, 그 사건의 뷰어를 `--engine`으로 띄워 그 화면으로 옮긴다. 사건을 고르면 같은 방식으로 연다. 사건마다 뷰어가 따로라 DB 연결, 풀린 승인 키, MCP 세션이 섞이지 않는다.
+- 거부하는 것: 이름 규칙(한글·영문·숫자와 `. _ -`·공백, 64자, `CON` 같은 장치 이름 금지) 위반, 같은 이름, 드라이브 문자로 시작하지 않는 경로(공유 폴더 `\\host\...`는 열어 보기 전에 거부해 이 PC의 자격 증명이 그 호스트로 가지 않게 함), 없는 폴더, 원본 폴더 아래에 생길 사건(`E_OUTPUT_UNDER_INPUT`). 다른 Host와 다른 페이지에서 온 쓰기(Origin)는 `E_ORIGIN_REJECTED`다.
+- `--app-window`: `Program Files`의 Microsoft Edge를 `--app=`으로 띄워 주소창 없는 창을 연다. 검색 경로는 찾지 않는다. Edge가 없으면 기본 브라우저로 연다.
+- 홈에서 연 사건 화면은 왼쪽 아래에 `사건 목록` 링크가 있다(`?home=`, 127.0.0.1이나 localhost 주소만 받는다).
+
+### 터미널 없이 적재 (`core/engine_keeper.py`, `viewer.py --engine`, `decide.root_proposal`, `static/js/common.js`)
+
+- `--engine`으로 뜬 뷰어는 2초마다 큐를 본다. 기다리는 작업이 있고 엔진이 들리지 않으면 `casestrata engine <사건> --once`를 따로 띄운다(셸 없이). `app.json`의 룰 폴더는 `--rules`로 넘긴다. 엔진의 출력은 사건 폴더의 `engine.log`로 간다. 오류로 끝난 엔진 뒤에는 60초 동안 새로 띄우지 않는다. 뷰어가 멈추면 띄운 엔진도 멈춘다. 터미널에서 누가 띄운 엔진은 그대로 둔다.
+- 루트 등록 제안에 `ingest`가 생겼다. "등록하고 바로 읽기"가 서명 하나에 들어가고, 엔진이 루트를 등록한 뒤 적재를 스스로 요청한다. 증거 루트 대화 상자에 `등록하고 바로 적재` 확인란(기본 켜짐)이 있다.
+- 홈에서 만든 사건을 처음 열면 화면이 승인 암호구를 정하게 하거나 풀게 한 뒤 `app.json`의 원본 폴더를 루트로 제안하는 검토 화면을 연다(`/api/app`). 서명하면 적재가 시작된다.
+- 적재 화면의 엔진 안내에 이 뷰어가 띄운 엔진의 상태, 마지막 종료 코드, `engine.log`가 나온다.
+
+### ZIP 안의 분할 E01 (`ingest/engine.py`, `accessor/spool.py`, `accessor/archive.py`)
+
+- ZIP 안의 `.E01`에 같은 이름의 다음 조각(`.E02` 등)이 있으면, 조각을 사건의 `spool/staged/<ZIP 스트림 SHA-256 앞 12자>/segment-NNN`에 풀고 이미지를 읽는다. 원본 ZIP은 읽기만 한다. 이미지와 그 안의 파일은 ZIP 멤버 계보(`parent_stream_id`)를 그대로 단다. 다 읽으면 푼 조각을 지운다.
+- 풀기 전에 조각 크기 합의 1.5배가 볼륨 여유 공간보다 크면 이미지를 `blocked`(`insufficient_disk_space`)로 남기고 아무것도 풀지 않는다. 조각 하나를 못 읽으면 경고(`image_part_unreadable`)를 남기고 거기서 멈춘다.
+- 스테이징 경로는 이 코드가 만든 이름(16진 12자, `segment-NNN`)만 받는다.
+
+### 현재 사건 (`core/current.py`, `casestrata use`, `casestrata mcp --current`)
+
+- `casestrata use <사건 폴더>`가 사건 폴더의 전체 경로를 `~/.casestrata/current_case`에 적는다. 인자가 없으면 지금 사건을 출력한다.
+- `casestrata mcp --current`는 시작할 때마다 그 파일을 읽어 그 사건을 연다. 파일이 없거나, 상대 경로이거나, 가리키는 폴더가 이제 사건 폴더가 아니면 오류(`E_NOT_FOUND`, `E_INVALID_PARAMS`)이고 다른 사건으로 넘어가지 않는다. 외부 AI 앱 설정에는 `casestrata mcp --current` 한 줄만 두면 된다.
+
+### 뷰어가 띄우는 AI, 웹 차단(트랙 B) (`core/agent_runner.py`, `static/js/agent_panel.js`, `viewer.py /api/agent*`)
+
+- 화면 오른쪽 `AI 수사` 서랍에서 질문하면 뷰어가 실행마다 이 사건 전용 MCP 서버(`casestrata mcp <사건> --http --port 0 --no-viewer`, 별도 프로세스)를 띄우고, 그 서버가 만든 일회용 베어러 토큰을 에이전트의 환경 변수(`CASESTRATA_MCP_TOKEN`)로만 준다. 토큰은 명령줄과 파일에 없다. 질문은 표준 입력으로 간다. 에이전트는 사건 spool 아래의 빈 폴더에서, Windows 작업 객체 안에서, 셸 없이 돈다.
+- 프로그램은 사람이 전체 경로로 정한 것만 쓴다(`CASESTRATA_AGENT_CODEX`, `CASESTRATA_AGENT_CLAUDE`). 검색 경로는 찾지 않는다(결정 기록 006과 같은 방식). 에이전트 환경에는 프로그램이 뜨는 데 필요한 변수와 `CODEX_HOME`·`CLAUDE_CONFIG_DIR`, 토큰만 간다. `CASESTRATA_*` 설정과 다른 키는 가지 않는다.
+- codex(`codex exec --json`): 웹 검색 끔, 읽기 전용 샌드박스, 사용자 설정과 규칙 무시, 셸 환경 상속 없음, MCP 서버는 이 사건 것 하나, 이 서버의 도구 승인은 `approve`(사람의 승인이 필요한 일은 CaseStrata 서버가 `awaiting_human`으로 붙잡는다). `--sandbox`와 `-C`는 `resume` 앞에 둔다. codex-cli 0.172.0의 `exec resume`은 그 뒤의 두 옵션을 받지 않는다.
+- 실제 codex 스모크에서 `web_search="disabled"`만으로는 웹이 막히지 않는 것을 확인했다. codex의 `apps` 기능(계정의 커넥터, 서버 `codex_apps`)이 `search_service.web_run`으로 웹을 검색했고, 사건에서 읽은 호스트 이름이 검색어로 나갔다(합성 사건). 그래서 바깥으로 닿는 codex 기능(`apps`, `plugins`, `remote_plugin`, `browser_use`, `browser_use_external`, `in_app_browser`, `computer_use`, `image_generation`, `multi_agent`, `tool_suggest`, `skill_mcp_dependency_install`, `shell_tool`, `hooks`)을 `-c features.<이름>=false`로 끈다. 끈 뒤 같은 질문에 codex는 "웹 검색 도구가 없다"고 답했다.
+- 실행기는 에이전트가 출력하는 이벤트를 줄마다 읽는다. 다른 MCP 서버의 도구, 웹 검색, 명령 실행, 파일 변경이 보이면 그 자리에서 프로그램과 MCP 서버를 끝내고 상태를 `breached`(`격리를 벗어나 끊음`)로 둔다. 줄은 16MiB까지 통째로 판정한 뒤 화면용으로 2,000자로 자른다. 새 codex 버전이 끄지 못한 길을 쓰면 조용히 새지 않고 끊긴다. claude는 `WebSearch`, `WebFetch`, 다른 MCP 서버의 도구가 같은 대상이다.
+- claude(`claude -p --output-format stream-json`): 이 사건 MCP만(`--strict-mcp-config`), `mcp__casestrata`만 허용, 웹·셸·편집 도구 거부. 실제 claude로는 돌려 보지 않았다.
+- 실행과 MCP 서버의 세션 행(`agent_sessions.client`)에 `isolation=mcp_only_no_web_search`가 붙는다. 실행 행은 어댑터와 에이전트의 thread를 적는다. 다음 질문은 그 어댑터의 마지막 thread를 이어 묻는다(새로 묻기도 된다). 실행 중에는 두 번째 질문을 받지 않는다(`E_BUSY_RETRY`). `멈춤`은 프로그램과 그것이 띄운 것을 작업 객체째 끝낸다.
+- 서랍은 1.5초마다 진행을 읽어 주고받은 말, 부른 MCP 도구, 오류, 격리 위반을 줄마다 보여 준다. 질문과 멈춤은 승인 암호구를 푼 사람만 한다. AI가 쓴 것은 AI MAP과 공격 흐름이 원래 하던 폴링(`/api/changes`)으로 바로 보인다.
+- `casestrata mcp`에 도움말에 나오지 않는 `--isolation <라벨>`이 생겼다. 뷰어가 띄운 MCP 서버가 자기 세션 행에 격리 표시를 적는 데만 쓴다(소문자와 `_`, 40자까지).
+
+### 이 패치로 뷰어가 내는 경로
+
+| 메서드 | 경로 | 하는 일 |
+|---|---|---|
+| GET | `/api/app` | 홈에서 만든 사건의 `app.json`(원본 폴더, 룰 폴더)과 등록된 루트 수 |
+| GET | `/api/agent` | 에이전트 어댑터(설정 여부)와 마지막 실행의 상태·로그 |
+| POST | `/api/agent/run` | 질문 하나로 실행 시작(`agent`, `question`, `resume`), 승인 암호구를 푼 세션만 |
+| POST | `/api/agent/stop` | 실행 중인 에이전트를 멈춤, 승인 암호구를 푼 세션만 |
+| GET | `/api/tool_runs` | 외부 도구 실행 기록(도구, 버전, 종료 코드, 격리 모드, 입력·출력 인용) |
+| POST | `/api/tools/run` | 외부 도구 실행 요청(`root:` 계보나 `st:` 인용, `sandbox`), 승인 암호구를 푼 세션만 |
+
+워크스페이스 홈(`casestrata app`)은 뷰어와 다른 서버이고 `GET /api/workspace`, `POST /api/cases`, `POST /api/cases/open`을 낸다.
+
+### tshark와 선택형 Docker 격리 (`ingest/tools.py`, `parsers/tool_output.py`, `normalize/mappings/tshark/`)
+
+- 외부 도구 어댑터 `tshark`: 적재된 pcap·pcapng 스트림의 사본을 `tshark -r <사본> -n -T fields`로 읽어 프레임마다 필드를 CSV로 받는다(표준 출력을 파일로). 남기는 프레임은 DNS 질의와 응답, HTTP 요청과 응답, TLS ClientHello와 서버 인증서, SMB 파일 이름, TCP 대화의 첫 SYN이다. `-n`이라 읽는 동안 이름 조회가 PC 밖으로 나가지 않는다. `CASESTRATA_TOOL_TSHARK`의 실행 파일만 쓰고, `CASESTRATA_TOOL_TSHARK_ARGS`로 인자를 바꿀 때도 `{input}`이 있어야 한다.
+- 새 파서 `tshark_csv`와 매핑 아홉(`_artifact`, `dns`, `dns_response`, `http`, `http_response`, `tls`, `tls_server`, `smb`, `conversation`)이 줄마다 종류, 출발·도착 IP와 포트, 도메인, SMB 파일 경로를 채운다. 응답은 방향을 지킨다. DNS 응답은 `name_resolved`(첫 응답 값), HTTP 응답은 `http_response`, 서버 인증서는 `tls_certificate_seen`이고 출발 IP는 서버다. SNI 없는 ClientHello도 `tls_handshake`이고 요약에 도착 IP와 포트가 나온다(IP로 바로 붙는 통신). 결과는 원래 PCAP 스트림을 부모로 하는 `tool_output` 파생 스트림이고 `coverage_basis='none'`이다.
+- 격리 모드: `process_only`(기본)나 `docker`. 작업의 `params.sandbox` 또는 `CASESTRATA_TOOL_SANDBOX`로 정한다. 모르는 값은 오류다(철자가 틀린 `docker`가 컨테이너 없이 도는 일을 막는다).
+- `docker` 모드: `CASESTRATA_TOOL_DOCKER`의 Docker 클라이언트로 `run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256 --memory=2g --tmpfs /tmp`에 입력 사본을 `/in`(읽기 전용), 출력 폴더를 `/out`에 붙여 한 번 돌린다. 이미지는 `CASESTRATA_TOOL_<어댑터>_IMAGE`로 사람이 정하고 받지 않는다(pull 없음). 실행 전에 이미지 ID를 읽어 `이미지@sha256:...`로 적는다. Docker 클라이언트나 이미지가 없으면 프로세스로 대신 돌지 않고 오류로 멈춘다.
+- `external_tool_runs.args_json`이 `{"sandbox": ..., "steps": [...], "image": ...}`이 됐다. 이전 행(인자 목록만)은 `process_only`로 읽는다.
+- 도구 화면의 승인 기록 탭에 외부 도구 실행 표(도구, 버전, 종료 코드, 격리, 입력·출력)가 있다. 봉인 보고서(Markdown, HTML, DOCX)에 `외부 도구 실행` 표가 더해졌다. 오류 메시지에 빠진 설정 이름이 붙는다(예: `CASESTRATA_TOOL_TSHARK`).
+
+### 남은 것
+
+- 인수인계서 2-3의 "TCP 스트림/대화 요약"은 대화의 첫 SYN 한 줄까지만 했다. 바이트 수와 지속 시간 같은 대화 요약(`tshark -z conv,tcp`)은 구현하지 않았다. DNS 응답은 프레임의 첫 응답 값 하나만 적는다(`occurrence=f`). HTTP의 "파일 전송 메타"(응답의 Content-Type·길이, 응답이 답한 URI, 내려받은 파일 이름)도 뽑지 않는다. HTTP는 요청의 메서드·호스트·URI·User-Agent와 응답 코드까지다.
+- 상호 TLS에서 클라이언트가 보낸 인증서 프레임도 `tls_server`로 들어가 요약이 클라이언트를 "서버"로 적을 수 있다(실제 tshark로 확인하지 않은 추정).
+- 실제 Docker 데몬과 실제 tshark로는 돌려 보지 않았다. 둘 다 대역 스크립트(`tests/fake_docker.py`, `tests/fake_tshark.py`)로 확인했다.
+- 실제 claude CLI 스모크는 하지 않았다.
+- codex 기능 이름은 0.172.0 기준이다. 버전이 바뀌면 `codex features list`로 다시 본다. 못 끈 기능은 실행 중 감시가 끊는다.
+
+## 패치 6-1 (2026-12-03)
+
+커밋 69c3e30(패치 5-2)과 d594518(패치 6)의 독립 보안·코드 검수에서 재현된 결함 열여섯(P0 셋, P1 아홉, P2 넷)을 고쳤다. 스키마는 바뀌지 않았다. 고친 것마다 지금 코드에서 실패하는 테스트를 먼저 썼다(`tests/test_core_patch61.py`, `tests/js/ux_overhaul.test.mjs`의 둘).
+
+### 트랙 B의 격리 경계 (`core/agent_runner.py`)
+
+- claude: `--tools ""`로 프로그램 자체 도구(Read, Glob, Grep, Agent, Task, Skill, ToolSearch, Bash 등)를 모두 끄고, `--setting-sources ""`로 사람의 설정과 훅을 읽지 않으며, `--disable-slash-commands`로 스킬을 끈다. 출력 판정은 허용 목록이다. `mcp__casestrata__`로 시작하지 않는 도구는 모두 격리 위반(`breached`)이다. 패치 6은 웹 도구와 다른 MCP 서버만 막아 Read·Glob·Grep으로 디스크를 읽을 수 있었다. 실제 claude CLI로는 여전히 돌려 보지 않았다.
+- codex: 0.172.0에서 기본으로 켜진 기능 가운데 명령 실행·브라우저·데스크톱·파일 보기·공유에 닿는 아홉(`unified_exec`, `unified_exec_tty`, `code_mode_host`, `browser_use_full_cdp_access`, `browser_annotation_api`, `in_app_local_automation`, `skill_search`, `plugin_sharing`, `view_image`)을 더 끈다(`codex features list`로 확인). 출력 판정도 허용 목록이다. 허용되는 항목은 에이전트의 말(`agent_message`), 추론(`reasoning`), 계획 목록(`todo_list`), 에이전트가 알리는 오류(`error`), 이 사건 서버의 `mcp_tool_call`뿐이고 그 밖의 항목 종류는 이름을 모르는 것까지 격리 위반이다.
+- 이어 묻는 thread: 명령줄에는 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`에 맞는 값만 간다. 프로그램이 출력한 thread와 사건에 적힌 thread도 이 규칙에 맞지 않으면 버린다(새 대화로 시작한다). MCP 주소는 `http://127.0.0.1:<포트>/mcp` 꼴만, 프로그램과 작업 폴더 경로는 `-`로 시작하거나 `.cmd`가 달리 읽는 글자(`& | % ^ < >`, 따옴표, 줄바꿈)가 있으면 실행하지 않는다(`E_INVALID_PARAMS`).
+- 실행의 MCP 서버는 누가 먼저 끝내든 한 번만 끝난다(멈춤, 격리 위반, 실행 종료가 겹쳐 작업 객체 핸들을 두 번 닫던 경합). 서버가 뜨지 못한 오류에 서버가 출력한 토큰은 `Bearer ***`로 가린다. 실행기의 잠금은 상태를 바꿀 때만 잡고, MCP 서버를 띄우는 대기(최대 30초)와 끝내는 대기(최대 10초) 동안에는 잡지 않는다. 그동안 들어온 질문은 `E_BUSY_RETRY`다. 작업 객체가 없는 POSIX에서는 프로세스 그룹째(`os.killpg`) 끝낸다.
+
+### 그 밖의 Sprint 2A
+
+- 워크스페이스(`core/workspace.py`): 워크스페이스 안의 심볼릭 링크와 NTFS 정션(재분석 지점)은 사건 목록에 나오지 않고, 그 이름으로 사건을 열거나 만들지 않는다. 실제 위치가 워크스페이스 밖인 사건 폴더도 거부한다. 원본·룰 폴더가 네트워크 드라이브에 매핑된 드라이브 문자면 열어 보기 전에 거부한다.
+- 엔진 관리자(`core/engine_keeper.py`): `needed()`를 묻는 사이에 멈춤이 오면 엔진을 띄우지 않는다(멈춘 뒤 고아 엔진이 뜨던 경합). 멈춤에 10초 안에 끝나지 않는 엔진은 강제 종료한다.
+- 분할 E01 스테이징(`ingest/engine.py`, `accessor/spool.py`): 볼륨 여유(조각 합의 1.5배)와 함께 적재의 압축 해제 예산(`Budget.for_spool`, 적재 시작 때 여유의 절반) 남은 양도 미리 본다. 예산이 모자라면 아무것도 풀지 않고 `insufficient_disk_space`로 막는다. 전에는 조각 몇 개를 푼 뒤 예산에 막혀 디스크 일부로 이미지를 읽었다. 스테이징 이름은 `segment-1000` 이상(네 자리 이상, 여섯 자리까지)도 받는다.
+- 뷰어 `POST /api/tools/run`(`viewer.py`): `root:` 계보로 고를 때 CLI와 같이 봉인된 원본 스트림의 마지막 것만 고른다. 대기 중인 스트림과 도구 산출물 스트림은 `E_NOT_FOUND`다.
+- 현재 사건(`core/current.py`): 파일을 열 수 없으면(권한, 같은 자리에 폴더) `E_STORAGE`, 경로에 NUL이 있으면 `E_INVALID_PARAMS`다. 프로그램 오류로 끝나지 않는다.
+- Docker 격리(`ingest/tools.py`): `/tmp`는 `--tmpfs /tmp:rw,noexec,nosuid,nodev,size=256m`이다. 버전을 묻는 컨테이너도 `casestrata-<실행>-version` 이름을 받고, 끝나지 않으면 그 이름으로 지운다.
+
+### 패치 5-2의 것
+
+- MCP `get_raw`(`core/mcp_server.py`): `not_returned`는 자르지 않는 키다. 원문은 JSON으로 쓴 크기(제어 문자는 여섯 바이트)를 재어 예산에 들 때까지 줄여 읽는다. 묶음 전체가 예산을 넘으면 마지막 원문부터 `not_returned`로 돌린다. 패치 5-2는 크기를 반으로 한 번만 줄여, 제어 문자로 된 원문이 예산을 넘었고 그때 잘라 맞추는 단계가 `not_returned`의 키를 잘랐다. `limit`이 0 이하면 `E_INVALID_PARAMS`, `cites`의 개수 제한은 중복을 지우기 전에 센다.
+- UAL 요약(`parsers/cloud_more.py`): `Parameters`, `OperationProperties`, `ModifiedProperties`, `Folders`, `FolderItems`, `Target`이 목록이 아니면 없는 것으로 읽는다(숫자는 `TypeError`로 레코드를 잃었고, 글자는 글자 수가 항목 수로 세어졌다). 목록인 레코드의 요약은 그대로라 파서 버전은 2로 둔다.
+- 테넌트 표시(`report.tenant_of`, `docx.cloud_impact`): 영향 범위의 계정 도메인이 모두 하나이고 테넌트 GUID 호스트가 하나일 때만 GUID 옆에 도메인을 적는다. 공격자 테넌트의 `*.onmicrosoft.com` 계정이 섞이거나 GUID가 둘 이상이면 적지 않는다. 클라우드 IP 안내 문장은 도메인을 적었는지와 상관없이 GUID 호스트가 있으면 나온다. 보고서 본문에 그 판단(`cloud_hosts`)을 함께 봉인하므로, 이 패치 전에 봉인된 스냅숏은 내려받을 때 다시 렌더링해도 봉인 때처럼 도메인을 적은 테넌트 옆에만 안내가 나온다.
+- 공격 흐름 화면(`static/js/screens/flow.js`): `#board`가 연 편집 탭이 다음에 메뉴로 연 `공격 흐름`에 남지 않는다(편집 탭은 그 한 번만). ATT&CK 표의 카드가 `aria-pressed`를 말하고, 같은 레코드를 인용한 단계가 여럿이면 표의 카드, 장소 상자, 이동 선이 그 단계 모두로 켜진다(전에는 첫 단계만).
+
+### 남은 것
+
+- claude 어댑터의 새 옵션(`--tools ""`, `--setting-sources ""`, `--disable-slash-commands`)은 실제 claude CLI로 확인하지 않았다. 옵션을 모르는 판이면 실행이 실패로 끝난다(격리 없이 돌지는 않는다).
+- POSIX의 프로세스 그룹 종료는 Windows에서 건너뛰는 테스트로만 있다.
+
+## 패치 7, Sprint 2B (2026-12-03)
+
+사각지대가 어떻게 풀리는지(로컬 도구, 추가 추출, 외부 수집)를 수집 요청에 적고, AI는 외부 도구 실행을 제안만 하게 했다. 외부 도구 어댑터 `vol3`(Volatility 3)와 `yara`를 더했다. 증거 종류별 점검 축(DFIQ 꼴)과 다섯 단계 수사 지시를 MCP에 넣었다. 온라인 TI 조회는 파일로만 오가게 했다(이 PC는 네트워크에 묻지 않는다). 스키마는 9 그대로이고 에러 코드도 늘지 않았다. 고정한 보고서 봉인본은 그대로 읽힌다.
+
+### 해결 경로와 도구 실행 제안 (`core/expect.py`, `core/control.py`, `core/mcp_server.py`, `viewer.py`, `static/js/screens/brief.js`, `static/js/screens/tools.js`)
+
+- 수집 요청 줄에 `resolution_class`, `suggested_tools`, `target_streams`가 더해졌다. `A_local_cli`는 이 사건에 있는 원본 스트림에 어댑터를 돌려 풀 수 있는 줄이고 그 스트림의 `st:` 인용이 붙는다. 메모리 이미지(`memory_not_analyzed`)는 `vol3`, tshark를 아직 돌리지 않은 봉인 PCAP(`pcap_payload_not_read`, 새 사유)은 `tshark`, 읽을 파서가 없는 파일(`parser_gap`)은 `yara`다. 맞는 스트림이 없으면 사유 코드마다 정한 `B_additional_extract`(이미지에서 더 꺼낼 수 있음)나 `C_external_handoff`(다시 수집하거나 다른 팀에 요청)다. 모든 사유 코드에 둘 중 하나가 정해져 있다(`expect.RESOLUTION`).
+- 새 사유 `skipped_os_triage`: 시스템 디스크 이미지를 트리아지로 읽어 건너뛴 파일이 있다(적재 경고에서). `B_additional_extract`이고 `--full-disk` 재적재로 풀린다.
+- `POST /api/export/requests`의 CSV 끝에 `resolution_class`, `suggested_tools`, `target_streams` 칸이 붙었다. 앞의 칸은 그대로다. 화면의 `커버리지 · 수집 요청` 표에 `해결 경로` 칸(로컬 도구 실행 가능, 추가 추출, 외부 수집 필요)이 있다.
+- MCP `propose_tool_run`(아래 표): AI가 넘기는 것은 어댑터 이름, 스트림 인용, 이유(1~1,000자)뿐이다. 실행 파일, 인자, 규칙 경로, 환경 변수는 받지 않고 모르는 인자는 `E_INVALID_PARAMS`다. 작업은 `awaiting_human`으로 들어가고, 같은 도구와 같은 스트림의 작업이 기다리거나 돌고 있으면 새로 만들지 않고 그 작업(`already_pending: true`)을 준다. 확인과 넣기가 한 트랜잭션이다(`control.request_once`).
+- 사람이 승인하는 대화 상자(`외부 도구 실행 승인`)에 도구, 대상 파일 이름, 계보, SHA-256 앞 12자, AI의 이유, 격리 방식이 나온다(`GET /api/review/job/<uid>`의 `tool_run`). 승인한 이유는 서명된 승인의 `digest_input`(`$.proposal.params.reason`)에 남는다.
+- 동작이 바뀐 것: 맞지 않는 스트림에 도구를 돌리라는 요청은 이제 요청할 때(명령줄 `casestrata tool`, 뷰어 `POST /api/tools/run`, MCP) 바로 `E_INVALID_PARAMS`다(`detail.reason`: `not_original`, `inside_archive_or_image`, `not_identified`, `not_read_yet`, `not_its_kind`). 전에는 작업이 큐에 들어간 뒤 엔진에서 실패했다. 엔진은 돌리기 전에 같은 규칙(`tools.fits`)으로 한 번 더 본다.
+
+### 외부 도구 어댑터 `vol3`, `yara` (`ingest/tools.py`, `core/local_path.py`, `parsers/memory_tools.py`, `parsers/tool_output.py`, `normalize/mappings/yara/`)
+
+- `vol3`: 파서가 읽지 못한(`unsupported`) 스트림 가운데 아티팩트 표가 메모리 이미지(`memory_images`)로 잡은 것에 돈다. 실행 파일은 `CASESTRATA_TOOL_VOL3`, 컨테이너는 `CASESTRATA_TOOL_VOL3_IMAGE`(안의 프로그램 `vol`). 플러그인(`windows.pslist`, `windows.cmdline`, `windows.netscan`, `windows.malfind`, `windows.svcscan`, `windows.dlllist`, 또는 `CASESTRATA_TOOL_VOL3_PLUGINS`)마다 `-q -r json -f <사본> <플러그인>`을 한 번씩 돌리고, 실패한 플러그인과 행을 내지 않은 플러그인(`no rows`)은 로그에 남기고 나머지를 지킨다. 행을 낸 플러그인이 하나도 없으면 실패한 실행이다. 결과는 행마다 `__plugin`이 붙은 JSON 줄 파일 하나이고 `VolatilityParser`(버전 2)가 플러그인별로 읽는다(`vol_plugin` 필드). 버전은 `-h` 첫 줄로 묻는다.
+- `yara`: 봉인된 원본 스트림 어디에나 돈다. 규칙은 사람이 `CASESTRATA_YARA_RULES`에 적은 파일이나 폴더(`.yar`, `.yara`, 2,000개까지)만 쓰고, 없으면 `E_NOT_FOUND`다. 인자는 `-w -m -g -e -s <규칙…> <사본>`이다. 규칙 파일마다 경로가 명령줄 인자 하나라 Windows에서는 경로를 합쳐 30,000자까지다(명령줄 한도 32,767자). 넘으면 실행 전에 `E_INVALID_PARAMS`(`detail.reason: command_line_too_long`, 파일 수)이고, 규칙을 더 적은 파일로(다른 파일을 `include`하는 파일 하나로) 묶으면 된다. 컨테이너에서는 규칙을 `/rules`에 읽기 전용으로 붙인다. 맞은 규칙이 없으면(종료 0, 출력 없음) 실패가 아니라 "찾은 것 없음"으로 끝난다(`no_records`). 새 파서 `yara_output`이 규칙 줄과 그 아래 문자열 줄을 한 레코드로 묶고, 읽지 못한 줄도 레코드로 남겨 출력의 모든 바이트가 어느 레코드엔가 들어간다. 매핑 `yara/match`는 `security_alert`, 시각 없음이다.
+- 사람이 적는 경로(프로그램, 규칙, Docker, TI 파일)는 `core/local_path.py`가 한 규칙으로 본다. 전체 경로, `..` 없음, NUL 없음, 네트워크 경로(`\\server`, `\\?\`)와 네트워크 드라이브(`GetDriveTypeW`가 `DRIVE_REMOTE`) 거부, 경로 위 어디에도 심볼릭 링크와 NTFS 정션(재분석 지점) 없음. 거부 사유는 `detail.reason`에 있고 경로는 되풀이하지 않는다.
+
+### 증거 종류별 점검 축과 수사 지시 (`core/dfiq/`, `core/mcp_server.py`)
+
+- `core/dfiq/windows.yaml`, `linux.yaml`, `cloud.yaml`, `network.yaml`: Google DFIQ 꼴(시나리오, 축, 질문, 접근법)의 점검 목록이다. 팩마다 `applies`(아티팩트 표의 항목)가 있어 사건에 그 항목의 스트림이 있을 때만 그 도메인을 준다. 읽을 때 항목 이름, 어댑터 이름, 아이디의 중복을 검사한다. 호스트의 방화벽·DNS 서버 로그만으로는 네트워크 도메인이 되지 않는다.
+- MCP `investigation_facets`(아래 표): 사건의 도메인과 축을 주고, 축마다 `coverage_hint`를 붙인다. `interpreted`(인용할 수 있는 레코드로 읽힘), `A_local_cli`(이 자리에서 어댑터로 읽을 수 있음, `target_streams`와 함께), `partial`(있지만 레코드로 읽히지 않음), `missing`(없음). 지도의 단계가 아니라 준비 도구라 `from`을 받지 않는다.
+- MCP 서버 지시(`INSTRUCTIONS`)가 다섯 단계 루프다. 1 사각지대 선확인(`case_overview`, `artifact_scope`, `collection_requests`), 2 이중 트랙(제보 단서는 가설의 씨앗, `investigation_facets`는 따로 훑음), 3 Zero-Hit(탐지 0건이어도 `group_counts`, `search`, `anomalies`로 직접 찾음), 4 경쟁 가설(지지와 반증, `cite`, `mark_gap`), 5 Gap-to-Action(`A_local_cli`는 `propose_tool_run`, `C_external_handoff`는 `mark_gap`과 보고서). 증거 문자열을 데이터로 다루는 규칙, "없다"를 말하는 조건, 인용, 사람의 판정, 이어 읽기 규칙과 지도에 남기는 법은 그대로다.
+
+### TI 브리지 (`core/enrichment.py`, `core/ti_rows.py`, `cli.py enrich`, `viewer.py`, `static/js/screens/tools.js`, `core/report.py`, `core/docx.py`)
+
+- 이 PC는 어떤 TI 서비스에도 묻지 않는다. 요청 파일을 내보내 인터넷에 닿는 다른 PC에서 조회하고 결과 파일을 가져온다.
+- 나갈 수 있는 것은 4등급 지표 셋뿐이다. `sha256`(64자리 16진수), `ip`(공인 주소: `is_global`이고 사설, 공유 주소 `100.64.0.0/10`, 문서용, 루프백, 링크 로컬, 멀티캐스트, 예약, 미지정이 아니며, IPv4를 품는 IPv6 꼴인 매핑 `::ffff:0:0/96`, 6to4 `2002::/16`, Teredo `2001::/32`, NAT64 `64:ff9b::/96`도 아님), `domain`(두 라벨 이상, 맨 끝 라벨이 글자, `.local` `.lan` `.internal` `.corp` `.home` `.arpa` `.localhost` `.example` `.invalid` `.test` 등과 `example.com` 아님, 사건의 이름 아님). 사건의 이름은 계정 메일 주소의 도메인, 호스트 이름과 그 상위 도메인, 로그온한 기계의 이름(RDP 접속 대상, NTLM 대상, 명시 자격 증명 대상, SSH known_hosts, hosts 파일)과 그 상위 도메인이다. 로그온한 기계의 이름은 처음부터 지표로 뽑지 않는다.
+- 메일 주소(`@`), 경로(`/`, `\`), GUID, 공백·제어 문자가 든 값(파일 본문), 계정·호스트 같은 다른 종류는 1·2등급이라 나가지 않는다. 사람이 `--item`으로 그런 값을 하나라도 지목하면 요청 전체를 `E_INVALID_PARAMS`(`detail.reason: egress_forbidden`, 몇 번째 항목이 왜 안 되는지만, 값은 되풀이하지 않음)로 거부한다. 사건에서 뽑을 때는 막은 수를 `blocked_internal_count`로, 형식이 맞지 않아 뺀 수를 `not_allowed_count`로 알려 준다. 한 요청은 2,000개까지이고 드문 값부터 싣는다.
+- `enrichment_req.json`: `schema_version` 1, `case_id`, `approval_uid`, `exported_at`, `items`(`kind`, `value`, `cites`). 내보내기는 승인 암호구로 하는 `ingest_request` 승인 하나이고, 그 proposal이 나간 목록 그대로다(`target_id`는 `ti_export:<목록 SHA-256>`). 요청 파일의 SHA-256은 `case_memory`(`entry_type='ti_export'`)에 남는다. 명령줄은 파일 자리를 서명 전에 배타적으로 잡고(`xb`), 승인이 안 되면 그 빈 파일을 지운다. 이미 있는 파일 위에는 쓰지 않고, 증거 루트 안에도 쓰지 않는다(`E_OUTPUT_UNDER_INPUT`).
+- `enrichment_res.json`: `schema_version` 1, `request_sha256`(선택), `results`(`kind`, `value`, `provider`, `verdict`, `score`, `tags`, `summary`, `queried_at`, `reference_url`). 8MiB, 결과 20,000개까지다. 모르는 항목, 4등급이 아닌 지표, 요청에 없던 지표(`request_sha256`을 줬을 때), 정해진 것 밖의 `verdict`(`malicious`, `suspicious`, `harmless`, `undetected`, `unknown`), 숫자가 아닌 `score`, ISO 8601이 아닌 `queried_at`, http(s)가 아닌 `reference_url`, 긴 글이나 제어 문자가 있으면 파일 전체를 거부한다. 가져오기도 승인 암호구로 하는 `ingest_request` 승인 하나다(`target_id`는 `ti_import:<파일 SHA-256>`). 행은 같은 트랜잭션에서 `case_memory`(`entry_type='ti_enrichment'`, `origin='human'`, 승인 ID)에 들어가고, 같은 제공자의 같은 지표는 나중 것이 앞의 것을 바꾼다. 증거 DB에는 쓰지 않는다.
+- 승인과 그 승인이 여는 행을 한 트랜잭션에 쓰려고 `decide.approve`에 `then`(트랜잭션 안에서 부르는 함수)이 생겼다.
+- MCP `case_memory`의 응답에 `untrusted_evidence: true`가 붙는다. 가져온 TI의 문장(요약, 태그)은 밖에서 온 것이라 증거 문자열과 같이 다룬다.
+- 화면: `실행 이력` > `적재 · 승인 체인` 탭의 `TI 브리지(4등급 지표)` 패널. 버튼을 눌러야 지표를 뽑는다(모든 이벤트를 한 번 읽음). 내보내기와 가져오기는 각각 암호구를 다시 받는다. 가져온 결과의 제공자 문장과 참고 주소는 글자로만 보이고 링크가 아니다.
+- 가져온 결과를 읽는 일(`results`, `report_rows`)은 서명하지 않는 `core/ti_rows.py`에 있다. 보고서는 이것만 읽어, MCP 서버에서 닿는 모듈이 서명(`seal.sign`)에 닿지 않는 규칙이 그대로다.
+- 보고서(Markdown, HTML, DOCX): 가져온 결과가 있으면 `외부 위협 인텔리전스 조회(참고)` 표(종류, 지표, 제공자, 판정, 점수, 조회 시각, 앞의 100개)가 붙는다. 제공자의 요약과 참고 주소는 싣지 않는다. 결과가 없는 사건의 보고서 본문은 전과 같은 꼴이고(`ti_enrichment` 키 없음), 이 패치 전에 봉인한 스냅숏은 그대로 렌더링된다.
+
+### MCP 도구 (`core/mcp_server.py`)
+
+| 도구 | 내용 |
+|---|---|
+| `propose_tool_run` | 외부 도구 실행을 제안만 한다(`tool`, `stream_uid`, `reason`). 사람이 화면에서 암호구로 승인하면 엔진이 돌린다. 같은 도구·스트림의 대기 작업이 있으면 그것을 준다 |
+| `investigation_facets` | 사건에 있는 증거 종류의 점검 축(DFIQ 꼴)과 축마다의 `coverage_hint`. `domain`으로 하나만 볼 수 있다 |
+
+도구는 모두 54개다.
+
+### 명령
+
+| 명령 | 내용 |
+|---|---|
+| `casestrata tool CASE TOOL STREAM` | 어댑터에 `vol3`, `yara`가 더해졌다. 맞지 않는 스트림은 요청할 때 거부한다 |
+| `casestrata enrich export CASE -o OUT.json [--item KIND:VALUE] [--preview]` | TI 요청 파일을 쓴다(`--out`도 같다). `--preview`는 나갈 목록과 막은 수만 말하고 쓰지 않는다. 암호구를 받는다 |
+| `casestrata enrich import CASE RESPONSE.json` | TI 결과 파일을 검사해 건수를 말하고, 암호구를 받아 들인다 |
+
+### 이 패치로 뷰어가 내는 경로
+
+| 메서드 | 경로 | 하는 일 |
+|---|---|---|
+| GET | `/api/enrich` | 지금 나갈 목록(`plan`: 지표, 종류별 수, 막은 수), 내보내기를 승인할 `view_digest`, 내보낸 요청, 가져온 결과 |
+| POST | `/api/enrich/export` | 암호구를 다시 받고(`If-Match`는 `/api/enrich`의 `view_digest`) 요청 파일을 첨부로 준다 |
+| POST | `/api/enrich/import/check` | 결과 파일의 글(`response`)을 검사해 건수와 앞의 50개, 가져오기를 승인할 `view_digest`를 준다. 암호구를 푼 세션만 |
+| POST | `/api/enrich/import` | 암호구를 다시 받고 결과를 들인다. 이 두 경로만 본문이 16MiB까지다(다른 경로는 256KiB) |
+| GET | `/api/review/job/<uid>` | 외부 도구 작업이면 `tool_run`(도구, 이유, 격리, 대상 스트림의 이름·계보·SHA-256 앞 12자)이 더해졌다 |
+| POST | `/api/export/requests` | CSV 끝에 `resolution_class`, `suggested_tools`, `target_streams` 칸 |
+
+### 인수인계서와 다르게 한 것
+
+- 반출 거부의 에러 코드: 인수인계서는 `E_EGRESS_FORBIDDEN`을 적었지만 에러 코드 목록은 고정 문서에 묶여 있어 늘리지 않았다. `E_INVALID_PARAMS`에 `detail.reason: egress_forbidden`이다.
+- TI 내보내기와 가져오기의 승인은 새 승인 대상 종류가 아니라 `ingest_request`다(승인 표의 `target_kind` CHECK를 바꾸면 스키마가 바뀐다). `target_id`의 `ti_export:`, `ti_import:` 접두로 구별한다.
+- 요청·결과 파일 이름은 사람이 정한다(명령줄 `-o`, 화면은 `enrichment_req.json`으로 저장).
+
+### 남은 것
+
+- 실제 Volatility 3, YARA, Docker로는 돌려 보지 않았다. 대역 스크립트(`tests/fake_vol3.py`, `tests/fake_yara.py`, `tests/fake_docker.py`)로만 확인했다. vol3가 `-h` 첫 줄에 버전을 내는지, 플러그인마다 `-r json` 출력이 목록인지(대역은 `windows.dlllist`에 객체를 낸다), yara 4.x의 `-m -g -e -s` 출력 꼴이 파서의 규칙 줄 형식과 맞는지는 실제 바이너리로 봐야 한다.
+- `vol3`는 Windows 플러그인만 기본으로 돈다. Linux 메모리 이미지는 `CASESTRATA_TOOL_VOL3_PLUGINS`로 사람이 고른다.
+- ZIP이나 디스크 이미지 안의 메모리 이미지는 어댑터가 돌지 않는다(`B_additional_extract`로 남는다).
+- 점검 축의 `coverage_hint`는 아티팩트 표 항목의 상태로만 정한다. 축의 질문에 실제로 답했는지는 보지 않는다.
+- TI의 사건 이름 판정은 사건에 적힌 것만 안다. 사건에 한 번도 나오지 않은 내부 도메인(예: 공인 TLD를 쓰는 사내 도메인)은 DNS 질의에만 나오면 나갈 수 있다. 내보내기 전에 미리보기(`--preview`, 화면의 목록)를 사람이 본다.
+
+## 패치 7-1 (2026-12-03)
+
+패치 7(Sprint 2B)의 독립 검수에서 다시 재현된 결함 일곱(P0 하나, P1 셋, P2 셋)을 고쳤다. 결함마다 먼저 실패하는 테스트를 `tests/test_core_patch7_1.py`에 쓰고 고쳤다. 스키마와 MCP 도구 수(54개)는 그대로다.
+
+### P0, 사람이 적는 경로의 링크 (`core/local_path.py`)
+
+- 전에는 드라이브부터 모든 상위 폴더의 정션과 재분석 지점을 거부했다. 이 PC의 `C:\dev`는 NTFS 정션이어서 `C:\dev\repos\dfir`에서 테스트를 돌리면 그 아래의 프로그램 경로(`sys.executable`)가 모두 `link_or_junction`으로 거부됐다.
+- 이제 상위 폴더는 실제 위치까지 따라간다. 따라가기 전에 드라이브부터 폴더마다 `lstat`으로 보고, 다른 곳으로 보내는 재분석 지점(심볼릭 링크, 정션·마운트 지점)이면 `os.readlink`로 대상 글만 읽어 네트워크 규칙에 비춘다. 대상이 다시 링크를 지나면 그것도 같은 식으로 본다(31번까지). 그래서 공유 폴더(`\\server\share`)를 가리키는 디렉터리 심볼릭 링크는 공유에 접속하기 전에 거부된다. 볼륨 GUID 경로를 가리키는 마운트 지점도 같은 이유로 거부된다. 그다음 `os.path.realpath`로 실제 위치를 얻고, 그 위치도 원래 글과 같은 규칙으로 다시 본다. 전체 경로여야 하고 네트워크 경로와 네트워크 드라이브(`DRIVE_REMOTE`)면 거부한다. 긴 경로 접두(`\\?\C:\`)는 떼고 판정한다. 돌려주는 경로는 실제 경로여서, 나중에 열 때 링크를 다시 지나지 않는다.
+- 그대로 거부하는 것: 적은 파일이나 폴더 자체가 심볼릭 링크·정션·재분석 지점인 경우(쓸 파일 자리에 정션이 이미 있는 경우 포함), 규칙 폴더 안의 링크(`rules_of`), `..`, NUL, `\\?\`와 `\\.\` 장치 경로.
+
+### P1, YARA 출력 읽기 (`parsers/tool_output.py`)
+
+- 규칙 줄과 문자열 줄을 UTF-8로 읽고, UTF-8이 아닌 바이트는 U+FFFD로 읽는다. 전에는 엄격한 UTF-8 디코드가 실패하면 그 레코드의 필드를 통째로 버렸다. 그래서 콘솔 코드 페이지(CP949)의 한글 경로나 `-s`가 찍은 매치 바이트가 있으면 규칙 탐지가 빠졌다. 원래 바이트는 레코드의 raw에 그대로 남는다. `sniff`도 같은 방식으로 첫 줄을 본다.
+- 네임스페이스는 공백, `:`, `[`, `]`가 아닌 글자면 된다(`my-rules:Rule1`).
+- 문자열 줄 아래에서 규칙 줄도 문자열 줄도 아닌 줄은 그 문자열 데이터의 이어지는 줄이다(매치 바이트 안의 줄바꿈). 레코드는 하나로 남고, `data`에는 줄바꿈이 든 채로 200자까지 들어간다. 문자열 없는 규칙 줄 아래의 낯선 줄은 전처럼 읽지 못한 레코드다.
+- 같은 바이트에서 나오는 레코드가 달라졌으므로 파서 버전을 2로 올렸다. 버전 1로 읽은 같은 출력이 다시 들어와도 그 레코드를 복사하지 않고 새로 읽는다.
+
+### P1, 도구 실행 제안의 격리 방식 (`core/decide.py`, `core/control.py`, `ingest/engine.py`)
+
+- AI가 제안한 도구 실행을 승인할 때, 화면에 보인 격리 방식이 승인 proposal의 `params.sandbox`에 들어가 서명된다. 작업이 격리 방식을 적지 않았으면 뷰어 프로세스의 `CASESTRATA_TOOL_SANDBOX`(없으면 `process_only`)가 들어간다. 같은 값이 큐에 넣을 때 작업의 `params`에도 쓰인다(`control.authorize(params=)`, 같은 쓰기 트랜잭션).
+- 엔진은 AI가 요청한 도구 작업이면 `params.sandbox`가 `process_only`나 `docker`일 때만 돌린다. 없으면 `E_INVALID_PARAMS`(`detail.reason: sandbox_not_approved`)로 실패하고 아무것도 돌리지 않는다. 승인된 `docker`는 엔진 쪽에 Docker 설정이 없으면 실패한다. 프로세스로 낮춰 돌리는 일은 없다. 승인된 `process_only`도 엔진의 기본값이 `docker`여도 프로세스로 돈다.
+- 격리 설정 값이 `process_only`나 `docker`가 아니면(예: 오타) 승인을 거부하고 작업은 사람을 기다린 채로 남는다.
+- 사람이 직접 요청한 작업(`casestrata tool`, 화면의 실행 요청)은 전과 같다. 격리 방식을 적지 않으면 엔진의 기본값으로 돈다.
+
+### P1·P2, TI 결과와 반출 판정 (`core/enrichment.py`, `cli.py`)
+
+- 결과 파일의 JSON이 파서가 못 따라갈 만큼 깊게 중첩되면(`RecursionError`) 프로세스가 죽거나 500이 나는 대신 `E_INVALID_PARAMS`(`detail.reason: not_json`)다.
+- 사건 이름과 그 상위 도메인을 넣을 때, 알려진 공용 접미사(국가 코드 아래의 `co.kr`, `ac.jp`, `com.au` 같은 이름과 `onmicrosoft.com`, `amazonaws.com`, `azurewebsites.net` 같은 제공자 접미사)는 넣지 않는다. 전에는 `web01.victim.co.kr`이라는 호스트 하나 때문에 `co.kr` 전체가 사건 이름이 되어 `evil.co.kr`이 나가지 못했다. 전체 공용 접미사 목록(PSL)은 아니고 이름을 적은 두 집합(`PUBLIC_SUFFIXES`, `PROVIDER_SUFFIXES`)이다. 생김새로 추측하지 않으므로 `info.io`처럼 접미사처럼 보이는 소유자 도메인은 사건 이름으로 남는다.
+- 도메인 끝의 점은 하나만 받는다(`evil.com.`은 `evil.com`). `evil.com..`은 `not_domain`이다.
+- 막는 IPv6 블록 `2001::/32`(Teredo)를 `2001::/23`(IETF 프로토콜 할당 전체)로 넓혔다. ORCHIDv2(`2001:20::/28`)와 DRIP(`2001:30::/28`)는 이 Python의 `is_global`이 참이라고 하지만 주소가 아니라 해시라 나가지 않는다.
+- `reference_url`은 공백과 줄바꿈이 어디에도 없는 http(s) 주소 하나여야 한다. 전에는 앞부분만 봐서 줄바꿈 뒤의 글이 함께 들어왔다.
+- 한 결과 파일에 같은 지표·같은 제공자의 행이 두 번 있으면 나중 행 하나만 남기고, 건수(`count`, `counts`)도 그 기준으로 센다. 뺀 행의 수는 `duplicates`로 승인 proposal과 명령줄 출력에 나온다. 전에는 저장은 한 행인데 건수는 두 행으로 셌다.
+
+### P2, vol3 실행 시간과 남은 파일 (`ingest/tools.py`)
+
+- 플러그인들이 실행 하나의 시간 한도(`TIMEOUT_S`, 3,600초)를 나눠 쓴다. 플러그인마다 남은 시간만 받고, 남은 시간이 없으면 시작하지 않고 `not started, no time left`로 남긴다. 전에는 플러그인마다 한도가 따로 걸려 작업 하나가 약 6시간까지 돌 수 있었다.
+- 플러그인의 출력 파일(`plugin-<n>.json`)은 그 플러그인이 끝나는 대로, 어떻게 끝났든(시간 초과, 중지, 엔진 종료) 지운다. 전에는 시간 초과로 끝난 플러그인의 반쯤 쓴 파일이 작업 폴더에 남았다.
+
+### P2, Volatility 출력 감지 (`parsers/memory_tools.py`)
+
+- `VolatilityParser.sniff`가 vol3 어댑터의 JSON 줄 파일을, 행이 `__plugin`을 적고 있으면 그 플러그인을 이 파서가 모르더라도 Volatility 출력으로 본다. 전에는 열 이름으로 플러그인을 알아본 경우만 받아서, 사용자 지정 플러그인(`CASESTRATA_TOOL_VOL3_PLUGINS`)의 출력이나 열이 적은 행은 0점이었다. 플러그인 이름처럼 생긴 파일 이름만 있고 플러그인 열도 `__plugin`도 없는 CSV는 전처럼 받지 않는다.
+
+### 기존 테스트에서 바꾼 것
+
+- `test_core_sprint2b_tools.py`: 정션 아래의 규칙 파일과 정션 아래의 프로그램은 이제 받는다. 정션 자체를 규칙 폴더나 프로그램으로 적으면 전처럼 거부한다.
+- `test_core_sprint2b_enrich.py`: 쓸 파일 자리와 읽을 결과 파일 자리가 정션 자체일 때 거부한다. 정션 아래의 파일은 받는다.
+- `test_core_external_tools.py`: 프로그램 인자의 첫 값은 `sys.executable`의 실제 경로다.
+
+### 남은 것
+
+- 공용 접미사는 전체 PSL이 아니라 이름을 적은 두 집합이다. 집합에 없는 접미사(예: 다른 클라우드 제공자의 테넌트 접미사) 아래의 호스트가 사건에 있으면 그 접미사가 사건 이름이 되어, 같은 접미사의 외부 도메인이 반출에서 빠질 수 있다. 이 경우는 덜 내보내는 쪽으로만 틀린다.
+- 패치 7-1 전에 승인되어 큐에 있던 AI 도구 작업은 격리 방식이 서명되지 않아 엔진이 돌리지 않는다. 다시 제안하고 승인해야 한다.
+
+## 패치 8, Sprint 3 (2026-12-04)
+
+PCAP이 실어 나른 파일, 7z·RAR 아카이브, Outlook PST를 외부 도구로 읽는 어댑터 넷을 더했다. 표본을 실행하지 않고 보는 정적 분석, 사람이 승인해 표본을 사건 밖으로 꺼내는 반출, AI가 이 PC의 IDA Pro를 읽기 도구만으로 쓰는 선택지를 더했다. 온라인 TI 조회는 본체 밖 별도 명령 `casestrata-ti-bridge`가 한다. 보고서는 비어 있는 표지를 사건 기록으로 채우고, 정적 분석 결과가 있으면 부록 표를 붙인다. 스키마는 9 그대로이고 에러 코드도 늘지 않았다. 이 패치 전에 봉인한 보고서는 바이트까지 같게 렌더링된다.
+
+### 외부 도구 어댑터 `tshark_objects`, `7z`, `readpst`, `capa` (`ingest/tools.py`, `ingest/engine.py`, `parsers/tool_output.py`, `normalize/mappings/`)
+
+- `tshark_objects`: 봉인된 PCAP 원본에 tshark(`CASESTRATA_TOOL_TSHARK`, 같은 프로그램)를 프로토콜마다 한 번씩 `-r <사본> -n -q --export-objects <http|smb|imf>,<폴더>`로 돌린다. 꺼낸 파일은 증거로 들이지 않는다. 엔진이 파일마다 프로토콜, 이름, 크기, SHA-256, 앞 바이트로 본 종류(MIME)를 적은 JSON 줄 파일을 출력으로 삼고, 파일은 실행 폴더와 함께 지운다. 500개까지 적고 나머지는 수를 센다. 매핑 `tshark_objects/object`는 `file_transfer`다.
+- `7z`: 엔진이 직접 열지 않는 .7z·.rar 원본(`blocked`, `unsupported_archive`)에 `x -y -bd -p -o<폴더> <사본>`으로 돈다. 빈 암호를 주므로 암호 걸린 아카이브는 묻지 않고 실패하며, 종료 코드 1·2(경고, 암호 틀림, 손상)에도 그때까지 풀린 것을 적는다. 멤버는 증거로 다시 적재하지 않고 멤버 목록(이름, 크기, SHA-256, 종류) `archive_manifest`만 남긴다. 10,000개까지다.
+- `readpst`: 파서가 읽지 못한 PST·OST(아티팩트 표의 `mail_pst`)에 `-q -D -o <폴더> <사본>`으로 돌고, 폴더마다 나온 mbox 파일을 이어 붙인 것을 출력으로 삼아 mbox 파서로 읽는다(`readpst_mbox`). 삭제된 항목도 포함된다.
+- `capa`: 봉인된 원본 어디에나 `-j <사본>`으로 돌고 표준 출력의 JSON을 `capa_json` 파서가 읽는다. 맞은 규칙마다 ATT&CK 기법과 MBC 행위가 붙은 `security_alert`이고, 라이브러리 규칙(`lib`)은 뺀다. 맞은 규칙이 없으면 "찾은 것 없음"으로 끝난다.
+- 파일을 쓰는 세 프로그램(`tshark_objects`, `7z`, `readpst`)은 도는 동안 2초마다 쓴 양을 본다. 8GiB와 엔진의 스풀 예산 가운데 작은 쪽을 넘거나 항목이 100,000개를 넘으면 멈추고(종료 코드 -2), 그때까지 쓴 것을 적는다. 쓴 파일 가운데 링크, 정션, 다른 파일의 두 번째 이름(하드 링크)은 열지 않고 거부 사유와 함께 적는다. 파일 종류는 이름이 아니라 앞 바이트로 정한다.
+- 프로그램 경로(`CASESTRATA_TOOL_7Z`, `CASESTRATA_TOOL_READPST`, `CASESTRATA_TOOL_CAPA`)는 다른 어댑터와 같은 `local_path.checked` 규칙이다. Docker 격리(`CASESTRATA_TOOL_<도구>_IMAGE`)에서는 네 어댑터 모두 네트워크 없음, 읽기 전용 입력으로 돈다. AI가 제안한 실행은 사람이 승인할 때 격리 방식이 서명되는 패치 7-1의 규칙을 그대로 따른다.
+- 수집 요청: PCAP의 `pcap_payload_not_read`는 `tshark`와 `tshark_objects` 가운데 아직 돌리지 않은 것을 `suggested_tools`에 둘 다 적는다. 새 사유 `mail_pst_not_read`(PST·OST를 읽지 못함)는 `readpst`, `locked_archive`는 `7z`를 제안한다. 맞는 스트림이 있으면 `A_local_cli`, 없으면 전처럼 `C_external_handoff`다.
+- 내장 `pcap` 파서의 대화 요약에 방향별 패킷 수(`packets_out`, `packets_in`)가 더해졌다. 바이트 수(`bytes_out`, `bytes_in`)와 길이(`duration_ms`)는 전부터 있었다.
+
+### 정적 분석 (`core/static_triage.py`, `core/sample.py`, `core/static_findings.py`, `core/mcp_server.py`)
+
+- `static_triage`는 바이트와 글자만 본다. 아무것도 실행하거나 평가하지 않는다(`eval`, `exec`, `compile`, 프로세스 실행이 모듈에 없음을 테스트가 구문 트리로 확인한다). 64MiB까지 읽고 넘으면 앞부분만 본 것으로 표시한다(`cut`).
+- PE(`pefile`, `fast_load`): 섹션별 엔트로피(7.0 이상이면 `high_entropy`), 실행·쓰기 속성, 컴파일 시각(위조할 수 있다는 경고와 함께), imphash, Authenticode 디렉터리 유무, 가져온 DLL과 함수, 의심 API 범주(`injection`, `network`, `credentials`, `persistence`, `evasion`)다. 망가진 PE는 오류 대신 `error`로 답한다.
+- 문자열: ASCII와 UTF-16LE(5~1,024자, 8MiB까지 훑음)에서 URL, 공인·사설 IP, 도메인, 레지스트리 경로, 명령줄을 뽑는다. 파일 확장자로 끝나는 이름은 도메인으로 보지 않는다.
+- 스크립트: PowerShell `-EncodedCommand`(모든 줄임꼴), `FromBase64String`, Base64, 16진수, 뒤집은 문자열, 단일 바이트 XOR(출력의 95% 이상이 인쇄 가능하고 영문 빈도가 높은 키)을 3단까지 너비 우선으로 풀고, 출력은 합쳐 64KiB까지다.
+- MCP `static_triage`(아래 표): `stream_uid`나 `text` 가운데 하나만 받는다. `stream_uid`는 증거 루트에 있는 봉인된 원본(`origin = original`, 부모 없음)이어야 하고, 엔진처럼 스풀로 다시 열어 전체 SHA-256을 원장과 맞춘다. 다르면 `E_INVALID_PARAMS`(`detail.reason: source_changed`)다. 응답은 `untrusted_evidence: true`다.
+- MCP `record_static_finding`(아래 표): 분석 DB의 `static_findings`에 한 행을 넣는다(`finding_type`은 `static_analysis`). 대상은 원장의 스트림이나 사건이 아는 SHA-256(원장 또는 이벤트의 파일 해시)이고, 모르는 해시는 `E_NOT_FOUND`(`detail.reason: not_in_case`)다. 기법은 `T1059`, `T1059.001` 꼴만 받고, 인용은 지금 있는 것만 받는다(`E_CITE_NOT_FOUND`). 증거 DB에는 쓰지 않는다.
+
+### 표본 반출 (`core/sample_export.py`, `cli.py extract-sample`, `viewer.py`, `static/js/screens/tools.js`)
+
+- 봉인된 원본 하나를 사람이 정한 폴더에 `<SHA-256 앞 16자>.bin`으로 복사하고, 원래 이름, 계보, 스트림 키, SHA-256, 크기, 승인 ID를 `<SHA-256 앞 16자>.meta.json`에 적는다. 실행되지 않는 이름이고, NTFS에서는 인터넷에서 받은 파일 표시(`Zone.Identifier`, `ZoneId=3`)를 붙인다.
+- 승인 암호구로 하는 `ingest_request` 승인 하나다(`target_id`는 `sample_export:<st:...>`, proposal은 스트림, SHA-256, 크기, 이름, 쓸 파일 이름). 승인과 `case_memory`(`entry_type='sample_export'`) 행이 한 트랜잭션이다.
+- 폴더는 `local_path.checked` 규칙(전체 경로, 링크·정션·네트워크 아님)이고, 증거 루트나 사건 폴더와 겹치면 `E_OUTPUT_UNDER_INPUT`이다. 쓸 자리에 링크나 일반 파일이 아닌 것이 있으면 거부한다. 같은 이름의 일반 파일은 새로 쓴다(이름이 SHA-256이라 같은 표본이다). 복사는 임시 파일(`.part`)에 하며 해시를 다시 맞춘 뒤에 이름을 바꾸고, 실패하면 임시 파일을 지운다.
+- AI는 반출할 수 없다. MCP 서버에서 닿는 모듈은 `sample_export`를 import하지 않는다(서명 규칙과 같은 구문 트리 검사).
+- 화면: `실행 이력` > `적재 · 승인 체인`의 `정적 분석 · 역분석 결과` 패널에 `표본 반출(.bin)` 버튼이 있다. 스트림 키를 넣으면 원본 이름, SHA-256, 크기, 쓸 파일 이름을 보여 주고 암호구를 다시 받는다.
+
+### IDA Pro 읽기 전용 연동 (`core/agent_runner.py`, `viewer.py`, `static/js/agent_panel.js`)
+
+- 기본은 그대로다. 에이전트는 웹 검색 없이 이 사건의 MCP 서버만 쓰고(`mcp_only_no_web_search`), 다른 서버의 도구를 부르면 격리 위반으로 끊는다.
+- 사람이 뷰어를 띄우기 전에 `CASESTRATA_IDA_MCP_URL`(ida-pro-mcp 주소)을 설정하고 질문할 때 `allow_ida`를 켜면(화면의 `IDA Pro 함께 쓰기` 체크 상자, `POST /api/agent/run`의 `allow_ida: true`) 그 질문에 한해 `ida` 서버가 더해진다. 격리 표시는 `mcp_and_ida_readonly_no_web_search`이고 실행 기록에도 그 값이 남는다.
+- 주소는 `http://127.0.0.1:<포트>/…`나 `http://localhost:<포트>/…`만 받는다. 다른 호스트는 `E_INVALID_PARAMS`(`detail.reason: not_loopback`), 설정이 없는데 켜면 `E_NOT_FOUND`다.
+- 읽기 도구만 허용한다(`IDA_READONLY_TOOLS`: 디스어셈블, 디컴파일, 함수·전역·임포트·문자열·바이트·구조체·타입 조회, 교차 참조, 호출 그래프). 에이전트 설정(codex의 `enabled_tools`, claude의 `--allowedTools`)에 이 목록만 넣고, 출력을 읽을 때도 목록 밖의 `ida` 도구(패치, 이름·주석·타입 변경, 디버거, 스크립트 실행)를 부르면 격리 위반으로 실행을 끊는다.
+
+### TI 브리지 실행기 (`casestrata/ti_bridge.py`, `pyproject.toml`)
+
+- 본체 밖 모듈이다. `casestrata-ti-bridge REQUEST.json -o RESPONSE.json`은 인터넷에 닿는 PC에서 `casestrata enrich export`가 쓴 요청 파일을 조회해 `casestrata enrich import`가 받는 결과 파일을 쓴다. 패키지를 다시 설치하기 전에는 `python -m casestrata.ti_bridge`로 같은 일을 한다.
+- 조회하기 전에 요청의 모든 항목을 `enrichment.grade4`로 다시 본다. 사설 IP(IPv4, IPv6), 내부 도메인, 메일 주소, 경로, SHA-256이 아닌 값이 하나라도 있으면 HTTP 요청을 하나도 보내지 않고 `E_INVALID_PARAMS`(`detail.reason: egress_forbidden`, 몇 번째 항목이 왜 안 되는지만)로 끝난다. 나가는 것은 지표의 값뿐이다. 인용, 사건 ID, 승인 ID는 나가지 않는다.
+- 제공자는 키가 설정된 것만 쓴다. `VT_API_KEY`는 VirusTotal v3(`files/{sha256}`, `ip_addresses/{ip}`, `domains/{domain}`), `ABUSEIPDB_API_KEY`는 AbuseIPDB v2(`check?ipAddress=`, IP만), `OTX_API_KEY`는 OTX(`indicators/{file|IPv4|IPv6|domain}/{값}/general`)다. 키는 요청 머리글에만 들어가고 출력과 파일에 남지 않는다. `--provider`로 고를 수 있다.
+- `urllib.request`만 쓴다. HTTPS이고(인증서 검증), 시간 한도는 15초이며, 리다이렉트는 따라가지 않는다. 같은 제공자에 보내는 요청 사이에 간격을 둔다(VirusTotal 15초, 나머지 1초, `--min-interval`로 바꿈). 429는 `Retry-After`(최대 60초)를 기다려, 5xx는 잠시 기다려 두 번까지 다시 묻는다. 404는 제공자가 모르는 지표(`unknown`, 태그 `not_found`)이고, 401·403이면 그 제공자는 그 실행에서 더 묻지 않는다.
+- 응답은 2MiB까지 JSON으로만 읽고, 정해진 필드만 결과 파일이 받는 길이로 잘라 담는다. 판정은 VirusTotal 엔진 3개 이상 악성이면 `malicious`, 하나라도 악성·의심이면 `suspicious`, AbuseIPDB 신뢰도 75 이상 `malicious`, 25 이상 `suspicious`, OTX는 관련 펄스가 있으면 `suspicious`다.
+- `--dry-run`은 물을 URL만 출력하고(키 없음) 아무것도 묻지 않는다. `--base-url-map`은 제공자 주소를 바꾸는 JSON 파일이고, HTTPS가 아니면 이 PC(`127.0.0.1`, `localhost`, `::1`)의 HTTP만 받는다. 시험은 이것으로 로컬 모의 서버에 묻는다.
+- 결과 파일 자리에 무엇이 있으면 쓰지 않는다. 일부 지표를 묻지 못하면 표준 오류에 제공자, 종류, 이유를 적고 종료 코드 4로 끝난다. 결과가 하나도 없으면 파일을 쓰지 않는다.
+- 본체(`casestrata/core/`)에는 밖으로 나가는 클라이언트가 없다. `urllib.request`, `http.client`(뷰어가 떠 있는지 127.0.0.1에 묻는 `launch.py` 하나는 예외), `requests`, `httpx`, `urllib3`, `aiohttp`, `ftplib`, `smtplib`, `ssl`, `socket` 등을 import하거나 이름으로 불러오는 모듈이 없음을 `test_import_boundaries.py`가 확인하고, 그런 모듈은 패키지 전체에서 `casestrata.ti_bridge` 하나다.
+
+### 보고서 (`core/report.py`, `core/docx.py`, `viewer.py`)
+
+- 표지(`cover`) 절을 아무도 쓰지 않았으면 본문에 `cover`(사건 ID와 사건 폴더 이름, 마지막 적재 종료나 승인 가운데 늦은 시각(UTC), 읽은 원본 스트림 수)가 들어가고, 보고서(Markdown, HTML, DOCX)는 그 절 자리에 표를 낸다. 봉인 번호는 본문이 만들어진 뒤에 정해지므로 렌더링할 때 그 스냅숏의 봉인 승인 번호를 넣는다(봉인 전에는 `봉인 전`). 기관(회사)·담당자, 신고자·연락처, 신고 시각은 `(확인 필요)`다. 사람이나 AI가 표지에 무엇이라도 썼으면 본문에 `cover`가 없고 쓴 글이 그대로 나온다.
+- 본문에는 보고서를 만든 시각이 들어가지 않는다. 같은 사건 상태면 본문이 같아야 화면이 받은 다이제스트로 봉인할 수 있다.
+- 정적 분석 결과가 있으면 `정적 분석 결과(참고)` 표(분석기, 대상, SHA-256 앞 16자, 심각도, 요약 500자, C2 지표와 기법 10개씩, AI·사람)가 붙는다. 함수와 인용은 화면에만 있다. 결과가 없는 사건의 본문에는 `static_findings` 키가 없다.
+- 이 패치 전에 봉인한 스냅숏(`cover`, `static_findings` 키 없음)은 패치 전 렌더러와 바이트까지 같게 렌더링된다. 테스트가 기준 커밋의 `report.py`, `docx.py`를 불러 같은 본문을 렌더링해 비교한다.
+
+### MCP 도구 (`core/mcp_server.py`)
+
+| 도구 | 내용 |
+|---|---|
+| `static_triage` | 원본 스트림(`stream_uid`)이나 명령줄·스크립트(`text`)를 실행하지 않고 본다. PE 사실, 문자열과 IOC, 3단까지 푼 난독화 층 |
+| `record_static_finding` | 정적 분석으로 규명한 것(분석기, 요약, C2 지표, ATT&CK 기법, 함수, 인용)을 분석 DB의 `static_findings`에 남긴다 |
+
+도구는 모두 56개다.
+
+### 명령
+
+| 명령 | 내용 |
+|---|---|
+| `casestrata extract-sample CASE STREAM -o FOLDER` | 원본 하나를 `.bin`과 `.meta.json`으로 반출한다(`--out`도 같다). 반출할 것을 표준 오류에 보이고 암호구를 받는다. 승인 ID와 쓴 파일을 출력한다 |
+| `casestrata tool CASE TOOL STREAM` | 어댑터에 `tshark_objects`, `7z`, `readpst`, `capa`가 더해졌다 |
+| `casestrata-ti-bridge REQUEST -o RESPONSE [--dry-run] [--provider NAME] [--base-url-map FILE] [--min-interval S]` | 본체 밖 명령. TI 요청 파일을 조회해 결과 파일을 쓴다 |
+
+### 이 패치로 뷰어가 내는 경로
+
+| 메서드 | 경로 | 하는 일 |
+|---|---|---|
+| GET | `/api/sample` | `stream`의 반출 proposal(스트림, SHA-256, 크기, 이름, 쓸 파일)과 승인할 `view_digest` |
+| POST | `/api/sample/extract` | 암호구를 다시 받고(`If-Match`는 `/api/sample`의 `view_digest`) `stream`을 `out` 폴더에 반출한다 |
+| POST | `/api/agent/run` | `allow_ida: true`면 그 질문에 IDA Pro의 읽기 도구를 더한다 |
+| GET | `/api/agent` | `ida`(`configured`, 설정 이름, 격리 표시)가 더해졌다. 실행 중인 질문의 `isolation`이 그 질문의 격리다 |
+| GET | `/api/report/snapshot/<sha>` | `format=html`, `md`도 봉인 번호를 받아 사건 기록으로 채운 표지에 넣는다 |
+
+### 인수인계서와 다르게 한 것
+
+- `static_triage`는 원본 스트림의 `st:` 키와 글(`text`)만 받는다. `fs:`, `ev:` 인용의 대상은 받지 않는다. 이벤트의 명령줄은 `text`로 넘긴다.
+- `7z`가 푼 멤버는 파생 스트림으로 다시 적재하지 않고 멤버 목록만 남긴다. 멤버를 읽으려면 사람이 풀어서 다시 넣는다(결정 23).
+- `readpst`는 `-M`, `-r` 대신 기본 출력(폴더마다 mbox 하나)에 `-D`(삭제된 항목)를 더해 돌린다.
+- 표본 반출의 승인은 새 대상 종류가 아니라 `ingest_request`다(`target_kind` CHECK를 바꾸면 스키마가 바뀐다).
+- 표지의 "사건명"은 사건 ID와 사건 폴더 이름이다. 사건 DB에 따로 적은 사건 이름이 없다. "분석 기준 일시"는 보고서를 만든 시각이 아니라 마지막 적재 종료나 승인의 시각이다(봉인 다이제스트가 같은 본문을 요구한다).
+
+### 남은 것
+
+- 실제 tshark, 7-Zip, readpst, capa, IDA Pro로는 돌려 보지 않았다. 대역 스크립트(`tests/fake_tshark.py`, `tests/fake_7z.py`, `tests/fake_readpst.py`, `tests/fake_capa.py`, `tests/fake_docker.py`, `tests/fake_agent_cli.py`)로만 확인했다. `--export-objects`가 만드는 파일 이름, 7-Zip의 암호 오류 문구와 종료 코드, readpst의 출력 폴더 구조, capa `-j`의 JSON 판(규칙 메타의 `attack`, `mbc` 위치)은 실제 바이너리로 봐야 한다.
+- IDA 도구 이름은 ida-pro-mcp 0.1.0 소스에서 확인했다. codex의 `mcp_servers.<이름>.enabled_tools` 설정과 claude의 `--allowedTools mcp__ida__<도구>`가 실제 에이전트에서 목록 밖 도구를 감추는지는 실제 codex·claude와 IDA로 확인하지 않았다. 출력 감시(격리 위반)는 대역으로 확인했다.
+- TI 브리지는 로컬 모의 서버로만 시험했다. 응답 필드(VirusTotal `last_analysis_stats`, AbuseIPDB `abuseConfidenceScore`, OTX `pulse_info`)는 공개 문서의 이름이고 실제 키로 조회하지 않았다. `casestrata-ti-bridge` 명령은 패키지를 다시 설치해야 생긴다.
+- 표본 반출의 `Zone.Identifier`는 NTFS에서만 붙는다. 다른 파일 시스템에서는 표시 없이 `.bin`만 남는다.
+- `static_triage`는 앞 64MiB만 읽지만 원본이 해시와 맞는지 보려고 파일 전체를 먼저 해시한다. 수십 GB 이미지의 스트림을 부르면 그 호출이 몇 분 걸린다.
+- 표본 반출의 승인과 사건 메모에는 스트림, SHA-256, 파일 이름이 남고 저장 폴더는 남지 않는다.
+- `tshark_objects`는 프로토콜 셋을 차례로 돌고 첫 실패에서 멈춘다. 마지막 단계(imf)만 실패해도 앞 단계에서 꺼낸 객체는 적히지 않는다.
+- 쓴 양은 2초마다 보므로 그 사이에 쓴 만큼 예산을 넘을 수 있다. 프로세스로만 돌리는 7z가 `extracted/` 밖에 쓴 파일은 따로 찾지 않고 7-Zip 자체의 경로 정리에 맡긴다(Docker로 돌리면 컨테이너 안에 갇힌다).
+- 표본 반출 대화 상자는 원본 이름과 해시의 요약이 그려지기 전에도 승인 단추를 누를 수 있다. 서명되는 것은 그 순간 서버가 준 요약이다.
+
+## 패치 8-1 (2026-12-04)
+
+패치 8(Sprint 3)의 독립 보안·코드 검수에서 재현된 결함 여섯(P1 셋, P2 셋)을 고쳤다. 결함마다 지금 코드에서 실패하는 테스트를 먼저 `tests/test_core_patch8_1.py`에 썼다. 스키마 9와 에러 코드 목록, MCP 도구 수(56개)는 그대로다. 매핑 하나(`tshark_objects/not_taken`)가 바뀌었다. 앞 절 "남은 것"의 첫 번째와 세 번째 줄(`static_triage`의 전체 해시, `tshark_objects`의 첫 실패)은 이 패치로 바뀌었다.
+
+### P1, 큰 원본의 정적 분석 (`core/sample.py`, `core/mcp_server.py`)
+
+- `sample.read`에 `max_file_bytes`가 생겼다. 원장의 크기가 그것을 넘으면 파일을 열지 않고, 읽는 동안 읽은 양이 넘어도(적재 뒤 파일이 커진 경우) 그 자리에서 멈춘다. 둘 다 `E_INVALID_PARAMS`, 사유 `too_large`다.
+- MCP `static_triage`는 `MAX_BYTES`(64MiB)를 상한으로 준다. 디스크·메모리 이미지는 capa·yara 같은 외부 도구로 본다(도구 설명에 적었다). 전에는 앞 64MiB만 보면서도 원본 전체를 끝까지 해시해 큰 이미지에서 MCP 서버가 몇 분 묶였다.
+
+### P1, 표본 설명 파일의 자리 (`core/sample_export.py`)
+
+- `.meta.json`도 `.bin`처럼 같은 폴더의 새 파일에 쓰고 이름을 바꿔 넣는다(`tempfile.mkstemp`, `os.replace`). 전에는 그 이름에 있는 파일에 그대로 써서, 그 자리에 미리 둔 다른 파일의 두 번째 이름(하드 링크)이 그 파일을 덮어썼다.
+
+### P1, `tshark_objects`의 프로토콜마다 따로 (`ingest/tools.py`, `normalize/mappings/tshark_objects/not_taken.yaml`)
+
+- 어댑터에 `each`(따로 도는 단계의 이름)가 생겼다. `tshark_objects`는 http, smb, imf를 모두 돌린다. 실패한 단계는 실행 행의 `failed_steps`(`step`, `exit_code`)와 결과 파일 맨 앞의 `run_error` 줄(프로토콜, 종료 코드, 사유 `step_failed` 또는 `time_limit`, tshark가 낸 말 300자)에 남고, 나머지 프로토콜의 파일은 그대로 적힌다. 단계 하나가 성공하면 실행의 종료 코드는 0이다. 셋 다 실패하면 첫 실패의 종료 코드이고 출력은 없다.
+- 매핑 `tshark_objects/not_taken`이 `run_error`를 받고 `status`(종료 코드)와 `message`(tshark가 낸 말)를 더 적는다.
+- 실패하거나 시간을 넘긴 프로토콜이 폴더에 남긴 파일은 중간에 잘렸을 수 있다. 그 파일은 읽거나 해시하지 않고 `refused`(사유 `step_failed`·`time_limit`)로 적은 뒤 지운다.
+- 쓴 양의 예산은 실행 전체의 것이라, 예산을 넘어 멈추면 남은 단계도 돌지 않는다.
+
+### P2, 정적 분석의 상한 (`core/static_triage.py`)
+
+- 한 층에서 푸는 PowerShell `-EncodedCommand`와 `FromBase64String` 후보도 Base64·hex처럼 처음 16개(`CANDIDATES`)까지만 푼다. 전에는 모두 풀었다.
+- `pe_triage`가 `_pe_facts`(섹션, 가져온 함수 등)에서 pefile이 낸 예외도 `error`로 돌려준다. 전에는 생성자에서 난 예외만 잡았다.
+
+### P2, TI 브리지의 입력 (`casestrata/ti_bridge.py`)
+
+- 요청 파일(4MiB)과 `--base-url-map`(64KiB, `BASE_MAP_MAX`)은 연 뒤 크기를 먼저 보고, 넘으면 읽지 않고 `too_large`로 멈춘다. 읽는 동안 커져도 상한보다 1바이트 많게만 읽는다.
+- 환경 변수의 API 키는 앞뒤 공백과 줄바꿈을 떼고 쓴다. 전에는 파일에서 읽어 줄바꿈이 붙은 키가 헤더 오류(`network:ValueError`)로 모든 조회를 실패시켰다.
+
+### P2, IDA 주소 (`core/agent_runner.py`)
+
+- `ida_address`가 주소 규칙을 한곳에 둔다. 127.0.0.1이나 localhost의 http, 포트 1~65535, `.`·`..`가 아닌 경로 조각이다. 설정을 읽는 `ida_url`과 명령줄을 만드는 `_checked`가 같은 규칙을 쓴다. 전에는 `_checked`가 포트 범위를 보지 않았고, 둘 다 `..` 조각을 받았다.
+
+### 남은 것
+
+- `tshark_objects`의 시간 한도(`TIMEOUT_S`, 3600초)는 단계마다 걸린다. 한 프로토콜이 시간을 넘겨도 나머지를 돌리므로, 한 시간 안에 다 읽지 못하는 큰 캡처면 실행 하나가 세 시간까지 걸릴 수 있다. 실제 큰 캡처로 재지 않았고, 한도를 실행 전체로 나눌지는 정하지 않았다.
+- 실제 tshark가 프로토콜 하나를 모를 때(오래된 판의 imf) 종료 코드와 남기는 파일은 실제 바이너리로 확인하지 않았다.
+- 쓴 양이 예산을 넘어 프로그램을 멈추면(`STOPPED`), 그때 돌던 프로토콜이 남긴 파일은 지금도 객체로 적힌다. 멈춘 프로토콜과 돌지 않은 프로토콜은 `failed_steps`에 들지 않고 마지막 `limit` 줄(`bytes_max`·`entries_max`)만 남는다. 패치 8부터 있던 동작이다.
+
+## 패치 8-2 (2026-12-04)
+
+실제 Docker(29.10.1)에서 실제 프로그램으로 돌린 실행에서 나온 결함 둘을 고치고, 그 실행에 쓴 이미지의 Dockerfile을 레포에 넣었다. 실행 대상은 Case 001의 197MB PCAP, 실제 PE, 7z, vol3였다. 결함마다 먼저 실패하는 테스트를 `tests/test_core_patch8_2.py`에 썼다. 스키마, 매핑, MCP 도구는 그대로다.
+
+### 260자를 넘는 출력 파일 경로 (`ingest/tools.py`)
+
+- tshark `--export-objects`는 OCSP·HTTP 객체를 요청 그대로 긴 이름으로 쓴다. 그 이름과 실행 폴더 경로를 합치면 Windows의 260자(MAX_PATH)를 넘었다. Windows가 긴 경로를 허용하지 않는 PC(`LongPathsEnabled` 0)에서는 `os.lstat`이 그 파일을 찾지 못해 목록에서 말없이 빠졌다. 긴 경로를 허용하는 PC에서는 `os.path.realpath`가 `\\?\` 접두사를 남겨 실행 폴더 밖(`tool_output_outside`)으로 판정했다. Case 001에서는 정상 파일 97건이 이렇게 거부됐다.
+- 엔진이 만든 실행 폴더 안을 훑고 열 때 `\\?\` 접두사를 붙인 전체 경로를 쓴다(`extended`). 대상은 `_entries`(tshark_objects, 7z, readpst의 수집과 쓴 양 감시가 모두 지난다)와 `open_output`이다. 실행 폴더 안인지 비교할 때는 두 경로 모두 접두사를 떼고 맞춘다(`_real`).
+- 링크, 정션, 재분석 지점, 다른 파일의 두 번째 이름(하드 링크), 실행 폴더 밖으로 가는 경로는 전처럼 거부한다. 판정은 접두사와 상관없이 `lstat`이 본 속성으로 하고, 링크는 비교 전에 거부된다. 긴 경로의 하드 링크·정션과 접두사 붙은 바깥 경로를 테스트로 확인했다.
+
+### 프로그램이 말하는 버전 (`ingest/tools.py`)
+
+- `_version`은 표준 출력과 표준 오류를 한 파이프로 받아, 그 끝 부분(`OUTPUT_TAIL`의 네 배)의 첫 줄을 버전으로 적었다. 도움말이 긴 `vol -h`에서는 마지막 플러그인 이름(`windows.malware.skeleton_key_check.Skeleton_Key_Check`)이 적혔다. tshark에서는 표준 오류의 경고가 버전 자리를 차지했다.
+- 이제 표준 출력과 표준 오류를 따로 파이프로 받고, 각각 앞 64KiB(`VERSION_HEAD`)만 메모리에 둔다. 나머지는 읽어서 버린다. 표준 출력에서 비어 있지 않은 첫 줄을 쓰고, 표준 출력이 비었을 때만 표준 오류에서 비어 있지 않은 첫 줄을 쓴다. 실행 폴더에는 아무것도 쓰지 않는다. 이를 위해 작업 실행의 출력 리더(`_Tail`)에 앞부분만 두는 방식을 더하고, 프로그램 실행부를 `_run`으로 뺐다. 작업 실행은 전처럼 출력 끝부분을 둔다.
+
+### 도구 이미지 (`docker/tools/Dockerfile`)
+
+- `CASESTRATA_TOOL_SANDBOX=docker`의 어댑터가 도는 이미지다. `python:3.12-slim-bookworm`에 tshark, yara, p7zip-full, pst-utils(readpst), volatility3(`vol`), flare-capa(`capa`, 규칙과 FLIRT 서명 10.0.0을 넣음)를 올리고, 루트가 아닌 사용자(`dfir`)로 돈다. `--read-only`에서 돌도록 vol3 심볼 폴더를 미리 만들고, 캐시는 `/tmp`로 보낸다.
+- `docker build -t casestrata-tools:latest docker/tools`로 만들고, 어댑터마다 `CASESTRATA_TOOL_<어댑터>_IMAGE`에 그 이름을 준다. 엔진은 이미지를 받거나 만들지 않고, 실행을 떼어 놓는 옵션(`--network=none --read-only --cap-drop=ALL` 등)은 전처럼 엔진이 붙인다.
+- 테스트(`test_the_tools_image_is_built_from_the_repository_and_holds_every_program_the_adapters_run_inside`)는 이미지의 확인 단계가 어댑터 여섯(tshark, vol3, yara, capa, 7z, readpst)이 컨테이너 안에서 부르는 프로그램을 모두 실행해 보는지 확인한다. 이미지를 실제로 빌드하지는 않는다.
+
+### 남은 것
+
+- 이 PC에는 Docker가 없어 이미지 빌드와 컨테이너 실행은 테스트로 돌리지 않았다. 실제 Docker 실행은 사용자가 했다.
+- Docker 경로의 출력 폴더도 같은 `_entries`를 지나므로 긴 경로가 고쳐졌다고 보지만, 실제 Docker와 긴 이름의 객체로는 다시 돌려 보지 않았다.
+
+## 패치 9 (2026-12-04)
+
+v2 핵심 코드의 독립 포렌식 검수에서 나온 결함 여섯과 투명성 보완 둘을 고쳤다. 항목마다 먼저 실패하는 테스트를 `tests/test_core_patch9.py`에 썼다(20건). 스키마(9), 에러 코드 목록, MCP 도구 목록은 그대로다. 이미 봉인된 스냅숏은 저장된 표시 값을 그대로 쓰므로 렌더링이 바뀌지 않는다.
+
+### 시간이 불확실한 기록과 부재 판정 (`core/expect.py`, `core/timeliner.py`)
+
+- 부재 판정은 질의 창 근처 기록의 시간 오차(`ts_unc_us`) 최댓값을, 이미 좁힌 창 안의 기록에서만 찾았다. 시간대를 가정해 오차가 1시간인 기록이 창 밖에 찍혀 있으면 그 오차 구간이 질의 창과 겹쳐도 보지 않았고, 판정이 `absent`가 됐다. 재현한 두 경우는 다음과 같다. 질의 30분 전에 찍힌 Windows 4624(시간대 가정, 오차 3600초)와, 뉴욕 서머타임이 끝나는 날(2026-11-01)의 Linux 기록 01:30 현지(05:30 UTC ±3600초)에 질의 06:15~06:45 UTC다.
+- 이제 `[low − reach, high + reach)` 안의 기록 가운데 오차 구간이 `[low − skew, high + skew)`와 겹치는 것의 최대 오차를 쓴다. `reach`는 `skew + timeliner.UNCERTAINTY_MAX_US`다. `UNCERTAINTY_MAX_US`는 시간 정규화가 만드는 유일한 오차(서머타임 1시간)와 같다. 그런 기록이 있으면 판정은 `unverifiable`이고, 이유는 기존 `ambiguous_time` 코드에 `why: "time_uncertainty_overlap"`과 `unc_us`를 붙인다. 정확한 시각의 기록만 있는 창은 전처럼 `absent`다.
+- 사건 전체를 훑어 최대 오차를 찾지 않은 것은 `ts_unc_us`에 색인이 없어서다. 범위를 정해 두면 기존 시간 색인 하나로 끝난다. 이유 코드를 새로 만들지 않은 것은 에러·이유 코드 목록을 바꾸지 않기 위해서다.
+
+### 앞선 4688에 기댄 부재의 근거 (`core/expect.py`)
+
+- 창 앞에 4688이 있으면 감사가 켜져 있었다고 보고 `absent`를 내는 동작은 그대로다. 그 판정에 `logging_basis`를 붙인다. 내용은 이벤트 코드, 필요한 수, 마지막으로 본 시각, 창 시작까지의 간격(`before_window_us`), 전제다. 전제는 evtx면 `audit_policy_unchanged`, 그 밖은 `recording_unchanged`다. evtx면 마지막 4688부터 창 끝까지 본 4719(감사 정책 변경) 수(`audit_policy_changes_seen`)도 적는다.
+- `Verdict.logging_basis`는 기본값이 빈 튜플인 필드다. `check_expected`는 비어 있지 않을 때만 커버리지 본문에 넣으므로, 근거가 없는 판정의 본문과 정확도 벤치 결과는 바뀌지 않는다.
+
+### Docker 실행의 이미지 고정 (`ingest/tools.py`)
+
+- `_run_docker`는 이미지 ID(`sha256:<config digest>`)를 확인한 뒤에도 버전 조회와 실행에 이름(`casestrata-tools:latest`)을 넘겼다. 그 사이 태그가 바뀌면 확인한 이미지와 다른 이미지가 돈다. 이제 버전 조회와 실행 모두 `sha256:<id>`를 넘긴다. `image@sha256:`은 저장소 digest 문법이라 config ID에는 쓰지 않는다.
+
+### 출력 열거의 오류와 실행 폴더 정리 (`ingest/tools.py`, `ingest/engine.py`)
+
+- `_entries`, `_manifest`, `_members`는 폴더를 열지 못하거나(`scandir`) 파일 속성을 읽지 못하면(`lstat`) 그 항목을 말없이 건너뛰었다. 이제 경로와 사유(`unlistable: <예외>`, `unreadable: <예외>`)를 모아, 매니페스트에 `kind: "refused"` 줄로 적고 거부 수에 넣는다. 최상위 폴더 자체를 열지 못하면 이름은 `.`이다. 메일 폴더 목록도 같은 오류를 `taken: false`와 사유로 남긴다.
+- 실행이 끝나면 `_run_tool`과 복구(`_recover`)가 실행 폴더를 `shutil.rmtree`로 지웠다. 260자를 넘는 경로가 있으면 지우지 못해(WinError 145) `tool-` 폴더가 남았다. 이제 두 곳 모두 `tools.remove_tree`가 `\\?\` 경로로 지운다. 작업 실행 뒤 정리에서 그래도 남으면 `warning` 이벤트를 남긴다. 복구 중 정리는 경고를 남기지 않는다.
+
+### 레지스트리 하위 키 목록 오류 (`parsers/windows_registry.py`)
+
+- `_child`는 하위 키 목록을 읽다 난 예외를 삼키고 None을 돌려줘, 그 아래가 없는 것처럼 보였다. 이제 예외를 모아 경로마다 한 번 `subkeys_unreadable` 경고(`lost`는 하위 키 수, 최소 1, 예외 문구 200자)를 낸다.
+
+### 표본 반출의 검증 순서 (`core/sample_export.py`, `core/decide.py`, `core/seal.py`, `core/sample.py`)
+
+- 반출은 출력 폴더에 임시 파일을 쓴 뒤에야 승인 digest를 확인했다. 제안에 저장 폴더가 없어, 폴더 A로 승인받은 digest로 폴더 B에 쓸 수 있었다.
+- 이제 제안(`sample.proposal`)에 `destination`이 들어가 digest에 묶인다. 쓰기 전에 `decide.holds`가 키(`seal.check_key`)와 digest를 읽기만 하며 확인하고, 맞지 않으면 `E_DIGEST_MISMATCH`로 멈춘다. 이때 폴더에는 아무것도 쓰지 않는다. 순서는 확인, 임시 파일 쓰기, 바이트 대조 뒤 승인 기록, 이름 바꾸기다.
+- Mark of the Web 기록 결과(`written`, `not_windows`, `failed: <예외>`)를 반환값과 설명 파일에 남긴다. 사건 메모에는 저장 폴더를 더 적는다. 전에는 실패해도 아무 표시가 없었다.
+- 뷰어의 `GET /api/sample`과 CLI는 저장 폴더(`out`)를 받아 제안에 넣는다. 화면의 표본 반출 창은 흐름과 폴더가 모두 있어야 제안을 가져오고, 제출할 때 둘 중 하나가 바뀌었으면 다시 가져온다.
+
+### TI 브리지의 주소와 테넌트 이름 (`casestrata/ti_bridge.py`, `core/report.py`)
+
+- `--base-url-map`은 어떤 호스트든 받았다. 이제 루프백과 각 제공자의 자기 호스트만 받고, 그 밖은 `custom_host`로 거부한다. 다른 호스트를 쓰려면 `--allow-custom-host`를 함께 줘야 한다.
+- `tenant_of`는 계정 하나의 도메인으로도 테넌트 이름을 붙였다. 협력사 손님 계정 하나가 피해 조직 이름처럼 보일 수 있었다. 이제 도메인이 하나이고 테넌트가 하나일 때, 서로 다른 계정이 둘 이상(`TENANT_ACCOUNTS_MIN`)이거나 `.onmicrosoft.com` 도메인의 게스트 UPN(`kim_partner.example#EXT#@contoso.onmicrosoft.com`)이 있어야 이름을 붙인다. 게스트 UPN은 초대한 테넌트가 자기 기본 도메인으로 만들기 때문이다. 그 밖의 `.onmicrosoft.com` 계정 하나는 근거가 아니다. 공격자는 자기 테넌트 계정(`evil@attacker.onmicrosoft.com`)으로 들어올 수 있다. 봉인된 스냅숏은 저장된 표시 값으로 렌더링하므로 바뀌지 않는다.
+
+### TI 요청 파일 내보내기 안내 (`static/js/screens/tools.js`)
+
+- 내보내기 창에 "형식상 외부 지표입니다. 조직 기밀 해당 여부는 사람이 최종 확인 후 승인하세요."를 넣었다. 창 제목은 "TI 요청 파일 내보내기"다. 지표 분류 규칙과 패널 제목은 바꾸지 않았다.
+
+### 남은 것
+
+- 쓴 양을 재는 감시(`_Watch.look`)는 지금도 목록 오류를 건너뛴다. 매니페스트와 거부 수에는 남지만, 열지 못한 폴더 안의 양은 예산에 들지 않는다.
+- 승인을 기록한 뒤 임시 파일의 이름 바꾸기가 실패하면, 원장에는 승인이 남고 폴더에는 파일이 없다. 그 경우는 오류로 돌아가지만 원장을 되돌리지는 않는다.
+- 뷰어로 표본 반출 제안을 만드는 쪽(화면, 테스트, 외부 스크립트)은 이제 `out`을 함께 보내야 한다.
+- 앞선 4688에 기댄 판정은 `absent`로 두고 근거만 붙였다. 감사 설정이 유지됐는지 확인할 수 없을 때 `unverifiable`로 내릴지는 정하지 않았다. `logging_basis`는 MCP 응답과 `coverage_json`에만 나가고, 뷰어와 보고서는 아직 보여 주지 않는다.
+- 범위 시작점의 하위 키 목록 오류(`subkeys_unreadable`)는 `record_ref`가 `key:<경로>`가 아닌 경로 그대로다. 같은 키가 시작점이면서 다른 대상으로 가는 길 위에 있으면 두 번 보고될 수 있다. 둘 다 실제 하이브로 확인하지 않았다.
+- 복구(`_recover`)와 작업 시작 때의 정리는 폴더가 남아도 경고를 남기지 않는다.
+
+## 패치 9-1 (2026-12-04)
+
+같은 독립 포렌식 검수의 2·4·5절에 남은 코드 결함 열하나를 고쳤다. 항목마다 먼저 실패하는 테스트를 `tests/test_core_patch9_1.py`에 썼다(29건). 스키마(9), 에러 코드 목록, MCP 도구 목록은 그대로다. 이미 봉인된 스냅숏은 저장된 본문으로 그리고, 새로 생긴 칸과 안내는 새 본문에만 있는 값이 있을 때만 그리므로 렌더링이 바뀌지 않는다.
+
+### 원본 다시 읽기 (`core/originals.py`, `accessor/spool.py`, `core/cli.py`)
+
+- `verify-originals`의 `_sha256`은 스풀과 다른 검사로 원본을 열었다. 루트 안에 그대로 있는지(`_inside`), 연 파일이 본 파일인지(`fstat`의 장치·inode 비교)를 보지 않았다. 그래서 본 뒤 열기 전에 같은 내용의 다른 파일로 바뀌면 `same`이 됐다. 이제 스풀의 열기 검사를 모듈 함수 `spool.opened`로 빼고, `Spool.opened`와 `originals`가 같은 함수를 쓴다. 바뀐 파일은 `changed`(`another file was at the path when it was opened`)다.
+- 루트 아래 새로 생긴 파일(`added`)과 읽지 않은 파일(`not_read`)은 원본 무결성(`intact`)을 바꾸지 않는다. 대신 결과에 `composition_changed`를 두고, CLI는 표준 출력에 `원본 폴더 구성 변경	added=N	not_read=M` 줄을 낸다. `--strict`를 주면 이때도 종료 코드 3이다. 전에는 `added`만 표준 오류에 한 줄 나왔고 종료 코드는 0이었다.
+
+### 분할 이미지의 빠진 세그먼트 (`ingest/engine.py`)
+
+- E01과 E03만 있고 E02가 빠지면, `_image_parts`(폴더)와 `_staged_parts`(ZIP)는 첫 빈자리에서 목록을 끝냈다. 이미지는 E01만으로 읽혔고 빠진 것은 일반 경고(`needs_segments`)뿐이었다. 이제 빈자리 뒤에 더 높은 번호의 세그먼트가 있으면 `missing_segment` 경고를 남긴다. `record_ref`는 빠진 이름, 손실은 1건이라 스트림은 `partial`이다. 읽는 범위는 전처럼 빈자리 앞까지다. 건너뛰어 붙여 읽으면 디스크 오프셋이 어긋나기 때문이다.
+
+### 점검 축의 호스트 집계 (`core/dfiq/__init__.py`)
+
+- `coverage_hint`는 사건 전체에서 정한다. 쉰 대 가운데 한 대만 해석된 축도 `interpreted`였다. 이제 축마다 `interpreted_hosts`와 `total_hosts`를 함께 준다. `total_hosts`는 그 도메인의 호스트, 곧 팩의 `applies` 아티팩트를 하나라도 가진 호스트 수다. `interpreted_hosts`는 그 가운데 축의 아티팩트가 `interpreted`인 호스트 수다. `coverage_hint`를 정하는 규칙은 그대로다.
+
+### Linux 트리아지의 컨테이너 로그 (`accessor/triage.py`)
+
+- `keep_linux`는 `/var/lib`를 통째로 빼서, `lin.containers` 축이 찾는 Docker 로그(`/var/lib/docker/containers/<id>/<id>-json.log`)를 트리아지에서 읽지 않았다. 이제 `/var/lib/docker/containers/` 아래는 읽는다. 컨테이너의 설정 파일(`config.v2.json` 등)도 같은 폴더라 함께 읽는다. Kubernetes 로그(`/var/log/pods`, `/var/log/containers`)는 전부터 `/var/log` 아래라 읽혔다. 이미지 계층(`/var/lib/docker/overlay2`)과 나머지 `/var/lib`는 전처럼 `--full-disk`에서만 읽는다.
+
+### 시간대 정하기의 메모리 (`core/timeliner.py`)
+
+- `resolve_time`은 시간대가 없는 호스트의 이벤트를 `fetchall()`로 한 번에 올렸다. 이제 `event_id` 순서로 `RESOLVE_CHUNK`(5,000)건씩 읽고 고친다. 같은 트랜잭션 안이고, 바뀐 행은 조건(`tz_basis='unknown'`)에서 빠지므로 다음 묶음은 `event_id`로 이어 간다.
+
+### 7z 오류 뒤의 부분 추출 (`ingest/tools.py`)
+
+- 7z가 0이 아닌 종료 코드(1, 2)로 끝나도, 남은 멤버는 정상 멤버와 같은 줄로 적혔다. 7-Zip은 오류가 난 순간 쓰던 멤버를 쓴 데까지 남기고 어느 것인지 말하지 않는다. 이제 그 실행의 멤버 줄마다 `partial_after_error: true`와 `partial_reason`(`exit_code_<n>`, 또는 엔진이 멈춘 사유)을 붙인다. 종료 코드 0이면 붙이지 않는다.
+
+### 표본 반출의 장부와 파일 (`core/sample_export.py`)
+
+- 패치 9는 쓰기 전에 승인을 확인했다. 그러나 승인과 사건 메모(`sample_export`)를 커밋한 뒤에 파일 이름을 바꿨다. 백신이 파일을 잡거나 디스크가 차서 이름 바꾸기가 실패하면, 장부에는 반출이 남고 폴더에는 파일이 없었다.
+- 이제 `.bin`과 `.meta.json`의 이름 바꾸기를 승인 트랜잭션 안(`decide.approve`의 `then`)에서 한다. 둘 다 자리에 놓인 뒤에만 커밋한다. 이름 바꾸기가 실패하면 승인과 사건 메모가 함께 롤백되고, 이번 호출이 놓은 파일과 임시 파일은 지운다. 커밋이 실패해도 놓은 파일을 지운다. 같은 표본을 같은 폴더로 다시 반출할 때는 그 자리의 이전 사본과 설명 파일을 새 이름으로 비켜 두었다가, 실패하면 되돌려 놓고 성공하면 지운다. 상태 표(pending, completed)를 새로 두지 않은 것은 스키마를 바꾸지 않기 위해서다.
+
+### 보고서 인용의 성공·실패 (`core/report.py`, `static/js/screens/board.js`)
+
+- `check_citations`는 인용한 이벤트의 결과(`outcome`)를 보지 않았다. 4625(실패)를 인용하고 "로그온에 성공했다"고 써도 통과했다. 이제 줄이 성공만 말하고(`성공`, `succeed`) 인용한 이벤트가 모두 `failure`이면, 또는 줄이 실패만 말하고(`실패`, `차단`, `거부`, `fail`, `block`, `denied`) 이벤트가 모두 `success`이면 `polarity_mismatch`를 낸다. 성공과 실패를 함께 말한 줄과 결과가 섞인 인용은 보지 않는다. 영어는 단어 단위로 맞춰 `unsuccessful`, `failover`, `blockchain`에는 걸리지 않는다. 바로 붙은 부정("성공하지 못했다", "차단되지 않고", `not denied`, `never blocked`)은 그 말을 하지 않은 것으로 본다.
+- 불일치 항목마다 인용한 이벤트의 `event_type`과 `outcome`을 `events`로 함께 싣는다(6건까지). 봉인을 막는 것은 전처럼 `cite_not_found`뿐이다. 화면의 점검 목록은 이 코드를 "성공·실패가 다름"으로 보여 준다.
+
+### 보고서 TI 표의 잘림 (`core/ti_rows.py`, `core/report.py`, `core/docx.py`)
+
+- TI 표는 100건(`REPORT_ROWS`)에서 말없이 잘렸다. 이제 잘렸을 때만 본문에 `ti_enrichment_total`을 두고, Markdown·HTML·Word 모두 표 아래에 "전체 N건 가운데 100건을 실었다. M건은 생략했다(악성·의심 판정부터 실었다)."를 쓴다. 100건 이하의 본문과 이전 스냅숏은 그 값이 없어 전과 같다.
+
+### KISA 신고 필드 (`report_templates/kisa.json`, `core/report.py`, `core/docx.py`)
+
+- 템플릿(버전 2026.12)의 표지 항목과 자리표시에 기관명, 신고자, 연락처, 사고 인지 일시, 사고 유형, 영향 시스템 수, 증거 인수·인계 이력을 적었다.
+- 아무도 쓰지 않은 표지를 사건 기록으로 채울 때, 새 본문은 `form: 2`와 함께 영향 목록의 호스트 수(`affected_systems`)와 인수·인계 이력(`custody`)을 담는다. 이력은 증거 루트 등록(일시, 라벨, 승인)과 표본 반출(일시, 파일, 저장 폴더, 승인)이고, 20건(`CUSTODY_MAX`)까지 싣고 전체 수(`custody_total`)를 센다. 사람만 아는 다섯 칸(기관명, 신고자, 연락처, 사고 인지 일시, 사고 유형)은 "(확인 필요)"다. `form`이 없는 이전 본문의 표지는 이전 일곱 줄 그대로 그린다.
+
+### 화면 등록 테스트 (`tests/test_docs_match_code.py`)
+
+- 화면 테스트는 `screens/*.js` 파일 수만 셌다. 이제 `screen_problems`가 `main.js`의 `SCREENS`와 `MOVED`를 읽어 맞춰 본다. `SCREENS` 항목마다 같은 이름의 `./screens/` 모듈을 그리는지, `MOVED` 항목이 화면 파일이고 `SCREENS`의 화면으로 가는지, 모든 화면 파일이 둘 중 하나인지 본다. 등록을 하나 지우거나 이동 대상을 틀리게 바꾼 `main.js`를 잡는지도 테스트로 확인한다.
+
+### 남은 것
+
+- `--strict`는 `not_read`도 구성 변경으로 센다. 막힌 파일(링크, 접근 거부)이 있는 루트는 원본이 그대로여도 `--strict`에서 늘 실패한다.
+- `missing_segment`는 빈자리 앞까지만 읽는다는 사실을 경고로 남길 뿐, 빠진 세그먼트의 크기나 잃은 섹터 수는 모른다.
+- 극성 점검의 부정은 영어는 단어 앞의 `not`, `never`, `n't`, `without`, 한국어는 단어 뒤 12자 안에서 "-지(는/도) 않/못", "못", "안", "없"으로 본다. 한국어는 문장부호와, 연결어미(-어, -해, -돼, -서, -으나, -고, -지만, -는데, -며, -면)나 "후", "뒤", "-다"로 끝나는 첫 어절에서 범위를 끊는다. 다만 -어·-고 뒤에 보조용언의 활용형(있지·있진·있었·있던, 주지·줬, 보지·봤·본 적, 두지, 놓지, 버리지, 내지 등)이 오면 끊지 않는다("차단되어 있지 않았다", "실패해 본 적 없다"). "계정", "내부", "보고"처럼 첫 음절만 같은 말에서는 끊는다. 줄임꼴 "-진 않/못"도 부정으로 본다. 그래서 "차단되어 로그인하지 못했다", "실패했지만 피해는 없었다"의 뒤 절 부정은 앞 단어에 붙지 않는다. 그 밖의 애매한 경우는 부정으로 보아 경고를 내지 않는다(`not only failed`, "실패 로그 없음", "실패해 있던 세션은 없었다"). 문장 구조로 뒤집힌 뜻은 보지 못한다.
+- 표지의 인수·인계 이력에서 "인수" 시각은 증거 루트를 이 도구에 등록한 시각이다. 증거를 실제로 넘겨받은 시각은 아니다. 표본 인계 항목에는 저장 폴더의 절대 경로가 그대로 들어간다.
+- 7z 종료 코드 1(경고)도 오류처럼 모든 멤버에 `partial_after_error`를 붙인다.
+- 승인 트랜잭션이 파일 두 개를 놓는 동안 분석 DB의 쓰기 잠금을 쥔다. 큰 표본이라도 이름 바꾸기와 설명 파일 쓰기만이라 짧다고 보지만 재지 않았다.
+
+## 패치 9-2 (2026-12-04)
+
+APT29 Day2 홀드아웃 실사건 E2E(트랙 B: 내장 AI, 웹 검색 차단, 실제 Docker)에서 나온 결함 열넷과 보고서 극성 점검의 거짓 경고 하나를 고쳤다. 실행 결과는 사건 폴더의 `work/e2e_report.md`에 있다. 스키마(9), 에러 코드 목록, MCP 도구 목록은 그대로다.
+
+### NXLog 시각 (`parsers/export.py`, `normalize/profiles/nxlog_winlog.yaml`)
+
+- Sysmon이 아닌 이벤트의 시각을 `@timestamp`로 적었다. `@timestamp`는 수집기가 받은 UTC 시각이고, 이 사건의 수집 지연은 200~300초, 최대 498초였다. 그래서 보안 로그가 원인보다 뒤에 놓였다. kmalone의 로그온(실제 08:17:35)이 08:22:24로 적혀, 그 뒤에 일어난 WinRM과 계정 생성보다 늦게 나왔다.
+- 이제 프로필의 `from`이 `{local, offset_of: [wall, utc]}` 꼴의 후보를 받는다(`LocalTime`). 레코드의 현지 받은 시각(`EventReceivedTime`)과 UTC 받은 시각(`@timestamp`)의 차에서 가장 가까운 실제 시간대 시차(`ZONE_OFFSETS_MIN`)를 고르고, 호스트 벽시계(`EventTime`)를 적힌 그대로 두고 그 시차만 붙인다(`2019-05-02 23:17:35-04:00`). 차가 그 시차에서 30초(`LEAD_S`) 넘게 앞서거나 120초(`LAG_MAX_S`) 넘게 늦으면 그 후보는 쓰지 않는다. 후보의 순서는 `UtcTime`(Sysmon), 벽시계와 시차, `@timestamp`다.
+- UTC로 바꾸는 것은 Timeliner다. EVTX 시각 형식(`utc`)은 다른 시차가 적힌 값을 거부했는데, 이제 파생 스트림에서만 그 시차로 읽고(`external_tool`, `assumed`) 원본 스트림에서는 전처럼 거부한다. 그래서 `ts_raw`에는 레코드의 시각이 적힌 그대로 남는다. 받은 시각으로 대신한 이벤트는 `ts_raw`가 `Z`로 끝나는 UTC 시각이라 구별된다.
+- 실제 사건의 Sysmon 외 이벤트 180,023건에서 새 시각은 원본 EVTX의 시각과 1초 안에서 맞았다. Sysmon 7,836건은 `UtcTime`(이벤트가 스스로 적은 시각)을 써서 최대 37초 다르다. 이 차이는 맞는 값이다.
+- `event_uid`는 바뀌지 않는다(스트림, 레코드 위치, 시각 필드 이름으로 만든다). 이미 적재한 사건은 다시 정규화해야 새 시각을 얻고, 인용은 그대로 이어진다.
+
+### 계정 표기 (`core/expect.py`)
+
+- 기대 증거 점검은 사람이 준 계정 표기를 저장된 값과 그대로 비교했다. `mscott`로 물으면 `DMEVALS\mscott`, `mscott@dmevals.local`로 저장된 기록을 찾지 못해 없음(`absent`)이 나올 수 있었다. 합성 사건으로 재현했다.
+- 이제 템플릿이 보는 단위에서 계정 열의 값을 모아(`_account_forms`) 같은 계정을 비교 목록에 더한다. 같은 계정은 사용자 이름이 같고, 도메인이 같거나 한쪽에 도메인이 없거나 NetBIOS 이름이 DNS 이름의 첫 이름표인 것이다(`account_match`). NetBIOS 이름끼리, DNS 이름끼리 다르면 다른 도메인이다.
+- NetBIOS 이름과 첫 이름표가 다른 DNS 이름(`CONTOSO`와 `ad.contoso.com`)은 같은 도메인일 수도 있고 증거만으로는 알 수 없다. 그런 표기로만 같은 사용자가 저장되어 있으면 없음 대신 확인 불가(`unverifiable`)로 두고, 이유 `scan_incomplete`에 `why: account_form`과 그 표기(최대 20개)를 적는다. 이유 코드 목록은 그대로다.
+
+### 문자열 검색과 MCP 안내 (`store/query.py`, `mcp_server.py`)
+
+- `contains`는 레지스트리 키와 값을 보지 않았다. Run 키에 적힌 값으로 찾으면 0건이었다. 이제 `registry_key`와 속성 `registry_value`도 본다(`TEXT_EXPRESSIONS`).
+- MCP 안내문에 두 가지를 적었다. `has_more: false`와 `next_cursor`가 함께 오면 건수만 더 셀 수 있다는 뜻이다. 문자열 검색은 명령줄, 경로, 요약, 레지스트리 키와 값을 본다.
+- 사건에 없는 `event_type`이나 `lane`으로 거르면 말없이 0건이었다. 이제 결과 옆에 `not_in_case`(사건에 없는 이름과 한국어 안내)를 둔다. 이름 목록은 증거 세대마다 한 번 만든다.
+
+### AI 실행 기록 (`agent_runner.py`)
+
+- 에이전트의 마지막 답이 실행 기록에서 2,000자로 잘렸다. 이제 답(`message`)은 40,000자(`MESSAGE_MAX`)까지 그대로 두고, 그보다 길면 끝에 "[화면에는 N자 가운데 앞부분만 남겼습니다]"를 붙인다(`clipped`). 다른 줄은 전처럼 `LINE_MAX`까지다.
+
+### 보고서 극성 점검 (`report.py`)
+
+- "성공이 아닌", "실패가 아니다"를 부정으로 보지 않아 거짓 경고를 냈다. 부정 표지에 "아니", "아님", "아닌"을 더했다.
+
+### 기본 규칙 일곱 (`rules/builtin/core.yml`)
+
+트리아지에 시각 위조(12.A), UAC 우회(14.A), OneDrive 유출(18.A), SDelete 삭제(19), 계정 생성(20.B)이 나오지 않았다. 이 사건에 남은 기록의 모양을 보고 규칙 일곱을 더했다. 내장 규칙은 모두 33개다. 아래 적중 수는 저장된 이벤트의 표준 필드에 규칙을 돌려 센 값이다.
+
+| 규칙 | 보는 것 | 이 사건의 적중 |
+|---|---|---|
+| `cs-0012-file-time-changed-by-script` | Sysmon 2, 셸·스크립트 실행기(PowerShell, cmd, wscript, cscript, mshta, rundll32, regsvr32)가 파일 생성 시각을 바꿈 | 2건. `kxwn.lock`(2002년으로 돌림)과 PowerShell 자신의 점프 목록 1건. Sysmon 2 360건 가운데 나머지 358건은 Azure 에이전트, 시작 메뉴 같은 정상 프로세스다 |
+| `cs-0013-uac-bypass-shell-open` | 사용자 클래스(`HKU`, `HKCU`)의 Folder, ms-settings, mscfile 열기 명령과 exefile `isolatedCommand`에 값을 씀 | 2건(sdclt 우회의 `(Default)`와 `DelegateExecute`) |
+| `cs-0014-webdav-drive-mapped` | `net use`로 웹 주소(http, https, `@SSL`, `DavWWWRoot`)를 연결, `rundll32 davclnt.dll,DavSetCookie` | 6건(Sysmon 1과 4688에 각각 net 1건, rundll32 2건) |
+| `cs-0015-sdelete-licence` | 사용자 하이브의 `Software\Sysinternals\SDelete\EulaAccepted` | 3건(세 번 실행) |
+| `cs-0016-file-deleted-overwritten-name` | Sysmon 23, 이름 끝이 대문자 Z 16자 이상인 파일의 삭제 | 1건 |
+| `cs-0017-account-created` | Security 4720 | 1건(toby) |
+| `cs-0018-net-user-add` | `net user ... /add` | 4건(net과 net1, Sysmon 1과 4688) |
+
+기존 사건은 규칙을 다시 평가해야 적중이 생긴다.
+
+### 트리아지의 횡이동 잡음 (`analysis/triage.py`, `static/js/screens/brief.js`)
+
+- 브리프 상위 50개 가운데 27개가 도메인이 스스로 하는 통신이었다. 모든 호스트가 이벤트 수집 서버(10.0.1.10)로 보내는 WinRM, 도메인 컨트롤러로 가는 RPC와 SMB, 컴퓨터 계정(`utica$`, `wec$`)의 로그온이다. 침입의 WinRM 이동은 22번째였다.
+- 이제 두 종류의 이동은 수준 `low`로 이상 징후 아래에 둔다. 하나는 컴퓨터 계정의 이동(`computer_account`)이다. 다른 하나는 호스트 세 대(`SHARED_SOURCES`) 이상이 같은 목적지의 같은 서비스로 가는 흐름(`shared_service`)이다. 로그온은 공용 서비스로 세지 않는다. 사람 계정의 로그온은 도메인 컨트롤러로 가도 이동이다.
+- 각 항목의 `detail.routine`에 이유를 적고 메모 `routine_moves`를 남긴다. 화면의 대상 칸은 "컴퓨터 계정(정상 통신일 수 있음)"처럼 이유를 덧붙인다. 횡이동 분석(`lateral_movement`)의 결과는 바뀌지 않는다.
+- 이 사건의 브리프에서 19건이 내려갔다. 침입의 WinRM 이동(utica에서 newyork으로)은 22번째에서 4번째가 됐다.
+
+### AI MAP (`static/js/map_layout.js`, `static/js/screens/map.js`)
+
+- 점이 적은 지도는 점 사이 간격 30과 "전체 맞춤"의 배율 상한 1 때문에 화면 왼쪽 위만 썼다. 이제 지도가 화면보다 좁으면 시간 축을 따라 화면 폭까지 벌린다(간격의 최대 4배, `STRETCH_MAX`). 이름표 크기는 그대로라 서로 겹치지 않는다. 그래도 화면보다 작으면 배율을 1.5(`FIT_MAX`)까지 올린다. 손으로 확대·축소하면 마지막으로 맞춘 폭을 유지한다.
+
+### 타임라인 (`static/js/screens/timeline.js`, `timeline_focus.js`, `common.js`, `labels.js`)
+
+- 막대 하나가 늘 1시간이어서 20분 동안의 침입이 막대 하나였다. 이제 막대 폭이 보이는 구간 길이를 따른다(`bucketFor`). 2시간까지는 1분, 12시간까지는 5분, 그보다 길면 1시간이다. 막대를 누르면 전처럼 그 구간과 레인으로 좁힌다.
+- 기간 버튼은 사건 길이(밀집 구간)보다 짧은 것만 보인다(`presets`). 세 시간짜리 사건에 24시간과 7일 버튼이 있었다. 1시간과 6시간 버튼을 더했다.
+- 표 아래에 "이전 쪽"과 쪽 번호를, 표 위에 "이 시각부터" 이동을 넣었다. 지나온 쪽의 커서를 화면이 기억한다.
+- 시작·종료 입력은 초까지 쓰고 받는다. 표의 시각은 밀리초까지 보인다. 요약은 가운데를 줄여 레지스트리 키와 경로의 끝이 보인다(`middle`). 전체 문장은 툴팁에 있다.
+- 같은 초, 같은 호스트, 레인, 이벤트 코드, 요약의 행이 이어지면 한 줄로 묶고 "×N"을 붙인다(`folded`). "같은 줄 묶기"로 끌 수 있다. 같은 실행을 Sysmon 1과 4688이 따로 적은 경우처럼 코드가 다른 기록은 묶지 않는다.
+- 상세의 시간대 확신도를 "(assumed)" 대신 "시간대 추정"처럼 한국어로 쓴다(`TZ_CONF`).
+
+### 남은 것
+
+- 이미 적재한 사건은 다시 정규화하고 규칙을 다시 평가해야 새 시각과 새 적중이 생긴다. 둘 다 사람이 승인하는 엔진 작업이고 다시 정규화에는 CLI도 화면도 없다.
+- 다시 정규화는 `ts_raw`를 바꾸지 못한다(스키마가 막은 식별 열, `events_identity_frozen`). 9-2 전에 적재한 NXLog 사건은 시각(`ts_us`)만 이벤트 시각으로 고쳐지고 `ts_raw`에는 예전 `@timestamp`가 남는다. 그런 사건에서는 받은 시각인지 `ts_raw` 모양으로 가릴 수 없고 다시 정규화 회차(`interp_rev`)로만 안다. 새로 적재하면 `ts_raw`가 벽시계와 시차로 적힌다.
+- APT29 Day2 사건의 사본에서 다시 정규화와 규칙 재평가를 돌려 확인했다(3분 9초, 이벤트 587,286건). 받은 시각으로 적혔던 180,023건이 모두 EventTime+4시간과 1초 안에서 맞았다. 이전에는 174,651건이 60초 넘게 늦었다(최대 426초). 새 규칙 일곱은 모두 적중했고, 정답지 단계 질의 19개 가운데 "확인 불가"였던 일곱이 "있음"이 되었다.
+- 받은 시각으로 대신한 NXLog 레코드의 불확실도(`ts_unc_us`)는 0이다. 수집 지연만큼 늦을 수 있다는 것은 `ts_raw`의 모양으로만 드러나고 값으로 적지 않는다. 프로필이 불확실도를 Timeliner에 넘길 길이 없다.
+- 시차는 레코드마다 따로 구한다. 한 시간 넘게 붙잡혔다 보낸 레코드는 다른 시간대로 읽히고, 이벤트와 받은 시각 사이에 일광 절약 시간이 바뀌면 한 시간 틀린다. 스트림 전체의 시차와 맞춰 보는 일은 하지 않았다.
+- 프로필이 바뀌면 파서 버전(내용 해시)이 바뀌지만, 이미 적재한 NXLog 스트림에 다시 읽으라는 표시가 따로 붙지는 않는다.
+- NetBIOS 이름 `CORP`는 `corp.evil.net` 같은 다른 숲의 DNS 이름과도 같은 도메인으로 본다. 도메인의 NetBIOS와 DNS 이름의 짝은 증거에 없어 가리지 못한다.
+- 계정 표기를 넓힌 목록에는 상한이 없다. 한 단위에 같은 사용자 이름의 표기가 100개를 넘으면 필터 값 상한(`VALUES_MAX`)에 걸려 점검이 실패할 수 있다(재현하지 않았다).
+- 공용 서비스 판단은 출발 호스트 수만 센다. 공격자가 호스트 세 대에서 같은 서버의 같은 서비스로 가면 그 흐름도 함께 내려간다. 컴퓨터 계정의 이동은 모두 내리므로 기계 계정 자격 증명을 훔치거나 릴레이해 쓴 이동(DCSync 포함)도 내려간다. 목록에서 빠지지는 않는다.
+- `cs-0012`는 셸·스크립트 실행기가 바꾼 시각만 본다. 공격 도구가 직접 바꾸면 잡지 못한다. 시각을 과거로 돌렸는지(이전 시각과 새 시각의 비교)는 Sigma가 두 필드를 비교하지 못해 보지 않는다.
+- 선으로 이어지지 않은 점은 지도의 맨 아래 줄에 모인다. 배치 방식은 그대로다.
+- 평가 운영자 콘솔(172.18.39.2)에서 들어온 RDP는 잡음이지만 일반 규칙으로 가릴 수 없어 그대로 둔다.
+
+## 패치 9-2-1 (2026-12-04)
+
+패치 9-3(독립 포렌식 검수 잔여 아홉, 지시서 `PATCH_9_3_HANDOVER.md`)보다 먼저 들어간 지도 작업이다. 지시서가 이 작업을 먼저 커밋한 뒤 9-3을 적용하라고 해서 이름을 9-2-1로 했다.
+
+AI MAP에서 킬체인 단계의 "핵심 근거"가 "이웃 단계와 같은 값으로 직접 이어짐"과 "근거 4432건"뿐이라, 두 단계가 왜 한 공격으로 이어지는지 알 수 없었다. "4432건"은 AI가 그 점에서 조회해 받은 행의 수이지 근거가 아니었다. 스키마(9), 에러 코드 목록, MCP 도구 목록은 그대로다.
+
+### 연결마다 근거 (`core/map.py`, `core/query/search.py`)
+
+- 킬체인 연결(`chain_links`) 하나가 양쪽 단계의 주장(`claim.links`)에 실린다. 실리는 것은 방향(이전·다음), 상대 단계, 근거 종류, AI가 쓴 이유(`rationale`), 그리고 두 이벤트를 기계가 대조한 결과(`ties`)다.
+- 대조하는 것은 정규화된 값이다. 두 이벤트의 표준 열과 `attrs` 가운데 필드 사전(`normalize/fields.yaml`)에서 무언가를 가리키는 형식(account, ip, name, path, hash, keyword, text)인 값, 숫자로는 `pid`와 `parent_pid`만, 그리고 호스트다. 이벤트 종류를 말하는 필드(`event_type`, `event_code`, `cloud_action`)는 빼는데, 두 로그온이 같은 코드를 가졌다고 한 가지 일은 아니어서다. 파서가 이미 형식을 풀었으므로 syslog 줄, CSV 행, JSON 기록이 같은 방식으로 비교된다. 처음 구현은 원본 기록을 다시 풀어 비교했는데, 원본마다 인코딩·잘림·줄 형식이 달라 검수에서 결함이 여럿 나왔다(재귀 깊이, 64KiB 자르기, 디코더 불일치, 색인과 원본의 어긋남). 그래서 정규화 값으로 바꿨다.
+- 숫자 PID는 10진과 16진을 모두 찾는다. Security 4648의 `0x1d64`와 Sysmon의 `7524`가 같은 프로세스로 잡힌다.
+- `pid`, `parent_pid`, `session_id`는 같은 호스트에서만 잇고, 건수도 그 호스트 안에서 센다. 두 호스트의 같은 PID는 다른 프로세스다.
+- 값마다 사건의 원본 기록 가운데 그 값을 가진 이벤트가 있는 기록이 몇 건인지 세고, 드문 값부터 6개를 보인다. 사건 기록 수(`total`)와 더 있는 값의 수(`more`)도 함께 보인다. 흔한 값이라고 숨기지 않는다. 처음에 "사건의 절반이나 2만 건을 넘는 값"을 빼 봤는데, 기록 4건짜리 사건에서는 세션 ID가 빠졌다. 사건 크기에 맞춰 고른 기준은 다른 사건에서 틀린다. 그래서 드문 순서와 "전체 N건 가운데 n건"을 보이고, 무게는 사람이 단다.
+- 세는 법(`search.records_holding`). 색인(`raw_fts`)이 값의 낱말을 모두 가진 기록을 후보로 주고, 그 후보의 봉인된 이벤트를 SQL로 대조해 값을 통째로 가진 것만 센다. 낱말만으로 세면 GUID가 부풀고(모든 GUID에 공통 낱말이 있다), 원본 칸으로 세면 파서가 뺀 칸이 어긋난다. 대소문자는 ASCII 글자만 접는다. 같은 값인지 가리는 쪽(`map._values`)과 세는 쪽(SQLite `lower()`)이 같은 규칙(`search.fold`)을 써서, 같다고 본 값은 같게 센다(`Ärger`와 `ärger`는 양쪽 모두 다른 값이다).
+- 두 이벤트가 그 값을 가졌으므로 건수는 적어도 두 이벤트의 원본 기록 수다. 셈이 그보다 적으면 매핑이 원본과 다르게 적은 값(0을 채운 IPv6를 줄인 것 등)이라 색인이 놓친 것이므로, 그 수로 올리고 "n건 이상(정규화 값이 원본 표기와 달라 색인으로 다 찾지 못함)"이라고 적는다. 셀 낱말이 없는 값(`::`)은 "건수를 셀 수 없음", 색인이 거부한 값은 그렇다고 적는다. 둘 다 시간이 모자란 것과 따로 적는다(`why`).
+- 60만 건 넘는 사건에서도 지도가 느려지지 않게 한도를 둘 둔다. 값마다 후보는 5만 건(`COUNT_CAP`)까지만 보고, 넘으면 "사건 기록 n건 이상(후보 5만 건까지만 셈)"이라고 적는다. 지도 하나는 세기를 2초(`COUNT_BUDGET_S`) 안에서만 새로 시작한다. 이미 시작한 한 값의 세기와 호스트 건수(상한 없음)는 끝까지 돌므로 2초를 조금 넘을 수 있다(APT29 사본에서 첫 지도 2.27초, 호스트 하나 0.51초, 흔한 값 하나 최대 0.22초). 다 못 센 값은 "건수를 아직 세지 못함(지도를 다시 열면 셉니다)"으로 적은 뒤 다음 지도에서 이어 센다. 순서는 다 센 값, 일부만 센 값, 아직 못 센 값이다. 한도는 걸리는 시간을 막는 장치이고 값을 고르는 기준이 아니다.
+- 센 결과는 증거가 그대로인 동안 다음 지도에서도 쓴다(`_tie_cache`). 표시는 사건 ID, `meta.generation`, 봉인된 스트림 수, 원본 기록의 최대 ID, 증거 DB 경로다. 사건이 바뀌면 새 저장소를 만들고 옛것을 비우지 않는다(아직 옛것을 쓰는 지도가 있을 수 있어서다).
+- 연결을 보이지 않는 곳(공격 흐름, 보고서와 봉인의 `record`)은 `build(..., compare=False)`로 대조하지 않는다(`why: not_asked`). 그쪽 화면과 봉인이 세는 시간을 기다리지 않는다.
+- 연결은 지도 하나에 60개(`TIED_LINKS_MAX`)까지 대조한다. 그 뒤의 연결은 "60개까지라 대조하지 않았습니다", 원본이 이벤트가 아닌 단계(파일 시스템 행)는 그렇다고 적는다(`compared: false`, `why`).
+
+### M365 UAL 매핑 보강 (`core/parsers/cloud_more.py`, `normalize/fields.yaml`, `normalize/mappings/m365/`)
+
+사용자 결정으로 O365 UAL의 SessionId와 메일 규칙 매개변수만 더했다. 다른 파서는 건드리지 않았다.
+
+- 모든 UAL 레코드의 최상위 `SessionId`를 `cloud_session`(keyword attr)에 담는다. SessionId가 없고 앱 접근의 `AADSessionId`만 있는 레코드는 요약(`cloud_detail`)에 "Entra 세션"으로 따로 적고 `cloud_session`에는 넣지 않는다. 전에는 둘 다 "세션"으로 적혀 요약과 지도의 세션이 서로 다른 값을 가리켰다.
+- 새 attrs는 모두 keyword라 소문자로 접어 담긴다(레포의 keyword 관례). 원래 표기는 `cloud_detail`과 원본에 있다.
+- 메일 규칙과 전달 설정 레코드(`mail_rule_changed`)의 주소 매개변수를 자르지 않고 attr로 담는다. `From` → `rule_from`, `BlindCopyTo` → `rule_blind_copy_to`, `ForwardTo` → `rule_forward_to`, `ForwardAsAttachmentTo` → `rule_forward_attachment_to`, `RedirectTo` → `rule_redirect_to`, `ForwardingSmtpAddress` → `forwarding_smtp_address`, `ForwardingAddress` → `forwarding_address`. 파서는 `Parameters`를 이름별로 묶어 `cs_parameters`로 넘긴다. `cloud_detail`은 같은 주소를 한 줄로 잘라 적는 요약이라 대조에 쓸 수 없었다.
+- Purview CSV 파서(`m365_ual_csv`)에 `fields_of`를 넣었다. 이전에는 CSV 행이 머리글 없이는 다시 읽히지 않아 이 형식의 사건을 다시 정규화할 수 없었다. 이제 행의 AuditData 칸(UAL JSON)만으로 같은 필드를 만든다. 행은 파일 인코딩 그대로, 파일 앞의 BOM 없이 저장되므로 첫 적재와 같은 디코딩(`text._decode`: UTF-8과 CP949 대체, UTF-16LE, UTF-16BE)을 차례로 해 AuditData가 읽히는 첫 해석을 쓴다. AuditData가 JSON이 아닌 행은 머리글의 칸 이름으로 필드를 만들었으므로 그대로 두고 `unread_records`로 센다.
+- 파서 버전: `m365_ual` 3, `m365_ual_csv` 3.
+- 해석: 같은 SessionId는 그 서비스의 같은 세션이다(Exchange 레코드라면 같은 Exchange 세션). 두 규칙에 같은 주소가 있다는 것은 두 규칙이 같은 주소를 다룬다는 뜻이다. `rule_from`은 규칙이 걸리는 보낸 사람 조건이고 나머지는 메일을 보내는 곳이다. 같은 행위자라는 증거는 아니다.
+
+### 화면 (`static/js/screens/map.js`, `static/app.css`)
+
+- "핵심 근거" 아래 연결마다 한 묶음이다. 머리에 "← 이전 단계"·"→ 다음 단계", 상대 단계 버튼(원본이 열린다), 근거 종류가 온다. 그 아래로 "AI 설명: …"과 "두 이벤트에 같은 값(정규화 값 기계 대조, 사건 기록 N건 가운데 드문 값부터)"이 이어지고, 값마다 필드(두 쪽 이름이 다르면 `rule_from = rule_blind_copy_to`, 호스트는 "호스트")와 건수가 붙는다. 더 있으면 "같은 값 N개 더"를 적는다.
+- 같은 값이 없으면 "이 연결은 AI 설명만으로 서 있으니 원본에서 확인하세요"라고 경고한다.
+- "AI가 이 점에서 조회해 받은 행 N개"는 핵심 근거 밖으로 옮겼다. 연결이 있으면 근거 종류 목록을 따로 보이지 않는다.
+
+### 실제 사건에서 본 것
+
+- APT29 Day2(기록 587,286건): `command_line = parent_command_line`(10건), `process_guid = parent_guid`(572건), `pid = parent_pid 6560`(596건)이 위에 온다. 4648의 16진 PID가 `pid 7524`(536건)로 잡힌다. "mscott WinRM → krbtgt 해시 덤프" 연결은 두 원본이 다른 호스트(UTICA의 4648, NEWYORK의 m.exe)라 같은 값이 없어 경고가 뜬다. `provider`는 5만 건 이상으로 맨 뒤에 선다. 첫 지도 2.04초, 두 번째 1.36초.
+- O365(invictus, 9,611건): 지금 사건은 패치 전 매핑이라 `src_ip`, `actor_account`, 호스트(테넌트, 9,608건)만 나온다(지도 0.18초). 사건 사본을 다시 정규화(2.0초, 이벤트 9,608건 갱신, 읽지 못한 행 3건)하면 "외부 발신자 메일 자동 삭제 → 외부 BCC" 연결이 `rule_from = rule_blind_copy_to itcornpany@gmail.com`(2건), `cloud_session`(8건), `src_ip 62.149.20.10`(31건), 계정(382건), 호스트(9,608건) 순으로 나온다. AI 설명과 맞는다.
+- case001(파일 시스템 행 단계): "이벤트가 아닌 것이 있어 대조하지 않았습니다"가 나온다.
+
+### 남은 것
+
+- 기존 O365 사건은 다시 정규화해야 SessionId와 규칙 주소가 연결 근거에 나온다.
+- 정규화하지 않은 원본 값은 비교하지 않는다. Sysmon의 `LogonGuid`, `ParentProcessGuid`처럼 매핑에 없는 값이 그렇다. 다른 파서의 매핑 보강은 이번 범위 밖이다(사용자 결정).
+- 값은 통째로만 비교한다. 긴 문자열 안의 낱말(제목 속 사용자 이름)은 찾지 않는다. 계정 SID와 이름처럼 같은 것을 다르게 적은 값도 잇지 않는다.
+- 규칙 주소는 값 전체로 비교한다. 여러 주소를 한 값에 적은 것(`a@x;b@y`)과 `smtp:` 접두가 붙은 것은 다른 값으로 본다.
+- Outlook 클라이언트 규칙(`UpdateInboxRules`)은 주소가 `OperationProperties`의 규칙 동작에만 있어 `rule_*`가 비어 있다. 전송 규칙의 `RedirectMessageTo`, `CopyTo`, `AddToRecipients`도 매핑하지 않았다(검수 추정, 사용자 범위 밖).
+- 센 결과 저장소는 한 칸이고 표시에 원본 기록의 최대 ID가 들어간다. 적재가 도는 동안이나 두 사건을 번갈아 열면 지도마다 처음부터 다시 센다(검수 추정, 재지 않음).
+
+## 패치 9-3 (2026-12-04)
+
+독립 포렌식 검수가 남긴 결함 아홉(지시서 `PATCH_9_3_HANDOVER.md`)을 고쳤다. 스키마는 9 그대로다. 사람이 남기는 새 기록 셋(조직 소유 자산 범위, 증거 인수인계, 표본 반출 재조정)은 새 표 없이 `case_memory`의 `entry_type`으로 둔다. 이전에 봉인한 스냅숏은 예전 그대로 읽힌다.
+
+### 감사 활성의 지속 (`core/expect.py`, `core/policy/__init__.py`, `core/accuracy.py`)
+
+- 기본으로 기록되지 않는 이벤트(`logged_by_default: false`)의 부재 판정은 "그 창에서 기록되고 있었다"가 서야 `absent`다. 전에는 창보다 앞선 기록이 하나만 있어도(사흘 전의 4688 한 건) 기록 중으로 봤다. 그 뒤에 감사가 꺼지고 4719가 남지 않았으면 거짓 `absent`가 된다.
+- 이제 기록 중의 근거(`logging_basis.proof`)는 셋 중 하나다. `in_window`: 넓힌 창 안에 그 코드의 기록이 `min_count`건 이상. `bracketed`: 창 안에는 없지만 창 시작 전 `max_age_s` 안과 창 끝 뒤 `max_age_s` 안에 모두 기록이 있고, 그 사이에 `min_count`건 이상이며, 그 사이에 기록 설정이 바뀐 기록이 없다. 바뀐 기록(`change_codes`)은 템플릿의 단위 안에서 센다. Security 같은 Windows 로그는 감사 정책 변경 4719, Sysmon 로그는 설정 변경 16이다. `state`: 로그가 아니라 상태를 기록한 항목(`state: true`)이면 창 끝 이전에 그 기록이 `min_count`건 있으면 된다. 셋 다 아니면 `event_not_logged`이고 근거에 `why: logging_not_confirmed_for_window`, 마지막으로 본 시각(`last_seen_us`), 다음에 본 시각(`next_seen_us`), 허용 거리(`max_age_us`), 바뀐 기록 수(`audit_policy_changes_seen`)와 그 코드(`change_codes`)를 싣는다.
+- `max_age_s`의 기본은 3600초다(`MAX_LOGGING_AGE_S`). 템플릿의 `logging_evidence` 항목마다 `max_age_s`로 바꿀 수 있다(정수 1 이상, 아니면 정책 오류). `state: true`인 항목은 `max_age_s`를 가질 수 없다.
+- 판단: 1시간 규칙은 4688만이 아니라 `logged_by_default: false`인 템플릿 아홉 개에 적용한다(`win_process_creation`, `win_logon_failure`, `win_account_created`, `win_scheduled_task_created`, `sysmon_process_create`, `sysmon_network_connect`, `sysmon_file_delete`, `ps_script_block`, `auditd_execve`). 기록이 꺼질 수 있는 사정은 이벤트마다 같아서다. 기본으로 기록되는 이벤트는 바뀌지 않는다.
+- `win_bam_run`은 1시간 규칙에서 뺐다(`state: true`). BAM의 `logging_evidence`가 말하려는 것은 SYSTEM 하이브에 bam 키가 있다는 것(Windows 10 1709 이후)이고, 켜고 끄는 로그가 아니다. 레코드 시각은 프로그램마다 마지막 실행 시각 하나라서 창 앞뒤 한 시간 안에 있을 까닭이 없다. 처음 고친 형태에서는 하루 전 BAM 레코드가 있는 하이브도 `event_not_logged`가 되어 이 템플릿이 `absent`에 닿지 못했다(검수에서 재현).
+- Sysmon 템플릿 셋은 처음 고친 형태에서 4719만 셌다. Sysmon 채널 단위에는 4719가 없어 늘 0이었고, 앞뒤 사이에 Sysmon 설정이 바뀌어도 `bracketed`로 `absent`가 됐다(검수에서 확인).
+- 정확도 묶음(`accuracy.py`)의 `audit_on_absent`는 창 안에 다른 프로세스의 4688이 있는 경우로 바꿨고, 두 시간 전에 한 건만 있는 경우(`audit_seen_long_before`)는 `unverifiable`로 기대한다.
+
+### 사라진 빈 루트 (`core/originals.py`)
+
+- 등록한 루트 자체가 없어지거나 열 수 없으면 `root_errors`에 루트 이름, 상태(`missing`, `unreadable`), 사유를 적고 `intact`는 거짓이다. 읽은 파일이 하나도 없던 빈 루트는 원장에 대조할 행이 없어 지워져도 `intact`로 나왔다. 그런 루트는 루트 자리(`.`)에 `missing`이나 `unreadable` 한 줄을 남긴다. `verify-originals`는 이때 종료 코드 3이다(`--strict`가 아니어도).
+- 읽은 파일이 없는 루트 자리에 링크(심볼릭 링크, 정션)가 있으면 `root_errors`에 `unreadable`, 사유 `root_is_link`로 적고 `intact`는 거짓이다. 빈 루트를 지우고 다른 빈 폴더로 가는 정션을 두면 이전처럼 훑어져 `intact`로 나왔다(검수에서 재현). 읽은 파일이 있는 루트는 링크를 거쳐 닿더라도 해시로 판단한다. 등록이 링크를 거친 루트를 허용하기 때문이다.
+
+### 표본 재반출 (`core/sample_export.py`)
+
+- 같은 폴더에 다시 반출할 때 이미 있는 표본이 사건의 바이트와 같으면(SHA-256) 그 파일을 그대로 두고 설명 파일(`.meta.json`)만 바꾼다. 설명 파일은 임시 이름으로 다 쓴 뒤 바꿔 넣는다. 바꿔 넣다 실패하면 이전 두 파일이 그대로 남고 `.old`, `.part`가 남지 않는다.
+- 이전 파일을 비켜 두었다가 되돌리지 못하면 `E_STORAGE`(`reconcile_required: true`, `restore_failed`에 파일마다 `target`, `backup`, `error`)로 끝내고, `case_memory`에 `sample_export_reconcile` 한 줄(`key_text`는 `스트림:시각`, `status: reconcile_required`)을 남긴다. 그 줄을 쓰지 못하면 오류에 `reconcile_log_error`를 더한다. 보고서 표지의 인수·인계 이력은 이 줄을 맨 앞에 "인계 재조정 필요"로 적는다.
+- 재조정은 사람이 `record-custody`(또는 `POST /api/custody`)로 그 `key_text`를 `target`으로 하는 인수인계 기록을 남기면 끝난 것으로 본다. 그 전까지 제출용 봉인은 거절된다.
+
+### 조직 소유 자산 범위와 DNS만의 이름 (`core/enrichment.py`, `core/cli.py`, `core/viewer.py`, `static/js/screens/tools.js`)
+
+- 사람이 조직의 공개 도메인, IP 대역, 테넌트 GUID의 도메인을 선언한다(`org_scope`, 승인 서명, `case_memory`). 선언은 통째로 검사하고 하나라도 틀리면 거절한다(한 단어 도메인, `/33`, 형식이 아닌 값). 새 선언은 이전 것을 대신한다. 선언마다 그 승인으로 키를 잡아(`owned_assets:<승인>`) 한 줄씩 남고, 승인이 있는 가장 최근 줄이 쓰인다. 처음 고친 형태는 키가 하나뿐이라 두 번째 선언이 `UNIQUE` 제약 오류로 끝났다(검수에서 재현). 종류마다 500개까지다.
+- TI 요청은 선언된 도메인과 그 하위 이름, 선언된 대역의 주소를 내보내지 않는다(`ORG_SCOPE_IP`, 내부로 센다). 사람이 직접 적어도(`--item`) 막는다.
+- 사건에서 DNS 질의로만 본 이름(그 이름으로 간 연결이 없는 것, `source_basis: dns_only`)은 기본으로 내보내지 않고 `held_for_review`(`dns_only_unverified`)로 보인다. `--include-dns-only`로 함께 내보낸다. DNS로 보는 이벤트는 `lane`이 `dns`이거나 `event_type`에 `dns`가 들었거나 `dns_query`, `name_resolved`(tshark 응답, UAL DNS 표), `hosts_entry`인 것, 그리고 포트 53, 5353, 5355로 오간 pcap 플로우다. 처음 고친 형태는 앞의 둘만 봐서 pcap의 DNS 플로우와 tshark 응답에만 있는 이름이 `observed`로 나갔다(검수에서 재현). 사람이 적은 값은 사건에서 찾아 `source_basis`(`observed`, `dns_only`, `not_in_evidence`)를 붙이고, 관찰되지 않은 값은 `warnings`로 알린다. 요청 계획에 `org_scope`(도메인 수, 대역 수, 막은 수, 승인)가 붙는다.
+
+### 인용의 성공·실패와 봉인 확인 (`core/report.py`, `core/docx.py`, `core/decide.py`, `static/js/screens/board.js`)
+
+- 성공·실패 낱말이 부정되면 반대 뜻으로 읽는다. "로그온에 성공한 것은 아니다"는 실패를, "접속이 차단되지 않았다"는 통과를 말한다. 전에는 부정된 낱말을 버려 성공 이벤트 옆의 "성공하지 않았다"를 놓쳤다. 직접 말한 낱말이 부정된 낱말보다 먼저다("실패가 아닌 차단이었다"는 차단). 묻거나 가정하는 절(`여부`, `미확인`, `추정`, `가능성`, `의심된다`·`의심됨` 등)의 낱말은 아무것도 말하지 않는다. 조건(`… 시 `, `경우`, `…면 `, `…다면 `)은 낱말 뒤에 올 때만 그 낱말을 조건으로 본다("실패 시 계정이 잠긴다"). 처음 고친 형태는 `시`와 `의심`을 절 어디서든 유보로 봐서 "14시 … 성공했다", "침입 당시 …", "접속 시 인증에 성공했다", "의심 계정이 … 성공했다"의 불일치를 놓쳤다(검수에서 재현).
+- 보고서 본문에 인용한 이벤트마다 증거 DB의 시각(UTC), 호스트, 채널·이벤트 코드, 종류, 결과와 시각의 근거(`time_kind`, `tz_conf`, `tz_basis`, `ts_unc_us`, `ts_naive_us`)를 `cited_facts`로 고정해 MD, HTML, DOCX의 "인용" 목록에 함께 적는다. 이벤트 자체의 시각이 아니면 그 종류("마지막 시각", "수정 시각")를, 시간대가 확정이 아니면 그 정도와 근거("시간대 추정, 근거 …")를, 오차가 있으면 "±N초"를 붙인다. 시간대가 없어 UTC가 없는 시각은 "(시간대 미상, 현지 시각)"으로 적는다. 처음 고친 형태는 `ts_us`만 "UTC"로 고정해 추정 시각과 마지막 쓰기 시각이 확정 UTC처럼 찍혔다(검수에서 확인). 이전 스냅숏은 키만 적던 대로 나온다.
+- 인용 불일치(`polarity_mismatch`, `host_mismatch`, `ip_mismatch`, `time_mismatch`)가 있으면 봉인하지 않는다(`E_CITATION_MISMATCH`). 사람이 불일치마다 자리(절, 줄, 종류)와 4자 이상의 사유를 적어야 봉인된다(`ack_checks`). 사유는 본문(`citation_acks`)에 들어가 스냅숏 해시와 서명에 묶이고, 세 형식 모두 "인용 불일치 검토자 확인" 표로 나온다. 목록 밖의 불일치(`checks_not_listed`)는 하나씩 확인할 수 없어 본문을 고쳐야 한다. 없는 증거의 인용은 이전처럼 `E_CITE_NOT_FOUND`다.
+- 보고서 봉인 창은 확인할 불일치마다 사유 칸을 보이고, 사유를 적은 것만 미리보기와 봉인에 보낸다.
+
+### 표지의 인수인계, 제출용 봉인, 봉인 영수증 (`core/report.py`, `core/docx.py`, `core/decide.py`, `core/cli.py`, `core/viewer.py`)
+
+- 표지 형식 3(`COVER_FORM = 3`). 증거 루트는 "인수"가 아니라 "도구 등록"으로 적는다. 사람의 인수는 따로 기록해야 한다. 저장 경로가 없는 이전 표본 반출 행은 "→ None" 대신 "(저장 경로 미기록, 승인 …)"이다. 인수인계 기록이 하나도 없으면 "(실제 인수·수령 확인 미기록, 확인 필요)"를 붙인다. 형식 2로 봉인한 스냅숏은 예전 그대로("→ None" 포함) 나온다.
+- 인수인계 기록(`custody_record`): `action`(`acquired`, `handed_over`), `target`(루트 이름, 표본의 승인, 재조정 키), `at`(시간대가 있는 ISO 8601, UTC로 저장), `handed_by`, `received_by`, `receipt_ref`, `note`. 사람이 승인 서명으로 남긴다(`decide.record_custody`). 기록마다 그 승인으로 키를 잡아 같은 인수를 두 번 적어도 두 줄로 남는다. 표지에 "인수 시각 대상: 인계자 …, 수령인 …, 인수증 …"으로 나온다. 인수인계 기록으로 해소된 재조정은 표지의 "인계 재조정 필요"에서 빠지고, 해소한 기록이 그 자리에 나온다. 처음 고친 형태는 해소 뒤에도 "재조정 필요"를 남겨 제출용 봉인의 표지와 맞지 않았다(검수에서 확인).
+- 제출용 봉인(`submission`)은 표지가 사건 기록으로만 채워졌거나(`cover_auto`), 직접 쓴 표지에 "(확인 필요)"가 남았거나(`cover_to_confirm`), 흔적 없음을 말하는 절에 부재 판정 근거가 없거나(`negative_claim_without_check`), 재조정이 남았으면(`sample_export_reconcile`) 거절한다(`E_INCOMPLETE_SUBMISSION`, `missing`). 제출용이 아닌 봉인은 이것을 묻지 않는다. 미리보기가 `submission_gaps`를 보인다.
+- 봉인 영수증: 사건 ID, 템플릿, 스냅숏 해시, 봉인 승인, 체인에서의 자리(`seq`, `mac`), 봉인 시각과 이것들 전체의 SHA-256. 사건 폴더 밖에 두면 분석 DB를 봉인 전 사본으로 되돌린 것을 찾는다(`verify-seals --receipt`, 종료 코드 3). 영수증의 필드 값이 하나라도 바뀌면 `receipt_ok`가 거짓이다. JSON의 공백이나 줄바꿈만 바뀐 것은 같은 영수증으로 본다.
+
+### 실행 감시의 열거 오류 (`ingest/tools.py`)
+
+- 외부 도구가 도는 동안 출력 폴더를 훑다 열지 못한 폴더와 항목을 100개(`WATCH_ERRORS_MAX`)까지 모아 실행 결과에 `watch_errors`로 적는다. 전에는 그 바이트를 조용히 세지 않았다. 열지 못하는 폴더가 두 번 연달아(`WATCH_UNLISTABLE_MAX`) 나오면 예산을 넘은 것처럼 프로그램을 멈춘다(`output_unlistable`). 감시가 닫힌 폴더로 예산을 비켜 갈 수 없다.
+
+### 테넌트 이름 (`core/report.py`)
+
+- 영향 목록의 테넌트 GUID 옆에 도메인을 적는 근거를 셋으로 좁혔다. 사람이 선언한 테넌트 도메인(`org_scope.tenant_domains`), `*.onmicrosoft.com` 한 도메인의 계정 가운데 게스트 UPN(`#EXT#`)이 있을 때, 사건이 그 도메인을 테넌트의 것이라고 말할 때(GUID 호스트의 FQDN이 그 아래이거나, 게스트 표시 없는 그 도메인 계정 2개 이상이 테넌트 이벤트에 있음). 같은 도메인 계정 둘만으로는 적지 않는다. 협력사 게스트 둘(`a@partner.example`, `b@partner.example`)이 피해 테넌트를 협력사 도메인으로 적었다.
+
+### 점검 축의 다중 호스트 (`core/dfiq/__init__.py`)
+
+- 팩의 호스트 가운데 일부만 해석되면 `coverage_hint`는 `interpreted`가 아니라 `partial`이다. 50대 중 1대만 해석돼도 `interpreted`로 나와 나머지 49대가 가려졌다(패치 9-1의 집계는 수만 보였다). `pack_hosts`(팩 증거가 들어온 호스트 수, `total_hosts`와 같고 옛 이름은 남겼다)와 `case_hosts`(사건의 호스트 전체, 호스트를 찾지 못한 것의 자리 행 `host_id = 0`은 빼고)를 함께 준다. 응답의 `note`에 `pack_hosts`가 조직 전체 자산대장 수와 다를 수 있다고 적는다.
+
+### 화면 수 (`tests/test_docs_match_code.py`, `README.md`)
+
+- 셸(`main.js`)에 등록 화면 10개와 이동 별칭 2개(`mission` → 도구 화면, `board` → 공격 흐름)가 있다. 시험은 둘을 따로 센다. README는 "전체 10개 화면(이전 경로 2개는 이동 별칭)"으로 고쳤다. 동결 문서 `docs/deliverables/03_ARCHITECTURE.md`의 "뷰어(12개 화면"은 파일 수(등록 화면 10개와 이동 별칭 2개)를 센 것이고, 결정 기록 008에 따라 고치지 않는다.
+
+### 에러 코드
+
+| 코드 | HTTP | 재시도 | 뜻 |
+|---|---|---|---|
+| `E_CITATION_MISMATCH` | 422 | 아니오 | 인용 불일치가 사유 없이 남아 봉인하지 않는다. `detail.mismatches`(앞의 20개), `count` |
+| `E_INCOMPLETE_SUBMISSION` | 422 | 아니오 | 제출용 봉인 전에 확인할 항목이 남았다. `detail.missing`(`cover_auto`, `cover_to_confirm`, `negative_claim_without_check`, `sample_export_reconcile`), `count` |
+
+### HTTP
+
+| 메서드 | 경로 | 바뀐 것 |
+|---|---|---|
+| GET | `/api/org_scope` | 선언된 조직 소유 자산 범위. `proposal`(선언 JSON)을 주면 그 선언의 `review`(서명할 제안과 `view_digest`)도 준다 |
+| POST | `/api/org_scope` | 선언에 서명한다(암호구, `If-Match`). 이전 선언을 대신한다 |
+| GET | `/api/custody` | 인수인계 기록 목록과 남은 재조정 키(`unresolved_reconciles`). `proposal`(기록 JSON)을 주면 그 기록의 `review` |
+| POST | `/api/custody` | 인수인계 기록에 서명한다(암호구, `If-Match`) |
+| GET | `/api/report/receipt` | 봉인 영수증 JSON 내려받기(`sha256`이 없으면 마지막 봉인) |
+| GET | `/api/report/preview` | `ack_checks`(JSON)를 받는다. 응답에 `unacked`, `submission_gaps`가 더해졌다 |
+| POST | `/api/report/seal` | `ack_checks`, `submission`을 받는다. 응답에 `receipt`가 더해졌다 |
+
+### 명령줄
+
+| 명령 | 하는 일 |
+|---|---|
+| `casestrata org-scope CASE [--domain D] [--cidr C] [--tenant-domain GUID=D] [--show]` | 조직 소유 자산 범위를 선언한다(암호구). `--domain`, `--cidr`, `--tenant-domain`은 여러 번 줄 수 있다. `--show`는 지금 선언만 보이고 쓰지 않는다 |
+| `casestrata enrich export CASE -o OUT.json [--include-dns-only]` | `--include-dns-only`는 DNS 질의로만 본 이름도 내보낸다(기본은 보류) |
+| `casestrata seal CASE [--template T] [--ack SECTION:LINE:CODE=REASON] [--submission] [--receipt-out OUT.json]` | 보고서를 봉인한다(암호구). `--ack`는 불일치 하나를 사유와 함께 확인한다(여러 번). `--submission`은 제출용 봉인. `--receipt-out`은 영수증을 함께 쓴다 |
+| `casestrata export-receipt CASE OUT.json [--sha256 SHA]` | 봉인 영수증을 쓴다(없는 파일 이름만) |
+| `casestrata record-custody CASE --action acquired\|handed_over --target T --at TIME --handed-by A --received-by B [--receipt-ref R] [--note N]` | 인수인계 기록을 남긴다(암호구) |
+| `casestrata verify-seals CASE [--receipt RECEIPT.json]` | `--receipt`: 영수증을 사건과 대조해 `receipt_ok`, `case_ok`, `expected_head_found`, `receipt_snapshot_ok`를 적고, 하나라도 거짓이면 종료 코드 3 |
+
+### 남은 것
+
+- 봉인 영수증은 사건 폴더 밖에 두어야 뜻이 있다. 어디에 둘지(다른 매체, 다른 사람)는 도구 밖의 일이다. 분석 DB와 영수증을 함께 되돌리면 찾지 못한다.
+- 인수인계 기록은 사람이 적은 대로다. 실제 인계자·수령인과 인수증 원본은 도구가 확인하지 못한다.
+- 조직 소유 자산 범위는 사람이 선언한 만큼이다. 선언하지 않은 조직 도메인은 이전 규칙(내부 접미사, 사건 도메인)으로만 막힌다.
+- 계정의 게스트·외부 구분(`attrs.user_type`)은 읽지만 채우는 파서가 없다. 필드 사전에 넣으면 정규화 해시가 바뀌어 넣지 않았다. 지금은 `#EXT#`와 로컬 부분 `guest`로만 게스트를 가린다.
+- 형식 2로 봉인한 스냅숏의 표지는 "→ None"을 그대로 보인다(봉인한 것을 바꾸지 않는다).
+- 1시간 규칙의 거리(3600초)는 판단이다. 템플릿마다 `max_age_s`로 바꿀 수 있지만 사건마다 바꾸는 설정은 없다.
+- Sysmon 설정 변경 16을 감사 정책 변경 4719와 같은 무게로 볼지는 판단이다. 16은 설정이 바뀌었다는 것만 말하고 무엇이 꺼졌는지는 말하지 않는다. `ingest/gaps.py`는 16을 공백으로 만들지 않는다.
+- 빈 루트가 처음부터 정션으로 등록됐다면 `verify-originals`는 늘 `root_is_link`로 실패한다. 등록 때 루트가 링크였는지를 적는 칸이 없다(스키마 9).
+- 검수가 남긴 추정(고치지 않음): M365 UAL의 게스트 `UserId`가 `#EXT#` 꼴이 아니라 본래 주소로 찍히면 게스트 둘이 구성원 둘로 세어질 수 있다(실제 UAL 표기는 확인하지 못함). 루트를 열 수 없을 때(`unreadable`) 읽었던 파일은 `missing`으로 센다(결과는 같고 분류만 다르다). 도구가 만들었다 지운 하위 폴더도 `unlistable`로 세어 두 번 연달아 걸리면 정상 실행이 멈출 수 있다. DNS가 아닌 이벤트는 종류를 가리지 않고 통신으로 센다. 표본 재사용 판단이 승인 트랜잭션 안에서 기존 표본 전체를 해시해 큰 표본이면 쓰기 잠금을 오래 잡는다. 질의로 걸러 낸 형식(내보내기 프로필)이 `in_window`나 `bracketed`의 근거가 될 수 있는지는 단위 선택에 달려 있다.
+
+## 패치 9-3-1 (2026-12-04)
+
+패치 9-3 커밋(`03f1709`) 뒤 독립 재검수가 확인한 넷을 고쳤다. 스키마(9), 에러 코드 목록, HTTP 경로와 명령줄 옵션은 그대로다.
+
+### 묻는 절의 성공·실패 (`core/report.py`)
+
+- "-는지", "-을지"로 묻는 절은 아무것도 말하지 않는다. "로그온에 성공했는지 확인되지 않았다", "실패했는지 확인할 수 없었다"를 9-3은 부정된 낱말로 읽어 반대 뜻으로 봤다. 9-3부터 불일치가 봉인을 막으므로 이 거짓 불일치는 봉인을 막았다(재검수가 db979d4와 나란히 돌려 재현한 회귀). "-지 않", "-지 못"은 그대로 그 낱말의 부정이다. 유보 낱말에 `불분명`, `불확실`, `모른`, `모름`도 더했다.
+- 조건 표지는 "… 시 ", "경우"(뒤에 `에`, `에는`, `에도`, `에만`이 붙어도), "-하면", "-되면", "-이면", "-라면", "-으면"(했으면, 됐으면, 었으면), "-다면"이다. 9-3 절은 "`…면 `"이라고 적었지만 코드는 `하면`, `되면`, `다면`만 봤다. 표지 뒤가 쉼표로 끝나도 표지로 본다. "성공한 경우가 세 번 있었다"처럼 세는 "경우"는 조건이 아니다(9-3은 이 줄을 건너뛰었다).
+
+### 영수증 자리를 봉인 전에 (`core/cli.py`)
+
+- `seal --receipt-out`은 영수증 파일 자리를 봉인하기 전에 잡는다(없는 파일 이름이어야 하고, 빈 파일을 만들어 연 채 둔다). 그 자리에 파일이 있으면 봉인하지 않고 `E_INVALID_PARAMS`(`exists`)다. 9-3은 봉인한 뒤에 파일을 써서, 이 오류로 끝나도 봉인 승인이 남았고 승인 ID와 해시도 출력하지 않았다. 다시 실행하면 두 번 봉인됐다. 봉인이 실패하면(암호구가 틀리는 등) 잡았던 빈 파일을 지운다. 봉인되면 승인 ID와 해시를 먼저 출력하고 영수증을 쓴다.
+
+### 기록 설정 변경을 찾는 로그 (`core/expect.py`)
+
+- 4719는 Security 채널을 단위로 가진 템플릿에서만 센다. PowerShell/Operational(`ps_script_block`)처럼 자기 기록이 켜지고 꺼진 것을 남기지 않는 로그는 `change_codes`와 `audit_policy_changes_seen`을 싣지 않고 전제(`assumes`)를 `recording_unchanged`로 적는다. 9-3은 그 채널에서 4719를 세어 늘 0건을 "감사 정책 변경 없음"으로 적었다. 전제는 4719를 세는 근거만 `audit_policy_unchanged`이고, Sysmon(16을 셈)도 `recording_unchanged`다. 패치 9 절의 "evtx면 `audit_policy_unchanged`"는 이로써 바뀌었다.
+
+### 남은 것
+
+- 재검수가 남긴 추정(고치지 않음): 긴 질의 구간(사흘)은 구간 초반의 기록 한 건으로 `in_window`가 서서, 구간 중간에 감사가 꺼지고 4719가 남지 않은 경우를 찾지 못한다(지시서의 정의대로). 4720, 4698, 4625처럼 드문 이벤트는 같은 코드가 앞뒤 한 시간 안에 있어야 해서 사실상 `absent`에 닿지 못한다. 9-3의 새 HTTP 경로(`/api/org_scope`, `/api/custody`, `/api/report/receipt`, 미리보기의 `ack_checks`, 봉인의 `submission`)는 시험 스위트가 HTTP로 부르지 않는다(재검수가 직접 불러 정상을 확인했다).
+- "-는지"가 든 절은 뒤에 단정이 이어져도("차단됐는지 확인했고 차단되었다") 아무것도 말하지 않는 것으로 본다. 쉼표나 마침표로 절이 나뉘지 않으면 불일치를 놓칠 수 있다(거짓 경고 쪽보다 놓침 쪽을 골랐다).

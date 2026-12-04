@@ -260,7 +260,8 @@ test("C1 a map of three hundred points is drawn at a height a person can read", 
   const wide = fitZoom({ width: 6000, height: 900 }, 1000, 620);              // fitted to the width it was 150px high
   assert.ok(wide * 900 >= 540 - 1, `the map is ${Math.round(wide * 900)}px high`);
   assert.ok(wide * 900 <= 620 + 1, "... and no higher than the room there is");
-  assert.equal(fitZoom({ width: 800, height: 300 }, 1000, 620), 1, "a small map is drawn at its own size");
+  // patch 9-2: a small map was drawn at its own size, in a corner of the screen; it grows into the room now
+  assert.equal(fitZoom({ width: 800, height: 300 }, 1000, 620), 1.25, "a small map grows to the room there is");
   assert.ok(fitZoom({ width: 900, height: 2400 }, 1000, 620) >= 0.5, "never smaller than half its size");
   assert.match(rule(".map-scroll"), /min-height:\s*540px/);
   // (the legend's sentence about the order and the panel's hint were taken out in the third alpha test:

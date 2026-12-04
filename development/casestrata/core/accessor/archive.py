@@ -99,8 +99,9 @@ class Budget:
         self.members_left -= 1
         return True
 
-    def spool(self, spool: Spool, chunks: Iterator[bytes], declared: int) -> SpooledSource:
-        """Spool one member within the limits. Raises ``Blocked`` (``archive_budget`` when it does not fit)."""
+    def spool(self, spool: Spool, chunks: Iterator[bytes], declared: int, into: str | None = None) -> SpooledSource:
+        """Spool one member within the limits. Raises ``Blocked`` (``archive_budget`` when it does not fit).
+        ``into``: kept at that place of the staging folder (``Spool.staged``)."""
         if self.exhausted:
             raise Blocked(BUDGET, "the unpacked total of the import is used up")
         if declared > self.limits.member_bytes:
@@ -110,7 +111,7 @@ class Budget:
             raise Blocked(BUDGET, "the unpacked total of the import is used up")
         allowance = min(self.limits.member_bytes, self.bytes_left)
         try:
-            spooled = spool.stream(chunks, max_bytes=allowance)
+            spooled = spool.stream(chunks, max_bytes=allowance, into=into)
         except Blocked as exc:
             if exc.reason == BUDGET and allowance < self.limits.member_bytes:
                 self.exhausted = True
@@ -403,8 +404,10 @@ def _unpack(handle: BinaryIO, method: int, packed: int, size: int, crc: int) -> 
         raise Blocked(UNREADABLE, "size or checksum differs from what the archive declares")
 
 
-def open_member(source: SpooledSource, member: Member, spool: Spool, budget: Budget) -> SpooledSource:
-    """Unpack one ZIP member, or read one file of an image, into the spool. Raises ``Blocked``."""
+def open_member(source: SpooledSource, member: Member, spool: Spool, budget: Budget,
+                into: str | None = None) -> SpooledSource:
+    """Unpack one ZIP member, or read one file of an image, into the spool. Raises ``Blocked``. ``into``: a
+    ZIP member kept at that place of the staging folder (``Spool.staged``)."""
     if member.opener is not None and member.byte_size is not None:
         chunks = member.opener()
         try:
@@ -423,7 +426,7 @@ def open_member(source: SpooledSource, member: Member, spool: Spool, budget: Bud
             raise Blocked(UNREADABLE, "no member header where the directory points")
         name_len, extra_len = _LOCAL.unpack(local)[-2:]
         handle.seek(name_len + extra_len, 1)
-        return budget.spool(spool, _unpack(handle, method, packed, member.byte_size, crc), member.byte_size)
+        return budget.spool(spool, _unpack(handle, method, packed, member.byte_size, crc), member.byte_size, into)
 
 
 # --- tar -------------------------------------------------------------------------------------------

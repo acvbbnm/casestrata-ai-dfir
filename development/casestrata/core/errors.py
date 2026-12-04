@@ -58,7 +58,16 @@ CATALOG: dict[str, ErrorSpec] = _catalog(
     ErrorSpec("E_STORAGE", 507, True, "사건 폴더에 쓸 수 없습니다(디스크 가득 참 또는 입출력 오류)"),
     ErrorSpec("E_UNSUPPORTED_SQLITE", None, False, "SQLite 버전이나 빌드 옵션이 맞지 않습니다"),
     ErrorSpec("E_IMMUTABLE", 500, False, "바꿀 수 없는 열을 바꾸려 했습니다(코드 결함)"),
+    # patch 9-3: a seal that a person's check has not cleared
+    ErrorSpec("E_CITATION_MISMATCH", 422, False, "사유 없이 남은 인용 불일치가 있어 봉인할 수 없습니다",
+              detail_keys=("mismatches",)),
+    ErrorSpec("E_INCOMPLETE_SUBMISSION", 422, False, "제출용 봉인에 필요한 항목이 채워지지 않았습니다",
+              detail_keys=("missing",)),
 )
+
+# The codes added after the specification was frozen (2026-12-01): the frozen documents count and list the
+# others; the patch record (docs/PATCHES.md) names these
+ADDED_AFTER_FREEZE = ("E_CITATION_MISMATCH", "E_INCOMPLETE_SUBMISSION")
 
 # What the client has to do before the request can succeed, for codes where a plain retry is not enough.
 REFRESH_CODES = frozenset({"E_DIGEST_MISMATCH"})

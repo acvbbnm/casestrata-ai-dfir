@@ -1,77 +1,13 @@
-// 3. 수사 보드: the causal graph, pins and chains (adopt what the AI drafted), and the KISA report.
+// 핀 · 킬체인 편집 (a tab of 공격 흐름, flow.js; the screen 수사 보드 before 2026-12-03): pins, chains, their
+// steps and links a person writes or adopts, and the KISA report's sections (report.js). The causal graph the
+// screen had drew again what 공격 흐름 draws, and went with the screen.
 import * as api from "../api.js";
 import { citeLink, ensureUnlocked, judge, revoke } from "../common.js";
-import { CARD, layout } from "../board_layout.js";
 import { CANDIDATE_KIND, GAP, REASON, STREAM_STATE, count as amount, countedKind } from "../labels.js";
-import { area, badge, choice, clear, dialog, field, h, judgment, loading, origin, short, table, tabs, text, toast } from "../ui.js";
+import { area, badge, choice, clear, dialog, failure, field, h, judgment, loading, origin, short, table, text, toast } from "../ui.js";
 
-let tab = "graph";
-const NS = "http://www.w3.org/2000/svg";
 const BASIS = [["direct_reference", "직접 참조"], ["cross_artifact_corroboration", "아티팩트 간 교차 확인"],
                ["temporal_hypothesis", "시간 근접(가설)"]];
-
-function svg(tag, attrs = {}, ...children) {
-  const el = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-  for (const c of children) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  return el;
-}
-
-// The causal graph: the steps of each chain as cards in rows (board_layout.js), drawn at ``zoom`` of their own
-// size. The size is the SVG's width and height, so the picture is as large as it says and its box scrolls: a
-// viewBox alone shrank eleven steps into the width of the panel, with text of three pixels.
-function graph(chains, onPick, zoom) {
-  const box = layout(chains);
-  const g = svg("svg", { class: "graph", role: "group", "aria-label": "인과 그래프. 단계는 Tab으로 옮겨 가며 Enter로 엽니다",
-                         width: Math.ceil(box.width * zoom), height: Math.ceil(box.height * zoom),
-                         viewBox: `0 0 ${box.width} ${box.height}` });
-  const marker = svg("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7,
-                                 orient: "auto-start-reverse" }, svg("path", { d: "M0,0 L10,5 L0,10 z" }));
-  g.append(svg("defs", {}, marker));
-  for (const { chain, y, boxes, links } of box.chains) {
-    g.append(svg("text", { x: CARD.left, y: y + 12, class: "chain-name" },
-                 `${chain.name}${chain.judgment && !chain.judgment.stale ? " · 채택" : ""} · ${chain.steps.length}단계`));
-    for (const l of links) g.append(svg("path", { d: l.d, "marker-end": "url(#arrow)", class: l.temporal ? "temporal" : "" }));
-    for (const { step: s, x, y: top } of boxes) {
-      const adopted = (s.judgment && !s.judgment.stale) || (chain.judgment && !chain.judgment.stale);
-      const card = svg("g", { tabindex: 0, role: "button", "aria-label": `${s.position}. ${s.title}` },
-        svg("title", {}, `${s.position}. ${s.title}`),
-        svg("rect", { x, y: top, width: CARD.w, height: CARD.h, rx: 6, class: `box ${adopted ? "adopted" : "draft"}` }),
-        svg("text", { x: x + 10, y: top + 24 }, short(`${s.position}. ${s.title}`, 24)),
-        svg("text", { x: x + 10, y: top + 45, class: "sub" }, short(s.stage || s.cite, 30)));
-      card.addEventListener("click", () => onPick(chain, s));
-      card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(chain, s); } });
-      g.append(card);
-    }
-  }
-  return { el: g, box };
-}
-
-const ZOOMS = { min: 0.4, max: 2, step: 0.2 };
-let graphZoom = 1;
-
-// The graph in a box that scrolls, with its size in a person's hands: smaller, larger, its own size, or the
-// whole of it in the width of the box.
-export function graphView(chains, onPick) {
-  const scroll = h("div", { class: "graph-scroll" });
-  const shown = h("span", { class: "meta zoom-now", "aria-live": "polite" });
-  let width = 1;
-  const draw = () => {
-    const made = graph(chains, onPick, graphZoom);
-    width = made.box.width;
-    scroll.replaceChildren(made.el);
-    shown.textContent = `${Math.round(graphZoom * 100)}%`;
-  };
-  const to = (zoom) => { graphZoom = Math.min(ZOOMS.max, Math.max(ZOOMS.min, Math.round(zoom * 100) / 100)); draw(); };
-  const tools = h("div", { class: "graph-tools" },
-    h("button", { type: "button", class: "ghost small", "aria-label": "축소", onclick: () => to(graphZoom - ZOOMS.step) }, "−"),
-    h("button", { type: "button", class: "ghost small", "aria-label": "확대", onclick: () => to(graphZoom + ZOOMS.step) }, "+"),
-    h("button", { type: "button", class: "ghost small", onclick: () => to(1) }, "100%"),
-    h("button", { type: "button", class: "ghost small", onclick: () => to((scroll.clientWidth - 4) / width) }, "전체 맞춤"),
-    shown);
-  draw();
-  return h("div", { class: "graph-view" }, tools, scroll);
-}
 
 function adoptButtons(kind, id, state, refresh) {
   return [h("button", { type: "button", class: "small", onclick: () => judge({ kind, id, title: "채택",
@@ -108,16 +44,15 @@ async function edit(kind, uid, fields, current, refresh) {
   });
 }
 
-function inspector(chain, step, refresh) {
-  return h("div", { class: "panel" }, h("h2", {}, step.title), h("p", {}, step.summary || ""),
-    h("div", { class: "node-actions" }, origin(step.origin), judgment(step.judgment), badge(`rev ${step.rev}`), citeLink(step.cite)),
-    h("div", { class: "node-actions" }, adoptButtons("chain_step", step.step_uid, step.judgment, refresh),
-      h("button", { type: "button", class: "ghost small", onclick: () => edit("chain_step", step.step_uid,
-        [["title", "제목"], ["stage", "단계"], ["technique", "ATT&CK 기법 ID(T1059.001, 비우면 없음)"], ["summary", "요약"]], step, refresh) }, "고치기"),
-      h("button", { type: "button", class: "ghost small", onclick: () => form("추론 연결", [["target_kind", "종류",
-        choice("target_kind", [["hypothesis", "가설"], ["expectation", "기대 증거"], ["decision", "판단"]])],
-        ["target_id", "대상 ID"], ["note", "메모"]], "/api/board/refs", { step_uid: step.step_uid }, refresh) }, "추론 연결")),
-    step.refs.length ? h("ul", {}, step.refs.map((r) => h("li", { class: "mono" }, `${r.target_kind} ${r.target_id}`))) : null);
+// What a step's row offers besides its adoption: its words fixed, and a tie to the reasoning (it was the side
+// panel of the causal graph).
+function stepButtons(step, refresh) {
+  return [adoptButtons("chain_step", step.step_uid, step.judgment, refresh),
+    h("button", { type: "button", class: "ghost small", onclick: () => edit("chain_step", step.step_uid,
+      [["title", "제목"], ["stage", "단계"], ["technique", "ATT&CK 기법 ID(T1059.001, 비우면 없음)"], ["summary", "요약"]], step, refresh) }, "고치기"),
+    h("button", { type: "button", class: "ghost small", onclick: () => form("추론 연결", [["target_kind", "종류",
+      choice("target_kind", [["hypothesis", "가설"], ["expectation", "기대 증거"], ["decision", "판단"]])],
+      ["target_id", "대상 ID"], ["note", "메모"]], "/api/board/refs", { step_uid: step.step_uid }, refresh) }, "추론 연결")];
 }
 
 // Which chain the board shows: one of them, or all (null). A case with several chains (a cloud case had one a
@@ -139,16 +74,6 @@ function shownChains(chains) {
   return pickedChain === null ? chains : chains.filter((c) => c.chain_uid === pickedChain);
 }
 
-async function graphTab(root, data, refresh) {
-  const side = h("div", {}, h("div", { class: "panel" }, h("p", { class: "meta" }, "실선 테두리는 사람이 채택한 단계, 점선은 AI 초안입니다.")));
-  const shown = shownChains(data.chains);
-  clear(root, h("div", { class: "split" },
-    h("div", { class: "panel" }, chainPicker(data.chains, pickedChain, (uid) => { pickedChain = uid; refresh(); }),
-      data.chains.length ? graphView(shown, (c, s) => clear(side, inspector(c, s, refresh)))
-                         : h("p", { class: "empty" }, "킬체인이 없습니다.")),
-    side));
-}
-
 function editTab(root, data, refresh) {
   const chains = shownChains(data.chains).map((c) => h("div", { class: "panel" },
     h("div", { class: "node-head" }, h("h2", {}, c.name), origin(c.origin), judgment(c.judgment), badge(`rev ${c.rev}`)),
@@ -166,9 +91,13 @@ function editTab(root, data, refresh) {
         ["basis", "근거 등급", choice("basis", BASIS)], ["rationale", "이유", area("rationale")]], "/api/board/links",
         { chain_uid: c.chain_uid }, refresh) }, "인과 연결")),
     table([{ title: "#", key: "position" }, { title: "단계", render: (s) => s.title }, { title: "전술", key: "stage" },
+           { title: "기법", render: (s) => (s.technique ? h("span", { class: "mono" }, s.technique) : "") },
            { title: "인용", render: (s) => citeLink(s.cite) }, { title: "작성", render: (s) => origin(s.origin) },
            { title: "판정", render: (s) => judgment(s.judgment) },
-           { title: "", render: (s) => adoptButtons("chain_step", s.step_uid, s.judgment, refresh) }], c.steps),
+           { title: "추론 연결", render: (s) => ((s.refs || []).length
+             ? h("ul", { class: "step-refs" }, s.refs.map((r) => h("li", { class: "mono" }, `${r.target_kind} ${r.target_id}`)))
+             : "") },
+           { title: "", render: (s) => stepButtons(s, refresh) }], c.steps),
     c.links.length ? table([{ title: "연결", render: (l) => `${short(l.from_step, 12)} → ${short(l.to_step, 12)}` },
                             { title: "근거 등급", key: "basis" }, { title: "이유", key: "rationale" },
                             { title: "판정", render: (l) => judgment(l.judgment) },
@@ -274,7 +203,7 @@ export async function reportTab(root, refresh, { ready = true } = {}) {
 }
 
 const CHECK_TEXT = { cite_not_found: "없는 증거를 인용", host_mismatch: "호스트가 다름", ip_mismatch: "주소가 다름",
-                     time_mismatch: "시각이 다름", checks_not_listed: "더 있음" };
+                     time_mismatch: "시각이 다름", polarity_mismatch: "성공·실패가 다름", checks_not_listed: "더 있음" };
 
 // What a machine found of the citations in the report's text. Evidence strings go in as text.
 function citationChecks(checks) {
@@ -286,34 +215,62 @@ function citationChecks(checks) {
                 { title: "증거", render: (c) => (c.evidence || []).join(", ") || "-" }], checks);
 }
 
+const GAP_TEXT = { cover_auto: "표지가 사건 기록으로만 채워짐(기관명·신고자·연락처·인지 일시·사고 유형 확인 필요)",
+                  cover_to_confirm: "직접 쓴 표지에 '(확인 필요)'가 남음",
+                  negative_claim_without_check: "흔적 없음을 말하는 절에 부재 판정 근거가 없음",
+                  sample_export_reconcile: "복구에 실패한 표본 반출의 인계 재조정이 기록되지 않음" };
+
+// The mismatches of the citations (patch 9-3) seal only when a person lets each stand with a reason: a row of each
+// with its reason, sent with the preview (the reasons are in the body, so in its hash) and with the seal.
+export function ackRows(unacked) {
+  const rows = unacked.filter((c) => c.code !== "checks_not_listed").map((c) => ({
+    check: c, reason: text(`ack_${c.section}_${c.line}_${c.code}`, "", { placeholder: "그대로 두는 사유(4자 이상)" }) }));
+  const more = unacked.find((c) => c.code === "checks_not_listed");
+  const view = h("div", {},
+    h("p", { class: "notice" }, `성공·실패, 호스트, 주소, 시각이 증거와 다른 인용 ${rows.length}건은 본문을 고치거나 사유를 적어야 봉인됩니다. 사유는 보고서의 "인용 불일치 검토자 확인" 절에 남습니다.`),
+    more ? h("p", { class: "notice" }, `목록 밖의 불일치 ${more.count}건이 더 있어 봉인할 수 없습니다. 본문을 먼저 고치세요.`) : null,
+    table([{ title: "자리", render: (r) => `${r.check.section} ${r.check.line}행` },
+           { title: "종류", render: (r) => CHECK_TEXT[r.check.code] || r.check.code },
+           { title: "본문 / 증거", render: (r) => `${(r.check.written || []).join(", ")} / ${(r.check.evidence || []).join(", ")}` },
+           { title: "사유", render: (r) => r.reason }], rows));
+  const acks = () => rows.filter((r) => r.reason.value.trim()).map((r) => ({
+    section: r.check.section, line: r.check.line, code: r.check.code, reason: r.reason.value.trim() }));
+  return { view: rows.length || more ? view : null, acks };
+}
+
 async function sealDialog(refresh) {
   if (!(await ensureUnlocked())) return;
   const seen = await api.get("/api/report/preview");
   dialog("보고서 봉인", (body) => {
     const pass = text("passphrase", "", { type: "password", autocomplete: "current-password", required: true });
+    const acked = ackRows(seen.unacked || []);
+    const submission = h("input", { type: "checkbox", name: "submission" });
+    const gaps = seen.submission_gaps || [];
     body.append(
       h("p", {}, "지금의 수사 기록(채택한 점·연결·공격자·근거)과 보고서 뼈대를 스냅숏으로 저장하고 서명합니다. 그 뒤 채택이 바뀌면 이 봉인은 '근거 바뀜'이 됩니다."),
       seen.stale.length ? h("p", { class: "notice" }, `근거가 바뀐(stale) 판정 ${seen.stale.length}건이 있어 봉인할 수 없습니다. 먼저 다시 판정하세요.`) : null,
       (seen.citation_checks || []).length ? h("div", {},
         h("p", { class: "notice" }, `인용 점검 ${seen.citation_checks.length}건이 있습니다. 없는 증거를 인용한 줄이 있으면 봉인되지 않고, 나머지는 보고서의 "인용 점검" 절에 그대로 들어갑니다.`),
         citationChecks(seen.citation_checks.slice(0, 20))) : null,
+      acked.view,
+      h("label", {}, submission, " 제출용 봉인(표지와 점검 항목이 모두 확인돼야 봉인됩니다)"),
+      gaps.length ? h("ul", { class: "notice" }, gaps.map((g) => h("li", {}, GAP_TEXT[g.what] || g.what))) : null,
       h("p", { class: "digest" }, `스냅숏 ${seen.snapshot_sha256}`), h("p", { class: "digest" }, `체인 머리 ${seen.chain_head.seq}:${seen.chain_head.mac}`),
       field("승인 암호구(다시 입력)", pass));
-    return () => ({ passphrase: pass.value });
-  }, async ({ passphrase }) => {
-    const done = await api.post("/api/report/seal", { passphrase }, seen.view_digest);
-    toast(`봉인했습니다: ${short(done.snapshot_sha256, 16)}`);
+    return () => ({ passphrase: pass.value, acks: acked.acks(), submission: submission.checked });
+  }, async ({ passphrase, acks, submission }) => {
+    // the reasons change the body, so its digest: the preview is asked again with them before the seal
+    const now = acks.length ? await api.get("/api/report/preview", { ack_checks: JSON.stringify(acks) }) : seen;
+    const done = await api.post("/api/report/seal", { passphrase, ack_checks: acks, submission }, now.view_digest);
+    toast(`봉인했습니다: ${short(done.snapshot_sha256, 16)}. 봉인 영수증(/api/report/receipt)은 사건 폴더 밖에 보관하세요`);
     refresh();
   }, { ok: "봉인" });
 }
 
-export default async function render(root) {
-  const refresh = () => render(root);
-  const head = h("div", {}, tabs([["graph", "인과 그래프"], ["edit", "핀 · 킬체인 편집"]], tab,
-    (id) => { tab = id; refresh(); }));
-  const body = h("div", {}, loading());
-  clear(root, head, body);
+// The tab of 공격 흐름 that edits by hand, drawn into ``root`` (flow.js)
+export async function editPanel(root) {
+  const refresh = () => { editPanel(root).catch(failure); };
+  clear(root, loading());
   const data = await api.get("/api/board");
-  if (tab === "graph") return graphTab(body, data, refresh);
-  return editTab(body, data, refresh);
+  return editTab(root, data, refresh);
 }

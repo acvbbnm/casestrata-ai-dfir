@@ -1,0 +1,57 @@
+mapping: mappings/yara/match.yaml
+artifact: yara
+cases:
+- name: a rule with tags, meta and strings
+  record:
+    kind: match
+    tool: yara
+    rule: Mimikatz_Strings
+    namespace: default
+    tags: hacktool,credential
+    meta: author="x",description="mimikatz strings"
+    target: /in/sample.bin
+    string_count: 2
+    strings:
+    - {offset: 6699, id: $s1, data: 'sekurlsa::logonpasswords'}
+    - {offset: 8192, id: $s2, data: gentilkiwi}
+  expect:
+    host: null
+    channel: yara
+    event_code: match
+    lane: file
+    event_type: security_alert
+    columns:
+      event_code: match
+      event_type: security_alert
+    attrs:
+      rule_name: Mimikatz_Strings
+      comment: hacktool,credential
+      message: author="x",description="mimikatz strings"
+    summary: YARA 탐지 규칙 Mimikatz_Strings
+    times: []
+    issues: []
+- name: a rule without tags or meta
+  record:
+    kind: match
+    tool: yara
+    rule: Empty_Meta
+    namespace: default
+    tags: ''
+    meta: ''
+    target: /in/sample.bin
+    string_count: 0
+    strings: []
+  expect:
+    host: null
+    channel: yara
+    event_code: match
+    lane: file
+    event_type: security_alert
+    columns:
+      event_code: match
+      event_type: security_alert
+    attrs:
+      rule_name: Empty_Meta
+    summary: YARA 탐지 규칙 Empty_Meta
+    times: []
+    issues: []

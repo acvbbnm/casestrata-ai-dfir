@@ -1,6 +1,6 @@
 // What several screens share: the unlock dialog, the judgment dialog, the evidence dialog.
 import * as api from "./api.js";
-import { COMPLETENESS, coverageReason } from "./labels.js";
+import { COMPLETENESS, TACTIC, coverageReason } from "./labels.js";
 import { area, badge, choice, dialog, failure, field, h, kv, short, text, time, toast } from "./ui.js";
 
 // A screen the case has nothing for (a case of cloud logs alone has no $MFT): its link stays where it is,
@@ -198,6 +198,50 @@ export async function pinDialog(cite, row, onChange) {
   });
 }
 
+// A record put on the attack's way: a step of a kill chain there is, or of a new one named here. It goes in by
+// the board's writes as a person's step (unlocked, as every write), and the map draws the way again with it.
+export const NEW_CHAIN = "__new__";
+export function stepRequests(cite, v) {
+  const step = { cite, title: v.title, stage: v.stage || null, technique: v.technique || null, summary: v.summary || null };
+  if (v.chain !== NEW_CHAIN) return { chain: null, step: { chain_uid: v.chain, ...step } };
+  return { chain: { name: v.name }, step };
+}
+
+export async function chainStepDialog(cite, { title = "" } = {}, onChange) {
+  if (!(await ensureUnlocked())) return;
+  const { chains } = await api.get("/api/board");
+  // A new chain made by a try whose step was then refused (the session ran out, the record was gone): the
+  // next try of the same dialog puts its step there, and makes no second chain of that name.
+  const made = new Map();
+  dialog("공격 경로에 추가", (body) => {
+    const chain = choice("chain", [...chains.map((c) => [c.chain_uid, `${c.name} (${c.steps.length}단계)`]), [NEW_CHAIN, "새 킬체인"]]);
+    const name = text("name", "", { maxlength: 200 });
+    const named = field("새 킬체인 이름", name);
+    const shown = () => named.classList.toggle("hidden", chain.value !== NEW_CHAIN);
+    chain.addEventListener("change", shown);
+    shown();
+    const head = text("title", short(title || "", 120), { required: true });
+    const stage = choice("stage", [["", "전술 미정"], ...Object.entries(TACTIC)]);
+    const technique = text("technique", "", { placeholder: "T1114.003 (선택)", pattern: "T[0-9]{4}(\\.[0-9]{3})?" });
+    const summary = area("summary");
+    body.append(h("p", { class: "mono" }, cite), field("킬체인", chain), named, field("단계 제목", head),
+      field("전술", stage), field("ATT&CK 기법 ID", technique), field("행위 요약(선택)", summary));
+    return () => ({ chain: chain.value, name: name.value.trim(), title: head.value.trim(), stage: stage.value,
+                    technique: technique.value.trim(), summary: summary.value.trim() });
+  }, async (v) => {
+    if (v.chain === NEW_CHAIN && !v.name) throw new Error("새 킬체인 이름을 적으세요");
+    if (!v.title) throw new Error("단계 제목을 적으세요");
+    const asked = stepRequests(cite, v);
+    if (asked.chain) {
+      if (!made.has(asked.chain.name)) made.set(asked.chain.name, (await api.post("/api/board/chains", asked.chain)).chain_uid);
+      asked.step.chain_uid = made.get(asked.chain.name);
+    }
+    await api.post("/api/board/steps", asked.step);
+    toast("공격 경로에 단계를 넣었습니다");
+    if (onChange) onChange();
+  }, { ok: "추가" });
+}
+
 export async function noteDialog(cite, onChange) {
   if (!(await ensureUnlocked())) return;
   dialog("메모 · 태그 · IOC", (body) => {
@@ -223,9 +267,12 @@ export function citeLink(cite, opts) {
 }
 
 // A page of rows with "next page" (keyset cursor) and the envelope's completeness.
-export function pager(page, onNext) {
+// ``back``: {number, onPrev} where the screen keeps the pages it came through (the timeline, patch 9-2: a person
+// following a run of events back up had no way but to start again from the first page)
+export function pager(page, onNext, back = null) {
   return h("div", { class: "pager" },
-    h("span", { class: "meta" }, `${page.rows.length}건 표시 · 전체 ${page.total_kind === "exact" ? page.total + "건" :
+    back && back.number > 1 ? h("button", { type: "button", class: "ghost small", onclick: back.onPrev }, "이전 쪽") : null,
+    h("span", { class: "meta" }, `${back ? `${back.number}쪽 · ` : ""}${page.rows.length}건 표시 · 전체 ${page.total_kind === "exact" ? page.total + "건" :
       page.total_kind === "lower_bound" ? page.total + "건 이상" : "미상"} · 범위 ${COMPLETENESS[page.completeness] || page.completeness}`),
     page.has_more ? h("button", { type: "button", class: "ghost small", onclick: () => onNext(page.next_cursor) }, "다음 쪽") : null);
 }
@@ -236,6 +283,53 @@ export function incomplete(page) {
   return h("p", { class: "notice" }, page.completeness === "incomplete"
     ? `이 범위는 적재·파싱이 끝나지 않았거나 공백이 있습니다. 0건은 "없음"이 아닙니다. ${reasons}`
     : `이 범위의 로그 단위를 판단할 수 없습니다. ${reasons}`);
+}
+
+// The label a folder gets as an evidence root: its name, with what a lineage cannot hold made "_".
+export function rootLabel(path) {
+  const name = String(path || "").replace(/[\\/]+$/, "").split(/[\\/]/).pop() || "";
+  const label = name.normalize("NFC").replace(/[^0-9A-Za-z가-힣._-]/g, "_").replace(/^[._]+|[._]+$/g, "").slice(0, 64);
+  return label || "evidence";
+}
+
+// A case made on the home page (casestrata app): the person named its evidence folder there. On the first
+// screen of the case they set the passphrase (or give it) and sign, once, that the folder is registered and
+// read; the viewer's own engine then reads it. Asked once a page; "나중에" leaves it to the 실행 이력 screen.
+let appAsked = false;
+export async function appProposal() {
+  if (appAsked || document.getElementById("dialog").open) return;
+  let found, status;
+  try {
+    found = await api.get("/api/app");
+    if (!found.app || !found.app.original || found.roots) { appAsked = true; return; }
+    status = await api.get("/api/unlock");
+  } catch { return; }
+  if (appAsked || document.getElementById("dialog").open) return;
+  appAsked = true;
+  const first = !status.has_passphrase;
+  const path = found.app.original;
+  const label = rootLabel(path);
+  dialog("증거 폴더 등록과 적재", (body) => {
+    const pass = text("passphrase", "", { type: "password", autocomplete: first ? "new-password" : "current-password",
+                                          minlength: 12, required: true });
+    const again = first ? text("again", "", { type: "password", autocomplete: "new-password", required: true }) : null;
+    body.append(
+      kv([["원본 폴더", h("span", { class: "mono" }, path)], ["라벨", label],
+          ["룰 폴더", (found.app.rules || []).join(", ") || "없음"]]),
+      h("p", { class: "meta" }, "원본 폴더는 읽기만 합니다. 확인하면 이 폴더를 증거 루트로 등록하고 바로 적재를 시작합니다. "
+        + "이 확인은 승인 체인에 서명으로 남고, 적재는 이 화면이 띄운 엔진이 합니다."),
+      field(first ? "승인 암호구 정하기(12자 이상)" : "승인 암호구", pass));
+    if (again) body.append(field("한 번 더", again));
+    setTimeout(() => pass.focus(), 0);
+    return () => ({ passphrase: pass.value, again: again ? again.value : pass.value });
+  }, async ({ passphrase, again }) => {
+    if (passphrase !== again) throw new Error("두 암호구가 다릅니다");
+    if (!api.unlocked()) { if (first) await api.setup(passphrase); else await api.unlock(passphrase); }
+    const proposal = { path, label, source_class: "collection", ingest: true };
+    const seen = await api.review("evidence_root", label, "authorize", proposal);
+    await api.post("/api/roots", { path, label, ingest: true, passphrase }, seen.view_digest);
+    toast("등록과 적재를 시작합니다. 진행은 실행 이력에서 봅니다.");
+  }, { ok: "등록하고 적재 시작" });
 }
 
 // The AI proposed an evidence folder (Phase E, E7): the person reads the path and confirms once with the

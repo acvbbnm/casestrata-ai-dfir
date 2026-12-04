@@ -23,7 +23,6 @@
       <p class="nav-group">검토</p>
       <a href="#reasoning" data-screen="reasoning">추론 검증</a>
       <a href="#candidates" data-screen="candidates">남은 후보</a>
-      <a href="#board" data-screen="board">수사 보드</a>
       <p class="nav-group">원본 조회</p>
       <a href="#timeline" data-screen="timeline">타임라인</a>
       <a href="#search" data-screen="search">원본 검색 · 탐지</a>
@@ -33,6 +32,7 @@
       <a href="#tools" data-screen="tools">실행 이력</a>
     </nav>
     <div class="rail-foot">
+      <a id="home-link" class="home-link hidden" href="#">사건 목록</a>
       <button type="button" id="theme-toggle" class="ghost">밝게 / 어둡게</button>
     </div>
   </aside>
@@ -49,6 +49,8 @@
     <div id="engine-note" class="hidden"></div>
     <main id="screen" tabindex="-1"></main>
   </div>
+  <button type="button" id="agent-toggle" class="agent-tab hidden" aria-expanded="false" aria-controls="agent-drawer">AI 수사</button>
+  <aside id="agent-drawer" class="agent-drawer hidden" aria-label="AI 수사"></aside>
 </div>
 
 <dialog id="dialog">

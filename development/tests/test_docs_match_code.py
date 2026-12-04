@@ -89,7 +89,11 @@ def test_the_tools_an_ai_has_are_those_the_api_document_lists_and_the_readme_cou
     table = body[body.index("## 4. MCP"):body.index("## 5. CLI")]
     listed = set(re.findall(r"^\| `([a-z_]+)` \| ", table, re.M))
     patches = text(PATCHES)
-    since = set(re.findall(r"^\| `([a-z_]+)` \| ", patches[patches.index("### MCP 도구"):patches.index("### 킬체인 점검")], re.M))
+    # the tools of every patch: each that adds one has a section "### MCP 도구" with their table
+    since: set[str] = set()
+    for part in patches.split("### MCP 도구")[1:]:
+        block = re.split(r"^#{2,3} ", part, maxsplit=1, flags=re.M)[0]
+        since |= set(re.findall(r"^\| `([a-z_]+)` \| ", block, re.M))
     assert since and not since & listed, since & listed       # a tool of a patch is one the frozen document has not
     assert listed | since == server_tools, (sorted(server_tools - listed - since), sorted((listed | since) - server_tools))
     assert f"MCP 도구 {len(server_tools)}개" in text(README)
@@ -98,8 +102,12 @@ def test_the_tools_an_ai_has_are_those_the_api_document_lists_and_the_readme_cou
 
 @pytest.mark.parametrize("document", [DESIGN, API])
 def test_the_error_codes_of_the_documents_are_those_of_the_catalog(document):
+    # the documents are frozen with the codes there were then; a code added since is in the patch record
+    frozen = set(errors.CATALOG) - set(errors.ADDED_AFTER_FREEZE)
     said = set(re.findall(r"`(E_[A-Z_]+)`", text(document)))
-    assert said == set(errors.CATALOG), (sorted(set(errors.CATALOG) - said), sorted(said - set(errors.CATALOG)))
+    assert said == frozen, (sorted(frozen - said), sorted(said - frozen))
+    assert set(errors.ADDED_AFTER_FREEZE) <= set(errors.CATALOG)
+    assert all(f"`{code}`" in text(PATCHES) for code in errors.ADDED_AFTER_FREEZE)
 
 
 @pytest.mark.parametrize("name", ["evidence", "analysis", "control"])
@@ -132,7 +140,7 @@ def test_the_documents_count_the_rules_shipped_and_name_the_adapters_of_external
         assert f"규칙 {RULES_WHEN_FROZEN}개" in text(document), document
     assert f"내장 규칙은 모두 {len(shipped.rules)}개다" in text(PATCHES)
     for document in (DESIGN, ARCH, API, MANUAL):
-        body = text(document)
+        body = text(document) + text(PATCHES)       # an adapter added since the freeze is in the patch record
         assert all(f"`{name}`" in body for name in tools.ADAPTERS), document
 
 
@@ -155,10 +163,43 @@ def test_every_path_the_viewer_serves_is_in_the_api_document():
     assert not missing, missing
 
 
+SCREENS_DIR = REPO / "casestrata" / "core" / "static" / "js" / "screens"
+
+
+def _block(shell: str, name: str) -> str:
+    found = re.search(rf"^const {name} = \{{(.*?)\}};", shell, re.M | re.S)
+    return found.group(1) if found else ""
+
+
+def screen_problems(shell: str, files: set[str]) -> list[str]:
+    """What does not hold between the screen files and what the shell (``main.js``) registers (patch 9-1; the test
+    counted files): every ``SCREENS`` entry renders the module of its own name, imported from ``./screens/``; every
+    ``MOVED`` entry is a screen file and goes to a screen of ``SCREENS``; every screen file is one or the other."""
+    imported = {local: module for local, module in
+                re.findall(r'^import (\w+)(?:, \{[^}]*\})? from "\./screens/(\w+)\.js";', shell, re.M)}
+    screens = dict(re.findall(r"^\s*(\w+): \{[^}]*render: (\w+)", _block(shell, "SCREENS"), re.M))
+    moved = dict(re.findall(r'(\w+): \["(\w+)"', _block(shell, "MOVED")))
+    problems = [f"{key}: renders {render}, not ./screens/{key}.js" for key, render in screens.items()
+                if imported.get(render) != key]
+    problems += [f"moved {key}: no such file" for key in moved if key not in files]
+    problems += [f"moved {key}: to {to}, not a screen" for key, to in moved.items() if to not in screens]
+    problems += [f"{name}.js: neither a screen nor moved" for name in sorted(files - set(screens) - set(moved))]
+    problems += [f"{key}: no file" for key in sorted(set(screens) - files)]
+    return problems
+
+
 def test_the_screens_the_documents_count_are_the_screens_there_are():
-    screens = list((REPO / "casestrata" / "core" / "static" / "js" / "screens").glob("*.js"))
-    assert f"전체 {len(screens)}개 화면" in text(README)
-    assert f"뷰어({len(screens)}개 화면" in text(ARCH)
+    shell = (SCREENS_DIR.parent / "main.js").read_text(encoding="utf-8")
+    files = {path.stem for path in SCREENS_DIR.glob("*.js")}
+    assert screen_problems(shell, files) == []
+    # patch 9-3: the screens the shell registers and the old paths moved to them, counted apart (it counted files)
+    screens = re.findall(r"^\s*(\w+): \{[^}]*render: ", _block(shell, "SCREENS"), re.M)
+    moved = re.findall(r'(\w+): \["', _block(shell, "MOVED"))
+    assert (len(screens), len(moved)) == (10, 2) and len(screens) + len(moved) == len(files)
+    assert f"전체 {len(screens)}개 화면(이전 경로 {len(moved)}개는 이동 별칭)" in text(README)
+    # the architecture is frozen (decision 008) with the files counted: the patch record says the difference
+    assert f"뷰어({len(files)}개 화면" in text(ARCH)
+    assert f"등록 화면 {len(screens)}개와 이동 별칭 {len(moved)}개" in text(REPO / "docs" / "PATCHES.md")
 
 
 # --- what the first of these tests did not look at (the review of Phase 4) --------------------------------
@@ -209,7 +250,7 @@ def test_the_counts_of_tables_are_right_wherever_a_document_gives_them():
     assert f"증거 DB({counts['evidence']}) + 분석 DB({counts['analysis']}) + 제어 DB({counts['control']})" in body
     handover = text("docs/spec/HANDOVER_FOR_AI.md")
     assert f"증거 {counts['evidence']}표, 분석 {counts['analysis']}표, 제어 {counts['control']}표" in handover
-    assert f"에러 코드 {len(errors.CATALOG)}개" in handover
+    assert f"에러 코드 {len(errors.CATALOG) - len(errors.ADDED_AFTER_FREEZE)}개" in handover   # as it was frozen
 
 
 def test_the_tables_an_ai_may_write_are_those_the_design_spec_lists():

@@ -26,13 +26,16 @@ This module reads the analysis database and asks ``store.query`` for the evidenc
 from __future__ import annotations
 
 import json
+import math
+import time
 from collections import defaultdict
 from collections.abc import Mapping
 from typing import Any
 
 from casestrata.core import actors as actors_mod
-from casestrata.core import digest, ids, timeliner
+from casestrata.core import digest, ids, normalize, timeliner
 from casestrata.core.errors import CaseStrataError
+from casestrata.core.query import search as text_search
 from casestrata.core.store import query as store_query
 
 STATES = ("adopted", "ai", "hypothesis", "closed")
@@ -131,6 +134,137 @@ def _evidence_time(evidence: Any, ref: str) -> dict[str, Any] | None:
             "tz_basis": None, "host": row.get("host") or None, "label": _short(row.get("name") or row.get("path") or ref)}
 
 
+TIES_SHOWN = 6           # values two linked steps share that a point's claim names, the rarest first
+TIED_LINKS_MAX = 60      # links whose events are compared on one map
+# Records the index offers for a value that are looked at to count it. A limit on the time a map takes, not on
+# what is a tie: past it the count is of those, said as "at least", and comes after the values counted whole.
+COUNT_CAP = 50_000
+COUNT_BUDGET_S = 2.0     # what one map spends counting; the next map counts what is left (what is counted is kept)
+# A value names something when its field is of these types in the field dictionary (normalize/fields.yaml): an
+# account, an address, a name, a path, a hash, a keyword or a text. Of the numbers, a process ID alone: a count
+# of bytes or a record's own number alike in two events ties nothing.
+_NAMING = frozenset({"account", "ip", "name", "path", "hash", "keyword", "text"})
+_NAMING_NUMBERS = ("pid", "parent_pid")
+# what kind of record an event is, not what it is of: two logons share their code and are not one thing
+_KIND = frozenset({"event_type", "event_code", "cloud_action"})
+# what names a thing on one host only: the same process ID or logon session on two hosts is two things
+_HOST_BOUND = frozenset({"pid", "parent_pid", "session_id"})
+_HOST = "host"
+
+
+def _naming_columns() -> tuple[str, ...]:
+    fields = normalize.default().fields
+    return tuple(c for c in store_query.COLUMNS if c in fields and c not in _KIND and fields[c].type in _NAMING)
+
+
+def _values(row: Mapping[str, Any]) -> dict[Any, tuple[list[str], Any]]:
+    """The values of a normalized event that name something, folded value -> (the fields it is in, the value
+    as the event has it): its columns and attrs as the mapping of its artifact read them, so a syslog line, a
+    CSV row and a JSON record are compared alike whatever their encoding and size, and its host."""
+    fields = normalize.default().fields
+    out: dict[Any, tuple[list[str], Any]] = {}
+    for name, value in [(c, row.get(c)) for c in store_query.COLUMNS] + list((row.get("attrs") or {}).items()):
+        spec = fields.get(name)
+        if spec is None or name in _KIND or value is None or isinstance(value, bool):
+            continue
+        if isinstance(value, int):
+            if name in _NAMING_NUMBERS:
+                out.setdefault(value, ([], value))[0].append(name)
+        elif isinstance(value, str) and spec.type in _NAMING and len(value.strip()) >= 2:
+            # folded as the count folds it (ASCII letters), so two values told alike are counted alike
+            out.setdefault(text_search.fold(value.strip()), ([], value.strip()))[0].append(name)
+    if row.get("host"):
+        out[(_HOST, text_search.fold(row["host"]))] = ([_HOST], row["host"])
+    return out
+
+
+_TIES_KEPT: dict[str, Any] = {}
+
+
+def _tie_cache(evidence: Any) -> dict[str, Any]:
+    """What ``ties`` read and counted, kept from one map to the next while the evidence stays as it was (an
+    event's values, a value's count and the case's total change only when records are written or taken away),
+    and the time this map may spend counting. One case at a time, told by its evidence file and its state."""
+    mark = tuple(evidence.execute(
+        "SELECT (SELECT value FROM meta WHERE key = 'case_uid'), (SELECT value FROM meta WHERE key = 'generation'), "
+        "(SELECT count(*) FROM streams WHERE sealed = 1), (SELECT coalesce(max(raw_id), 0) FROM records_raw)").fetchone())
+    mark += tuple(row[2] for row in evidence.execute("PRAGMA database_list") if row[1] == "main")
+    kept = _TIES_KEPT.get("kept")
+    if kept is None or kept["mark"] != mark:
+        kept = {"mark": mark, "rows": {}, "counts": {}, "total": {}}
+        _TIES_KEPT["kept"] = kept         # a new one, not the old one emptied: a map still on the old one keeps it
+    return {"rows": kept["rows"], "counts": kept["counts"], "total": kept["total"],
+            "until": time.monotonic() + COUNT_BUDGET_S}
+
+
+def _rank(tie: dict[str, Any]) -> tuple[int, int]:
+    """Counted whole first, the rarest first; then those counted in part (at least); then those not counted."""
+    if tie["records"] is None:
+        return (2, 0)
+    return (0 if tie["whole"] else 1, tie["records"])
+
+
+def ties(evidence: Any, a: str, b: str, *, cache: dict[str, Any] | None = None) -> dict[str, Any]:
+    """What two cited events hold alike: the values of both that name something (``_values``), each with the
+    fields it is in on each side and how many raw records of the case have an event that holds it, the rarest
+    first (``TIES_SHOWN``), and how many records the case has (``total``). Nothing is left out for being common:
+    the rarer a value, the more it says the two events belong together, and the count with the total is said
+    so a person weighs it in a case of four records or of a million. A process ID or a logon session ties two
+    events on one host only, and is counted on it. A count that is not whole says why (``why``): "cap" (the
+    index's first ``COUNT_CAP`` records taken), "index" (fewer than the records of the two events themselves:
+    the mapping wrote the value otherwise than the record, and the count is those, at least), "budget" (the
+    map had no time left; the next map counts it), "no_terms" or "error" (``records`` None). Machine compared:
+    a value alike is no proof of the step, and none alike is said, not hidden. ``compared`` False when either
+    is no event of the case (a file system row)."""
+    cache = {} if cache is None else cache
+    rows: dict[str, Any] = cache.setdefault("rows", {})
+    asked = [cite for cite in (a, b) if cite not in rows]
+    if asked:
+        found_rows = store_query.events_of(evidence, asked)
+        for cite in asked:
+            rows[cite] = found_rows.get(cite)
+    if rows[a] is None or rows[b] is None:
+        return {"compared": False, "why": "not_event"}
+    total = cache.setdefault("total", {})
+    if "records" not in total:
+        total["records"] = text_search.records_total(evidence)
+    counts: dict[Any, Any] = cache.setdefault("counts", {})
+    until = cache.get("until", math.inf)
+    mine, theirs = _values(rows[a]), _values(rows[b])
+    host = rows[a].get("host") or None
+    same_host = host is not None and host == rows[b].get("host")
+    shared = mine.keys() & theirs.keys()
+    # the records the two events are of: every value they share is in these at least
+    (floor,) = evidence.execute("SELECT count(DISTINCT raw_id) FROM events WHERE event_uid IN (?, ?)",
+                                (bytes(ids.parse_cite(a).uid), bytes(ids.parse_cite(b).uid))).fetchone() \
+        if shared else (0,)
+    found = []
+    for key in shared:
+        (here, shown), (there, _) = mine[key], theirs[key]
+        bound = bool((set(here) | set(there)) & _HOST_BOUND)
+        if bound and not same_host:
+            continue
+        counted = (key, host if bound else None)
+        held = counts.get(counted)
+        if held is None and time.monotonic() < until:
+            if isinstance(key, tuple):                                  # the host
+                held = text_search.Held(text_search.records_on_host(evidence, shown), True)
+            else:
+                columns = _NAMING_NUMBERS if isinstance(key, int) else _naming_columns()
+                held = text_search.records_holding(evidence, shown, columns=columns, cap=COUNT_CAP,
+                                                   host=host if bound else None)
+            if held.why != "error":                   # one the index refused is asked again by the next map
+                counts[counted] = held
+        records, whole, why = held or text_search.Held(None, False, "budget")
+        if records is not None and records < floor:   # the value's own records not among those counted
+            records, whole, why = floor, False, why if why == "cap" else "index"
+        found.append({"value": shown if isinstance(shown, str) else str(shown), "field": ", ".join(here),
+                      "other_field": ", ".join(there), "records": records, "whole": whole, "why": why})
+    found.sort(key=lambda t: (*_rank(t), t["field"], t["value"]))
+    return {"compared": True, "shared": found[:TIES_SHOWN], "more": max(0, len(found) - TIES_SHOWN),
+            "total": total["records"], "count_cap": COUNT_CAP}
+
+
 def _latest_decisions(analysis: Any) -> dict[tuple[str, str], tuple[str, str]]:
     """(target kind, id) -> (decision, approval uid) of its latest approval that is not revoked."""
     revoked = {r[0] for r in analysis.execute(
@@ -179,7 +313,9 @@ def version(analysis: Any, evidence: Any = None) -> str:
     return ":".join([*(str(p) for p in parts), ev])
 
 
-def build(evidence: Any, analysis: Any) -> dict[str, Any]:
+def build(evidence: Any, analysis: Any, *, compare: bool = True) -> dict[str, Any]:
+    """The map. ``compare`` False: the links' events are not compared (``ties``), for a reader that does not
+    show them (the flow, a report, a seal), so it does not wait on the counting."""
     latest = _latest_decisions(analysis)
     decisions = {k: v[0] for k, v in latest.items()}
 
@@ -333,6 +469,8 @@ def build(evidence: Any, analysis: Any) -> dict[str, Any]:
             found["claim"] = {"source": "chain_step", "summary": title, "detail": summary, "technique": technique,
                               "stage": stage_of(stage) or stage_of(title) or stage, "basis": [],
                               "citations": {"cites": [cite_key]}}
+    tie_cache = _tie_cache(evidence) if compare else None
+    tied_links = 0
     for uid, source, target, basis, rationale, origin in analysis.execute(
             "SELECT l.link_uid, f.step_uid, t.step_uid, l.basis, l.rationale, l.origin FROM chain_links l "
             "JOIN chain_steps f ON f.step_id = l.from_step_id JOIN chain_steps t ON t.step_id = l.to_step_id"):
@@ -343,6 +481,15 @@ def build(evidence: Any, analysis: Any) -> dict[str, Any]:
             tied = points[end]["claim"]["basis"]
             if basis and basis not in tied:
                 tied.append(basis)
+        # what the link says and what the two records hold alike, on both steps' claims (the screen's "핵심 근거")
+        alike = ({"compared": False, "why": "not_asked"} if tie_cache is None
+                 else ties(evidence, step_of[source], step_of[target], cache=tie_cache) if tied_links < TIED_LINKS_MAX
+                 else {"compared": False, "why": "too_many_links", "links_max": TIED_LINKS_MAX})
+        tied_links += 1
+        for end, other, way in ((step_of[source], step_of[target], "next"), (step_of[target], step_of[source], "previous")):
+            points[end]["claim"].setdefault("links", []).append(
+                {"way": way, "other": other, "basis": basis, "because": rationale,
+                 "state": "adopted" if adopted else "ai", "ties": alike})
 
     # 4. time: evidence points carry their own; the rest take the time of the points next to them
     undated: list[str] = []
@@ -424,11 +571,12 @@ def build(evidence: Any, analysis: Any) -> dict[str, Any]:
     }
 
 
-def record(evidence: Any, analysis: Any) -> dict[str, Any]:
+def record(evidence: Any, analysis: Any, *, found: dict[str, Any] | None = None) -> dict[str, Any]:
     """What a person has fixed of the investigation, in canonical order: the adopted points, the adopted
     lines between them, the adopted attackers, and the evidence behind the points (its stream). A report
-    seal stores this and its hash (Phase E, E10a); when it changes after the seal, the seal is stale."""
-    found = build(evidence, analysis)
+    seal stores this and its hash (Phase E, E10a); when it changes after the seal, the seal is stale.
+    ``found``: the map built in the same reading, when the caller has it."""
+    found = build(evidence, analysis, compare=False) if found is None else found
     points = sorted(({"id": p["id"], "kind": p["kind"], "label": p["label"], "order": p["order"],
                       "actors": sorted(p["actors"])} for p in found["points"] if p["state"] == "adopted"),
                     key=lambda p: (p["order"] is None, p["order"] or 0, p["id"]))

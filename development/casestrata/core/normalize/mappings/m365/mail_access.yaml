@@ -3,4 +3,4 @@ source: "Microsoft Learn, Office 365 Management Activity API schema (CreationTim
 match: {artifact: m365, event_code: ["MailItemsAccessed", "SearchQueryInitiatedExchange"]}
 event_type: mail_accessed
 evidence: access
-summary: "메일 접근 {cloud_action} 계정 {actor_account} 출발 {src_ip}"
+summary: "메일 접근 {cloud_action} 계정 {actor_account} 출발 {src_ip} · {cloud_detail}"

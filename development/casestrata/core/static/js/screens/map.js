@@ -8,10 +8,10 @@
 // are. New data fills them again; a click on a point changes that point's mark and the panel, and nothing is
 // drawn again, so no control moves under the pointer.
 import * as api from "../api.js";
-import { ensureUnlocked, judge, openEvidence, pinDialog, revoke } from "../common.js";
-import { HYPOTHESIS, LINK_BASIS, TACTIC, label as named } from "../labels.js";
+import { chainStepDialog, ensureUnlocked, judge, openEvidence, pinDialog, revoke } from "../common.js";
+import { HYPOTHESIS, LINK_BASIS, TACTIC, count, label as named } from "../labels.js";
 import { act, badge, choice, clear, dialog, failure, field, h, kv, short, text, time, toast } from "../ui.js";
-import { MAP_MIN_HEIGHT, STAR_TEXT, TOP, branchesShown, fitZoom, label, layout } from "../map_layout.js";
+import { MAP_MIN_HEIGHT, STAR_TEXT, TOP, branchesShown, fitZoom, label, layout, onPath } from "../map_layout.js";
 import { shared } from "../selection.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -27,8 +27,10 @@ const TEXT_MIN = 0.85;    // labels are drawn at no less than this share of thei
 // fit: the zoom follows the width of the screen (the first view, and "전체 맞춤") until the person zooms
 // branches: true once a person asks for the looks that found nothing (max); a map opens without them (min)
 // made: what the drawing and the panel were made of (the data without its token, and what the AI points at)
+// room: the width the map spreads along time to (map_layout STRETCH_MAX), the screen's at the zoom of the fit;
+// kept when the person zooms, so the map does not shrink back under their hand
 const view = { data: null, version: null, made: null, selected: null, actor: null, branches: null, zoom: 1, fit: true,
-               box: null, highlight: new Set() };
+               box: null, room: 0, highlight: new Set() };
 // what is drawn now, to mark a point picked without drawing again: id -> its group; the lines with what they join
 const parts = { nodes: new Map(), edges: [] };
 
@@ -69,16 +71,27 @@ export function liveText(now) {
 
 const nearPicked = (l) => Boolean(view.selected) && (l.from === view.selected || l.to === view.selected);
 
+// What a point is on the map, and so how much it stands out: a step of a kill chain (large, filled), what a
+// person adopted besides (a pin), or a record or value the AI only looked at (small, hollow, grey). A
+// hypothesis is a diamond whatever it is, and a look that found nothing a cross.
+export function pointRole(p) {
+  if (p.kind === "hypothesis" || p.kind === "dead_end") return p.kind;
+  if (onPath(p)) return "path";
+  return p.state === "adopted" ? "kept" : "aside";
+}
+const POINT_R = { path: 8, kept: 6, aside: 4.5 };
+
 function shape(n, data) {
   const p = n.p;
-  const cls = `pt st-${p.state} ${actorClass(data, p.actors)}${n.dim ? " dim" : ""}${view.selected === p.id ? " sel" : ""}` +
-              `${view.highlight.has(p.id) ? " hl" : ""}`;
+  const role = pointRole(p);
+  const cls = `pt st-${p.state} ${actorClass(data, p.actors)} pt-${role}${n.dim ? " dim" : ""}` +
+              `${view.selected === p.id ? " sel" : ""}${view.highlight.has(p.id) ? " hl" : ""}`;
   const said = p.repeat_count > 1 ? `, 같은 시도 ${p.repeat_count}회` : "";
   const g = svg("g", { class: cls, transform: `translate(${n.x},${n.y})`, tabindex: 0, role: "button",
                        "aria-label": `${KIND_TEXT[p.kind]} ${p.label} (${STATE_TEXT[p.state]}${said})` });
   if (p.kind === "hypothesis") g.append(svg("polygon", { points: "0,-10 10,0 0,10 -10,0" }));
   else if (p.kind === "dead_end") g.append(svg("path", { d: "M-6,-6 L6,6 M6,-6 L-6,6", class: "x" }));
-  else g.append(svg("circle", { r: p.kind === "entity" ? 6 : 8 }));
+  else g.append(svg("circle", { r: POINT_R[role] }));
   if (p.star) g.append(svg("circle", { r: 14, class: "star" }));
   // the label to the right, where time goes on; the layout keeps the room it takes in its row free
   g.append(svg("text", { x: 14, y: 4, "text-anchor": "start" },
@@ -126,7 +139,9 @@ function attackPath(w, data) {
 
 function drawn(data) {
   const k = textScale();
-  const box = layout(data, { branches: branchesShown(view.branches), actor: view.actor, k, chars: labelChars() });
+  if (view.fit && els && els.scroll.clientWidth > 0) view.room = (els.scroll.clientWidth - 4) / view.zoom;
+  const box = layout(data, { branches: branchesShown(view.branches), actor: view.actor, k, chars: labelChars(),
+                             room: view.room });
   view.box = box;
   parts.nodes = new Map();
   parts.edges = [];
@@ -152,6 +167,8 @@ function drawn(data) {
 function legend() {
   return h("div", { class: "map-legend" }, Object.entries(STATE_TEXT).map(([k, v]) =>
     h("span", { class: `legend-item st-${k}` }, h("i", { "aria-hidden": "true" }), v)),
+    h("span", { class: "legend-item path" }, h("i", { "aria-hidden": "true" }), "킬체인 단계"),
+    h("span", { class: "legend-item aside" }, h("i", { "aria-hidden": "true" }), "AI가 살펴본 기록(max)"),
     h("span", { class: "legend-item star" }, h("i", { "aria-hidden": "true" }), "수사 시작점"),
     h("span", { class: "legend-item attack" }, h("i", { "aria-hidden": "true" }), "공격 경로"),
     h("span", { class: "legend-item back" }, h("i", { "aria-hidden": "true" }), "앞선 기록으로 거슬러 간 길"));
@@ -197,8 +214,8 @@ function mount(root) {
   const branches = (shown) => () => { view.branches = shown; redraw(); };
   const made = {
     actors: h("div", { class: "map-actors" }),
-    min: h("button", { type: "button", title: "킬체인과 채택된 가설만", onclick: branches(false) }, "min"),
-    max: h("button", { type: "button", title: "막다른 길과 접은 가설까지", onclick: branches(true) }, "max"),
+    min: h("button", { type: "button", title: "킬체인 단계, 가설, 채택한 핀만", onclick: branches(false) }, "min"),
+    max: h("button", { type: "button", title: "AI가 살펴본 기록, 막다른 길, 접은 가설까지", onclick: branches(true) }, "max"),
     fit: h("button", { type: "button", class: "ghost small", onclick: () => { view.fit = true; redraw(); } }, "전체 맞춤"),
     live: h("span", { class: "live map-live", id: "map-live" }, liveText(new Date())),
     scroll: h("div", { class: "map-scroll" }),
@@ -277,29 +294,88 @@ function whenText(t) {
   return `${time(t.ts_us)} (${CONF_TEXT[t.tz_conf] || t.tz_conf}${yearNote(t)})`;
 }
 
+// One link of a kill chain step to the step beside it: the step, what the link rests on, what the AI wrote of it,
+// and what the two events hold alike, compared by the machine on their normalized values (core/map.py ``ties``),
+// the rarest first, each with how many records of the case hold it: a person weighs a value in 2 records of 9,611
+// and one in 150,000 for themselves. A link whose events hold nothing alike stands on the AI's words alone, and
+// says so; a link not compared says why.
+const TIE_FIELD = { host: "호스트" };
+function tieField(t) {
+  const name = (f) => TIE_FIELD[f] || f;
+  return t.field === t.other_field ? name(t.field) : `${name(t.field)} = ${name(t.other_field)}`;
+}
+
+// How many records of the case hold a value, and when the count is not whole, why (``why`` from the server).
+function tieCount(v, t) {
+  if (v.records == null) {
+    if (v.why === "no_terms") return "건수를 셀 수 없음(색인에서 찾을 낱말이 없는 값)";
+    if (v.why === "error") return "건수를 세다 색인이 거부함(지도를 다시 열면 다시 셉니다)";
+    return "건수를 아직 세지 못함(지도를 다시 열면 셉니다)";
+  }
+  if (v.whole) return `사건 기록 ${count(v.records)}건`;
+  if (v.why === "index") return `사건 기록 ${count(v.records)}건 이상(정규화 값이 원본 표기와 달라 색인으로 다 찾지 못함)`;
+  return `사건 기록 ${count(v.records)}건 이상(후보 ${count(t.count_cap)}건까지만 셈)`;
+}
+
+function notCompared(t) {
+  if (t && t.why === "too_many_links") {
+    return `지도 하나에서 대조하는 연결은 ${count(t.links_max)}개까지라 이 연결은 대조하지 않았습니다.`;
+  }
+  if (t && t.why === "not_event") {
+    return "두 단계 가운데 이벤트가 아닌 것(파일 시스템 행 등)이 있어 대조하지 않았습니다.";
+  }
+  return "이 연결의 두 이벤트는 대조하지 않았습니다.";
+}
+
+function linkItem(l, data, refresh) {
+  const q = data.points.find((x) => x.id === l.other);
+  const t = l.ties;
+  const alike = t && Array.isArray(t.shared) ? t.shared : [];
+  return h("li", {},
+    h("p", { class: "link-head" }, l.way === "previous" ? "← 이전 단계 " : "→ 다음 단계 ",
+      h("button", { type: "button", class: "ghost small", title: l.other,
+        onclick: () => openEvidence(l.other, { onChange: refresh }) }, short(q ? q.label : l.other, 40)),
+      h("span", { class: "meta" }, ` ${named(LINK_BASIS, l.basis)}`)),
+    l.because ? h("p", { class: "claim-text" }, `AI 설명: ${short(l.because, 400)}`) : null,
+    !t || !t.compared ? h("p", { class: "meta" }, notCompared(t))
+      : alike.length ? h("div", {},
+        h("p", { class: "meta" }, `두 이벤트에 같은 값(정규화 값 기계 대조, 사건 기록 ${count(t.total)}건 가운데 드문 값부터)`),
+        h("ul", { class: "ties" }, alike.map((v) => h("li", {},
+          h("span", { class: "mono" }, tieField(v)), " ", h("span", { class: "mono strong" }, short(v.value, 80)),
+          h("span", { class: "meta" }, ` · ${tieCount(v, t)}`)))),
+        t.more ? h("p", { class: "meta" }, `같은 값 ${count(t.more)}개 더`) : null)
+      : h("p", { class: "warn-text" }, "두 이벤트에서 같은 값을 찾지 못했습니다. 이 연결은 AI 설명만으로 서 있으니 원본에서 확인하세요."));
+}
+
 // What the AI says the point is in the case (``claim``: a kill chain step, a hypothesis or a pin), and what it
 // rests on. A point with no claim says why the AI looked at it and why it left it, when it wrote that.
-function claimBlock(p, refresh) {
+function claimBlock(p, data, refresh) {
   const c = p.claim || {};
   const cited = (c.citations || {});
   const said = c.detail || (c.summary && c.summary !== p.label ? c.summary : null);
   const where = [c.stage ? named(TACTIC, c.stage) : null, c.technique,
                  c.source === "hypothesis" && c.status ? `AI 제안: ${named(HYPOTHESIS, c.status)}` : null].filter(Boolean);
-  const basis = [...new Set((c.basis || []).filter(Boolean))].map((b) => named(LINK_BASIS, b));
-  const weigh = c.source === "hypothesis" ? `근거 ${cited.supports || 0} / 반대 ${cited.refutes || 0}`
-    : p.evidence_count ? `근거 ${p.evidence_count}건` : null;
+  const links = Array.isArray(c.links) ? c.links : [];
+  // a hypothesis's reason; a step's links say their own basis
+  const basis = links.length ? [] : [...new Set((c.basis || []).filter(Boolean))].map((b) => named(LINK_BASIS, b));
+  const weigh = c.source === "hypothesis" ? `근거 ${cited.supports || 0} / 반대 ${cited.refutes || 0}` : null;
+  // the rows the AI's looks from here gave back: how much it read, not what the point rests on
+  const looked = c.source !== "hypothesis" && p.evidence_count ? `AI가 이 점에서 조회해 받은 행 ${p.evidence_count}개` : null;
   const cites = (cited.cites || []).filter((cite) => cite !== p.id);
   const why = p.why || {};
-  if (!said && !where.length && !basis.length && !weigh && !cites.length && !why.considered && !why.closed) return null;
+  if (!said && !where.length && !basis.length && !links.length && !weigh && !looked && !cites.length && !why.considered
+      && !why.closed) return null;
   return h("div", { class: "claim" },
     said || where.length ? h("h4", {}, "AI의 주장") : null,
     said ? h("p", { class: "claim-text" }, said) : null,
     where.length ? h("p", { class: "meta" }, where.join(" · ")) : null,
-    basis.length || weigh || cites.length ? h("h4", {}, "핵심 근거") : null,
+    basis.length || links.length || weigh || cites.length ? h("h4", {}, "핵심 근거") : null,
+    links.length ? h("ul", { class: "claim-links" }, links.map((l) => linkItem(l, data, refresh))) : null,
     basis.length ? h("ul", { class: "claim-basis" }, basis.map((b) => h("li", {}, short(b, 160)))) : null,
     weigh || cites.length ? h("p", { class: "claim-cites" }, weigh ? h("span", {}, weigh) : null,
       cites.map((cite, i) => h("button", { type: "button", class: "ghost small",
         onclick: () => openEvidence(cite, { onChange: refresh }) }, `인용 ${i + 1}`))) : null,
+    looked ? h("p", { class: "meta" }, looked) : null,
     why.considered || why.closed ? kv([["왜 살폈나", why.considered], ["왜 접었나", why.closed]]) : null);
 }
 
@@ -358,8 +434,14 @@ function fillPanel() {
   const who = p.actors.length ? p.actors.map((u) => actorName(data, u)).join(", ") : null;
   const actions = h("div", { class: "node-actions" });
   for (const it of items) actions.append(...itemButtons(it, refresh));
+  // A record kept as it is (a pin) and a record that is a step of the attack are two things a person does:
+  // "사실로 올리기" made a pin, and the attack's way on the map did not change under it.
+  if (isEvidence && !items.some((it) => it.kind === "chain_step")) {
+    actions.append(h("button", { type: "button", class: "small", onclick: act(() => chainStepDialog(p.id, { title: p.label }, refresh)) },
+      "공격 경로에 추가"));
+  }
   if (isEvidence && !items.length) {
-    actions.append(h("button", { type: "button", class: "small", onclick: act(() => pinDialog(p.id, null, refresh)) }, "사실로 올리기"));
+    actions.append(h("button", { type: "button", class: "ghost small", onclick: act(() => pinDialog(p.id, null, refresh)) }, "핀으로 저장"));
   }
   if (t && t.host && t.no_year) {
     actions.append(h("button", { type: "button", class: "small", onclick: act(() => zoneDialog(t.host, { year: true })) }, "연도·시간대 지정"));
@@ -383,7 +465,7 @@ function fillPanel() {
         p.star ? badge("수사 시작점", "accent") : null, p.repeat_count > 1 ? badge(`같은 시도 ${p.repeat_count}회`) : null),
       h("h3", {}, p.label),
       h("p", { class: "meta" }, [whenText(t), t ? t.host : null, who].filter(Boolean).join(" · "))),
-    claimBlock(p, refresh),
+    claimBlock(p, data, refresh),
     actions,
     h("div", { class: "panel-more" },
       isEvidence && !p.missing ? h("button", { type: "button", class: "ghost small",

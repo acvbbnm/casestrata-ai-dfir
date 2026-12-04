@@ -34,6 +34,16 @@ def test_a_format_that_is_utc_by_definition():
         resolve("2026-11-21T09:00:01+09:00", fmt="utc")
 
 
+def test_an_exports_wall_clock_with_the_offset_found_for_it_is_read_and_kept_as_written():
+    """Patch 9-2: the NXLog profile gives EventTime as written with the offset the record's readings of the
+    collector's clock give. Read in a derived stream (external_tool, assumed); an original stream refuses it."""
+    got = resolve("2026-11-21 05:00:01-04:00", TimeContext(origin="tool_output"), fmt="utc")
+    assert (got.ts_us, got.tz_basis, got.tz_conf, got.ts_raw) == (us(2026, 11, 21, 9, 0, 1), "external_tool",
+                                                                  "assumed", "2026-11-21 05:00:01-04:00")
+    with pytest.raises(TimeError):
+        resolve("2026-11-21 05:00:01-04:00", TimeContext(origin="original"), fmt="utc")
+
+
 @pytest.mark.parametrize(("raw", "fmt", "expect"), [
     (133_000_000_000_000_000, "filetime", datetime(2022, 6, 18, 4, 26, 40)),  # 13.3e9 s - 11644473600 s
     ("0x01D8_0000".replace("_", "") + "00000000", "filetime", None),

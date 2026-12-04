@@ -1,0 +1,80 @@
+mapping: mappings/tshark/tls.yaml
+artifact: tshark
+cases:
+- name: a TLS client hello with its server name
+  record:
+    frame.time_epoch: '1795251601.250000000'
+    ipv6.src: 2001:db8::5
+    ipv6.dst: 2001:db8::9
+    tcp.srcport: '49154'
+    tcp.dstport: '443'
+    tcp.stream: '8'
+    frame.len: '517'
+    tls.handshake.type: '1'
+    tls.handshake.extensions_server_name: login.example
+    src_ip: 2001:db8::5
+    dst_ip: 2001:db8::9
+    src_port: '49154'
+    dst_port: '443'
+    kind: tls
+    tls_name: login.example
+  expect:
+    host: null
+    channel: tls
+    event_code: tls
+    lane: network
+    event_type: tls_handshake
+    columns:
+      src_ip: 2001:db8::5
+      src_port: 49154
+      dst_ip: 2001:db8::9
+      dst_port: 443
+      domain: login.example
+      event_code: tls
+      event_type: tls_handshake
+    attrs:
+      flow_uid: '8'
+    summary: TLS login.example 출발 2001:db8::5 -> 2001:db8::9:443
+    times:
+    - - frame.time_epoch
+      - event
+      - '1795251601.250000000'
+      - epoch
+    issues: []
+- name: a TLS client hello with no server name, to an address
+  record:
+    frame.time_epoch: '1795251601.250000000'
+    ip.src: 10.0.0.5
+    ip.dst: 203.0.113.7
+    tcp.srcport: '49999'
+    tcp.dstport: '443'
+    tcp.stream: '9'
+    frame.len: '220'
+    tls.handshake.type: '1'
+    src_ip: 10.0.0.5
+    dst_ip: 203.0.113.7
+    src_port: '49999'
+    dst_port: '443'
+    kind: tls
+  expect:
+    host: null
+    channel: tls
+    event_code: tls
+    lane: network
+    event_type: tls_handshake
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49999
+      dst_ip: 203.0.113.7
+      dst_port: 443
+      event_code: tls
+      event_type: tls_handshake
+    attrs:
+      flow_uid: '9'
+    summary: TLS - 출발 10.0.0.5 -> 203.0.113.7:443
+    times:
+    - - frame.time_epoch
+      - event
+      - '1795251601.250000000'
+      - epoch
+    issues: []

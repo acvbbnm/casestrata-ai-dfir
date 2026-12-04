@@ -1,0 +1,10 @@
+schema: 1
+source: "Wireshark display filter reference, DNS (dns.qry.name, dns.flags.response, dns.a, dns.aaaa, dns.cname): an answer, from the server to the client; the first answer of the frame"
+match: {artifact: tshark, event_code: ["dns_response"]}
+event_type: name_resolved
+evidence: network
+fields:
+  domain: {from: dns.qry.name}
+attrs:
+  comment: {from: dns_answer}
+summary: "DNS 응답 {domain} = {comment} 받는 쪽 {dst_ip}"

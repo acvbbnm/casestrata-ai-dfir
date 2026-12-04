@@ -89,6 +89,17 @@ fields:
   cloud_service:   {type: keyword, storage: attr, sigma: [eventSource]}
   cloud_action:    {type: keyword, storage: attr, sigma: [eventName]}
   cloud_region:    {type: keyword, storage: attr, sigma: [awsRegion]}
+  cloud_detail:    {type: text,    storage: attr}   # what a cloud record says beyond its action (M365: rule, grant)
+  # M365 (patch 9-2-1): the Exchange session a record was made in, and the addresses a mail rule sends mail to or
+  # acts on, each whole: what ties two records of a business email compromise to each other
+  cloud_session:   {type: keyword, storage: attr}
+  rule_from:       {type: keyword, storage: attr}
+  rule_blind_copy_to: {type: keyword, storage: attr}
+  rule_forward_to: {type: keyword, storage: attr}
+  rule_forward_attachment_to: {type: keyword, storage: attr}
+  rule_redirect_to: {type: keyword, storage: attr}
+  forwarding_smtp_address: {type: keyword, storage: attr}
+  forwarding_address: {type: keyword, storage: attr}
   # Data: the data of a Windows event that has no name (Data_<n>), which a rule reads together
   message:         {type: text,    storage: attr, sigma: [Data]}
   # what the rules of SigmaHQ name of a Sysmon and a PowerShell event (the second alpha test)
@@ -101,7 +112,9 @@ fields:
   bytes_out:       {type: int,     storage: attr}
   bytes_in:        {type: int,     storage: attr}
   packets:         {type: int,     storage: attr}
-  rule_name:       {type: text,    storage: attr}
+  packets_out:     {type: int,     storage: attr}
+  packets_in:      {type: int,     storage: attr}
+  rule_name:      {type: text,    storage: attr}
   severity:        {type: keyword, storage: attr}
   # registry, Prefetch, LNK
   value_count:     {type: int,     storage: attr}

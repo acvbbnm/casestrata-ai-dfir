@@ -1,0 +1,12 @@
+schema: 1
+source: "What the engine did not describe of what 7-Zip extracted: a member refused (a link, a second name of another file), the members past the limit of one run, or a run that failed (7-Zip exit code 2: a wrong or missing password, a damaged archive; what it printed is kept)"
+match: {artifact: archive_manifest, event_code: ["refused", "limit", "run_error"]}
+event_type: file_not_collected
+evidence: collection_state
+untimed: "엔진이 실행 하나에서 적은 것이다. 시각이 없다"
+attrs:
+  object_name: {from: name}
+  reason: {from: reason}
+  status: {from: exit_code, transform: str}
+  message: {from: said}
+summary: "아카이브에서 적지 못한 것 {object_name} 이유 {reason} 종료 코드 {status}"

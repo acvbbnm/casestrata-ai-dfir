@@ -127,8 +127,16 @@ def test_a_program_named_without_its_extension_is_the_program(case):
 def test_an_event_off_by_default_is_not_absent_without_a_sign_it_was_logged(case):
     case.stream(logons())
     assert codes(judged(case, "win_process_creation")) == ["event_not_logged"]
+    # a 4688 two hours before the window says nothing of it (patch 9-3: before, this was "absent")
     case.stream([rec("p", at=T0, columns={"event_code": "4688"}, attrs={"record_id": 100})])
-    assert judged(case, "win_process_creation", process="evil.exe").result == "absent"
+    old = judged(case, "win_process_creation", process="evil.exe")
+    assert old.result == "unverifiable" and codes(old) == ["event_not_logged"]
+    assert old.reasons[0]["why"] == "logging_not_confirmed_for_window" and old.reasons[0]["last_seen_us"] == T0
+    # one of another process in the window: the auditing was on there
+    case.stream([rec("q", at=T0 + 2 * HOUR + 30 * 60 * SECOND, columns={"event_code": "4688", "process_name": "svchost.exe"},
+                     attrs={"record_id": 101})])
+    found = judged(case, "win_process_creation", process="evil.exe")
+    assert found.result == "absent" and found.logging_basis[0]["proof"] == "in_window"
 
 
 def test_a_sign_of_logging_after_the_window_does_not_count(case):

@@ -1,0 +1,11 @@
+schema: 1
+source: "YARA documentation, Running YARA from the command line: a matching rule is written as <namespace>:<rule> [tags] [meta] <target>, its strings below it with -s. The target is the copy the tool read; the stream scanned is this output's parent"
+match: {artifact: yara, event_code: ["match"]}
+event_type: security_alert
+evidence: detection
+untimed: "YARA는 규칙이 맞은 대상만 적고 시각을 적지 않는다"
+attrs:
+  rule_name: {from: rule}
+  comment: {from: tags}
+  message: {from: meta}
+summary: "YARA 탐지 규칙 {rule_name}"

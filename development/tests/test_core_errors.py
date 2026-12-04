@@ -21,9 +21,15 @@ def spec_rows() -> dict[str, tuple[str, str]]:
 
 
 def test_catalog_matches_the_spec_table():
+    # the spec is frozen with the codes there were then (25); a code added since has its row in the patch record
     rows = spec_rows()
     assert len(rows) == 25
-    assert set(rows) == set(CATALOG)
+    assert set(rows) == set(CATALOG) - set(errors.ADDED_AFTER_FREEZE)
+    patched = {code: (http.strip(), retry.strip()) for code, http, retry in
+               ROW_RE.findall((SPEC.parents[1] / "PATCHES.md").read_text(encoding="utf-8"))
+               if code in errors.ADDED_AFTER_FREEZE}
+    assert set(patched) == set(errors.ADDED_AFTER_FREEZE)
+    rows = {**rows, **patched}
     for code, (http, retry) in rows.items():
         spec = CATALOG[code]
         assert (str(spec.http_status) if spec.http_status else "기동 실패") == http, code

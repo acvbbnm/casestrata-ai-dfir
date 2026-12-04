@@ -1,0 +1,11 @@
+# What yara(1) wrote when the yara adapter ran it on one stream (core/parsers/tool_output.py, yara_output; core/ingest/
+# tools.py). A tool's output: the stream is tool_output, under the stream that was scanned. A record is one rule that
+# matched, with the strings it found; kind says so, and a line that was no match stays untyped.
+schema: 1
+source: "YARA documentation, Running YARA from the command line: -m (print metadata), -g (print tags), -e (print namespace), -s (print matching strings), output <namespace>:<rule> [tags] [meta] <target> and 0x<offset>:$<id>: <data>"
+artifact: yara
+lane: file
+catch_all: true
+channel: {from: tool}
+event_code: {from: kind}
+summary: "yara {event_code}"

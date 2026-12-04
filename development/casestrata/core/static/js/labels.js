@@ -26,7 +26,8 @@ export const REASON = { not_collected: "수집 안 됨", log_not_retained: "보�
   scan_incomplete: "검사 미완", free_predicate: "자유 술어", memory_not_analyzed: "메모리 미분석",
   memory_plugin_missing: "메모리 플러그인 없음", locked_archive: "잠긴 압축 파일", collection_failed: "수집 실패",
   collected_file_changed: "수집 뒤 바뀜", collected_file_missing: "수집본에 없음", unified_log_not_exported: "통합 로그 미변환",
-  lvm_not_read: "LVM 볼륨 못 읽음", read_no_records: "미해석(0건)", out_of_scope: "범위 밖", other: "기타",
+  lvm_not_read: "LVM 볼륨 못 읽음", read_no_records: "미해석(0건)", pcap_payload_not_read: "패킷 내용 미분석",
+  skipped_os_triage: "트리아지 밖 파일", mail_pst_not_read: "PST 메일 미해석", out_of_scope: "범위 밖", other: "기타",
   unverifiable: "판정 불가" };
 
 // Why a query or a log unit is not complete (core/coverage.py): a word, or ``kind:what``.
@@ -56,7 +57,7 @@ export const LINK_BASIS = { direct_reference: "이웃 단계와 같은 값으로
   cross_artifact_corroboration: "다른 종류의 증거로 교차 확인됨", temporal_hypothesis: "이웃 단계와는 시간 순서뿐" };
 // the screens, as the menu names them
 export const SCREEN = { map: "AI MAP", flow: "공격 흐름", report: "보고서", reasoning: "추론 검증", candidates: "남은 후보",
-  board: "수사 보드", timeline: "타임라인", search: "원본 검색 · 탐지", files: "파일시스템", brief: "브리프 · 커버리지",
+  timeline: "타임라인", search: "원본 검색 · 탐지", files: "파일시스템", brief: "브리프 · 커버리지",
   mission: "AI 호출 이력", tools: "실행 이력" };
 // Why a file whose creation times disagree is a candidate (core/analysis/contradictions.py, stomp_reasons)
 export const STOMP_REASON = { si_created_missing: "$SI 생성 시각이 지워져 있습니다",
@@ -76,6 +77,9 @@ export function countedKind(kind) {
   return why ? `${named}: ${STREAM_REASON[why] || why}` : named;
 }
 export const COMPLETENESS = { complete: "완결", incomplete: "불완전", unknown: "판단 불가" };
+// how sure the UTC time of an event is (events.tz_conf): the timeline said "(assumed)" as the server writes it
+export const TZ_CONF = { exact: "시간대 확정", derived: "근거로 계산한 시간대", assumed: "시간대 추정",
+                         ambiguous: "시간대 미정" };
 export const LEVEL = { critical: "치명", high: "높음", medium: "중간", low: "낮음", informational: "참고" };
 
 export function label(names, code) {

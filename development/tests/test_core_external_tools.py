@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import zipfile
@@ -165,8 +166,9 @@ def test_what_a_tool_wrote_is_a_stream_of_the_stream_it_read_and_the_run_is_writ
     assert version.startswith("Python ")
     assert bytes(tool_sha) == hashlib.sha256(Path(sys.executable).read_bytes()).digest()
     assert bytes(in_sha) == sha256 == hashlib.sha256(original).digest() and bytes(run_out_sha) == bytes(out_sha)
-    # the arguments as the adapter has them: the paths of this run are not what is kept
-    assert json.loads(args)[0][-2:] == ["{input}", "{output}"]
+    # the arguments as the adapter has them: the paths of this run are not what is kept; and how it was kept apart
+    assert json.loads(args)["steps"][0][-2:] == ["{input}", "{output}"]
+    assert json.loads(args)["sandbox"] == "process_only" and ran["sandbox"] == "process_only"
 
     # the program read a copy in the case's spool, never the file of the evidence, and nothing was typed to it
     saw = json.loads(stand_in().read_text(encoding="utf-8"))
@@ -232,17 +234,30 @@ def test_no_program_is_run_unless_a_person_named_where_it_is(case, evidence, sta
     assert not stand_in().exists()                                     # nothing ran
 
 
+def refused_at_once(case, stream: str, capsys, tool: str = "mftecmd") -> None:
+    """Sprint 2B: the command line refuses a stream the tool is not run on (tools.fits) before any job is made."""
+    assert cli.main(["tool", str(case), tool, stream]) != 0
+    said = capsys.readouterr()
+    assert "E_INVALID_PARAMS" in said.err and not said.out.strip(), said
+
+
 def test_a_tool_is_run_only_on_an_original_of_the_kind_it_reads_under_the_root(case, evidence, stand_in, capsys):
     ingested(case, evidence)
     _, cite, lineage, _ = mft_stream(case)
     (log,), = query(case, "select lineage from streams where lineage like '%auth.log'")
-    assert ask(case, log, capsys=capsys).error_code == "E_INVALID_PARAMS"          # no $MFT
+    refused_at_once(case, log, capsys)                                                # no $MFT
     (member,), = query(case, "select stream_uid from streams where parent_stream_id is not null and parser = 'mft'")
-    assert ask(case, ids.format_cite("st", bytes(member)), capsys=capsys).error_code == "E_INVALID_PARAMS"   # in an archive
+    refused_at_once(case, ids.format_cite("st", bytes(member)), capsys)              # in an archive
+    # the engine looks again when it runs: a job put in the queue by other means is refused there all the same
+    (log_uid,), = query(case, "select stream_uid from streams where lineage like '%auth.log'")
+    with closing(connect.open_control(case)) as conn:
+        queued = control.request(conn, "ingest", {"root_id": 1, "tool": "mftecmd",
+                                                  "stream": ids.format_cite("st", bytes(log_uid))}, requested_by="human")
+    assert run(case) and job(case, queued.job_uid).error_code == "E_INVALID_PARAMS"
     assert not stand_in().exists()
     assert ask(case, cite, capsys=capsys).state == "finished"
     (made,), = query(case, "select stream_uid from streams where origin = 'tool_output'")
-    assert ask(case, ids.format_cite("st", bytes(made)), capsys=capsys).error_code == "E_INVALID_PARAMS"     # a tool's output
+    refused_at_once(case, ids.format_cite("st", bytes(made)), capsys)                # a tool's output
     # a stream of another root than the request says
     with closing(connect.open_control(case)) as conn:
         other = control.request(conn, "ingest", {"root_id": 2, "tool": "mftecmd", "stream": cite}, requested_by="human")
@@ -292,7 +307,8 @@ def test_a_program_is_started_without_a_shell_from_its_whole_path(tmp_path, stan
     assert ran.exit_code == 0 and ran.output == work / "mftecmd.csv" and ran.version.startswith("Python ")
     assert len(calls) == 2                                   # what it says its version is, then the run
     for argv, options in calls:
-        assert isinstance(argv, list) and argv[0] == sys.executable and Path(argv[0]).is_absolute()
+        # the program where it really is: a junction above it (C:\dev on this PC) is followed (patch 7-1)
+        assert isinstance(argv, list) and argv[0] == os.path.realpath(sys.executable) and Path(argv[0]).is_absolute()
         assert options["shell"] is False and options["stdin"] is subprocess.DEVNULL
         assert options["cwd"] == str(work)                   # also the question for its version: nowhere else
         assert not [name for name in options["env"] if name.upper().startswith("CASESTRATA_")]

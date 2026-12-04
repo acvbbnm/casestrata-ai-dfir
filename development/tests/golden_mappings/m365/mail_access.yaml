@@ -12,6 +12,7 @@ cases:
     ClientIP: 203.0.113.9:51514
     cs_ip: 203.0.113.9
     cs_operation: MailItemsAccessed
+    cs_detail: 방식 Bind · 폴더 1개(\Inbox) · 항목 2개
   expect:
     host: org1
     channel: Exchange
@@ -25,7 +26,8 @@ cases:
       event_type: mail_accessed
     attrs:
       cloud_action: mailitemsaccessed
-    summary: 메일 접근 mailitemsaccessed 계정 bob@contoso.com 출발 203.0.113.9
+      cloud_detail: 방식 Bind · 폴더 1개(\Inbox) · 항목 2개
+    summary: 메일 접근 mailitemsaccessed 계정 bob@contoso.com 출발 203.0.113.9 · 방식 Bind · 폴더 1개(\Inbox) · 항목 2개
     times:
     - - CreationTime
       - event

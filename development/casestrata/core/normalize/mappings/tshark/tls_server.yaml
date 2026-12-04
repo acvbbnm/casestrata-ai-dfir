@@ -1,0 +1,8 @@
+schema: 1
+source: "Wireshark display filter reference, TLS (tls.handshake.type 11, certificate) and X.509 (x509ce.dNSName): the server's side of the handshake, from the server to the client"
+match: {artifact: tshark, event_code: ["tls_server"]}
+event_type: tls_certificate_seen
+evidence: network
+fields:
+  domain: {from: tls_name}
+summary: "TLS 인증서 {domain} 서버 {src_ip}:{src_port} -> {dst_ip}"

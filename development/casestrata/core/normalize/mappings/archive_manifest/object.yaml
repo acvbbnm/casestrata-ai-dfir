@@ -1,0 +1,14 @@
+schema: 1
+source: "7-Zip x: a member of the archive as 7-Zip extracted it; its SHA-256, size, kind by its first bytes and first 256 bytes as the engine read them"
+match: {artifact: archive_manifest, event_code: ["object"]}
+event_type: file_seen
+evidence: presence
+untimed: "7-Zip이 푼 멤버의 시각은 이 목록에 적지 않는다. 아카이브 안의 시각은 아카이브를 만든 쪽이 적은 값이다"
+fields:
+  file_hash: {from: sha256}
+  file_path: {from: name}
+attrs:
+  item_type: {from: magic}
+  file_size: {from: size}
+  message: {from: preview}
+summary: "아카이브 멤버 {file_path} {item_type} {file_size}"

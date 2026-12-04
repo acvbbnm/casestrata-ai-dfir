@@ -1,0 +1,8 @@
+schema: 1
+source: "Wireshark display filter reference, DNS (dns.qry.name, dns.flags.response): a query, from the client (answers: dns_response.yaml)"
+match: {artifact: tshark, event_code: ["dns"]}
+event_type: dns_query
+evidence: network
+fields:
+  domain: {from: dns.qry.name}
+summary: "DNS 질의 {domain} 출발 {src_ip}"

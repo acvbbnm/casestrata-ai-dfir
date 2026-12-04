@@ -336,7 +336,7 @@ def test_a_file_root_is_read_through_whatever_the_human_registered(pool, evidenc
         raise AssertionError("a file root is followed, not looked at as a link")
 
     monkeypatch.setattr(os, "lstat", no_lstat)
-    monkeypatch.setattr(pool, "_inside", no_lstat)  # and it has no folder to stay inside
+    monkeypatch.setattr(spool, "_inside", no_lstat)  # and it has no folder to stay inside (a module function, patch 9-1)
     assert pool.file(root, root.os_path).size == 45
 
 

@@ -33,6 +33,7 @@ dev = ["pytest>=8.0"]
 
 [project.scripts]
 casestrata = "casestrata.core.cli:main"
+casestrata-ti-bridge = "casestrata.ti_bridge:main"
 
 [tool.setuptools.package-data]
 casestrata = [
@@ -50,6 +51,7 @@ casestrata = [
     "core/rules/builtin/*.yml",
     "core/policy/*.yaml",
     "core/policy/expectations/*.yaml",
+    "core/dfiq/*.yaml",
 ]
 
 [tool.setuptools.packages.find]

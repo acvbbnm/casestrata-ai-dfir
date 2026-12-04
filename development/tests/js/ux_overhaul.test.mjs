@@ -130,13 +130,19 @@ async function openMap() {
 test("the map opens at min: the way of the case without the looks that found nothing, and min and max both show", async () => {
   const { root } = await openMap();
   const points = () => root.querySelectorAll(".pt");
-  assert.equal(points().length, 2, "a dead end is not drawn at min");
+  // min: the kill chain step alone; the record the AI only looked at and the dead end are max's (patch 5-2)
+  assert.equal(points().length, 1, "a dead end and a record off the kill chain are not drawn at min");
+  assert.ok(points()[0].classList.contains("pt-path"));
   const toggle = root.querySelector(".seg");
   const [min, max] = toggle.byTag("button");
   assert.deepEqual([min.textContent, max.textContent], ["min", "max"]);
   assert.deepEqual([min.getAttribute("aria-pressed"), max.getAttribute("aria-pressed")], ["true", "false"]);
   await max.click();
   assert.equal(points().length, 3);
+  const aside = points().find((g) => g.textContent.includes("coreupdater"));
+  assert.ok(aside.classList.contains("pt-aside"), "a record off the kill chain is a small hollow point at max");
+  assert.equal(aside.byTag("circle")[0].getAttribute("r"), "4.5");
+  assert.equal(points()[0].byTag("circle")[0].getAttribute("r"), "8");
   const cross = points().find((g) => g.textContent.includes("한 시간 차이"));
   assert.ok(cross.textContent.includes("×7"), "seven looks are one cross that says seven");
   const again = root.querySelector(".seg").byTag("button");
@@ -160,6 +166,7 @@ test("the tools of the map keep one order, and the clock has a place of its own 
 
 test("a click on a point changes the point and the panel, and draws nothing again", async () => {
   const { root, data, asked } = await openMap();
+  await root.querySelector(".seg").byTag("button")[1].click();     // max: both records are drawn
   const drawing = root.querySelector(".map");
   const panel = root.querySelector(".map-panel");
   const toolbar = root.querySelector(".map-tools");
@@ -178,6 +185,7 @@ test("a click on a point changes the point and the panel, and draws nothing agai
   await root.querySelectorAll(".pt")[1].click();               // picked again: let go
   assert.ok(!root.querySelectorAll(".pt").some((g) => g.classList.contains("sel")));
   assert.equal(data.points.length, 3);
+  await root.querySelector(".seg").byTag("button")[0].click();     // left at min for the tests after this
 });
 
 test("the panel says what the point is in the case first, and how the AI came to it is folded", async () => {
@@ -199,6 +207,63 @@ test("the panel says what the point is in the case first, and how the AI came to
   assert.equal(trail.byTag("summary")[0].textContent, "AI 탐색 과정 (9회)");
   assert.ok(trail.textContent.includes("search × 6") && trail.textContent.includes("get_event × 2"));
   assert.equal(trail.byTag("li").length, 2, "seven looks are one line");
+  await root.querySelectorAll(".pt")[0].click();
+});
+
+// patch 9-2-1: "핵심 근거" said "이웃 단계와 같은 값으로 직접 이어짐 · 근거 4432건", and nobody could tell why two steps
+// were one attack. A link now says what the AI wrote of it and what the two records hold alike, each value with how
+// many records of the case hold it, out of how many, so a person weighs it in a case of any size.
+test("a chain link says what the AI wrote of it and what the two records hold alike, counted in the case", async () => {
+  const data = mapData();
+  const other = data.points[1].id;
+  const tie = (value, records, field, other_field = field, whole = true, why = null) =>
+    ({ value, records, field, other_field, whole, why });
+  data.points[0].evidence_count = 4432;
+  data.points[0].claim.links = [
+    { way: "next", other, basis: "direct_reference", because: "같은 Exchange SessionId", state: "ai",
+      ties: { compared: true, shared: [tie("attacker@gmail.com", 2, "rule_from", "rule_blind_copy_to"),
+                                       tie("637a72b7-3f4e", 8, "cloud_session"),
+                                       tie("2001:db8::1", 2, "src_ip", "src_ip", false, "index"),
+                                       tie("Exchange", 50000, "provider", "provider", false, "cap"),
+                                       tie("0873ee4d-d342", null, "host", "host", false, "budget"),
+                                       tie("::", null, "process_name", "process_name", false, "no_terms")],
+              more: 1, total: 9611, count_cap: 50000 } },
+    { way: "previous", other, basis: "temporal_hypothesis", because: "시간상 다음", state: "ai",
+      ties: { compared: true, shared: [], more: 0, total: 9611, count_cap: 50000 } },
+    { way: "previous", other, basis: "temporal_hypothesis", because: null, state: "ai",
+      ties: { compared: false, why: "not_event" } },
+    { way: "previous", other, basis: "temporal_hypothesis", because: null, state: "ai",
+      ties: { compared: false, why: "too_many_links", links_max: 60 } },
+    { way: "previous", other, basis: "temporal_hypothesis", because: null, state: "ai",
+      ties: { compared: false, why: "not_asked" } },
+  ];
+  serve({ "/api/map": data, "/api/focus": { human: { payload: null }, ai: { payload: null } },
+          "/api/changes": { version: "v1" }, "/api/graph/near": { lines: [], total: 0, truncated: false } });
+  globalThis.location.hash = "#map";
+  const map = await load("screens/map.js");
+  const root = new Element("div");
+  await map.default(root);
+  await root.querySelectorAll(".pt")[0].click();
+  const claim = root.querySelector(".map-panel .claim");
+  const [ahead, behind, unread, many, unasked] = claim.querySelector(".claim-links").byTag("li").filter((li) => li.querySelector(".link-head"));
+  const said = ahead.textContent;
+  for (const part of ["→ 다음 단계", "AI 설명: 같은 Exchange SessionId", "사건 기록 9,611건 가운데 드문 값부터",
+                      "rule_from = rule_blind_copy_to", "attacker@gmail.com", "사건 기록 2건", "cloud_session", "사건 기록 8건",
+                      "사건 기록 2건 이상(정규화 값이 원본 표기와 달라 색인으로 다 찾지 못함)",
+                      "사건 기록 50,000건 이상(후보 50,000건까지만 셈)", "호스트", "건수를 아직 세지 못함(지도를 다시 열면 셉니다)",
+                      "건수를 셀 수 없음(색인에서 찾을 낱말이 없는 값)", "같은 값 1개 더"]) {
+    assert.ok(said.includes(part), `the link says ${part}: ${said}`);
+  }
+  assert.ok(said.indexOf("attacker@gmail.com") < said.indexOf("637a72b7"), "the rarest first, as the server ordered them");
+  assert.ok(behind.textContent.includes("← 이전 단계") && behind.querySelector(".warn-text")
+            && behind.textContent.includes("AI 설명만으로 서 있으니"), "nothing alike: said, not left blank");
+  assert.ok(unread.textContent.includes("이벤트가 아닌 것") && !unread.querySelector(".warn-text"));
+  assert.ok(many.textContent.includes("60개까지라"));
+  assert.ok(unasked.textContent.includes("대조하지 않았습니다") && !unasked.textContent.includes("이벤트가 아닌 것"));
+  // the rows the AI read are not what the point rests on: said outside "핵심 근거"
+  const looked = claim.byTag("p").find((p) => p.textContent.includes("조회해 받은 행"));
+  assert.ok(looked && looked.textContent.includes("4432") && !claim.querySelector(".claim-links").textContent.includes("4432"));
+  assert.ok(!claim.querySelector(".claim-basis"), "no list of basis codes stands in for the links");
   await root.querySelectorAll(".pt")[0].click();
 });
 
@@ -385,7 +450,7 @@ test("the shell names the screens as a person chose, and asks no question under 
   }
   assert.ok(!/question/.test(main) && !/completeness/.test(main), "no question of a screen, no badge of completeness in the bar");
   const groups = page.split('class="nav-group"').slice(1).map((part) => (part.match(/data-screen=/g) || []).length);
-  assert.deepEqual(groups, [3, 3, 4, 1]);
+  assert.deepEqual(groups, [3, 2, 4, 1]);                         // 수사 보드 is a tab of 공격 흐름 (patch 5-2)
   const { SCREEN } = await load("labels.js");
   assert.equal(SCREEN.map, "AI MAP");
   assert.equal(SCREEN.tools, "실행 이력");
@@ -420,7 +485,7 @@ test("실행 이력 is one screen of two tabs, and an address of before opens th
   await render(root);
   assert.equal(tabs()[1].getAttribute("aria-selected"), "true");
   const main = source("js/main.js");
-  assert.match(main, /mission:\s*\["tools",\s*"calls"\]/, "#mission opens the calls of 실행 이력");
+  assert.match(main, /mission:\s*\["tools",\s*"calls"/, "#mission opens the calls of 실행 이력");
   assert.ok(!/screens\/mission\.js/.test(main), "the shell has no screen of its own for it");
 });
 
@@ -503,11 +568,125 @@ test("the report opens on four things left to do, counted from the case", async 
   assert.ok(!root.textContent.includes("분석가의 결론을 AI가 검토한 의견입니다"));
 });
 
-test("the board's zoom buttons stand in the order of the map's", async () => {
-  const board = await load("screens/board.js");
-  const view = board.graphView([], () => {});
-  const order = view.querySelector(".graph-tools").byTag("button").map((b) => b.getAttribute("aria-label") || b.textContent);
-  assert.deepEqual(order, ["축소", "확대", "100%", "전체 맞춤"]);
+// --- patch 5-2 (the second alpha test, an O365 case) -------------------------------------------------------
+test("each step of a cell of the ATT&CK table is a card of its own, and picks that step", async () => {
+  serve({ "/api/flow": flowData(), "/api/changes": { version: "f1" } });
+  globalThis.location.hash = "#flow";
+  const { shared } = await load("selection.js");
+  shared.cite = null;
+  const { default: render } = await load("screens/flow.js");
+  const root = new Element("div");
+  await render(root);
+  const cards = root.querySelectorAll(".technique");
+  assert.deepEqual(cards.map((c) => c.textContent), ["기법 미지정 단계 1", "기법 미지정 단계 2"], "two cards, not one that says 외 1");
+  assert.ok(!root.querySelector(".attack-matrix").textContent.includes("외 "));
+  await cards[1].click();
+  assert.equal(shared.cite, flowData().steps[1].cite, "the second card picks the second step");
+  assert.ok(cards[1].classList.contains("on") && !cards[0].classList.contains("on"));
+  await cards[1].click();
+});
+
+test("공격 흐름 has a tab to edit the pins and kill chains, and #board opens it", async () => {
+  serve({ "/api/flow": flowData(), "/api/changes": { version: "f1" },
+          "/api/board": { pins: [], annotations: [], saved_searches: [],
+                          chains: [{ chain_uid: "chn_1", name: "4월 침입", description: null, rev: 1, origin: "ai", judgment: null,
+                                     links: [], steps: [{ step_uid: "stp_1", position: 1, title: "규칙 생성", stage: "collection",
+                                                          technique: "T1114.003", cite: "ev:1", origin: "ai", judgment: null, refs: [] }] }] } });
+  globalThis.location.hash = "#flow";
+  const { default: render, openTab } = await load("screens/flow.js");
+  openTab("edit");
+  const root = new Element("div");
+  await render(root);
+  await new Promise((done) => setTimeout(done, 0));
+  const tabs = () => root.all().filter((el) => el.getAttribute("role") === "tab");
+  assert.deepEqual(tabs().map((t) => t.textContent), ["공격 흐름", "핀 · 킬체인 편집"]);
+  assert.equal(tabs()[1].getAttribute("aria-selected"), "true");
+  assert.ok(root.textContent.includes("4월 침입") && root.textContent.includes("T1114.003") && root.textContent.includes("새 킬체인"));
+  assert.ok(root.byTag("button").some((b) => b.textContent === "고치기"), "a step is edited from its row");
+  await tabs()[0].click();
+  await new Promise((done) => setTimeout(done, 0));
+  assert.ok(root.querySelector(".attack-matrix"), "the first tab is the flow");
+  const main = source("js/main.js");
+  assert.match(main, /board:\s*\["flow",\s*"edit"/, "#board opens the edit tab of 공격 흐름");
+  assert.ok(!source("index.html").includes('data-screen="board"'), "수사 보드 is no menu of its own");
+});
+
+// --- patch 6-1 ------------------------------------------------------------------------------------------------
+test("공격 흐름 opened again from its menu is on the flow tab, whatever tab #board opened before", async () => {
+  serve({ "/api/flow": flowData(), "/api/changes": { version: "f1" },
+          "/api/board": { pins: [], annotations: [], saved_searches: [], chains: [] } });
+  globalThis.location.hash = "#flow";
+  const { default: render, openTab } = await load("screens/flow.js");
+  openTab("edit");
+  const first = new Element("div");
+  await render(first);
+  await new Promise((done) => setTimeout(done, 0));
+  const tabsOf = (root) => root.all().filter((el) => el.getAttribute("role") === "tab");
+  assert.equal(tabsOf(first)[1].getAttribute("aria-selected"), "true", "#board opens the edit tab");
+  const again = new Element("div");
+  await render(again);                                            // the menu's 공격 흐름, later
+  assert.equal(tabsOf(again)[0].getAttribute("aria-selected"), "true");
+  assert.ok(again.querySelector(".attack-matrix"), "the flow, not the edit tab left over");
+});
+
+test("a card of the ATT&CK table says it is pressed, and every step of the cite picked is lit", async () => {
+  const data = flowData();
+  data.steps[1].cite = data.steps[0].cite;                         // two steps on one record
+  serve({ "/api/flow": data, "/api/changes": { version: "f1" } });
+  globalThis.location.hash = "#flow";
+  const { shared } = await load("selection.js");
+  shared.cite = null;
+  const { default: render } = await load("screens/flow.js");
+  const root = new Element("div");
+  await render(root);
+  const cards = root.querySelectorAll(".technique");
+  assert.equal(cards[0].getAttribute("aria-pressed"), "false");
+  await cards[1].click();
+  assert.ok(cards[0].classList.contains("on") && cards[1].classList.contains("on"), "both steps of the record");
+  assert.equal(cards[1].getAttribute("aria-pressed"), "true");
+  assert.ok(root.querySelectorAll(".zone").every((z) => z.classList.contains("on")), "the places of both steps");
+  assert.ok(root.querySelector(".move").classList.contains("on"));
+  await cards[1].click();
+  assert.equal(cards[1].getAttribute("aria-pressed"), "false");
+});
+
+test("min keeps the kill chain, the hypotheses, what a person adopted and the starts next to them", async () => {
+  const { pathIds, layout } = await load("map_layout.js");
+  const p = (id, extra = {}) => ({ id, kind: "evidence", label: id, state: "ai", order: null, time: null, star: false,
+                                   actors: [], steps: [], ...extra });
+  const step = [{ kind: "chain_step", id: "stp_1" }];
+  const points = [p("a", { items: step }), p("b", { star: true }), p("c"), p("hyp:h", { kind: "hypothesis", state: "hypothesis" }),
+                  p("d", { state: "adopted", items: [{ kind: "pin", id: "pin_1" }] }), p("e", { star: true })];
+  const lines = [{ from: "b", to: "a", kind: "explore" }, { from: "a", to: "c", kind: "explore" }, { from: "e", to: "c", kind: "explore" }];
+  assert.deepEqual([...pathIds(points, lines)].sort(), ["a", "b", "d", "hyp:h"]);
+  assert.equal(pathIds([p("x"), p("y", { star: true })], []), null, "nothing of the attack yet: every point stays");
+  const shown = layout({ points, lines, bands: [] }, { branches: false }).nodes.map((n) => n.p.id).sort();
+  assert.deepEqual(shown, ["a", "b", "d", "hyp:h"]);
+  assert.equal(layout({ points, lines, bands: [] }, { branches: true }).nodes.length, 6);
+});
+
+test("a record on the map is kept as a pin or put on the attack's way, two buttons", async () => {
+  const { root } = await openMap();
+  await root.querySelector(".seg").byTag("button")[1].click();
+  const record = root.querySelectorAll(".pt").find((g) => g.textContent.includes("coreupdater"));
+  await record.click();
+  const said = root.querySelector(".map-panel").byTag("button").map((b) => [b.textContent, b.classList.contains("ghost")]);
+  assert.ok(said.some(([t, ghost]) => t === "공격 경로에 추가" && !ghost));
+  assert.ok(said.some(([t, ghost]) => t === "핀으로 저장" && ghost));
+  assert.ok(!said.some(([t]) => t === "사실로 올리기"));
+  await record.click();
+  await root.querySelector(".seg").byTag("button")[0].click();
+  const step = root.querySelectorAll(".pt")[0];
+  await step.click();                                              // a step of a chain already: neither
+  assert.ok(!root.querySelector(".map-panel").byTag("button").some((b) => b.textContent === "공격 경로에 추가"));
+  await step.click();
+  const { stepRequests, NEW_CHAIN } = await load("common.js");
+  assert.deepEqual(stepRequests("ev:1", { chain: "chn_1", title: "규칙", stage: "collection", technique: "", summary: "" }),
+                   { chain: null, step: { chain_uid: "chn_1", cite: "ev:1", title: "규칙", stage: "collection", technique: null, summary: null } });
+  const made = stepRequests("ev:1", { chain: NEW_CHAIN, name: "6월 침입", title: "규칙", stage: "", technique: "T1114.003", summary: "" });
+  assert.deepEqual(made.chain, { name: "6월 침입" });
+  assert.equal(made.step.chain_uid, undefined, "the step waits for the new chain's ID");
+  assert.equal(made.step.technique, "T1114.003");
 });
 
 const only = process.argv[2];

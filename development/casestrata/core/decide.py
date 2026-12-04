@@ -20,7 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from typing import Any
 
@@ -52,6 +52,7 @@ BOARD_TABLES = {"pin": ("pins", "pin_uid"), "annotation": ("annotations", "annot
                 "chain": ("causal_chains", "chain_uid"), "chain_step": ("chain_steps", "step_uid"),
                 "chain_link": ("chain_links", "link_uid")}
 NOTE_MAX = 4000
+SANDBOXES = ("process_only", "docker")      # the isolations a tool run is approved with (ingest/tools.py SANDBOXES)
 
 
 def _now() -> str:
@@ -129,8 +130,10 @@ def _apply(analysis: sqlite3.Connection, approval: seal.Approval, target_kind: s
 
 def approve(evidence: sqlite3.Connection, analysis: sqlite3.Connection, key: seal.Key, *, target_kind: str,
             target_id: str, decision: str, view_digest: Any, note: Any = None,
-            proposal: Mapping[str, Any] | None = None, policy: policy_mod.Policy | None = None) -> seal.Approval:
-    """One human judgment, signed, with what it enables, in one transaction (10.5)."""
+            proposal: Mapping[str, Any] | None = None, policy: policy_mod.Policy | None = None,
+            then: Callable[[seal.Approval], None] | None = None) -> seal.Approval:
+    """One human judgment, signed, with what it enables, in one transaction (10.5). ``then``: what else the
+    approval enables, written in the same transaction (a TI answer's rows, enrichment.py): it fails with it."""
     _check(target_kind, decision)
     if not isinstance(target_id, str) or not target_id or len(target_id) > 300:
         raise _invalid("target_id는 300자 이하의 텍스트입니다", field="target_id")
@@ -155,7 +158,33 @@ def approve(evidence: sqlite3.Connection, analysis: sqlite3.Connection, key: sea
         approval = seal.sign(analysis, key, target_kind=target_kind, target_id=target_id, decision=decision,
                              digest_input=body, policy_hash=policy.policy_hash, note=note)
         _apply(analysis, approval, target_kind, target_id, decision, note, proposal, revoked)
+        if then is not None:
+            then(approval)
     return approval
+
+
+def holds(evidence: sqlite3.Connection, analysis: sqlite3.Connection, key: seal.Key, *, target_kind: str,
+          target_id: str, decision: str, view_digest: Any, proposal: Mapping[str, Any] | None = None,
+          policy: policy_mod.Policy | None = None) -> None:
+    """What ``approve`` checks before it signs, read only, nothing written: the key is still the case's, and the
+    digest the person was shown is that of what would be signed now. For a step that must not run before the
+    approval holds (a sample written to the folder a person named, patch 9). ``approve`` checks it all again in
+    the transaction it signs in. Not for a revocation."""
+    _check(target_kind, decision)
+    if decision == "revoke":
+        raise _invalid("철회는 미리 확인하지 않습니다", field="decision")
+    if not isinstance(view_digest, str):
+        raise _invalid("승인에는 화면이 받은 다이제스트(If-Match)가 있어야 합니다", field="view_digest")
+    if proposal is not None and not isinstance(proposal, Mapping):
+        raise _invalid("proposal은 객체입니다", field="proposal")
+    policy = policy or policy_mod.builtin()
+    with reading(analysis), reading(evidence):
+        seal.check_key(analysis, key)
+        body = digest.digest_input(evidence, analysis, target_kind, target_id, decision, proposal=proposal,
+                                   policy=policy)
+        now_digest = digest.view_digest(body)
+    if now_digest != view_digest.strip('"'):
+        raise CaseStrataError("E_DIGEST_MISMATCH", detail={"view_digest": now_digest})
 
 
 # --- grants: jobs and evidence roots -------------------------------------------------------------
@@ -175,32 +204,58 @@ def job_kind(job: control.Job) -> str:
     return "ingest_request"
 
 
+def tool_run(job: control.Job) -> bool:
+    """Whether the job runs an external tool (an ``ingest`` job that names one)."""
+    return job.type == "ingest" and isinstance((job.params or {}).get("tool"), str)
+
+
+def bound_params(job: control.Job) -> dict[str, Any] | None:
+    """The params a person signs, and the job then runs with. A tool run that names no isolation gets the one
+    this process would show (``CASESTRATA_TOOL_SANDBOX``, or ``process_only``): what the person saw is what is
+    signed and what the engine runs, wherever the engine starts (patch 7-1). An isolation setting that is no
+    known one is ``invalid``, which is never approved."""
+    params = job.params
+    if not tool_run(job) or "sandbox" in (params or {}):
+        return params
+    from casestrata.core.ingest import tools
+    return {**(params or {}), "sandbox": tools.default_sandbox(strict=False)}
+
+
 def job_proposal(job: control.Job) -> dict[str, Any]:
-    return {"job_uid": job.job_uid, "type": job.type, "params": job.params, "requested_by": job.requested_by}
+    return {"job_uid": job.job_uid, "type": job.type, "params": bound_params(job), "requested_by": job.requested_by}
 
 
 def grant_job(control_conn: sqlite3.Connection, evidence: sqlite3.Connection, analysis: sqlite3.Connection,
               key: seal.Key, job_uid: str, decision: str, view_digest: Any, *, note: Any = None) -> control.Job:
     """A person lets a waiting AI request into the queue, or turns it down. The approval is signed
-    first; the job then carries its ID (``jobs.approval_uid``)."""
+    first; the job then carries its ID (``jobs.approval_uid``), and a tool run the isolation that was signed."""
     job = control.get(control_conn, job_uid)
     if job.state != "awaiting_human":
         raise _invalid("작업이 사람을 기다리고 있지 않습니다", state=job.state)
+    proposal = job_proposal(job)
+    if decision == "authorize" and tool_run(job) and proposal["params"].get("sandbox") not in SANDBOXES:
+        raise _invalid("격리 설정(CASESTRATA_TOOL_SANDBOX)이 process_only나 docker가 아니어서 승인할 수 없습니다",
+                       sandbox=str(proposal["params"].get("sandbox"))[:40])
     approval = approve(evidence, analysis, key, target_kind=job_kind(job), target_id=job.job_uid, decision=decision,
-                       view_digest=view_digest, note=note, proposal=job_proposal(job))
+                       view_digest=view_digest, note=note, proposal=proposal)
     if decision == "authorize":
-        return control.authorize(control_conn, job.job_uid, approval.approval_uid)
+        return control.authorize(control_conn, job.job_uid, approval.approval_uid,
+                                 params=proposal["params"] if proposal["params"] != job.params else None)
     return control.reject(control_conn, job.job_uid, approval.approval_uid)
 
 
 def root_proposal(path: Any, label: Any, *, query_export: bool = False,
-                  manifest: Mapping[str, Any] | None = None) -> dict[str, Any]:
+                  manifest: Mapping[str, Any] | None = None, ingest: bool = False) -> dict[str, Any]:
+    """What a person signs to register a root. ``ingest``: and to have it read at once (the engine asks for
+    the ingest when it has registered the root); it is part of what is signed."""
     if not isinstance(path, str) or not path or not isinstance(label, str) or not label:
         raise _invalid("증거 루트에는 경로와 라벨이 있어야 합니다")
     out: dict[str, Any] = {"path": path, "label": label,
                            "source_class": "query_export" if query_export else "collection"}
     if manifest is not None:
         out["manifest"] = dict(manifest)
+    if ingest:
+        out["ingest"] = True
     return out
 
 
@@ -241,34 +296,48 @@ def set_host_tz(control_conn: sqlite3.Connection, evidence: sqlite3.Connection, 
 
 # --- sealing the report --------------------------------------------------------------------------
 
-def report_review(evidence: sqlite3.Connection, analysis: sqlite3.Connection, template_id: str = "kisa"
-                  ) -> dict[str, Any]:
-    """What the seal screen draws: the body as it would be sealed, its hash and the digest to send back."""
+def _seal_proposal(sha: str, body: Mapping[str, Any]) -> dict[str, Any]:
+    """What a seal signs: the snapshot's hash and the chain head, and the mismatches of the citations a person let
+    stand with their reasons when there are any (patch 9-3; a seal without them signs what it did)."""
+    proposal = {"snapshot_sha256": sha, "chain_head": body["chain_head"]}
+    if body.get("citation_acks"):
+        proposal["ack_checks"] = body["citation_acks"]
+    return proposal
+
+
+def report_review(evidence: sqlite3.Connection, analysis: sqlite3.Connection, template_id: str = "kisa", *,
+                  ack_checks: Any = None) -> dict[str, Any]:
+    """What the seal screen draws: the body as it would be sealed, its hash and the digest to send back.
+    ``ack_checks``: the mismatches of the citations a person lets stand, with their reasons; they are in the body
+    sealed, so in its hash (patch 9-3). ``unacked``: those still to be let stand or put right."""
     from casestrata.core import report
 
     kept: dict[str, Any] = {}
     with reading(evidence), reading(analysis):
         body = report.build(evidence, analysis, template_id, keep=kept)
+        unacked = report.apply_acks(body, ack_checks)
+        gaps = report.submission_gaps(analysis, body)
         sha = report.snapshot_sha(body)
         # the investigation record is made once for the body and its digest (it was made again for each)
         found = digest.review(evidence, analysis, "report", template_id, "seal",
-                              proposal={"snapshot_sha256": sha, "chain_head": body["chain_head"]},
+                              proposal=_seal_proposal(sha, body),
                               record=kept.get("record"))
     return {"body": body, "snapshot_sha256": sha, **found,
             "stale": [a for a in body["approvals"] if a["stale"]],
             "checklist": report.checklist(body), "citation_checks": body.get("citation_checks", []),
+            "unacked": unacked, "submission_gaps": gaps,
             "checklist_note": "부정 주장은 낱말로 찾은 것이다. 자동 탐지는 보조 수단이고, 봉인 전에 사람이 본문을 확인한다"}
 
 
-def report_preview(evidence: sqlite3.Connection, analysis: sqlite3.Connection, template_id: str = "kisa"
-                   ) -> dict[str, Any]:
+def report_preview(evidence: sqlite3.Connection, analysis: sqlite3.Connection, template_id: str = "kisa", *,
+                   ack_checks: Any = None) -> dict[str, Any]:
     """What the seal screen is sent: all of ``report_review`` but the body, and of the body what a person
     looks at before sealing (the chain head, each section's version and length, the locked section and the
     impact list as their counts and twenty rows). The body of a real case was 6 MB, sent at every opening
     of the dialog for the hash under it. The hash and the digest are of the whole body all the same."""
     from casestrata.core import docx, impact, report
 
-    seen = report_review(evidence, analysis, template_id)
+    seen = report_review(evidence, analysis, template_id, ack_checks=ack_checks)
     body = seen.pop("body")
     return {**seen, "chain_head": body["chain_head"], "generation": body["generation"], "template": body["template"],
             "sections": [{"id": s["id"], "title": s["title"], "version": s["version"], "origin": s["origin"],
@@ -288,8 +357,32 @@ def _marks(evidence: sqlite3.Connection, analysis: sqlite3.Connection) -> tuple[
             analysis.execute("PRAGMA data_version").fetchone()[0])
 
 
+def record_custody(evidence: sqlite3.Connection, analysis: sqlite3.Connection, key: seal.Key, view_digest: Any,
+                   entry: Any) -> dict[str, Any]:
+    """A person records who took or handed over what, when, with the receipt (patch 9-3): the approval and the line
+    of the case's memory (``report.CUSTODY``) in one go. The cover of a report made since lists it. Here and not in
+    ``report``: it signs, and what an AI reaches (``mcp_server`` imports ``report``) never does."""
+    from casestrata.core import report
+    target, proposal = report.custody_proposal(entry)
+    checked = {k: v for k, v in proposal.items() if k != "kind"}
+
+    def record(approval: seal.Approval) -> None:
+        # a line of its own for each record, the same taking over written twice included (``case_memory`` keeps one
+        # line of a key)
+        analysis.execute("INSERT INTO case_memory (entry_type, key_text, value_json, note, origin, approval_uid, "
+                         "created_at) VALUES (?, ?, ?, NULL, 'human', ?, ?)",
+                         (report.CUSTODY, f"{target}:{approval.approval_uid}",
+                          json.dumps(checked, ensure_ascii=False, sort_keys=True),
+                          approval.approval_uid, datetime.now(timezone.utc).isoformat(timespec="seconds")))
+
+    approval = approve(evidence, analysis, key, target_kind="ingest_request", target_id=target,
+                       decision="authorize", view_digest=view_digest, proposal=proposal, then=record)
+    return {**checked, "approval_uid": approval.approval_uid}
+
+
 def seal_report(evidence: sqlite3.Connection, analysis: sqlite3.Connection, key: seal.Key, view_digest: Any, *,
-                template_id: str = "kisa", policy: policy_mod.Policy | None = None) -> tuple[seal.Approval, str]:
+                template_id: str = "kisa", policy: policy_mod.Policy | None = None,
+                ack_checks: Any = None, submission: bool = False) -> tuple[seal.Approval, str]:
     """Seal the report (10.7): store the body as it is now and sign it. A stale approval among those the
     report rests on is E_SEAL_STALE; a body that changed since the screen was drawn is E_DIGEST_MISMATCH.
 
@@ -298,7 +391,14 @@ def seal_report(evidence: sqlite3.Connection, analysis: sqlite3.Connection, key:
     judgment, an AI's record) waited behind it. Inside the lock only what cannot be done before it is
     done: that neither database changed since that read (``_marks``), the row of the snapshot and the
     signature. When something did change the report is built again (``SEAL_TRIES`` times at most outside
-    the lock, then inside it, as it always was): what is signed is the case as it is at the signature."""
+    the lock, then inside it, as it always was): what is signed is the case as it is at the signature.
+
+    Patch 9-3: a mismatch of the citations (a success cited beside "it did not succeed", a machine, an address or a
+    time beside the wrong event) seals only when a person let it stand with a reason (``ack_checks``, each
+    ``{section, line, code, reason}``): the reasons go into the body (``citation_acks``) and every rendering says
+    them; one not let stand is E_CITATION_MISMATCH. ``submission``: a seal for handing the report in, refused
+    (E_INCOMPLETE_SUBMISSION) while the cover is the case's draft or still says ``(확인 필요)``, a section says "no
+    trace" without its checks, or a copy let out is still to be put right (``report.submission_gaps``)."""
     import zstandard
 
     from casestrata.core import report
@@ -320,9 +420,18 @@ def seal_report(evidence: sqlite3.Connection, analysis: sqlite3.Connection, key:
         missing = report.missing_citations(body.get("citation_checks", []))
         if missing:
             raise CaseStrataError("E_CITE_NOT_FOUND", "본문이 인용한 증거가 없습니다", {"cites": missing[:20]})
+        unacked = report.apply_acks(body, ack_checks)
+        if unacked:
+            raise CaseStrataError("E_CITATION_MISMATCH", "해소되지 않은 인용 불일치가 있어 봉인할 수 없습니다",
+                                  {"mismatches": unacked[:20], "count": len(unacked)})
+        if submission:
+            gaps = report.submission_gaps(analysis, body)
+            if gaps:
+                raise CaseStrataError("E_INCOMPLETE_SUBMISSION", "제출용 봉인 전에 표지의 미확인 항목을 모두 채워야 합니다",
+                                      {"missing": gaps[:20], "count": len(gaps)})
         raw = seal.canonical(body)
         sha = hashlib.sha256(raw).hexdigest()           # ``report.snapshot_sha`` of the body, of the bytes stored
-        proposal = {"snapshot_sha256": sha, "chain_head": body["chain_head"]}
+        proposal = _seal_proposal(sha, body)
         made = digest.digest_input(evidence, analysis, "report", template_id, "seal", proposal=proposal,
                                    policy=policy, record=kept.get("record"))
         now_digest = digest.view_digest(made)

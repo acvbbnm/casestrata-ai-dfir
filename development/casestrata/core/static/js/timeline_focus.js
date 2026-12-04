@@ -63,6 +63,9 @@ export function latest(items, nowUs = Date.now() * 1000) {
   return picked === null ? null : picked + HOUR;
 }
 
+// The stretches counted back from the end of the case, by preset
+export const WINDOWS = { last1: HOUR, last6: 6 * HOUR, last24: DAY, last7: 7 * DAY };
+
 // The range a preset stands for; null is everything. "last" is counted back from the last hour of the case
 // that has an event, not from today: the evidence is of when it was collected. Not from the end of the dense
 // stretch either: a case of two waves of the same size has none (and the presets did nothing), and when an
@@ -70,10 +73,60 @@ export function latest(items, nowUs = Date.now() * 1000) {
 export function range(period, items, custom = null, nowUs = Date.now() * 1000) {
   if (period === "custom") return custom && (custom.from_us || custom.to_us) ? custom : null;
   if (period === "all") return null;
-  if (period === "last24" || period === "last7") {
+  if (WINDOWS[period]) {
     const end = latest(items, nowUs);
-    return end === null ? null : { from_us: end - (period === "last24" ? DAY : 7 * DAY), to_us: end };
+    return end === null ? null : { from_us: end - WINDOWS[period], to_us: end };
   }
   const found = dense(items);
   return found ? { from_us: found.from_us, to_us: found.to_us } : null;
+}
+
+// The presets a case is offered (patch 9-2): a stretch counted back from its end only when it is shorter than
+// the case, or it shows the same as "밀집 구간" (a case of three hours was offered 24 hours and 7 days, and
+// neither changed anything). The case's length is its dense stretch, or from its first hour to its last when
+// it has none.
+export function presets(items, nowUs = Date.now() * 1000) {
+  const found = dense(items);
+  let span = 0;
+  if (found) span = found.to_us - found.from_us;
+  else {
+    const times = [...buckets(items).keys()];
+    const end = latest(items, nowUs);
+    if (times.length && end !== null) span = end - Math.min(...times);
+  }
+  return ["dense", ...Object.keys(WINDOWS).filter((id) => WINDOWS[id] < span), "all"];
+}
+
+// The width of a bar of the lanes for a stretch of time (patch 9-2: a bar was always an hour, and an intrusion
+// of twenty minutes was one bar): a minute up to two hours, five minutes up to twelve, an hour beyond.
+export const MINUTE = 60_000_000;
+export function bucketFor(shown) {
+  if (!shown || !shown.from_us || !shown.to_us) return HOUR;
+  const span = shown.to_us - shown.from_us;
+  return span <= 2 * HOUR ? MINUTE : span <= 12 * HOUR ? 5 * MINUTE : HOUR;
+}
+
+// Rows one after another that say the same thing in the same second on the same host (one process seen by
+// Sysmon and by Security 4688 is two records, a PowerShell pipeline is one record a command): one line that
+// says how many (patch 9-2: the timeline looked as if one log were there many times). Only rows next to each
+// other are joined, so the order stays the order of the page. Pure: rows in, [{row, rows}] out.
+export function folded(rows) {
+  const out = [];
+  const same = (a, b) => a.host === b.host && a.lane === b.lane && (a.event_code ?? null) === (b.event_code ?? null)
+    && (a.summary ?? "") === (b.summary ?? "") && a.ts_us !== null && a.ts_us !== undefined
+    && Math.floor(a.ts_us / 1_000_000) === Math.floor(b.ts_us / 1_000_000);
+  for (const row of rows || []) {
+    const last = out[out.length - 1];
+    if (last && same(last.row, row)) last.rows.push(row);
+    else out.push({ row, rows: [row] });
+  }
+  return out;
+}
+
+// A text cut in its middle, so the end of a registry key or a path (the part that names it) stays in sight
+export function middle(text, n = 90) {
+  const s = text === null || text === undefined ? "" : String(text);
+  if (s.length <= n) return s;
+  const head = Math.floor((n - 1) * 0.4);
+  return s.slice(0, head) + "…" + s.slice(s.length - (n - 1 - head));
 }

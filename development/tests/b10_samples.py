@@ -62,8 +62,14 @@ def _nxlog(**fields) -> bytes:
 
 
 NXLOG_SYSMON = _nxlog()
-# Security forwarded by WEF, its channel in lower case and without UtcTime: the collector's time stands in
+# Security forwarded by WEF, its channel in lower case and without UtcTime: EventTime with the offset the
+# record's two readings of the collector's clock give stands in (patch 9-2)
 NXLOG_LOGON = _nxlog(Channel="security", EventID=4624, SourceName="Microsoft-Windows-Security-Auditing", UtcTime=None,
                      Image=None, CommandLine=None, User=None, ParentImage=None, ProcessGuid=None, ProcessId=None,
                      TargetUserName="alice", TargetDomainName="CORP", LogonType="3", IpAddress="203.0.113.7",
                      IpPort="51022", UserID=None)
+# ... and one with no EventReceivedTime: the collector's UTC time is all there is
+NXLOG_NO_RECEIVED = _nxlog(Channel="security", EventID=4624, SourceName="Microsoft-Windows-Security-Auditing",
+                           UtcTime=None, EventReceivedTime=None, Image=None, CommandLine=None, User=None,
+                           ParentImage=None, ProcessGuid=None, ProcessId=None, TargetUserName="alice",
+                           TargetDomainName="CORP", LogonType="3", UserID=None)

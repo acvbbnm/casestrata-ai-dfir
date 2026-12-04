@@ -181,6 +181,82 @@ def holding(conn: sqlite3.Connection, text: str, flt: Filter | Mapping[str, Any]
     return store_query.scan(conn, flt, budget=budget, rows=rows, given=c)
 
 
+class Held(NamedTuple):
+    records: int | None   # raw records with an event that holds the value; None: not counted
+    whole: bool           # every record the index offered was looked at: ``records`` is the count, else at least
+    # why it is not whole: "cap" (past ``cap`` offered), "no_terms" (no word to look it up by), "error" (the
+    # index refused it; the next ask may not)
+    why: str | None = None
+
+
+_ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+
+def fold(text: str) -> str:
+    """A text with its ASCII letters in lower case, the others as they are: SQLite's ``lower()``, so a value
+    told alike here is counted alike in the case (``Ärger`` and ``ärger`` are two values in both)."""
+    return text.translate(_ASCII_LOWER)
+
+
+def _value_terms(value: str | int) -> str | None:
+    """The index expression that finds every record a value may be in: its words, all of them; a number
+    written in decimal or in hex (a process ID is 7524 in Sysmon and 0x1d64 in a Security event)."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return f'"{value}" OR "{value:#x}"' if value >= 0 else None
+    tokens = _tokens(value) if isinstance(value, str) else []
+    return " AND ".join(_term(token, False) for token in tokens[:TERMS_MAX]) if tokens else None
+
+
+def records_holding(conn: sqlite3.Connection, value: str | int, *, columns: tuple[str, ...], cap: int,
+                    host: str | None = None) -> Held:
+    """How many raw records of the case have a sealed event that holds ``value`` in one of ``columns`` or in
+    its ``attrs`` (the map: how rare a value two linked events share is). A text is compared with its ASCII
+    letters folded (``fold``); a number only with the columns. ``host``: on that host only (a process ID names
+    a process on one host).
+
+    The index (the words of the values the parser read) gives the records the value may be in, and only
+    those events are compared. A value the mapping wrote otherwise than the record (an IPv6 address made
+    short) may not be among those words: the caller knows the records of its own events hold it, and says
+    a count below that as "at least" (``map.ties``).
+    Past ``cap`` of those the rest are not looked at, and the count is of the first ``cap`` (``whole`` False):
+    a limit on the time it takes, said, never a judgment of the value."""
+    expression = _value_terms(value)
+    if expression is None or not columns or not set(columns) <= set(store_query.COLUMNS):
+        return Held(None, False, "no_terms")
+    number = isinstance(value, int)
+    held = " OR ".join(f"e.{c} = :v" if number else f"lower(e.{c}) = :v" for c in columns)
+    if not number:
+        held += " OR EXISTS (SELECT 1 FROM json_each(e.attrs) j WHERE j.type = 'text' AND lower(j.value) = :v)"
+    on_host = " AND e.host_id = (SELECT host_id FROM hosts WHERE name = :host)" if host is not None else ""
+    params = {"q": expression, "cap": cap, "v": value if number else fold(value), "host": host}
+    try:
+        (offered,) = conn.execute("SELECT count(*) FROM (SELECT 1 FROM raw_fts WHERE raw_fts MATCH :q LIMIT :cap + 1)",
+                                  params).fetchone()
+        (found,) = conn.execute(
+            "SELECT count(DISTINCT e.raw_id) FROM events e JOIN streams s ON s.stream_id = e.stream_id "
+            "WHERE s.sealed = 1 AND e.raw_id IN (SELECT rowid FROM raw_fts WHERE raw_fts MATCH :q LIMIT :cap)"
+            f"{on_host} AND ({held})", params).fetchone()
+    except sqlite3.OperationalError:
+        return Held(None, False, "error")
+    return Held(found, True) if offered <= cap else Held(found, False, "cap")
+
+
+def records_total(conn: sqlite3.Connection) -> int:
+    """How many raw records the case has (the index has one row a record)."""
+    (found,) = conn.execute("SELECT count(*) FROM raw_fts").fetchone()
+    return found
+
+
+def records_on_host(conn: sqlite3.Connection, host: str) -> int:
+    """How many raw records of the case have a sealed event on ``host``."""
+    (found,) = conn.execute("SELECT count(DISTINCT e.raw_id) FROM events e JOIN streams s ON s.stream_id = e.stream_id "
+                            "WHERE s.sealed = 1 AND e.host_id = (SELECT host_id FROM hosts WHERE name = ?)",
+                            (host,)).fetchone()
+    return found
+
+
 def search(conn: sqlite3.Connection, text: str, mode: str = "word",
            flt: Filter | Mapping[str, Any] | None = None, *, cursor: str | None = None,
            limit: int | None = None, budget: float | None = None) -> QueryPage:

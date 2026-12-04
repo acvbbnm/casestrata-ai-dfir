@@ -1,0 +1,47 @@
+mapping: mappings/tshark/http.yaml
+artifact: tshark
+cases:
+- name: an HTTP request
+  record:
+    frame.time_epoch: '1795251601.250000000'
+    ip.src: 10.0.0.5
+    ip.dst: 198.51.100.10
+    tcp.srcport: '49153'
+    tcp.dstport: '80'
+    tcp.stream: '7'
+    frame.len: '300'
+    http.request.method: GET
+    http.host: evil.example
+    http.request.uri: /a.ps1
+    http.user_agent: curl/8.0
+    src_ip: 10.0.0.5
+    dst_ip: 198.51.100.10
+    src_port: '49153'
+    dst_port: '80'
+    kind: http
+  expect:
+    host: null
+    channel: http
+    event_code: http
+    lane: web
+    event_type: http_request
+    columns:
+      src_ip: 10.0.0.5
+      src_port: 49153
+      dst_ip: 198.51.100.10
+      dst_port: 80
+      domain: evil.example
+      event_code: http
+      event_type: http_request
+    attrs:
+      flow_uid: '7'
+      http_method: get
+      url: /a.ps1
+      user_agent: curl/8.0
+    summary: HTTP get evil.example/a.ps1 출발 10.0.0.5
+    times:
+    - - frame.time_epoch
+      - event
+      - '1795251601.250000000'
+      - epoch
+    issues: []

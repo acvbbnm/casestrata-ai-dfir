@@ -12,15 +12,38 @@ export const PAD = 60;
 export const TOP = 52;     // room above the first row for the day marks
 const GAP_ROWS = 0.8;      // between the parts of the map no line joins
 const MAX_ROWS = 14;       // rows of one part; past them time takes more room instead
+// A map narrower than the room it is drawn in spreads along time to fill it, up to this many times the gap
+// between its points (patch 9-2: a map of forty points took the left third of the screen). The labels keep
+// their size, so they still never run into each other; only the gaps between them grow.
+export const STRETCH_MAX = 4;
 export const STAR_TEXT = "수사 시작점 · ";
 
 const WIDE = /[ᄀ-ᇿ⺀-鿿가-힯豈-﫿＀-￯]/;
 
-// Whether the side branches (dead ends, hypotheses that were dropped) are drawn: only once a person asks for
-// them (``max``). A map opens on the way that led somewhere (``min``), whatever its size: the looks that found
-// nothing are how the AI worked, not what happened in the case.
+// Whether the side branches (dead ends, hypotheses that were dropped, records the AI only looked at) are drawn:
+// only once a person asks for them (``max``). A map opens on the way that led somewhere (``min``), whatever its
+// size: the looks that found nothing are how the AI worked, not what happened in the case.
 export function branchesShown(chosen) {
   return chosen === true;
+}
+
+// A point that is a step of a kill chain: drawn larger than the rest, in the accent colour
+export const onPath = (p) => (p.items || []).some((it) => it.kind === "chain_step");
+
+// What ``min`` keeps (the third alpha test of 2026-12-03: a cloud case had some fifteen records the AI only
+// looked at drawn like the steps of its kill chain): the steps of the kill chains, the hypotheses, what a
+// person adopted, and the starting points a line ties to one of them. ``null`` while there is none of these
+// (the first minutes of a case): then the map is the AI's looks, or it would be empty.
+export function pathIds(points, lines) {
+  const core = new Set(points.filter((p) => onPath(p) || p.kind === "hypothesis" || p.state === "adopted").map((p) => p.id));
+  if (!core.size) return null;
+  const star = new Set(points.filter((p) => p.star).map((p) => p.id));
+  const kept = new Set(core);
+  for (const l of lines) {
+    if (core.has(l.from) && star.has(l.to)) kept.add(l.to);
+    if (core.has(l.to) && star.has(l.from)) kept.add(l.from);
+  }
+  return kept;
 }
 
 // A point's label in ``chars`` characters. Looks that found nothing for one reason are one point that says how
@@ -42,10 +65,16 @@ export function labelWidth(text, k = 1) {
 const ownTime = (p) => (p && p.time && p.time.ts_us !== null && p.time.ts_us !== undefined ? p.time.ts_us : null);
 const dayOf = (us) => new Date(Math.floor(us / 1000)).toISOString().slice(0, 10);
 
-export function layout(data, { branches = true, actor = null, k = 1, chars = 22 } = {}) {
+// ``room``: the width the map may take, in its own units (the screen's width at the zoom it is drawn at); 0 for
+// a map drawn at its own width.
+export function layout(data, { branches = true, actor = null, k = 1, chars = 22, room = 0 } = {}) {
   const undated = new Set(data.undated || []);
   let points = data.points.filter((p) => !undated.has(p.id));
-  if (!branches) points = points.filter((p) => p.kind !== "dead_end" && !(p.kind === "hypothesis" && p.state === "closed"));
+  if (!branches) {
+    points = points.filter((p) => p.kind !== "dead_end" && !(p.kind === "hypothesis" && p.state === "closed"));
+    const kept = pathIds(points, data.lines);
+    if (kept) points = points.filter((p) => kept.has(p.id));
+  }
   const byId = new Map(points.map((p) => [p.id, p]));
   const lines = data.lines.filter((l) => byId.has(l.from) && byId.has(l.to) && l.from !== l.to);
   const near = new Map(points.map((p) => [p.id, new Set()]));
@@ -148,11 +177,13 @@ export function layout(data, { branches = true, actor = null, k = 1, chars = 22 
 
   const x = new Map();
   const row = new Map();
+  const wide = new Map();     // the room each point's label takes right of it
   const timeless = (id) => ownTime(byId.get(id)) === null;
   const free = (P, r, at) => (P.rows.get(r) ?? -Infinity) <= at;
   const take = (P, r, at, id, star) => {
     const text = (star ? STAR_TEXT : "") + label(byId.get(id), chars);
-    P.rows.set(r, Math.max(P.rows.get(r) ?? -Infinity, at + labelWidth(text, k)));
+    wide.set(id, labelWidth(text, k));
+    P.rows.set(r, Math.max(P.rows.get(r) ?? -Infinity, at + wide.get(id)));
     P.minRow = Math.min(P.minRow, r);
     P.maxRow = Math.max(P.maxRow, r);
     x.set(id, at);
@@ -218,9 +249,23 @@ export function layout(data, { branches = true, actor = null, k = 1, chars = 22 
         const mx = place - STEP / 2;
         const line = dayEnds.findIndex((end) => end <= mx);
         if (line >= 0) dayEnds[line] = mx + 130 * k;
-        days.push({ day, x: mx, line: line >= 0 ? line : null });
+        days.push({ day, x: mx, at: place, line: line >= 0 ? line : null });
       }
     }
+  }
+
+  // along time to the room there is: as far as every label still ends inside it, never closer than it was
+  let stretch = 1;
+  if (room > 0) {
+    let most = STRETCH_MAX;
+    for (const [id, at] of x) if (at > PAD) most = Math.min(most, (room - PAD - wide.get(id) - PAD) / (at - PAD));
+    stretch = Math.max(1, most);
+  }
+  if (stretch > 1) {
+    const spread = (at) => PAD + (at - PAD) * stretch;
+    for (const [id, at] of x) x.set(id, spread(at));
+    for (const d of days) d.x = spread(d.at) - STEP / 2;     // just before the first point of its day, as before
+    cursor = spread(cursor);
   }
 
   // rows to y: each part below the one before
@@ -234,7 +279,7 @@ export function layout(data, { branches = true, actor = null, k = 1, chars = 22 
   for (const id of byId.keys()) {
     const P = parts[part.get(id)];
     y.set(id, P.top + (row.get(id) - P.minRow) * ROWH + ROWH / 2);
-    right = Math.max(right, P.rows.get(row.get(id)));
+    right = Math.max(right, x.get(id) + wide.get(id));
   }
 
   const nodes = points.map((p) => ({ p, x: x.get(p.id), y: y.get(p.id), timeless: timeless(p.id),
@@ -265,16 +310,20 @@ export function layout(data, { branches = true, actor = null, k = 1, chars = 22 
   }
   const width = Math.max(right, cursor) + PAD;
   const height = top + PAD / 2;
-  return { nodes, edges, paths, days, width, height };
+  return { nodes, edges, paths, days, width, height, stretch };
 }
 
 // The zoom of "전체 맞춤". A map of three hundred points is many times wider than it is tall: fitted to the
 // width of the screen it was 259px high with the lower half of the screen empty. So the whole map is fitted
 // only while that leaves it MAP_MIN_HEIGHT high (or its own height, if it is lower); past that it fills the
 // height there is and scrolls sideways, along time. ``wide`` and ``tall``: the room of the box it is drawn in.
+// A map smaller than the box both ways is drawn larger, up to FIT_MAX (patch 9-2: it was kept at its own size,
+// a corner of the screen, after it had spread along time as far as it could).
 export const MAP_MIN_HEIGHT = 540;
+export const FIT_MAX = 1.5;
 export function fitZoom(box, wide, tall, least = 0.5) {
   const whole = Math.min(wide / box.width, tall / box.height);
+  if (whole >= 1) return Math.min(FIT_MAX, whole);
   const readable = Math.min(tall, MAP_MIN_HEIGHT) / box.height;
   return Math.min(1, Math.max(least, whole, readable));
 }

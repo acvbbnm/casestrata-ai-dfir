@@ -1,0 +1,17 @@
+mapping: mappings/yara/_artifact.yaml
+artifact: yara
+cases:
+- name: a line that is no match is kept untyped
+  record:
+    text: garbage line
+  expect:
+    host: null
+    channel: ''
+    event_code: null
+    lane: file
+    event_type: null
+    columns: {}
+    attrs: {}
+    summary: yara -
+    times: []
+    issues: []

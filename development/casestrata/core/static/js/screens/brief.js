@@ -5,6 +5,11 @@ import { CANDIDATE_KIND, COMPLETENESS, LATERAL_BASIS, LATERAL_METHOD, REASON, co
 import { noteList } from "../notes.js";
 import { badge, clear, clipped, field, h, loading, short, table, tabs, text, time } from "../ui.js";
 
+const ROUTINE = {
+  computer_account: () => "컴퓨터 계정(정상 통신일 수 있음)",
+  shared_service: (r) => `호스트 ${r.sources}대가 함께 가는 서비스(정상 통신일 수 있음)`,
+};
+
 let tab = "brief";
 
 // The names the server has for things, as a person reads them. A name not listed is shown as it is.
@@ -14,7 +19,18 @@ export const REQUEST = REASON;      // the reasons of the policy, kept in one pl
 const isNumber = (value) => typeof value === "number";
 const leaf = (lineage) => String(lineage).split("/").slice(-2).join("/");     // the folder and the name: enough to tell files apart
 export const ACTION = { collect: "수집", other_source: "다른 사본 확인", wait_or_recollect: "대기 또는 재수집", tool: "외부 도구·파서",
-  not_by_collection: "수집으로 해결 안 됨", interpret: "해석 지정", none: "다시 검사" };
+  not_by_collection: "수집으로 해결 안 됨", interpret: "해석 지정", extract: "추가 추출", none: "다시 검사" };
+// How a line can be answered (core/expect.py RESOLUTION): with a tool here, by taking more out of what is here,
+// or only by collecting again or asking someone else.
+export const RESOLUTION = { A_local_cli: ["로컬 도구 실행 가능", "ok"], B_additional_extract: ["추가 추출", ""],
+  C_external_handoff: ["외부 수집 필요", "warn"] };
+export function resolutionBadge(r) {
+  const [label, tone] = RESOLUTION[r.resolution_class] || [r.resolution_class || "-", ""];
+  const tools = (r.suggested_tools || []).join(", ");
+  const targets = (r.target_streams || []).length;
+  return h("span", { class: "nowrap", title: targets ? `대상 스트림 ${targets}개: ${(r.target_streams || []).join("\n")}` : "" },
+    badge(label, tone), tools ? h("span", { class: "meta mono" }, ` ${tools}`) : null);
+}
 
 // The server keeps the brief it made, also one that an analysis of it left at its time budget (a row
 // budget stops at the same row every time; the time may be there at another look): that one is asked
@@ -39,7 +55,9 @@ async function briefTab(root, refresh, again = false) {
           table([{ title: "등급", render: (i) => badge((TIER[i.tier] || [i.tier])[0], (TIER[i.tier] || ["", "warn"])[1]) },
                  { title: "수준", render: (i) => LEVEL[i.level] || i.level }, { title: "호스트", key: "host" },
                  // a finding that is a contradiction is named by its kind (ran_unlogged): said in words
-                 { title: "대상", render: (i) => clipped(CANDIDATE_KIND[i.title] || i.title, 70) },
+                 // a move a domain makes by itself (patch 9-2) says why it was put below the others
+                 { title: "대상", render: (i) => clipped((CANDIDATE_KIND[i.title] || i.title)
+                     + (ROUTINE[i.detail?.routine?.why] ? ` · ${ROUTINE[i.detail.routine.why](i.detail.routine)}` : ""), 90) },
                  { title: "근거 계열", render: (i) => (i.families || []).join(", ") },
                  { title: "인용", render: (i) => (i.cites || []).slice(0, 2).map((c) => citeLink(c)) }],
                 triage.items, { empty: "브리프 항목이 없습니다." })),
@@ -146,6 +164,7 @@ export function requestsPanel(items) {
     // The same unit is asked for once for each stretch of time it lacks, and a file once for each file: the
     // stretch and the file are what tell two lines of the same words apart.
     table([{ title: "요청", render: (r) => clipped(r.request, 90) }, { title: "사유", render: (r) => badge(REQUEST[r.code] || r.code, "warn") },
+           { title: "해결 경로", render: resolutionBadge },
            { title: "조치", render: (r) => ACTION[r.action] || r.action }, { title: "호스트", key: "host" },
            { title: "단위", render: (r) => [r.artifact, r.channel].filter(Boolean).join("/") },
            { title: "공백 구간", render: (r) => (isNumber(r.from_us) || isNumber(r.to_us)

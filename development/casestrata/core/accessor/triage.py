@@ -117,8 +117,11 @@ BOOT_MODULES = (".c32",)                                # what syslinux puts bes
 LINUX_SYSTEM = frozenset({"usr", "bin", "sbin", "lib", "lib32", "lib64", "libx32", "boot", "var", "proc", "sys", "dev",
                           "run", "snap", "lost+found"})
 # of /var: the logs, the web root, the scheduled jobs, the temporary folder, and (patch 3-1) the copies of the
-# password files and the local mail. /var/lib is the package manager's and the databases': --full-disk
-LINUX_VAR = ("log/", "www/", "spool/cron/", "spool/at/", "spool/anacron/", "tmp/", "backups/", "mail/")
+# password files and the local mail. /var/lib is the package manager's and the databases': --full-disk. Of it
+# only Docker's folder of each container (patch 9-1): its log (json-file) and its settings, what the containers
+# facet (lin.containers) looks for; the Kubernetes logs (/var/log/pods, /var/log/containers) are below log/
+LINUX_VAR = ("log/", "www/", "spool/cron/", "spool/at/", "spool/anacron/", "tmp/", "backups/", "mail/",
+             "lib/docker/containers/")
 # of /usr: where a program put by hand goes (patch 3-1); small on a server, and where a planted tool is
 LINUX_USR = ("local/bin/", "local/sbin/")
 # in a home, /opt or /srv: what a program fetched or built for itself, by the thousand
@@ -154,10 +157,11 @@ def keep_linux(path: str, boot: bool = False) -> bool:
     Read: the logs (/var/log), the settings (/etc), the homes (/home, /root), the web root (/var/www), the
     scheduled jobs (/var/spool/cron, at, anacron), the temporary folders (/tmp, /var/tmp), /opt and /srv,
     what was put by hand (/usr/local/bin, /usr/local/sbin), the copies of the password files (/var/backups),
-    the local mail (/var/mail), the loader's settings, and every folder at the root that is not the system's.
+    the local mail (/var/mail), the folders of Docker's containers (/var/lib/docker/containers), the loader's
+    settings, and every folder at the root that is not the system's.
     Not read: the programs and libraries (/usr, /bin, /sbin, /lib), the kernel and what its build left in
-    /boot, the caches (/var/cache), the package manager's own files (/var/lib) and what is no file of the
-    disk (/proc, /sys, /dev, /run)."""
+    /boot, the caches (/var/cache), the rest of /var/lib (the package manager's files, the images' layers) and
+    what is no file of the disk (/proc, /sys, /dev, /run)."""
     low = path.lower().replace("\\", "/").lstrip("/")
     if boot:
         return _loader(low)

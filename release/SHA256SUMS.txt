@@ -1,3 +1,3 @@
 096dfe555354921ee3b25fe3e5d7e6cb1cdf0356311069ff802f3dafa81da076  THIRD_PARTY_LICENSES.md
-8c06f4a59cfacb1d3fd558e29abde375b266cc8f531963a951ee4f30fb3275ab  casestrata-1.0.0-py3-none-any.whl
+49ee9d8dd5cf6ce3986144233717fbd1ba5f9382c05038331a8f588008fc3180  casestrata-1.0.0-py3-none-any.whl
 636dc41ba98c29cc96601b41d45a8a53c497541c03feffdf87c473a83f195517  requirements.lock

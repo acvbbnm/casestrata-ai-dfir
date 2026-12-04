@@ -162,12 +162,13 @@ EXPECTED = [("cs-0001-security-log-cleared", "evtx"), ("cs-0006-ssh-logon-failed
 def test_ingest_stores_what_the_rules_matched_and_a_rescan_finds_it_again(ingested):
     from test_core_engine import job, query, run
     assert found(ingested) == EXPECTED
-    assert query(ingested, "SELECT count(*), sum(state = 'active') FROM rules") == [(26, 26)]   # 8 + 15 of F16 + 3 of the first alpha test
+    # 8 + 15 of F16 + 3 of the first alpha test + 7 of patch 9-2
+    assert query(ingested, "SELECT count(*), sum(state = 'active') FROM rules") == [(33, 33)]
     job_uid = jobs(ingested, "rescan_rules")
     assert run(ingested)
     result = job(ingested, job_uid)
     assert result.state == "finished" and result.result["detections"] == 3
-    assert (result.result["active"], result.result["skipped"]) == (26, 0)
+    assert (result.result["active"], result.result["skipped"]) == (33, 0)
     assert result.result["scanned"] == result.result["total"] == query(ingested, "SELECT count(*) FROM events")[0][0]
     assert found(ingested) == EXPECTED
     assert query(ingested, "SELECT kind, state, rows_scanned = rows_total FROM derive_runs "

@@ -77,6 +77,51 @@ def test_the_purview_csv_export_reads_its_audit_data_and_falls_back_on_its_colum
     assert (bad.fields["cs_audit_data_unread"], got.event_type, got.columns["outcome"]) == (True, "logon", "failure")
 
 
+def test_the_session_and_the_addresses_of_a_mail_rule_are_attrs_and_a_csv_row_reads_again_alone():
+    """Patch 9-2-1: the Exchange session a record ran in and the addresses of a rule's parameters, whole, so a
+    map compares them; a Purview row is read again without its header (renormalize) from its AuditData."""
+    rule = {**UAL[1], "SessionId": "s-77", "Parameters": [
+        {"Name": "From", "Value": "boss@contoso.com"}, {"Name": "BlindCopyTo", "Value": "x@evil.example"},
+        {"Name": "ForwardTo", "Value": "y@evil.example"}, {"Name": "RedirectTo", "Value": "z@evil.example"},
+        {"Name": "ForwardAsAttachmentTo", "Value": "w@evil.example"},
+        {"Name": "ForwardingSmtpAddress", "Value": "smtp:v@evil.example"}, {"Name": "Name", "Value": "fwd"}]}
+    (read,) = records(parsed(M365UalParser(), orjson.dumps(rule), "root:c/m365/audit.json"))
+    got, _ = norm(read, "m365")
+    assert got.event_type == "mail_rule_changed" and got.attrs["cloud_session"] == "s-77"
+    assert {k: got.attrs[k] for k in ("rule_from", "rule_blind_copy_to", "rule_forward_to", "rule_redirect_to",
+                                      "rule_forward_attachment_to", "forwarding_smtp_address")} == {
+        "rule_from": "boss@contoso.com", "rule_blind_copy_to": "x@evil.example", "rule_forward_to": "y@evil.example",
+        "rule_redirect_to": "z@evil.example", "rule_forward_attachment_to": "w@evil.example",
+        "forwarding_smtp_address": "smtp:v@evil.example"}
+    # a record of another operation keeps its session; the rule's attrs are a mail rule's only
+    logon, _ = norm(records(parsed(M365UalParser(), orjson.dumps({**UAL[0], "SessionId": "s-1"}),
+                                   "root:c/m365/audit.json"))[0], "m365")
+    assert logon.attrs["cloud_session"] == "s-1" and "rule_from" not in logon.attrs
+
+    cell = orjson.dumps(rule).decode().replace('"', '""')
+    data = (f'CreationDate,UserIds,Operations,AuditData\n2022-10-22T10:12:00.0000000Z,bob@contoso.com,New-InboxRule,'
+            f'"{cell}"\n2022-10-22T10:11:13.0000000Z,eve@contoso.com,UserLoginFailed,not json\n').encode()
+    parser = M365UalCsvParser()
+    good, bad = records(parsed(parser, data, "root:c/AuditLog.csv"))
+    ctx = ParseContext("root:c/AuditLog.csv", "AuditLog.csv", {})
+    assert parser.fields_of(good.raw, ctx) == good.fields          # the same fields, from the row alone
+    assert parser.fields_of(bad.raw, ctx) is None                  # its fields came from the header's names
+    # each row as it is kept, in its file's encoding without the file's mark: English alone, and with Korean
+    korean = orjson.dumps({**rule, "ObjectId": "전달 규칙"}).decode().replace('"', '""')
+    text = f'{data.decode()}2022-10-22T10:14:00.0000000Z,bob@contoso.com,New-InboxRule,"{korean}"\n'
+    for encoding, mark in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff"), ("cp949", b"")):
+        read = records(parsed(parser, mark + text.encode(encoding), "root:c/AuditLog.csv"))
+        assert len(read) == 3 and not any(r.raw.startswith(mark or b"\x00\x00") for r in read[1:])
+        assert [parser.fields_of(r.raw, ctx) == r.fields for r in read] == [True, False, True], encoding
+        assert read[2].fields["ObjectId"] == "전달 규칙"
+
+    # a record of the app's access without its own SessionId: the Entra session, said apart, not compared
+    access = {**UAL[0], "Operation": "MailItemsAccessed", "Workload": "Exchange",
+              "AppAccessContext": {"AADSessionId": "0a1b2c3d-99"}}
+    got, _ = norm(records(parsed(M365UalParser(), orjson.dumps(access), "root:c/m365/audit.json"))[0], "m365")
+    assert "Entra 세션 0a1b2c3d" in got.attrs["cloud_detail"] and "cloud_session" not in got.attrs
+
+
 SIGNIN = {"id": "s1", "createdDateTime": "2022-10-22T10:11:12Z", "userPrincipalName": "bob@contoso.com",
           "ipAddress": "203.0.113.9", "appDisplayName": "Office 365 Exchange Online", "clientAppUsed": "Browser",
           "status": {"errorCode": 50126, "failureReason": "Invalid username or password."}}

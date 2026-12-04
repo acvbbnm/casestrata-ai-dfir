@@ -1,0 +1,43 @@
+mapping: mappings/tshark/dns_response.yaml
+artifact: tshark
+cases:
+- name: a DNS answer
+  record:
+    frame.time_epoch: '1795251601.250000000'
+    ip.src: 10.0.0.1
+    ip.dst: 10.0.0.5
+    udp.srcport: '53'
+    udp.dstport: '53000'
+    frame.len: '120'
+    dns.qry.name: evil.example
+    dns.flags.response: '1'
+    dns.a: 198.51.100.10
+    src_ip: 10.0.0.1
+    dst_ip: 10.0.0.5
+    src_port: '53'
+    dst_port: '53000'
+    kind: dns_response
+    dns_answer: 198.51.100.10
+  expect:
+    host: null
+    channel: dns_response
+    event_code: dns_response
+    lane: network
+    event_type: name_resolved
+    columns:
+      src_ip: 10.0.0.1
+      src_port: 53
+      dst_ip: 10.0.0.5
+      dst_port: 53000
+      domain: evil.example
+      event_code: dns_response
+      event_type: name_resolved
+    attrs:
+      comment: 198.51.100.10
+    summary: DNS 응답 evil.example = 198.51.100.10 받는 쪽 10.0.0.5
+    times:
+    - - frame.time_epoch
+      - event
+      - '1795251601.250000000'
+      - epoch
+    issues: []

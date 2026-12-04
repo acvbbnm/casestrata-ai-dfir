@@ -54,6 +54,13 @@ function ago(seconds) {
 export function engineNote(engine) {
   if (!engine || !engine.needed) return null;
   const jobs = engine.queued ? `대기 중인 작업 ${count(engine.queued)}건` : `실행 중이던 작업 ${count(engine.running)}건`;
+  if (engine.managed) {
+    // the viewer runs the engine itself (viewer --engine): it ended with an error and is not started again blindly
+    return h("p", { class: "notice engine-note", role: "status" },
+      `화면이 띄운 엔진이 오류로 끝났습니다(종료 코드 ${engine.managed_last_exit}). ${jobs}이 남아 있습니다. `,
+      "사건 폴더의 ", h("span", { class: "mono" }, "engine.log"), "를 확인한 뒤 터미널에서 ",
+      h("span", { class: "mono" }, engine.command), "를 실행하세요.");
+  }
   return h("p", { class: "notice engine-note", role: "status" },
     `엔진이 실행 중이 아닙니다. ${jobs}은 엔진이 돌아야 진행됩니다(엔진의 마지막 신호: ${ago(engine.age_s)}). 터미널에서 `,
     h("span", { class: "mono" }, engine.command), "를 실행하세요. 멈춘 작업은 이어서 합니다.");

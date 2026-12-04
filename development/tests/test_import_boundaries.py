@@ -294,6 +294,35 @@ def rule6_row_functions_return_envelopes(sources: dict[str, str]) -> list[str]:
     return found
 
 
+OUTBOUND = ("urllib.request", "urllib3", "http.client", "requests", "httpx", "aiohttp", "ftplib", "smtplib", "poplib",
+            "imaplib", "telnetlib", "nntplib", "xmlrpc.client", "ssl", "socket", "websocket", "websockets", "pycurl")
+# the core's one use: the launcher asks the case's own viewer on 127.0.0.1 whether it is up (launch.py)
+OUTBOUND_ALLOWED = {(f"{CORE}.launch", "http.client")}
+TI_BRIDGE = f"{PACKAGE}.ti_bridge"   # the one module that asks a service on the internet (Sprint 3, Pillar 3)
+
+
+def outbound_clients(sources: dict[str, str]) -> list[tuple[str, str]]:
+    """(module, client) for every module that can open a connection out: by importing a client, by reaching one
+    through a name it imported (``urllib.request.urlopen`` after ``import urllib``), or by importing one by its
+    name (``importlib.import_module('http.client')``). Serving on loopback (``http.server``) is not a client."""
+    found = set()
+    for name, tree, bound, imports in modules(sources):
+        hits = {client for target in imports for client in OUTBOUND if under(target, client)}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute):
+                root = node
+                while isinstance(root, ast.Attribute):
+                    root = root.value
+                if isinstance(root, ast.Name) and root.id in bound:      # a local variable called requests is not
+                    target = dotted(node, bound) or ""
+                    hits.update(client for client in OUTBOUND if under(target, client))
+            elif isinstance(node, ast.Call) and dotted(node.func, bound) in ("importlib.import_module", "__import__") \
+                    and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                hits.update(client for client in OUTBOUND if under(node.args[0].value, client))
+        found.update((name, client) for client in hits if (name, client) not in OUTBOUND_ALLOWED)
+    return sorted(found)
+
+
 # --- the checkers detect what they are for ---------------------------------------------------------
 
 def test_rule1_checker():
@@ -469,6 +498,24 @@ def test_rule6_checker():
     ]
 
 
+def test_outbound_client_checker():
+    sources = {
+        f"{CORE}.a": "import urllib.request\n",
+        f"{CORE}.b": "from urllib import request\n",
+        f"{CORE}.c": "import urllib\nurllib.request.urlopen('https://x')\n",
+        f"{CORE}.d": "import importlib\nimportlib.import_module('http.client')\n",
+        f"{CORE}.e": "from urllib.parse import quote\nrequests = []\nrequests.append(1)\nssl = 1\n",
+        f"{CORE}.f": "import socket as s\n",
+        f"{CORE}.g": "from http.server import HTTPServer\nfrom http import HTTPStatus\n",
+        f"{CORE}.h": "x = __import__('requests')\n",
+        f"{CORE}.launch": "import http.client\n",
+        f"{CORE}.i": "import http.client\n",
+    }
+    assert outbound_clients(sources) == [
+        (f"{CORE}.a", "urllib.request"), (f"{CORE}.b", "urllib.request"), (f"{CORE}.c", "urllib.request"),
+        (f"{CORE}.d", "http.client"), (f"{CORE}.f", "socket"), (f"{CORE}.h", "requests"), (f"{CORE}.i", "http.client")]
+
+
 # --- the real tree ---------------------------------------------------------------------------------
 
 @pytest.fixture(scope="module")
@@ -543,6 +590,16 @@ def test_pending_rules_have_nothing_to_check_yet(sources):
 def test_legacy_lists_only_name_modules_that_exist(sources):
     for name in LEGACY_CONNECT | LEGACY_TIME:
         assert f"{PACKAGE}.{name}" in sources, f"{name} is gone: remove it from the legacy lists"
+
+
+def test_the_core_holds_no_client_that_reaches_out_and_the_ti_bridge_is_the_one_that_does(sources):
+    found = outbound_clients(sources)
+    assert [f for f in found if under(f[0], CORE)] == []
+    assert {name for name, _ in found if under(name, PACKAGE)} == {TI_BRIDGE}
+    assert TI_BRIDGE in sources
+    # nothing of the core reaches the bridge by importing it
+    assert [name for name, _, _, imports in modules(sources)
+            if under(name, CORE) and any(under(t, TI_BRIDGE) for t in imports)] == []
 
 
 def test_the_evidence_sqlite_module_reaches_no_case_database_and_no_network(sources):

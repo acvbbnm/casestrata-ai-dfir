@@ -18,10 +18,20 @@ between hosts or to the cloud, a rule of less weight, an anomaly, a time mismatc
 summary. Of the time mismatches (``$SI`` before ``$FN``) the first ``TIMESTOMPS_KEPT`` stand for the
 rest: an installer makes them by the thousand, and in the first run on a real case they were all
 that the brief held.
+
+Two kinds of move are what a domain does by itself and stand with the time mismatches, not with the
+other moves (patch 9-2: 27 of the first 50 lines of the hold-out run on APT29 Day2 were these, and
+the WinRM hop of the intrusion was 22nd). A logon of a computer account (``utica$``): the machine
+reading its policy, a collector reading its log. A flow to a service of a machine that
+``SHARED_SOURCES`` or more machines reach: the domain controller every machine asks, the collector
+every machine sends its events to. A hop of the intrusion is one source to a service the others do
+not use. Each such finding says why (``detail["routine"]``) and the lateral analysis lists every hop
+as it was.
 """
 from __future__ import annotations
 
 import time
+from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -38,6 +48,7 @@ TIMESTOMPS_KEPT = 20  # of the files whose times disagree: the rest is in the re
 TIMESTOMP = "contradiction:timestomp"
 HEAVY = ("critical", "high")
 PARTS = 6             # the readings a brief is made of, which share its time
+SHARED_SOURCES = 3    # machines that reach one service of one machine make it a service they share
 
 
 @dataclass
@@ -65,7 +76,7 @@ def _rests_on(finding: Finding) -> int:
     if kind.startswith("contradiction:"):          # a program that ran with no record, a record only in an export
         return 1 if finding.level in HEAVY else 3
     if kind in ("lateral", "hybrid_pivot"):
-        return 2
+        return 5 if finding.detail.get("routine") else 2
     if kind == "anomaly":
         return 4
     return 6                                       # a summary of a class of evidence: it accuses nothing
@@ -75,6 +86,27 @@ def order(finding: Finding) -> tuple:
     """The key the brief is sorted by: the tier, what the finding rests on, its weight, its time."""
     return (TIERS[finding.tier], _rests_on(finding), LEVELS.get(finding.level, 5), finding.first_us is None,
             finding.first_us or 0)
+
+
+def computer_account(account: str | None) -> bool:
+    """``DOMAIN\\host$``, ``host$@domain``: the account of a machine, not of a person."""
+    name = (account or "").rsplit("\\", 1)[-1].split("@", 1)[0].strip()
+    return len(name) > 1 and name.endswith("$")
+
+
+def routine_moves(hops: Sequence[Any]) -> dict[int, dict[str, Any]]:
+    """For the hops (``lateral.Hop``) a domain makes by itself, by their place in ``hops``: why."""
+    sources: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for hop in hops:
+        if hop.method.startswith("flow:"):
+            sources[(hop.dst, hop.method)].add(hop.src)
+    out: dict[int, dict[str, Any]] = {}
+    for n, hop in enumerate(hops):
+        if computer_account(hop.account):
+            out[n] = {"why": "computer_account"}
+        elif hop.method.startswith("flow:") and len(sources[(hop.dst, hop.method)]) >= SHARED_SOURCES:
+            out[n] = {"why": "shared_service", "sources": len(sources[(hop.dst, hop.method)])}
+    return out
 
 
 SUMMARY_CLASSES = {"execution": "process_name", "configuration": "autorun_name", "device": "device_id",
@@ -184,10 +216,19 @@ def brief(conn: Reader, flt: Filter | Mapping[str, Any] | None = None, *, pins: 
                       "detail": f"파일 시각 불일치($SI<$FN) {len(others)}건 가운데 최근 {TIMESTOMPS_KEPT}건만 넣었다"
                                 "(전부는 남은 후보의 타임스톰핑에 있다)"})
     moves = lateral.lateral_movement(conn, base, budget=share())
-    for hop in moves.items:
-        findings.append(Finding("lateral", f"{hop.method} {hop.src} -> {hop.dst}", hop.dst, "signal", "medium",
-                                hop.first_us, hop.last_us, list(hop.cites), basis=hop.basis,
-                                detail={"account": hop.account, "count": hop.count}))
+    routine = routine_moves(moves.items)
+    for n, hop in enumerate(moves.items):
+        detail = {"account": hop.account, "count": hop.count}
+        if n in routine:
+            detail["routine"] = routine[n]
+        findings.append(Finding("lateral", f"{hop.method} {hop.src} -> {hop.dst}", hop.dst, "signal",
+                                "low" if n in routine else "medium", hop.first_us, hop.last_us, list(hop.cites),
+                                basis=hop.basis, detail=detail))
+    if routine:
+        notes.append({"code": "routine_moves", "found": len(routine),
+                      "detail": f"컴퓨터 계정의 로그온과 호스트 {SHARED_SOURCES}대 이상이 함께 가는 서비스로의 흐름 "
+                                f"{len(routine)}건은 도메인이 스스로 하는 통신일 수 있어 아래로 내렸다"
+                                "(호스트 간 이동 목록에는 모두 있다)"})
     pivots = lateral.hybrid_pivot(conn, base, window_minutes=window_minutes, identity_mappings=identity_mappings,
                                   budget=share())
     for pivot in pivots.items:

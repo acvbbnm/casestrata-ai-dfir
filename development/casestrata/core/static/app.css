@@ -191,22 +191,6 @@ p.folded { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ingest-progress .progress-line { margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
 .ingest-progress .reading .mono { font-size: 12px; }
 .toolbar.ledger-filter { align-items: flex-end; margin-bottom: 10px; }
-/* the causal graph: at its own size in a box that scrolls (its width and height are the SVG's own) */
-.graph-tools { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
-.graph-tools .zoom-now { margin-left: 4px; min-width: 3.5em; }
-.graph-scroll { overflow: auto; max-height: 72dvh; background: var(--subtle); border: 1px solid var(--line);
-  border-radius: var(--radius); }
-svg.graph { display: block; }
-svg.graph text.chain-name { font-weight: 600; }
-svg.graph g[role="button"] { cursor: pointer; outline: none; }
-svg.graph g[role="button"]:focus-visible .box, svg.graph g[role="button"]:hover .box { stroke: var(--accent); stroke-width: 2; }
-svg.graph .box { fill: var(--surface); stroke: var(--line-strong); }
-svg.graph .box.adopted { stroke: var(--ok); stroke-width: 2; }
-svg.graph .box.draft { stroke-dasharray: 4 3; }
-svg.graph text { fill: var(--text); font-size: 12px; font-family: var(--font-sans); }
-svg.graph text.sub { fill: var(--muted); font-size: 11px; }
-svg.graph line, svg.graph path { stroke: var(--muted); fill: none; }
-svg.graph path.temporal { stroke-dasharray: 5 4; }
 
 dialog { border: 1px solid var(--line-strong); border-radius: 10px; padding: 0; background: var(--surface);
   color: var(--text); width: min(640px, 92vw); }
@@ -296,6 +280,13 @@ svg.map .pt.pat-2 circle:first-child, svg.map .pt.pat-2 polygon { stroke-dasharr
 .claim-basis { margin: 0; padding-left: 18px; color: var(--text-2); }
 .claim-cites { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: var(--text-2); }
 .claim .kv { grid-template-columns: 84px minmax(0, 1fr); margin-top: 8px; }
+.claim-links { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.claim-links > li { padding-top: 8px; border-top: 1px dashed var(--line); }
+.claim-links > li:first-child { padding-top: 0; border-top: 0; }
+.claim-links .link-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.claim-links .ties { margin: 2px 0 0; padding-left: 18px; color: var(--text-2); }
+.claim-links .ties .strong { color: var(--text); }
+.claim-links .warn-text { color: var(--warn); }
 .panel-more { display: grid; gap: 8px; justify-items: start; margin-top: 14px; padding-top: 10px;
   border-top: 1px solid var(--line); }
 .panel-more details { width: 100%; }
@@ -313,6 +304,15 @@ svg.map .pt.st-hypothesis circle, svg.map .pt.st-hypothesis polygon { fill: var(
   stroke-dasharray: 3 3; }
 svg.map .pt.st-closed circle, svg.map .pt.st-closed polygon { fill: var(--closed); stroke: var(--closed); }
 svg.map .pt .x { stroke: var(--closed); stroke-width: 2.2; fill: none; }
+/* A kill chain step stands out (large, filled: the attacker's colour, the accent with none); a record or value
+   the AI only looked at is small, hollow and grey (the third alpha test of 2026-12-03) */
+svg.map .pt.pt-path.actor-none { --c: var(--accent); }
+svg.map .pt.pt-path circle:first-child { fill: var(--c); stroke: var(--c); }
+svg.map .pt.pt-path.st-ai circle:first-child { fill: color-mix(in srgb, var(--c) 70%, var(--map-bg)); }
+svg.map .pt.pt-aside circle:first-child { fill: var(--map-bg); stroke: var(--muted); stroke-width: 1.5; }
+svg.map .pt.pt-aside text { fill: var(--muted); }
+.legend-item.path i { width: 12px; height: 12px; border: none; border-radius: 50%; background: var(--accent); }
+.legend-item.aside i { width: 8px; height: 8px; border: 1.5px solid var(--muted); border-radius: 50%; }
 svg.map .pt circle.star { fill: none; stroke: var(--text-2); stroke-width: 1.2; stroke-dasharray: 2 3; }
 svg.map .pt.sel circle:first-child, svg.map .pt.sel polygon { stroke: var(--text); stroke-width: 3; }
 svg.map .pt.hl text { fill: var(--accent); font-weight: 700; }
@@ -404,3 +404,30 @@ td .why details { margin-top: 2px; }
 td .why summary { cursor: pointer; width: fit-content; }
 td .why pre.raw { margin: 4px 0 0; padding: 6px 8px; max-height: 180px; font-size: 11.5px; }
 .pager .node-actions { margin-top: 0; }
+
+/* the home page of a workspace (casestrata app, Sprint 2A) */
+.home { max-width: 1080px; margin: 0 auto; padding: 28px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+.home-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.home-head .meta { margin: 4px 0 0; font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
+.home-link { display: block; margin-bottom: 8px; font-size: 13px; color: var(--accent); }
+
+/* AI 수사: the drawer beside AI MAP and 공격 흐름, opened by a button at the bottom right */
+.agent-tab { position: fixed; right: 20px; bottom: 20px; z-index: 19; box-shadow: 0 4px 14px rgba(15, 17, 21, 0.12); }
+.agent-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); z-index: 20;
+  background: var(--surface); border-left: 1px solid var(--line); padding: 16px; display: flex;
+  flex-direction: column; gap: 10px; box-shadow: -8px 0 24px rgba(15, 17, 21, 0.08); }
+.agent-head { display: flex; justify-content: space-between; align-items: center; }
+.agent-head h2 { margin: 0; font-size: 16px; }
+.agent-drawer > p { margin: 0; }
+.agent-form { display: flex; flex-direction: column; gap: 8px; }
+.agent-form textarea { resize: vertical; min-height: 72px; }
+.agent-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.agent-state { min-height: 1.2em; }
+.agent-log { flex: 1; min-height: 120px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--subtle); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.agent-line { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+.agent-kind { color: var(--muted); font-size: 12px; }
+.agent-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.agent-line.tool .agent-text { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); }
+.agent-line.error .agent-text { color: var(--bad); }
+@media (max-width: 720px) { .agent-drawer { width: 100vw; } }

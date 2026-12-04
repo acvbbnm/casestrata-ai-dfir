@@ -37,6 +37,8 @@ cases:
       protocol: tcp
       bytes_out: 125
       bytes_in: 72
+      packets_out: 3
+      packets_in: 2
       duration_ms: 2500
       http_method: get
       url: /a.ps1
@@ -80,6 +82,8 @@ cases:
       protocol: udp
       bytes_out: 36
       bytes_in: 36
+      packets_out: 1
+      packets_in: 1
       duration_ms: 10
     summary: 플로우 udp 10.0.0.5:5353 -> 10.0.0.1:53 c2.example - -
     times:
@@ -121,6 +125,8 @@ cases:
       protocol: tcp
       bytes_out: 91
       bytes_in: 0
+      packets_out: 1
+      packets_in: 0
       duration_ms: 0
     summary: 플로우 tcp 10.0.0.5:49153 -> 198.51.100.9:443 c2.example - -
     times:
@@ -165,6 +171,8 @@ cases:
       protocol: tcp
       bytes_out: 300
       bytes_in: 0
+      packets_out: 2
+      packets_in: 0
       duration_ms: 300
       share_name: \\10.0.0.7\c$
       group_domain: corp
@@ -209,6 +217,8 @@ cases:
       protocol: tcp
       bytes_out: 41
       bytes_in: 41
+      packets_out: 1
+      packets_in: 1
       duration_ms: 100
       user_agent: SSH-2.0-OpenSSH_8.9
       product: SSH-2.0-OpenSSH_7.4

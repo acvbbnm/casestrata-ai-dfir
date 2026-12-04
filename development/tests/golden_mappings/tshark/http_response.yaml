@@ -1,0 +1,41 @@
+mapping: mappings/tshark/http_response.yaml
+artifact: tshark
+cases:
+- name: an HTTP response
+  record:
+    frame.time_epoch: '1795251601.250000000'
+    ip.src: 198.51.100.10
+    ip.dst: 10.0.0.5
+    tcp.srcport: '80'
+    tcp.dstport: '49153'
+    tcp.stream: '7'
+    frame.len: '900'
+    http.response.code: '200'
+    src_ip: 198.51.100.10
+    dst_ip: 10.0.0.5
+    src_port: '80'
+    dst_port: '49153'
+    kind: http_response
+  expect:
+    host: null
+    channel: http_response
+    event_code: http_response
+    lane: web
+    event_type: http_response
+    columns:
+      src_ip: 198.51.100.10
+      src_port: 80
+      dst_ip: 10.0.0.5
+      dst_port: 49153
+      event_code: http_response
+      event_type: http_response
+    attrs:
+      flow_uid: '7'
+      status: '200'
+    summary: HTTP 응답 200 서버 198.51.100.10:80 -> 10.0.0.5
+    times:
+    - - frame.time_epoch
+      - event
+      - '1795251601.250000000'
+      - epoch
+    issues: []
